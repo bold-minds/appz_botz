@@ -1,0 +1,2 @@
+{"kind": "draft", "timeout_s": 900, "folder": "case/data", "design": "case/design/round-1/system.md",
+ "must_quote": ["lots of goroutines", "wipe one ip"], "never_in_requirements": []}

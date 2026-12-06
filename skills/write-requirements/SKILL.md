@@ -1,37 +1,76 @@
 ---
 name: write-requirements
-description: Turn what people said the app should do and the design of what's being built into a draft of the app's requirements file, returned to the caller with its open questions. Use whenever an app's requirements are drafted or revised.
+description: Write an app's requirements, once per app, from what people said and the approved design, each with an id the milestones and stories can point to, and put what's missing and what's undecided to the owner as proposals and questions on a decision page; revise them from the owner's calls. Use whenever an app's requirements are written or revised, for any kind of app (screens, endpoints, commands or library functions).
 ---
 
 # Write requirements
 
 ## In
-- What people said the app should do, in their own wording, in the order it was said, with the date and time of each thing. What people said is marked apart from anything AI added.
-- The design of what's being built: its interface, in whatever form people or code use it (screens, endpoints, commands, functions), each part at a link or path a story can point to, and the rules, numbers and limits behind it. An interface that already runs, live or in code, counts.
-- A folder it can write the draft in.
+- What people said the app should do: `design-app`'s `said.md`, in their own words, in the order said, with where each thing was said, marked apart from anything AI added.
+- The design: `design-app`'s latest round folder, with `system.md` holding `## Interface` (one line per part, `- <part>: <path>`), `## Decisions` (each `proposed` or `approved`) and `## Questions` (each with a pick), and the interface files those paths point to.
+- A folder to write in.
 - The `skillz:settle-question` skill.
-- Optional, when revising: the current draft, and the caller's answers to its questions.
+- When revising: that folder as this skill left it, and the owner's calls, as the lines the decision page copies (`P1: accept`, `P2: change: <sentence>`, `P3: reject`, `Q1: pick`, `Q2: answer: <text>`), with the date they were made.
 
 ## Out
-- The draft requirements file at `data/requirements.md` in that folder, with where it is, the ` *` lines with their reasons, the defaults taken, and the questions from `skillz:settle-question`, each with its pick, returned to the caller. Not the whole draft.
-- The Think answers, one line per question, each saying what it led the skill to do, kept apart from the work, returned to the caller.
+Written in the folder, under `data/`:
+- `said.md`: what people said, copied as given.
+- `requirements.md`:
+  ```
+  # Requirements: <app>
+
+  ## <area, in people's words>
+
+  **A1. <one plain sentence in people's terms>.**
+  Said: "<shortest exact quote>" (<where it was said, as said.md gives it>)
+  Said: "<the sentence as accepted>" (accepted P<n>, <date>)
+  From: <design part path, as in ## Interface>
+
+  ## Look-only
+  - <design part path>: <why it is there only for its look>
+
+  ## Not requirements yet
+  - <what>: Said: "<quote>" (<where>)
+  ```
+  Each requirement has at least one `Said:` or `From:` line. Ids run `A1`, `A2`, … across the file and never change.
+- `decisions.md`: the proposals and questions, in the form `scripts/decisions.py` gives.
+- `decide.html`: the decision page, built from `decisions.md` by `scripts/decisions.py page`. Where it is published with a store, it saves the owner's calls there (doc `decisions/calls`, field `lines`); elsewhere the owner copies the lines.
+
+Returned to the caller:
+- Where the four files are; the page is for the owner, and the caller publishes it.
+- Each open proposal with its pick, and each open question with its pick.
+- Each answer that changes the design, as a note for the design's next round.
+- The last line of each check: `trace.py requirements`, `decisions.py check`, `check-requirements.py`.
+- Whether the requirements are ready for the next step: only when no proposal or question is open.
 
 ## Think
-- Where did a person say this?
-- If no one said it, would they be surprised it's missing?
-- Would they ask "why is this here?"
-- For each thing people make or keep: how is it made, changed, finished and found again, is it still there after closing, and does it need the things it can belong to?
+- Where did a person say this, and is it a person and not an AI note?
+- Is this sentence only what the quote says, in their words?
+- Which part of the design is it built in, and is any part there only for its look?
+- If no one said it, would people be surprised not to have it, or ask "why is this here?"
+- Was this proposed before and rejected?
+- Did people call it an idea, a maybe or a later thing?
+- Is this answer a choice, or a question back asking for options?
+- Would this answer change an earlier requirement's sentence?
 
 ## Act
-1. Read what people said and the design, and check each input against `## In` before anything else. If one is missing or falls short, return to the caller exactly what's missing and what it must contain.
-2. Include what people said, what's needed for it to work, and what they'd plainly expect. For each thing people make or keep, cover how it is made, changed, finished and found again, whether it is still there after closing or restarting, and whether it can exist without what it can belong to, each marked ` *` when no one said it. For each limit people name, write what happens when it's reached and who is told, marked ` *` when no one said it. Put the ` *` mark last on a line, so a default line ends `(default) *`. When no one said it and they'd be surprised it's missing, add it. When they'd ask "why is this here?", leave it out. Take every number, limit and rule from what people said or the design, or as a marked default. Cover the cases and problems people or the design raise. Write each requirement for the app, not for a test.
-   - Write each requirement as what the software does and how it behaves. Keep what people said as a requirement, including what they said about how it looks. Leave only the design's own look-only lines (layout, labels, colours, counts and marks on screen that no person said) in the design, not in requirements.
-   - Take only design decisions that are approved. Return a decision the design marks proposed as a question via `skillz:settle-question`, not as a default.
-   - Keep what people said should come later as a requirement; planning leaves it out of milestones. List what people called an idea or a thought, not as a requirement, in its own short section, `Not requirements yet`, with what they said.
-3. When revising, apply the caller's answers to the current draft and keep each requirement's id: stories point to them.
-4. Settle questions with `skillz:settle-question`. Write in what the sources settle. Mark each default.
-5. Group the requirements into sections by area, named in the vocabulary people used. Use technical terms only where people did.
-6. Write each requirement as `**A1. <one plain sentence in the terms people used>.**`, then, where a person said it, `Said: "<shortest quote>" (<date, time>)`. Where it comes from the design and not from what a person said, write `From: <link or path to that part of the design>` instead. The bold sentence says what its quote says, so each sentence can be confirmed against its quote.
-7. End a line added by AI with ` *`. Give its reason in a short list at the bottom.
-8. Add a short list of the defaults taken.
-9. Return to the caller where the draft is, the ` *` lines with their reasons, the defaults taken, and the questions from step 4, each with its pick, and the Think answers apart from them. Not the whole draft.
+1. Check each input against `## In`. If what people said or the design's `## Interface` is missing, write nothing; return what's missing and that `design-app` makes it. Revising without the owner's calls: return that the calls are missing.
+2. First time: copy what people said to `data/said.md` as given.
+3. Revising: write the owner's calls in with `python3 <this SKILL.md's folder>/scripts/decisions.py apply data/decisions.md <calls file> "<date>"`, the date written as the caller gives it, word for word (`December 6th, 2026`). Then:
+   - For each accepted or changed proposal, add a requirement whose sentence is the proposal as accepted, with `Said: "<the sentence as accepted>" (accepted P<n>, <Decided date>)` and its `From:` lines.
+   - For each answered question, write what it settles into the requirements, never as a `Said:` line. Where it would change an earlier requirement's sentence, keep the sentence and return the clash to the caller with a pick. Where it changes the design, return it as a note for the design's next round.
+   - An answer that is a question back (asking for options): set its `Status:` back to `open`, delete its `Decided:` line, and rewrite `Why:` as `You asked: <their words>. Options: <a>; <b>; <c>. Pick <a>: <why>.`, with `Pick:` the one named answer. It goes on the next page.
+   - Keep every earlier requirement's id and sentence; new ones take the next ids.
+4. Write `data/requirements.md` in `## Out`'s form, holding only three kinds of requirement:
+   - What a person said: the sentence says what the quote says; `Said:` gives the shortest exact quote and where it was said. AI notes are not people. What people said about how it looks is a requirement too.
+   - What the design needs to work: `From:` lines only, naming the part it is built in; the sentence says only what that part shows.
+   - An accepted proposal, as in step 3.
+   Add nothing else: no default, no line marked as added by AI, no sweep of lifecycles or limits. Take every number and limit from what people said or the design. Give every requirement a `From:` line for each design part it is built in. Group them under `##` areas named in people's words. List each part there only for its look under `## Look-only`, and what people called an idea, a maybe or later under `## Not requirements yet` with their quote.
+5. Proposals: for what no one said and people would be surprised not to have, add `### P<n>` to `data/decisions.md`: `Proposal:` one plain sentence written as the requirement, `Why:` one line, `Pick: accept` or `reject`, `Status: open`. Skip what they'd ask "why is this here?" about, and anything proposed before and rejected. Keep them few.
+6. Questions: list each choice the requirements can't be written without, each design `## Decisions` row still `proposed`, and each design `## Questions` line; merge those about the same choice. Settle them all at once with `skillz:settle-question`, each in its own subagent (sonnet, low effort), given only the question and what it blocks, "requirements for <app>", `said.md` and `system.md`. Write in only a choice that comes back `settled` from what people said or the design. One that comes back `default` becomes a proposal (`### P<n>`, its answer as the sentence, `Pick: accept`); a proposed design decision stays a question with the answer as its pick. Add each as `### Q<n>`: `Question:`, `Blocks:`, `Pick:` (one named answer, from `Answer:` or `Pick:`), `Why:` (its `Why:` or `Source:`), `Status: open`. Settle each `New question:` line the same way. Revising: keep every earlier P and Q with its id and status; new ones take the next ids.
+7. Run the checks, and fix until each ends with 0:
+   - `python3 <this SKILL.md's folder>/../../scripts/trace.py requirements --design <round folder>/system.md --requirements data/requirements.md`. For each GAP, add the `From:` line to the requirement built in that part, write what the part needs to work as a `From:` requirement, or list it under `## Look-only`. A part no one would want goes to the decisions file as a question, picking to drop it from the design; the only gaps left may be those.
+   - `python3 <this SKILL.md's folder>/scripts/decisions.py check data/decisions.md`.
+   - `python3 <this SKILL.md's folder>/scripts/check-requirements.py <the folder>`.
+8. Once they pass, build the page: `python3 <this SKILL.md's folder>/scripts/decisions.py page data/decisions.md data/decide.html`.
+9. Return what `## Out` says. Not the whole requirements file.

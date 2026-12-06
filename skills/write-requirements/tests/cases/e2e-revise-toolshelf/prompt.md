@@ -1,0 +1,1 @@
+Revise ToolShelf's requirements with the owner's calls. The folder to write in is `case/`, as write-requirements left it after round 1. The owner made their calls on its decision page on December 6th, 2026; the lines the page gave are in `case/calls.txt`. What people said is in `case/design/said.md`, and the design is in `case/design/round-1/`.
