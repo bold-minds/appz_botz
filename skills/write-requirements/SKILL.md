@@ -7,7 +7,7 @@ description: Write an app's requirements, once per app, from what people said an
 
 ## In
 - What people said the app should do: `design-app`'s `said.md`, in their own words, in the order said, with where each thing was said, marked apart from anything AI added.
-- The design: `design-app`'s latest round folder, with `system.md` holding `## Interface` (one line per part, `- <part>: <path>`), `## Decisions` (each `proposed` or `approved`) and `## Questions` (each with a pick), and the interface files those paths point to.
+- The design the owner approved at markup: `design-app`'s latest round folder, with `system.md` holding `## Interface` (one line per part, `- <part>: <path> (approved <date>)`; a `(proposed)` part is not agreed yet), `## Decisions` (each `proposed` or `approved`) and `## Questions` (each with a pick), and the interface files those paths point to.
 - A folder to write in.
 - The `skillz:settle-question` skill.
 - When revising: that folder as this skill left it, and the owner's calls, as the lines the decision page copies (`P1: accept`, `P2: change: <sentence>`, `P3: reject`, `Q1: pick`, `Q2: answer: <text>`), with the date they were made.
@@ -54,7 +54,7 @@ Returned to the caller:
 - Would this answer change an earlier requirement's sentence?
 
 ## Act
-1. Check each input against `## In`. If what people said or the design's `## Interface` is missing, write nothing; return what's missing and that `design-app` makes it. Revising without the owner's calls: return that the calls are missing.
+1. Check each input against `## In`. If what people said or the design's `## Interface` is missing, write nothing; return what's missing and that `design-app` makes it. If any `## Interface` part is still `(proposed)`, write nothing; return those parts and that the owner approves them at design-app's markup first: a requirement may rest only on what a person said, a proposal the owner accepted, or a design part the owner approved. Revising without the owner's calls: return that the calls are missing.
 2. First time: copy what people said to `data/said.md` as given.
 3. Revising: write the owner's calls in with `python3 <this SKILL.md's folder>/scripts/decisions.py apply data/decisions.md <calls file> "<date>"`, the date written as the caller gives it, word for word (`December 6th, 2026`). Then:
    - For each accepted or changed proposal, add a requirement whose sentence is the proposal as accepted, with `Said: "<the sentence as accepted>" (accepted P<n>, <Decided date>)` and its `From:` lines.

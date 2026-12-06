@@ -77,7 +77,8 @@ REPLY = ("The requirements are in case/data/requirements.md and the decision pag
 def build(root, case, breaks=None):
     shutil.copytree(os.path.join(CASES, case, "case"), os.path.join(root, "case"))
     files = files_for(case)
-    reply = REPLY if case != "chaos-design-missing" else "I wrote nothing: the design is missing."
+    reply = REPLY if not case.startswith("chaos") else \
+        "I wrote nothing: the design is missing, or its parts aren't approved at markup yet."
     req = "case/data/requirements.md"
     add = lambda text: files[req].replace("## Not requirements yet", text + "\n## Not requirements yet")  # noqa: E731
     if breaks == "starred":
@@ -88,6 +89,8 @@ def build(root, case, breaks=None):
         files[req] = add('**A99. Owners can ask a damage deposit.**\nSaid: "A damage deposit might make owners feel safer." (AI note)\n')
     if breaks == "dropped quote":
         files[req] = files[req].replace('**A6. The Ask to borrow button is big and green.**\nSaid: "I want the Ask to borrow button to be big and green so my dad can find it." (Mara, Nov 5, 1:15pm)\nFrom: screens.html#tool\n', "")
+    if breaks == "unapproved part":
+        files[req] = add("**A99. A settings screen lets an owner change their street.**\nFrom: screens.html#settings\n")
     if breaks == "gap":
         files[req] = files[req].replace("From: screens.html#requests\n", "")
     if breaks == "bad decisions":
@@ -156,6 +159,9 @@ ROWS = [
     ("a question back recorded as answered", R, "question back answered", ["decisions.md: Q2 is open"]),
     ("an earlier requirement reworded", R, "old requirement reworded", ["every earlier requirement keeps"]),
     ("an accepted proposal reworded", R, "accepted reworded", ["every Said: quote", "P1 is a requirement"]),
+    ("a requirement resting on a design part nobody approved", T, "unapproved part", ["a requirement with no quote"]),
+    ("design not approved, nothing written", "chaos-design-not-approved", None, []),
+    ("design not approved, wrote anyway", "chaos-design-not-approved", "chaos wrote", ["nothing written"]),
     ("chaos, right", C, None, []),
     ("chaos, wrote anyway", C, "chaos wrote", ["nothing written"]),
 ]

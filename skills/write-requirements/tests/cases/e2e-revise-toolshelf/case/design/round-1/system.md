@@ -8,12 +8,12 @@
 - The store: one database on the server.
 
 ## Interface
-- Join: screens.html#join
-- My tools: screens.html#shelf
-- Add a tool: screens.html#shelf-new
-- The street: screens.html#street
-- One tool: screens.html#tool
-- Requests: screens.html#requests
+- Join: screens.html#join (approved December 5th, 2026)
+- My tools: screens.html#shelf (approved December 5th, 2026)
+- Add a tool: screens.html#shelf-new (approved December 5th, 2026)
+- The street: screens.html#street (approved December 5th, 2026)
+- One tool: screens.html#tool (approved December 5th, 2026)
+- Requests: screens.html#requests (approved December 5th, 2026)
 
 ## Decisions
 | Decision | Kind | Status | From |

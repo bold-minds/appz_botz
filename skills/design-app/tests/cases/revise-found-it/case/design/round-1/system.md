@@ -8,10 +8,10 @@
 - The store: one table of items (what, where found, photo, added at) on the server's disk.
 
 ## Interface
-- In the box: `screens.html#list`
-- One item: `screens.html#item`
-- Confirm taking it off: `screens.html#confirm-claim`
-- Add a found item: `screens.html#report`
+- In the box: `screens.html#list` (proposed)
+- One item: `screens.html#item` (proposed)
+- Confirm taking it off: `screens.html#confirm-claim` (proposed)
+- Add a found item: `screens.html#report` (proposed)
 
 ## Decisions
 | Decision | Kind | Status | From |

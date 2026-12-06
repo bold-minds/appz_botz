@@ -138,6 +138,13 @@ else:
     last = (p.stdout.strip().splitlines() or ["no output"])[-1]
     check("trace.py: every design part is named by a From: line or listed as look-only", last == "GAPS: 0", last)
 
+    # the trace ends at a person: a requirement with no Said: line rests only on design parts the owner approved
+    approved = re.findall(r"([\w./-]+#[\w-]+)[^\n]*\(approved [^()]+\)", read(os.path.join(trial, expect["design"])))
+    unagreed = [b.splitlines()[0][:60] for b in blocks if not re.search(r"(?m)^Said:", b)
+                and any(p not in approved for p in re.findall(r"(?m)^From: `?([\w./-]+#[\w-]+)", b))]
+    check("a requirement with no quote rests only on design parts the owner approved", not unagreed,
+          " | ".join(unagreed[:3]))
+
     calls = transcript.calls(os.path.join(trial, "transcript.jsonl"))
     changes, runs = [(-1, 0)], []
     for i, (k, c, o) in enumerate(calls):

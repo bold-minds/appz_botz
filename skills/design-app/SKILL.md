@@ -10,7 +10,7 @@ description: Design an app once, before requirements, stories or code, from what
 - A folder to write the design in.
 - The `skillz:settle-question` skill.
 - Optional: a look the design must fit, such as a brand or a design system.
-- When revising: the folder's latest round, `round-<N>/`, and its markup: each note, with the part it is on, and any decision it approves.
+- When revising: the folder's latest round, `round-<N>/`, and its markup, with the date it was made: each note, with the part it is on; any decision it approves; and `Approved: <file>#<id>` or `Approved: all` for the parts the owner approves as they stand.
 
 ## Out
 Written in the folder; the caller publishes or shares it.
@@ -22,7 +22,7 @@ Written in the folder; the caller publishes or shares it.
 - `round-<N>/system.svg`, the system diagram drawn by hand as SVG, never Mermaid: each part that runs and the calls between them.
 - `round-<N>/system.md`, with these sections in this order:
   - `![System](system.svg)`, then `## Parts`: each part that runs and how they talk, a line each.
-  - `## Interface`: one line per part, `- <part>: <file>#<id>`, the file in the round and the id it holds (`screens.html#feed`, `add-feed.md#add-feed`).
+  - `## Interface`: one line per part, `- <part>: <file>#<id> (proposed)`, the file in the round and the id it holds (`screens.html#feed`, `add-feed.md#add-feed`); `(approved <date>)` in place of `(proposed)` once the owner approves that part at markup. Only an approved part counts as agreed: the next steps build nothing from a proposed one.
   - `## Decisions`: a table `| Decision | Kind | Status | From |`. Kind is one of `runs` (language, storage, hosting, outside services), `talks` (calls between parts, background jobs, what is stored where), `limit` (a limit people stated) or `hard to undo` (an id format, a sign-in method, data public or private). Status is `proposed` or `approved`. From is `"<shortest quote that says it>" (<where it was said>)`, several joined by `; `, or `*` alone for a default or a pick.
   - `## Questions`: `- <question> Pick: <pick>`, one per open question.
 - When revising: `round-<N+1>/` beside `round-<N>/`, holding `markup.md` (the notes as given) and `changes.md` (`- "<note>": <what changed>`, one per note, then `- forced by <change>: <what changed>` for each change a note forced). `round-<N>/` stays byte for byte as it was.
@@ -48,6 +48,7 @@ Written in the folder; the caller publishes or shares it.
 6. Revising: record a checksum of each file in `round-<N>/`; copy it to `round-<N+1>/`; save the markup as `round-<N+1>/markup.md`.
    - Change only what a note asks for and what that forces (a link to a removed screen, say). Keep names, look and code where no note touches them.
    - Set a row `approved` where the markup approves it; add a row for a decision a note makes, with the note quoted in From.
+   - Set each `## Interface` part the markup approves (`Approved: all`: every part no note changes) to `(approved <the markup's date, word for word>)`; a part a note changes, or a new one, is `(proposed)` until a later markup approves it.
    - Take a question to `skillz:settle-question` only when a change can't be written without its answer.
    - Bring `clicks.md` in line with every screen a change touches.
    - Write `changes.md`. Diff each file against `round-<N>/` and undo any hunk `changes.md` doesn't account for. Check the checksums of `round-<N>/` again.

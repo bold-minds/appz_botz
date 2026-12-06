@@ -18,8 +18,8 @@ SYSTEM = """![System](system.svg)
 - The page, the server, the store.
 
 ## Interface
-- Feed: screens.html#feed
-- Add a feed: add-feed.md#add-feed
+- Feed: screens.html#feed (approved December 6th, 2026)
+- Add a feed: add-feed.md#add-feed (proposed)
 
 ## Decisions
 | Decision | Kind | Status | From |
@@ -41,8 +41,10 @@ ROWS = [
                     "## Decisions\n| Decision | Kind | Status | From |\n|---|---|---|---|\n| SQLite | runs | proposed | * |\n"},
      "no said.md"),
     ("no system.md", {"system.md": None}, "no system.md"),
-    ("no Interface lines", {"system.md": SYSTEM.replace("- Feed: screens.html#feed\n- Add a feed: add-feed.md#add-feed\n", "")},
+    ("no Interface lines", {"system.md": SYSTEM.replace("- Feed: screens.html#feed (approved December 6th, 2026)\n- Add a feed: add-feed.md#add-feed (proposed)\n", "")},
      "no `## Interface` lines"),
+    ("an Interface line with no status", {"system.md": SYSTEM.replace("add-feed.md#add-feed (proposed)", "add-feed.md#add-feed")},
+     "doesn't end in (proposed) or (approved <date>)"),
     ("an Interface line with no file#id", {"system.md": SYSTEM.replace("screens.html#feed", "the feed screen")},
      "points at no <file>#<id>"),
     ("a file not in the round", {"system.md": SYSTEM.replace("add-feed.md#", "remove-feed.md#")}, "not a file in the round"),

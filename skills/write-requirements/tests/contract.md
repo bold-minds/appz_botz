@@ -5,7 +5,7 @@ What write-requirements reads and writes, exactly. The skill's `## In` and `## O
 ## Reads
 
 - `<design folder>/said.md`: what people said, from design-app, each with where it was said. AI notes are not people.
-- `<design folder>/round-<N>/system.md`: `## Interface` (`- <part>: <path>`), `## Decisions` (each `proposed` or `approved`), `## Questions`, and the files the paths point to.
+- `<design folder>/round-<N>/system.md`, approved at markup: `## Interface` (`- <part>: <path> (approved <date>)`), `## Decisions` (each `proposed` or `approved`), `## Questions`, and the files the paths point to. If any part is still `(proposed)`, nothing is written and the reply says the owner approves it at markup first. Every requirement rests on a person: a quote, a proposal the owner accepted, or a design part the owner approved.
 - When revising: its own folder as it left it, and the owner's calls, one per line, with the date they were made, which every `Decided:` and `(accepted P<n>, <date>)` writes word for word as given (`December 6th, 2026`):
   `P1: accept` · `P2: change: <sentence>` · `P3: reject` · `Q1: pick` · `Q2: answer: <text>`
 

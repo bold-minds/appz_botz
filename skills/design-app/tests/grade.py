@@ -128,6 +128,16 @@ else:
                                                     for h in re.findall(r"^#{1,6}\s+(.+?)\s*$", body, re.M)]):
             bad.append(f"{path}#{anchor}")
     check("`## Interface` names its parts", links)
+    iface_lines = [l.strip() for l in section(system, "Interface").splitlines() if l.strip().startswith(("-", "*"))]
+    unmarked = [l[:60] for l in iface_lines if not re.search(r"\((proposed|approved [^()]+)\)\s*$", l)]
+    check("every `## Interface` line ends in (proposed) or (approved <date>)", iface_lines and not unmarked,
+          " | ".join(unmarked[:3]))
+    for status, wanted in (("approved", expect.get("approved", [])), ("proposed", expect.get("proposed", []))):
+        for part in wanted:
+            line = next((l for l in iface_lines if re.search(r"#%s\b" % re.escape(part), l)), "")
+            ok = re.search(r"\(approved %s\)" % re.escape(expect.get("approved_on", "")), line) if status == "approved" \
+                else line.endswith("(proposed)")
+            check(f"`{part}` is {status}" + (f" on {expect['approved_on']}" if status == "approved" else ""), ok, line[:80])
     check("every `## Interface` line points at a file and id that exist", not bad, ", ".join(bad))
 
     # decisions table: Status and From by their header names

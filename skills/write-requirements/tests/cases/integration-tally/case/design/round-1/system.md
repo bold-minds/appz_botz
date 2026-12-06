@@ -6,11 +6,11 @@
 - The library: Go package `tally`, called in-process by the program that imports it. No server, no screens.
 
 ## Interface
-- New: new.md#new
-- Add: add.md#add
-- Count: count.md#count
-- Top: top.md#top
-- Reset: reset.md#reset
+- New: new.md#new (approved December 5th, 2026)
+- Add: add.md#add (approved December 5th, 2026)
+- Count: count.md#count (approved December 5th, 2026)
+- Top: top.md#top (approved December 5th, 2026)
+- Reset: reset.md#reset (approved December 5th, 2026)
 
 ## Decisions
 | Decision | Kind | Status | From |

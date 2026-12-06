@@ -1,5 +1,17 @@
 # design-app test results
 
+## December 6th, 2026, run 3: approval recorded per part
+
+A milestones sample showed requirements no one asked for: the chain had treated an AI-made design no one reviewed as agreed. Now every `## Interface` line ends `(proposed)`, or `(approved <date>)` once the owner approves that part at markup (`Approved: all` or `Approved: <file>#<id>`); a part a note changes stays proposed; `check-design.py` fails a line with neither. `contract.md` written. New arm, three trials each (`2026-12-06-v8`), $3.62:
+
+| Case | New |
+|---|---|
+| Unit | 2 of 2 tests (check-design 15 rows, grader 38 rows) |
+| Screens: lobby bookshelf | 3 of 3 |
+| Functions: Go slug library | 3 of 3 |
+| Revise: marked-up round, `Approved: all` | 3 of 3: the untouched part approved with the markup's date, the parts notes changed still proposed |
+| Chaos: what people said missing | 3 of 3 |
+
 ## December 6th, 2026, run 2: the click map
 
 Screens are now checked against a click map design-app writes beside them (the owner's idea), not by crawling. design-app writes `clicks.md`, `| From | Click | Label | To |`, every clickable element named by its own `#id`, a `wait` row for each wait screen and `bar` for the review controls above the frames; every field holds a sample entry; the page shows `#<screen>` in its address after every change; and design-app opens `screens.html` in a headless browser and fixes each script error before checking the round (1,355 words now). The test walks the map from the first screen in Python, presses each row's element once in headless Chrome (`confirm.mjs`) and reads the address, and fails a page that throws. The crawler this replaces (`reach.mjs`) took up to 4 minutes a design and needed a patch for each new way a design was built; the click map checks a design in seconds.

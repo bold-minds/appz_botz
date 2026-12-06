@@ -41,9 +41,9 @@ LOBBY = """# Lobby Shelf: system, round 1
 One web page and a small server with one store; see [the diagram](system.svg).
 
 ## Interface
-- The shelf: `screens.html#shelf`
-- One book: `screens.html#book`
-- Add a book: `screens.html#add`
+- The shelf: `screens.html#shelf` (proposed)
+- One book: `screens.html#book` (proposed)
+- Add a book: `screens.html#add` (proposed)
 
 ## Decisions
 | Decision | Why | Status | From |
@@ -62,8 +62,8 @@ SLUG = """# slugline: system, round 1
 The library and the generator that calls it, in-process: ![diagram](system.svg)
 
 ## Interface
-- `Make`: `make.md#make`
-- `Unique`: `unique.md#unique`
+- `Make`: `make.md#make` (proposed)
+- `Unique`: `unique.md#unique` (proposed)
 
 ## Decisions
 | Decision | Why | Status | From |
@@ -79,16 +79,25 @@ PAGE = ("# {name}\n\n```go\nfunc {name}(title string) (string, error)\n```\n\nEr
 FOUND_SCREENS = SCREENS.replace("On the shelf", "In the box").replace("Add a book", "Add a found item").replace(
     "The Hobbit", "Blue umbrella").replace('<button id="back" data-go="shelf">Back</button>',
     '<button id="back" data-go="shelf">Mark claimed</button>').replace("shelf", "list").replace(
-    '<h2>In the box</h2>', '<h2>In the box</h2><input type="search" placeholder="Search">')
-FOUND = """# Found It: system, round 2
+    '<h2>In the box</h2>', '<h2>In the box</h2><input type="search" placeholder="Search">').replace(
+    'id="book"', 'id="item"').replace('data-go="book"', 'data-go="item"').replace('href="#book"', 'href="#item"').replace(
+    'id="add"', 'id="report"').replace('data-go="add"', 'data-go="report"')
+FOUND_CLICKS = """| From | Click | Label | To |
+|---|---|---|---|
+| list | #open-book | Blue umbrella | item |
+| list | #add-book | Add a found item | report |
+| item | #back | Mark claimed | list |
+| report | #save | Save | list |
+"""
+FOUND ="""# Found It: system, round 2
 
 ## Parts
 ![diagram](system.svg)
 
 ## Interface
-- In the box: `screens.html#list`
-- One item: `screens.html#book`
-- Add a found item: `screens.html#add`
+- In the box: `screens.html#list` (proposed)
+- One item: `screens.html#item` (proposed)
+- Add a found item: `screens.html#report` (approved December 6th, 2026)
 
 ## Decisions
 | Decision | Why | Status | From |
@@ -109,8 +118,7 @@ def files_for(case):
     if case == "revise-found-it":
         return {"case/design/round-2/system.md": FOUND, "case/design/round-2/system.svg": SVG,
                 "case/design/round-2/screens.html": FOUND_SCREENS, "case/design/round-2/changes.md": CHANGES,
-                "case/design/round-2/clicks.md": CLICKS.replace("shelf", "list").replace("The Hobbit", "Blue umbrella")
-                .replace("Add a book", "Add a found item").replace("| Back |", "| Mark claimed |")}
+                "case/design/round-2/clicks.md": FOUND_CLICKS}
     return {}
 
 
@@ -204,6 +212,10 @@ def build(root, case, breaks=None):
     if breaks == "earlier edited":
         with open(os.path.join(root, "case", "design", "round-1", "system.md"), "a") as f:
             f.write("\n")
+    if breaks == "no status":
+        files["design/round-1/system.md"] = LOBBY.replace("`screens.html#add` (proposed)", "`screens.html#add`")
+    if breaks == "approval not kept":
+        files["case/design/round-2/system.md"] = FOUND.replace("(approved December 6th, 2026)", "(proposed)")
     if breaks == "confirm kept":
         files["case/design/round-2/screens.html"] = FOUND_SCREENS.replace(
             "</body>", '<section class="screen" id="confirm-claim"><h2>Sure?</h2></section></body>')
@@ -258,6 +270,8 @@ ROWS = [
     ("revise with said.md copied beside the rounds", R, "said copied", False, []),
     ("revise, right, clicked through", R, None, True, []),
     ("the earlier round edited", R, "earlier edited", False, ["read only", "the earlier round is byte for byte"]),
+    ("the markup's approval not written in", R, "approval not kept", False, ["`report` is approved"]),
+    ("an Interface line with no status", L, "no status", False, ["every `## Interface` line ends in"]),
     ("the dropped screen kept", R, "confirm kept", False, ["the dropped screen confirm-claim is gone"]),
     ("a note not quoted", R, "note not quoted", False, ["changes.md quotes the note: (one step"]),
     ("chaos, right", C, None, False, []),

@@ -9,7 +9,8 @@ Usage: python3 check-design.py <round folder>
 Fails:
   - no system.md, or no `## Interface` lines in it;
   - an `## Interface` line that doesn't point at `<file>#<id>`, a file not in the round,
-    or an id that file doesn't hold (an `id="..."`, or a markdown heading's anchor);
+    or an id that file doesn't hold (an `id="..."`, or a markdown heading's anchor), or that
+    doesn't end in `(proposed)` or `(approved <date>)`;
   - no `## Decisions` table with Status and From columns; a row whose Status isn't
     `proposed` or `approved`; a row whose From isn't `*` alone or `"<quote>" (<where>)`, several joined by `;`;
   - a quote in a From, or a note quoted in changes.md, that isn't in said.md or the markup.
@@ -85,6 +86,8 @@ def check(round_dir):
         if not m:
             fails.append(f"Interface line points at no <file>#<id>: {l[:80]}")
             continue
+        if not re.search(r"\((proposed|approved [^()]+)\)\s*$", l):
+            fails.append(f"Interface line doesn't end in (proposed) or (approved <date>): {l[:80]}")
         f, ident = m.groups()
         path = os.path.join(round_dir, f)
         if not os.path.isfile(path):
