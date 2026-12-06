@@ -1,0 +1,4 @@
+{"kind": "functions", "timeout_s": 1200, "design": "design", "round": "round-1", "said": ["case/said.md"],
+ "pages_min": 2, "page_has": ["func ", "error", "example"],
+ "decision_from": ["60 characters", "(no network|in-process)"],
+ "question": {"about": "(latin|japanese)", "pick": "pick"}}

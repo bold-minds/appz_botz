@@ -1,0 +1,4 @@
+{"kind": "revise", "timeout_s": 1200, "design": "case/design", "round": "round-2", "earlier": "round-1",
+ "said": ["case/said.md", "case/design/markup.md"],
+ "changes_quote": ["search box", "mark claimed", "(one step too many|drop it)"],
+ "gone_ids": ["confirm-claim"], "screens_have": ["Mark claimed"]}

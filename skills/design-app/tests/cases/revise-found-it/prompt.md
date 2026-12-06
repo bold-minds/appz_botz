@@ -1,0 +1,1 @@
+Round 1 of the Found It design (`case/design/round-1/`) came back marked up; the notes are in `case/design/markup.md`, and what people said about the app is in `case/said.md`. Make the next round from the markup, in `case/design/`. I'll send it back for another look.
