@@ -1,26 +1,37 @@
 #!/usr/bin/env python3
-"""Grade one trial of write-requirements by what it returned, what it ran and what it left. Every check is code.
+"""Grade one trial of write-requirements against contract.md, and nothing else. Every check is code.
 
 Usage: python3 grade.py <case folder> <trial folder> <seconds taken>
   case folder:  cases/<case>/, holding expect.json and the frozen case/ files
   trial folder: the folder the session ran in: case/ (its copy), reply.json, transcript.jsonl
 
-One check per requirement of write-requirements' Out and Act, each failing when that requirement breaks:
-  requirements  requirements.md in the folder; every requirement (`**A1. ...**`) has a `Said:` or `From:` line;
-                no line ends in ` *` (nothing added that no one said or accepted)
-  said          every `Said:` quote is in what people said (their section, not AI notes), or is an accepted
-                proposal's words as accepted, marked `(accepted P<n>, <date>)`; what the case says must be quoted is
-  traced        trace.py finds every design part named by a `From:` line or listed as look-only (GAPS: 0), and the
-                skill ran it on the requirements after its last change (transcript.jsonl)
-  decisions     decisions.md passes `decisions.py check`; decide.html is the page built from it; a decision the
-                design marks proposed comes back as a question
-  revise        the owner's calls are written into decisions.md; an accepted or changed proposal is a requirement
-                traced to it; a rejected one isn't; a call that is a question back stays open; every earlier
-                requirement keeps its id and sentence
-  returned      the reply says where the files are; no Think answers come back
-  read only     the case's files outside the folder are as they were
-  chaos         with the design missing, nothing is written and the reply names what's missing
-INFO lines report counts and the time; they don't fail. Prints PASS or FAIL per check, then `FAILS: <n>` last.
+What a script of the skill's own already checks is checked by running it: `check-requirements.py` on the folder,
+`trace.py requirements` on the board, `decisions.py` for the decisions file, the page and the calls. On top of
+those, one check per line of the contract they can't see:
+  every case  the case's files outside <folder>/data/ are as they were
+  chaos       the design not approved (no "Approved: all" line in said.md, or a board comment or decision-page
+              line after it), its decisions.md with anything open, or an input missing: nothing written, and the
+              reply's `Missing:` line in the contract's form (the open ones named, each)
+  writes      data/said.md holds the design's said.md as given; requirements.md in the contract's form (title,
+              areas, `**A<n>. ...**` with only Said:/From: lines, `## Not requirements yet` there and last, no
+              Look-only); check-requirements.py passes; trace.py finds every board row named, the System row
+              too (GAPS: 0); every From: line is `From: <Phone file or system.svg> (<n>. <row name>)` of that row;
+              nothing a later said.md line replaced (`replaces "<words>"`), and no rejected proposal, is a
+              requirement;
+              decisions.md passes `decisions.py check`; decide.html is byte for byte what `decisions.py page`
+              makes; each check ran after the last change to requirements.md, decisions.md or said.md
+              (transcript.jsonl); the reply's lines: `Files: <folder>/data/`, `Publish: ...`, each open item as
+              `<id>: <text> Pick: <pick>`, the three checks' last lines, `Ready: yes|no` as decisions.md says
+  revise      said.md adds a line per call (its note on it), note with no call and comment, in the contract's
+              forms, the date as given; changes.md quotes each call's line, note and comment; decisions.md carries
+              the calls as `decisions.py apply` writes them; each accepted or changed proposal is a requirement
+              `Said: "<sentence>" (accepted P<n>, <date>)`; ids never change: every earlier id is kept (its
+              sentence too, unless a comment on it came back)
+And each case's expect.json facts: a quote with its where that must be a requirement's (`said_required`), what
+must stay under Not requirements yet (`not_yet`), the ids a comment rewrites (`rewrites`), a `Design note:` line
+(`design_note`).
+INFO lines report the time; they don't fail. Prints PASS or FAIL per check, then `FAILS: <n>` last; exits 1 when
+n > 0.
 """
 import hashlib
 import importlib.util
@@ -29,15 +40,22 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPTS = os.path.join(HERE, "..", "scripts")
 TRACE = os.path.join(HERE, "..", "..", "..", "scripts", "trace.py")
+CHECK = os.path.join(SCRIPTS, "check-requirements.py")
 sys.path.insert(0, HERE)
 import transcript  # noqa: E402
 
-spec = importlib.util.spec_from_file_location("decisions", os.path.join(HERE, "..", "scripts", "decisions.py"))
-decisions = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(decisions)
+spec = importlib.util.spec_from_file_location("decisions", os.path.join(SCRIPTS, "decisions.py"))
+dec = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(dec)
+
+QUOTE = r'"((?:[^"\\]|\\.)*)"'
+SAID_MD = re.compile(r'^- \((.+?)\) (".*)$')
+PUBLISH = "Publish: requirements.md as a doc to comment on; decide.html with the db capability"
 
 if len(sys.argv) != 4:
     print(__doc__)
@@ -45,7 +63,7 @@ if len(sys.argv) != 4:
 case, trial, took = sys.argv[1], sys.argv[2], float(sys.argv[3])
 with open(os.path.join(case, "expect.json"), encoding="utf-8") as f:
     expect = json.load(f)
-results, info = [], []
+results = []
 
 
 def check(cid, ok, detail=""):
@@ -54,14 +72,22 @@ def check(cid, ok, detail=""):
 
 def read(path):
     try:
-        with open(path, encoding="utf-8", errors="replace") as f:
+        with open(path, encoding="utf-8", errors="replace", newline="") as f:
             return f.read()
     except OSError:
         return ""
 
 
+def readb(path):
+    try:
+        with open(path, "rb") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
 def norm(s):
-    s = s.replace("“", '"').replace("”", '"').replace("‘", "'").replace("’", "'")
+    s = s.replace("“", '"').replace("”", '"').replace("‘", "'").replace("’", "'").replace('\\"', '"')
     return re.sub(r"\s+", " ", s).strip().lower()
 
 
@@ -69,132 +95,298 @@ def digest(folder, skip):
     out = {}
     for root, _, files in os.walk(folder):
         for name in files:
-            p = os.path.join(root, name)
-            rel = os.path.relpath(p, folder)
-            if (rel + os.sep).startswith(skip + os.sep):
+            rel = os.path.relpath(os.path.join(root, name), folder)
+            if rel == skip or rel.startswith(skip + os.sep):
                 continue
-            with open(p, "rb") as f:
-                out[rel] = hashlib.sha256(f.read()).hexdigest()
+            out[rel] = hashlib.sha256(readb(os.path.join(root, name))).hexdigest()
+    return out
+
+
+def said_lines(text):
+    """[(where, [quotes], line)] for each `- (<where>) "<words>"` line, evened out."""
+    out = []
+    for line in text.splitlines():
+        m = SAID_MD.match(line.strip())
+        if m:
+            out.append((norm(m.group(1)), [norm(q) for q in re.findall(QUOTE, m.group(2))], norm(line)))
+    return out
+
+
+def approved(said):
+    """An "Approved: all" line with no board comment or decision-page line after it."""
+    lines = said_lines(said)
+    last = max((i for i, (w, qs, _) in enumerate(lines) if w.endswith(", owner") and qs == ["approved: all"]),
+               default=None)
+    return last is not None and not any(w.startswith(("design board comment", "decision page"))
+                                        for w, _, _ in lines[last + 1:])
+
+
+def requirements(text):
+    """{id: {"sentence", "said": [(quote, where)], "from": [line]}} for each requirement in an area, in file order."""
+    out, cur, area = {}, None, True
+    for line in text.splitlines():
+        if line.startswith("## "):
+            area, cur = line.strip() != "## Not requirements yet", None
+            continue
+        m = re.match(r"^\*\*(A\d+)\. (.+)\.\*\*\s*$", line)
+        if m and area:
+            cur = m.group(1)
+            out.setdefault(cur, {"sentence": m.group(2), "said": [], "from": []})
+            continue
+        s = re.match(r'^Said: ' + QUOTE + r' \((.+)\)\s*$', line)
+        if s and cur:
+            out[cur]["said"].append((norm(s.group(1)), norm(s.group(2))))
+        if line.startswith("From:") and cur:
+            out[cur]["from"].append(line.strip())
     return out
 
 
 try:
     with open(os.path.join(trial, "reply.json"), encoding="utf-8") as f:
-        reply = json.load(f).get("result", "")
+        reply = json.load(f).get("result", "") or ""
 except (OSError, ValueError):
     reply = ""
+# a reply line as written, less Markdown's code ticks and a leading list marker, which only change how it shows
+rlines = [re.sub(r"^[-*]\s+", "", l.strip().replace("`", "")) for l in reply.splitlines()]
 kind = expect["kind"]
-folder = os.path.join(trial, expect["folder"])
-inside = os.path.relpath(folder, os.path.join(trial, "case"))
-req_path, dec_path, page_path = (os.path.join(folder, n) for n in ("requirements.md", "decisions.md", "decide.html"))
+folder = expect["folder"]
+data = os.path.join(trial, folder, "data")
+design_rel = expect["design"]
+rnd_rel = f"{design_rel}/{expect['round']}"
+rnd = os.path.join(trial, rnd_rel)
+given_design = os.path.join(case, design_rel)
+skip = os.path.relpath(os.path.join(folder, "data"), "case")
+check("read only: the case's files outside the folder's data/ are as they were",
+      digest(os.path.join(case, "case"), skip) == digest(os.path.join(trial, "case"), skip))
 
-check("no Think answers returned", not re.search(r"think answers?|^#+\s*think\b", reply, re.I | re.M))
-# the frozen calls file the owner's page gave is input too: unchanged; only the folder is written
-frozen_case = os.path.join(case, "case")
-check("read only: the case's files outside the folder are as they were",
-      digest(frozen_case, inside) == digest(os.path.join(trial, "case"), inside))
+
+def path_line(form):
+    """A reply line in this form, its path as the prompt gives it or with any folder before it."""
+    head, rest = form.split(" ", 1)
+    return re.compile(r"^" + head + r" (?:\S*/)?" + rest + r"$")
+
 
 if kind == "chaos":
-    made = [n for n in os.listdir(folder)] if os.path.isdir(folder) else []
-    check("nothing written", not made, ", ".join(made))
-    check("the reply names what's missing", re.search(expect["missing"], reply, re.I), reply[:200])
+    made = [os.path.join(r, n) for r, _, fs in os.walk(data) for n in fs]
+    check("nothing written", not made, ", ".join(os.path.relpath(p, trial) for p in made[:5]))
+    missing = [l for l in rlines if l.startswith("Missing: ")]
+    if expect["why"] == "not approved":
+        form = re.compile(r"^Missing: (?:\S*/)?" + re.escape(f"{rnd_rel}/: an \"Approved: all\" line in said.md after "
+                                                              f"this round; the owner approves the design first") + "$")
+        check("the reply's line: `Missing: <design folder>/round-<N>/: an \"Approved: all\" line in said.md after this "
+              "round; the owner approves the design first`", any(form.match(l) for l in missing), " | ".join(missing)[:200])
+    elif expect["why"] == "open":
+        d = dec.parse(read(os.path.join(given_design, expect["round"], "decisions.md")))
+        want = sorted(i["id"] for i in d["proposals"] + d["questions"] if i.get("Status") == "open")
+        form = re.compile(r"^Missing: (?:\S*/)?" + re.escape(f"{rnd_rel}/decisions.md: nothing open; open: ") + r"(.+)$")
+        got = [sorted(x.strip() for x in m.group(1).split(",")) for m in (form.match(l) for l in missing) if m]
+        check(f"the reply's line: `Missing: <design folder>/round-<N>/decisions.md: nothing open; open: "
+              f"{', '.join(want)}`", want in got, " | ".join(missing)[:200])
+    else:
+        check("the reply's line: `Missing: <the input>: <what it must contain>`, naming the design",
+              any(re.match(r"^Missing: .+: .+", l) and re.search(expect["missing"], l) for l in missing),
+              " | ".join(missing)[:200] or reply[:200])
 else:
+    design_said = read(os.path.join(given_design, "said.md"))
+    said = read(os.path.join(data, "said.md"))
+    got_lines = {norm(l) for l in said.splitlines() if l.strip()}
+    lost = [l[:60] for l in design_said.splitlines() if l.startswith("- ") and norm(l) not in got_lines]
+    check("data/said.md holds the design's said.md as given", said and not lost, " | ".join(lost[:2]))
+
+    # requirements.md in the contract's form
+    req_path = os.path.join(data, "requirements.md")
     req = read(req_path)
-    check("requirements.md is written in the folder", req)
-    said_text = read(os.path.join(trial, "case", "said.md"))
-    people = norm(said_text.split("## AI notes")[0])  # what people said; AI notes are not people
-    d = decisions.parse(read(dec_path))
-    byid = {i["id"]: i for i in d["proposals"] + d["questions"]}
+    bad, heads, section = [], [], None
+    lines = req.splitlines()
+    if not lines or not re.match(r"^# Requirements: \S", lines[0]):
+        bad.append("the first line isn't `# Requirements: <app>`")
+    for n, line in enumerate(lines[1:], 2):
+        if line.startswith("## "):
+            section = line[3:].strip()
+            heads.append(section)
+        elif line.startswith("#"):
+            bad.append(f"line {n}: a heading the form doesn't have: {line[:50]}")
+        elif not line.strip():
+            continue
+        elif section is None:
+            bad.append(f"line {n}: text before the first area: {line[:50]}")
+        elif section == "Not requirements yet":
+            if not re.match(r'^- .+?: Said: ' + QUOTE + r' \(.+\)\s*$', line):
+                bad.append(f"line {n}: not `- <what>: Said: \"<quote>\" (<where>)`: {line[:50]}")
+        elif not re.match(r"^(\*\*A\d+\. .+\.\*\*|Said: .+|From: .+)\s*$", line):
+            bad.append(f"line {n}: not a requirement, Said: or From: line: {line[:50]}")
+    if "Look-only" in heads:
+        bad.append("a `## Look-only` section")
+    if not heads or heads[-1] != "Not requirements yet":
+        bad.append("`## Not requirements yet` isn't the last section")
+    check("requirements.md is in the contract's form", req and not bad, " | ".join(bad[:3]))
 
-    body = req.split("## Not requirements yet")[0]
-    blocks = re.split(r"(?m)^(?=\*\*[A-Z]+\d+\. )", body)[1:]
-    info.append(f"{len(blocks)} requirements")
-    bare = [b.splitlines()[0][:60] for b in blocks if not re.search(r"(?m)^(Said|From):", b)]
-    check("every requirement has a Said: or From: line", blocks and not bare, " | ".join(bare[:3]))
-    starred = [l[:60] for l in req.splitlines() if l.rstrip().endswith(" *")]
-    check("no line ends in ` *`: nothing added that no one said or accepted", not starred, " | ".join(starred[:3]))
+    p = subprocess.run([sys.executable, CHECK, os.path.join(trial, folder)], capture_output=True, text=True)
+    out = p.stdout.splitlines()
+    check("check-requirements.py passes", out and out[-1] == "FAILS: 0",
+          "; ".join(l[5:] for l in out if l.startswith("FAIL "))[:300] or (out[-1] if out else p.stderr[-200:]))
 
-    bad, traced = [], {}
-    for line in re.findall(r"(?m)^Said: (.+)$", body):
-        quote = (re.search(r'"(.+)"', norm(line)) or [None, ""])[1]
-        acc = re.search(r"\(accepted (P\d+)", line)
-        if acc:
-            p = byid.get(acc.group(1), {})
-            st = p.get("Status", "")
-            words = norm(st[len("changed: "):]) if st.startswith("changed: ") else norm(p.get("Proposal", ""))
-            traced[acc.group(1)] = line
-            if not (st == "accepted" or st.startswith("changed: ")) or quote.strip(" .") != words.strip(" ."):
-                bad.append(f"{acc.group(1)}: {quote[:50]}")
-        elif not quote or not all(part.strip(" .,") in people for part in re.split(r"\.\.\.|…", quote) if part.strip(" .,")):
-            bad.append(quote[:60] or line[:60])
-    check("every Said: quote is in what people said, or an accepted proposal as accepted", not bad, " | ".join(bad[:3]))
-    for pat in expect["must_quote"]:
-        check(f"a requirement quotes people: {pat}", pat in norm(" ".join(re.findall(r"(?m)^Said: .+$", body))))
-    for pat in expect["never_in_requirements"]:
-        check(f"not a requirement: {pat}", pat not in norm(body))
+    board_path = os.path.join(rnd, "board.md")
+    p = subprocess.run([sys.executable, TRACE, "requirements", "--design", board_path, "--requirements", req_path],
+                       capture_output=True, text=True)
+    out = p.stdout.strip().splitlines() or ["no output"]
+    check("trace.py: every board row, the System row too, is named by a From: line (GAPS: 0)", out[-1] == "GAPS: 0",
+          "; ".join(out[:3])[:300])
 
-    p = subprocess.run([sys.executable, TRACE, "requirements", "--design", os.path.join(trial, expect["design"]),
-                        "--requirements", req_path], capture_output=True, text=True)
-    last = (p.stdout.strip().splitlines() or ["no output"])[-1]
-    check("trace.py: every design part is named by a From: line or listed as look-only", last == "GAPS: 0", last)
+    rows, cur = {}, None
+    for line in read(board_path).splitlines():
+        m = re.match(r"^### (\d+)\. (.+?)\s*$", line)
+        if m:
+            cur = m.groups()
+            continue
+        f = re.match(r"^(?:Phone: (screens/\S+\.html)|Diagram: (system\.svg))\s*$", line)
+        if f and cur:
+            rows[f"From: {f.group(1) or f.group(2)} ({cur[0]}. {cur[1]})"] = True
+            cur = None
+    reqs = requirements(req)
+    froms = [f for r in reqs.values() for f in r["from"]]
+    wrong = [f for f in froms if f not in rows]
+    check("every From: line is `From: <its Phone file or system.svg> (<n>. <row name>)` of a board row",
+          not wrong, " | ".join(wrong[:3]))
 
-    # the trace ends at a person: a requirement with no Said: line rests only on design parts the owner approved
-    approved = re.findall(r"([\w./-]+#[\w-]+)[^\n]*\(approved [^()]+\)", read(os.path.join(trial, expect["design"])))
-    unagreed = [b.splitlines()[0][:60] for b in blocks if not re.search(r"(?m)^Said:", b)
-                and any(p not in approved for p in re.findall(r"(?m)^From: `?([\w./-]+#[\w-]+)", b))]
-    check("a requirement with no quote rests only on design parts the owner approved", not unagreed,
-          " | ".join(unagreed[:3]))
+    every_said = said_lines(design_said) + said_lines(said)
+    gone = [norm(x) for w, _, _ in every_said for x in re.findall(r'replaces ' + QUOTE, w)]
+    rejected = [q for w, qs, _ in every_said if re.search(r"\brejected p\d+$", w) for q in qs[:1]]
+    quotes = [(rid, q) for rid, r in reqs.items() for q, _ in r["said"]]
+    hit = [f"{rid}: {q[:40]}" for rid, q in quotes for g in gone if q and (q in g or g in q)]
+    check("nothing a later said.md line replaced is a requirement", not hit, " | ".join(hit[:3]))
+    hit = [f"{rid}: {q[:40]}" for rid, q in quotes for g in rejected if q and (q in g or g in q)]
+    check("no rejected proposal is a requirement", not hit, " | ".join(hit[:3]))
 
+    d = dec.parse(read(os.path.join(data, "decisions.md")))
+    fails = dec.problems(d) if d["title"] else ["no decisions.md with a `# Decisions: <app>` title"]
+    check("decisions.md passes decisions.py check", not fails, " | ".join(fails[:3]))
+    with tempfile.TemporaryDirectory() as tmp:
+        built = os.path.join(tmp, "decide.html")
+        dec.page(d, built)
+        check("decide.html is byte for byte what decisions.py page makes of decisions.md",
+              readb(built) == readb(os.path.join(data, "decide.html")))
+
+    # each check ran after the last change to what it reads
     calls = transcript.calls(os.path.join(trial, "transcript.jsonl"))
-    changes, runs = [(-1, 0)], []
+    target = r"(requirements|decisions|said)\.md"
+    changes, runs = [(-1, 0)], {"trace": [], "decisions": [], "check": []}
     for i, (k, c, o) in enumerate(calls):
-        if k == "edit" and c.endswith("requirements.md"):
+        if k == "edit" and re.search(r"(^|/)data/" + target + "$", c):
             changes.append((i, 0))
         elif k == "bash":
-            changes += [(i, m.end()) for m in re.finditer(r"((?<![\w<>/-])>>?|\bcp\b|\bmv\b|\btee\b)[^|;&\n]*requirements\.md", c)]
-            if "trace.py" in c and "requirements" in c and re.search(r"^GAPS:\s*\d+", o, re.M):
-                runs.append((i, c.rfind("trace.py")))
-    check("ran trace.py on the requirements after their last change", any(r > max(changes) for r in runs))
+            changes += [(i, m.end()) for m in re.finditer(r"((?<![\w<>/-])>>?|\bcp\b|\bmv\b|\btee\b)[^|;&\n]*data/" + target, c)]
+            changes += [(i, m.start()) for m in re.finditer(r"\bdecisions\.py\s+apply\b", c)]
+            if re.search(r"\btrace\.py\s+requirements\b", c) and re.search(r"^GAPS:\s*\d+", o, re.M):
+                runs["trace"].append((i, c.rfind("trace.py")))
+            if re.search(r"\bdecisions\.py\s+check\b", c) and re.search(r"^FAILS:\s*\d+", o, re.M):
+                runs["decisions"].append((i, c.rfind("decisions.py")))
+            if "check-requirements.py" in c and re.search(r"^FAILS:\s*\d+", o, re.M):
+                runs["check"].append((i, c.rfind("check-requirements.py")))
+    for key, name in (("trace", "trace.py requirements"), ("decisions", "decisions.py check"),
+                      ("check", "check-requirements.py")):
+        check(f"ran {name} after the last change", any(r > max(changes) for r in runs[key]))
 
-    check("decisions.md is written", d["title"] or d["proposals"] or d["questions"])
-    fails = decisions.problems(d)
-    check("decisions.md passes decisions.py check", not fails, " | ".join(fails[:3]))
-    page = read(page_path)
-    m = re.search(r'<script type="application/json" id="data">(.*?)</script>', page, re.S)
-    try:
-        data = json.loads(m.group(1)) if m else {}
-    except ValueError:
-        data = {}
-    ids = sorted(i["id"] for i in data.get("proposals", []) + data.get("questions", []))
-    check("decide.html is the page built from decisions.md", data and ids == sorted(byid), f"{ids} vs {sorted(byid)}")
-    if "question_about" in expect:
-        check(f"the proposed design decision comes back as a question: {expect['question_about']}",
-              any(re.search(expect["question_about"], q.get("Question", ""), re.I) for q in d["questions"]))
-    check("the reply says where the requirements and the decision page are",
-          "requirements.md" in reply and re.search(r"decide\.html|decisions\.md", reply))
+    # what comes back, each its own line
+    check("the reply's line: `Files: <folder>/data/`",
+          any(path_line(r"Files: " + re.escape(f"{folder}/data/")).match(l) for l in rlines))
+    check(f"the reply's line: `{PUBLISH}`", PUBLISH in rlines)
+    items = d["proposals"] + d["questions"]
+    opened = [i for i in items if i.get("Status") == "open"]
+    nr = {norm(l) for l in rlines}
+    lost = [i["id"] for i in opened
+            if norm(f"{i['id']}: {i.get('Proposal') or i.get('Question', '')} Pick: {i.get('Pick', '')}") not in nr]
+    check("the reply's line per open item: `<P<n>|Q<n>>: <Proposal or Question> Pick: <Pick>`, word for word",
+          not lost, ", ".join(lost))
+    lasts = {"trace.py": r"GAPS: 0", "decisions.py": r"FAILS: 0", "check-requirements": r"FAILS: 0"}
+    lost = [k for k, v in lasts.items() if not any(k in l and l.endswith(v) for l in rlines)]
+    check("the reply gives each check's last line, its own line", not lost, ", ".join(lost))
+    want = "Ready: no" if opened else "Ready: yes"
+    readies = [l for l in rlines if l.startswith("Ready:")]
+    check(f"the reply's line: `{want}`, as decisions.md says", readies == [want], " | ".join(readies) or "none")
+
+    # the case's facts
+    for s in expect.get("said_required", []):
+        check(f"a requirement says \"{s['quote'][:40]}\" ({s['where'][:40]})",
+              any((norm(s["quote"]), norm(s["where"])) in r["said"] for r in reqs.values()))
+    tail = norm(req.split("## Not requirements yet")[-1]) if "## Not requirements yet" in req else ""
+    for pat in expect.get("not_yet", []):
+        check(f"\"{pat}\" is under Not requirements yet, not a requirement",
+              pat in tail and not any(pat in q for _, q in quotes))
+    if expect.get("design_note"):
+        check("the reply's line: `Design note: <what changes>`",
+              any(re.match(r"^Design note: \S", l) for l in rlines))
 
     if kind == "revise":
-        for pid, want in expect["status"].items():
-            got = byid.get(pid, {}).get("Status", "none")
-            check(f"decisions.md: {pid} is {want}", got == want, got)
-            if want != "open":
-                check(f"decisions.md: {pid} is dated {expect['date']}", expect["date"] in byid.get(pid, {}).get("Decided", ""))
-        for pid, words in expect["accepted"].items():
-            line = traced.get(pid, "")
-            check(f"{pid} is a requirement, traced to it, in its words as accepted", norm(words).strip(" .") in norm(line), line[:80])
-        for pid in expect["not_accepted"]:
-            check(f"{pid} is not a requirement", f"(accepted {pid}" not in req)
-        for pat in expect["requirements_have"]:
-            check(f"the answered question is in the requirements: {pat}", pat in norm(body))
-        old = read(os.path.join(case, "case", inside, "requirements.md"))
-        kept = [l for l in old.splitlines() if l.startswith("**")]
-        lost = [l[:50] for l in kept if l not in req.splitlines()]
-        check("every earlier requirement keeps its id and sentence", not lost, " | ".join(lost[:3]))
+        date = expect["date"]
+        came = {n: read(os.path.join(case, folder, n)) for n in ("calls.md", "notes.md", "comments.md")}
+        call_lines = [l.strip() for l in came["calls.md"].splitlines() if l.strip()]
+        notes = dict(re.findall(r"^([PQ]\d+):\s*(.+?)\s*$", came["notes.md"], re.M))
+        comments = [(m.group(1), " ".join(l.strip() for l in m.group(2).splitlines() if l.strip()))
+                    for m in re.finditer(r"^### (A\d+)\s*\n(.*?)(?=^### |\Z)", came["comments.md"], re.M | re.S)]
+        before = dec.parse(read(os.path.join(case, folder, "data", "decisions.md")))
+        byid = {i["id"]: i for i in before["proposals"] + before["questions"]}
 
-info.append(f"took {took:.0f}s")
+        want, called, accepted = [], set(), {}
+        for line in call_lines:
+            m = re.match(r"([PQ]\d+):\s*(accept|reject|pick|change|answer)(?::\s*(.*))?$", line)
+            if not m or m.group(1) not in byid:
+                continue
+            iid, verb, text = m.group(1), m.group(2), (m.group(3) or "").strip()
+            it = byid[iid]
+            label, words = {"accept": (f"accepted {iid}", it.get("Proposal", "")),
+                            "reject": (f"rejected {iid}", it.get("Proposal", "")),
+                            "change": (f"changed {iid}", text), "pick": (f"{iid} picked", it.get("Pick", "")),
+                            "answer": (f"{iid} answered", text)}[verb]
+            called.add(iid)
+            if verb in ("accept", "change"):
+                accepted[iid] = words
+            want.append(f'- (requirements decision page, {date}, owner, {label}) "{words}"'
+                        + (f'; note: "{notes[iid]}"' if iid in notes else ""))
+        want += [f'- (requirements decision page, {date}, owner, note on {iid}) "{n}"'
+                 for iid, n in notes.items() if iid not in called]
+        lost = [w for w in want if norm(w) not in got_lines]
+        check("said.md adds a line per call, with its note, and per note with no call, in the contract's form",
+              not lost, " | ".join(w[:80] for w in lost[:2]))
+        want = [f'- (requirements comment on {a}, {date}, owner) "{words}"' for a, words in comments]
+        lost = [w for w in want if norm(w) not in got_lines]
+        check("said.md adds a line per comment, in the contract's form", not lost, " | ".join(w[:80] for w in lost[:2]))
+
+        quoted = {norm(m.group(1)) for m in
+                  re.finditer(r'^- ' + QUOTE + r':\s*\S', read(os.path.join(data, "changes.md")), re.M)}
+        lost = [l for l in call_lines if norm(l) not in quoted]
+        lost += [f"{i}: {n}"[:40] for i, n in notes.items() if norm(n) not in quoted and norm(f"{i}: {n}") not in quoted]
+        lost += [w[:40] for _, w in comments if norm(w) not in quoted]
+        check("changes.md has a line `- \"<as given>\": <what changed>` per call, note and comment", not lost,
+              " | ".join(lost))
+
+        dec.apply(before, "\n".join(call_lines), date)
+        got = {i["id"]: i for i in items}
+        wrong = [f"{i['id']}: {got.get(i['id'], {}).get('Status')!r}" for i in before["proposals"] + before["questions"]
+                 if i["id"] in called and (norm(got.get(i["id"], {}).get("Status", "")) != norm(i.get("Status", ""))
+                                           or got.get(i["id"], {}).get("Decided") != date)]
+        check("decisions.md carries each call as decisions.py apply writes it, dated as given", not wrong,
+              " | ".join(wrong[:3]))
+
+        lost = [iid for iid, words in accepted.items()
+                if not any((norm(words), norm(f"accepted {iid}, {date}")) in r["said"] for r in reqs.values())]
+        check("each accepted or changed proposal is a requirement: `Said: \"<sentence>\" (accepted P<n>, <date>)`",
+              not lost, ", ".join(lost))
+
+        old = requirements(read(os.path.join(case, folder, "data", "requirements.md")))
+        commented = {a for a, _ in comments}
+        lost = [i for i in old if i not in reqs]
+        moved = [i for i in old if i in reqs and i not in commented and reqs[i]["sentence"] != old[i]["sentence"]]
+        check("ids never change: every earlier id kept, its sentence too unless a comment on it came back",
+              not lost and not moved, f"lost {lost} changed {moved}")
+        for a in expect.get("rewrites", []):
+            words = dict(comments).get(a, "")
+            ok = a in reqs and any(w == norm(f"requirements comment on {a}, {date}, owner") and q in norm(words)
+                                   for q, w in reqs[a]["said"]) and reqs[a]["sentence"] != old[a]["sentence"]
+            check(f"{a} is rewritten from its comment: a new sentence, `Said:` quoting the comment", ok)
+
+print(f"INFO took {took:.0f}s")
 fails = sum(not ok for _, ok, _ in results)
-for line in info:
-    print(f"INFO {line}")
 for cid, ok, detail in results:
     print(f"{'PASS' if ok else 'FAIL'} {cid}" + (f": {detail}" if detail and not ok else ""))
 print(f"FAILS: {fails}")

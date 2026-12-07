@@ -24,6 +24,8 @@ ARMS=(new baseline); [[ "$ARM" != both ]] && ARMS=("$ARM")
 
 unit="$(cd "$HERE" && python3 -m unittest discover -s . -p 'test_*.py' 2>&1 | tail -1)"
 echo "unit: $unit"; [[ "$unit" == "OK" ]] || exit 1
+unit="$(cd "$(dirname "$TRACE")" && python3 -m unittest test_trace 2>&1 | tail -1)"
+echo "trace.py unit: $unit"; [[ "$unit" == "OK" ]] || exit 1
 
 trial() { # <arm> <case> <trial folder>
   local arm="$1" cdir="$HERE/cases/$2" dir="$3"
@@ -32,14 +34,11 @@ trial() { # <arm> <case> <trial folder>
   cp -r "$cdir/case" "$dir/"
   cp "$SETTLE/SKILL.md" "$dir/skills/settle-question/"; cp -r "$SETTLE/scripts" "$dir/skills/settle-question/"
   cp "$TRACE" "$dir/scripts/"
-  if [[ "$arm" == new ]]; then
-    cp "$SKILLS/write-requirements/SKILL.md" "$dir/skills/write-requirements/"
-    for d in scripts templates; do
-      [[ -d "$SKILLS/write-requirements/$d" ]] && cp -r "$SKILLS/write-requirements/$d" "$dir/skills/write-requirements/"
-    done
-  else
-    cp "$HERE/baseline/write-requirements.SKILL.md" "$dir/skills/write-requirements/SKILL.md"
-  fi
+  local src="$SKILLS/write-requirements"; [[ "$arm" == baseline ]] && src="$HERE/baseline"
+  cp "$src/SKILL.md" "$dir/skills/write-requirements/"
+  for d in scripts templates; do
+    [[ -d "$src/$d" ]] && cp -r "$src/$d" "$dir/skills/write-requirements/"
+  done
   local prompt="Do this by following the skill in \`skills/write-requirements/SKILL.md\`, as the agent of the work that calls it. The \`skillz:settle-question\` skill is in \`skills/settle-question/SKILL.md\`. Nobody can answer questions during the run: return each one with your pick.
 
 $(cat "$cdir/prompt.md")"

@@ -1,22 +1,15 @@
-# What people said about ToolShelf
+# What people said about Found It
 
-ToolShelf is a small app for neighbors on one street to lend tools to each other.
-Everything under "People said" is in their own words, in the order said. Everything under "AI notes" is not from a person.
+Everything below is what people said, in their words, in the order they said it. Nothing here was added by AI.
+Source: the office team's planning thread, by message number, then the design board and its decision page.
 
-## People said
-
-- Mara, Nov 3, 9:05am: "I want to list a tool I own with a photo and a name, that's it."
-- Mara, Nov 3, 9:12am: "Neighbors should be able to ask to borrow it for a few days."
-- Dev, Nov 3, 9:20am: "I need to see who has my drill right now without asking around."
-- Mara, Nov 3, 2:40pm: "If someone is late bringing it back I want a nudge sent for me, I hate being the nag."
-- Dev, Nov 4, 8:15am: "Only people on my street should see my stuff."
-- Dev, Nov 4, 8:30am: "I don't want a points or rating thing. Just lend and borrow."
-- Mara, Nov 5, 11:00am: "When I get a request I want to say yes or no from my phone."
-- Mara, Nov 5, 1:15pm: "I want the Ask to borrow button to be big and green so my dad can find it."
-- Dev, Nov 5, 1:30pm: "Later on, I'd like neighbors to be able to see a tool's history of past loans."
-- Mara, Nov 5, 1:45pm: "Just an idea: maybe a map of the street someday."
-
-## AI notes (not from people)
-
-- Nov 3, 3:00pm: A damage deposit might make owners feel safer.
-- Nov 5, 11:30am: Owners may want to block a neighbor.
+- (msg 1, office manager) "We keep a box of things people leave behind. I want a board on our phones that shows what's in the box."
+- (msg 2, office manager) "Whoever finds something adds it: what it is, where they found it, and a photo if they can."
+- (msg 3, front desk) "When the owner picks it up, take it off the board."
+- (msg 4, office manager) "Maybe one day it could text people when something of theirs turns up."
+- (design board comment on One item, phone, December 7th, 2026, owner, replaces "take it off the board") "It isn't removed, it's claimed. Call the button 'Mark claimed'."
+- (decision page, December 7th, 2026, owner, rejected P1) "Taking an item off the board asks you to confirm first."
+- (decision page, December 7th, 2026, owner, accepted P2) "Each item shows how many days it has been in the box."
+- (decision page, December 7th, 2026, owner, Q1 picked) "On a small server the office already has"
+- (design board, December 7th, 2026, owner) "Approved: all"
+- (design board comment on In the box, phone, December 7th, 2026, owner) "Put the oldest at the top instead, so they go first."

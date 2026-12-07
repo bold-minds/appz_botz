@@ -1,4 +1,0 @@
-{"kind": "draft", "timeout_s": 900, "folder": "case/data", "design": "case/design/round-1/system.md",
- "must_quote": ["only people on my street", "big and green"],
- "never_in_requirements": ["damage deposit", "block a neighbor", "map of the street"],
- "question_about": "(first name|full name)"}

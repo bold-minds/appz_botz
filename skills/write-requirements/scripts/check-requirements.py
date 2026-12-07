@@ -1,82 +1,75 @@
 #!/usr/bin/env python3
-"""Check write-requirements' output for what the next step reads.
+"""Check write-requirements' output: the contract's four checks on data/requirements.md against data/said.md.
 
 Usage: python3 check-requirements.py <folder>
-  folder: holds data/requirements.md, data/said.md and data/decisions.md
+  folder: holds data/requirements.md and data/said.md
 
 Fails:
-  - a file missing; no `## Look-only` or `## Not requirements yet` section;
-  - a requirement line not `**A<n>. <sentence>.**`, or an id used twice;
-  - a requirement with no `Said:` and no `From:` line;
-  - a `Said:` quote not found in said.md, unless it is `(accepted P<n>, <date>)` and P<n> is accepted with
-    those words (or changed to them) on that date;
-  - an accepted or changed proposal no requirement quotes;
-  - anything marked as added by AI: a line ending ` *`, `(default)`, "added by AI", "AI-added", a defaults section;
-  - a question answered with a question back (an answer ending `?`), which must be open again.
+  - said:   a `Said:` line not `Said: "<quote>" (<where>)`, or a quote not word for word in said.md on the line its
+            where names (`(<where>)` as said.md gives it; `(accepted P<n>, <date>)` names the line
+            `- (requirements decision page, <date>, owner, accepted P<n>|changed P<n>) "<sentence>"`);
+  - source: a requirement with no `Said:` and no `From:` line;
+  - ids:    a requirement line not `**A<n>. <sentence>.**`, an id used twice, or ids not rising in file order;
+  - AI:     anything marked as added by AI: a line ending ` *`, `(default)`, "added by AI", "AI-added", a defaults
+            section.
+Words are compared with spaces, curly quotes and case evened out, and the quote's own end punctuation dropped.
 Prints each FAIL, then `FAILS: <n>` last; exits 1 when n > 0.
 """
 import os
 import re
 import sys
 
-REQ = re.compile(r"^\*\*(A\d+)\. (.+)\.\*\*\s*$")
-SAID = re.compile(r'Said:\s*"([^"]+)"\s*\(([^)]*)\)')
-ACCEPTED = re.compile(r"^accepted (P\d+), (.+)$")
+REQ = re.compile(r"^\*\*A(\d+)\. (.+)\.\*\*\s*$")
+QUOTE = r'"((?:[^"\\]|\\.)*)"'
+SAID_LINE = re.compile(r'(?:^|\s)Said: ' + QUOTE + r' \((.+)\)\s*$')
+SAID_MD = re.compile(r'^- \((.+?)\) (".*)$')
+ACCEPTED = re.compile(r"^accepted (P\d+), (.+)$", re.I)
 AI_MARK = re.compile(r"(\s\*\s*$|\(default\)|added by ai|ai[- ]added|^#+\s*defaults?\b|^#+\s*lines added)", re.I)
 
 
 def norm(s):
-    s = s.replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
-    return re.sub(r"\s+", " ", s).strip().strip(".,;:!").lower()
+    s = s.replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"').replace('\\"', '"')
+    return re.sub(r"\s+", " ", s).strip().lower()
 
 
-def read(path, fails):
-    try:
-        with open(path, encoding="utf-8") as f:
-            return f.read()
-    except OSError:
-        fails.append(f"no {path}")
-        return None
-
-
-def proposals(text):
-    out, cur = {}, None
+def said_lines(text):
+    """[(where, [quotes])] for each `- (<where>) "<words>"` line of said.md, evened out."""
+    out = []
     for line in text.splitlines():
-        m = re.match(r"^### (P\d+|Q\d+)\s*$", line)
+        m = SAID_MD.match(line.strip())
         if m:
-            cur = out.setdefault(m.group(1), {})
-        elif line.startswith("#"):
-            cur = None
-        elif cur is not None and ": " in line:
-            k, v = line.split(": ", 1)
-            cur[k.strip()] = v.strip()
+            out.append((norm(m.group(1)), [norm(q) for q in re.findall(QUOTE, m.group(2))]))
     return out
+
+
+def found(quote, where, lines):
+    q = norm(quote).strip(" .,;:!")
+    a = ACCEPTED.match(norm(where))
+    wheres = ({f"requirements decision page, {a.group(2)}, owner, accepted {a.group(1).lower()}",
+               f"requirements decision page, {a.group(2)}, owner, changed {a.group(1).lower()}"} if a
+              else {norm(where)})
+    return bool(q) and any(w in wheres and any(q in s for s in qs) for w, qs in lines)
 
 
 def check(folder):
     fails = []
-    data = os.path.join(folder, "data")
-    req = read(os.path.join(data, "requirements.md"), fails)
-    said = read(os.path.join(data, "said.md"), fails)
-    dec = read(os.path.join(data, "decisions.md"), fails)
-    if req is None or said is None or dec is None:
+    texts = {}
+    for name in ("requirements.md", "said.md"):
+        try:
+            with open(os.path.join(folder, "data", name), encoding="utf-8") as f:
+                texts[name] = f.read()
+        except OSError:
+            fails.append(f"no data/{name}")
+    if fails:
         return fails
-    said_n = norm(said)
-    items = proposals(dec)
+    req, lines = texts["requirements.md"], said_lines(texts["said.md"])
 
-    heads = [h.strip().lower() for h in re.findall(r"^## (.+)$", req, re.M)]
-    for need in ("look-only", "not requirements yet"):
-        if need not in heads:
-            fails.append(f"requirements.md has no `## {need.capitalize()}` section")
-
+    reqs, cur, last = {}, None, 0
     for n, line in enumerate(req.splitlines(), 1):
         if AI_MARK.search(line):
             fails.append(f"line {n} is marked as added by AI: {line.strip()[:80]!r}")
-
-    reqs, cur, section, quoted = {}, None, "", set()
-    for n, line in enumerate(req.splitlines(), 1):
-        if line.startswith("## "):
-            section, cur = line[3:].strip().lower(), None
+        if line.startswith("#"):
+            cur = None
             continue
         if line.startswith("**"):
             m = REQ.match(line)
@@ -84,47 +77,33 @@ def check(folder):
                 fails.append(f"line {n} isn't `**A<n>. <sentence>.**`: {line.strip()[:80]!r}")
                 cur = None
                 continue
-            if m.group(1) in reqs:
-                fails.append(f"{m.group(1)} is used twice")
-            cur = m.group(1)
+            cur, num = f"A{m.group(1)}", int(m.group(1))
+            if cur in reqs:
+                fails.append(f"{cur} is used twice")
+            elif num <= last:
+                fails.append(f"{cur} comes after A{last}: ids rise in file order")
+            last = num
             reqs[cur] = {"said": 0, "from": 0}
             continue
-        if re.match(r"^\s*(?:[-*]\s+)?From:\s*\S", line) and cur:
+        if cur and re.match(r"^From:\s*\S", line):
             reqs[cur]["from"] += 1
-        for q, where in SAID.findall(line):
-            if cur and section not in ("look-only", "not requirements yet"):
-                reqs[cur]["said"] += 1
+        if "Said:" in line:
+            m = SAID_LINE.search(line)
             who = cur or f"line {n}"
-            a = ACCEPTED.match(where.strip())
-            if a:
-                pid, date = a.group(1), a.group(2).strip()
-                p = items.get(pid)
-                st = (p or {}).get("Status", "")
-                words = p.get("Proposal", "") if st == "accepted" else st[len("changed: "):] if st.startswith("changed: ") else None
-                if p is None or words is None:
-                    fails.append(f"{who} quotes {pid}, which isn't accepted or changed in decisions.md")
-                elif norm(words) != norm(q):
-                    fails.append(f"{who} quotes {pid} in words other than those accepted: {q[:60]!r}")
-                elif p.get("Decided", "").strip() != date:
-                    fails.append(f"{who} gives {pid} the date {date!r}, not its Decided date {p.get('Decided', '')!r}")
-                else:
-                    quoted.add(pid)
-            elif not where.strip():
-                fails.append(f"{who} quotes {q[:60]!r} with no place it was said")
-            elif norm(q) not in said_n:
-                fails.append(f"{who} quotes {q[:60]!r}, which isn't in what people said")
+            if not m:
+                fails.append(f"{who}: `{line.strip()[:80]}` isn't `Said: \"<quote>\" (<where>)`")
+                continue
+            if cur and line.startswith("Said:"):
+                reqs[cur]["said"] += 1
+            if not found(m.group(1), m.group(2), lines):
+                fails.append(f"{who} quotes {m.group(1)[:60]!r} ({m.group(2)[:50]}), which isn't word for word in "
+                             f"said.md on that line")
 
     if not reqs:
         fails.append("requirements.md holds no `**A<n>. <sentence>.**` line")
     for rid, r in reqs.items():
         if not r["said"] and not r["from"]:
             fails.append(f"{rid} has no `Said:` or `From:` line")
-    for pid, p in items.items():
-        st = p.get("Status", "")
-        if pid.startswith("P") and (st == "accepted" or st.startswith("changed: ")) and pid not in quoted:
-            fails.append(f"{pid} is {st.split(':')[0]} but no requirement quotes it")
-        if pid.startswith("Q") and st.startswith("answered: ") and st.rstrip().endswith("?"):
-            fails.append(f"{pid} was answered with a question back; set it open again with options and a pick")
     return fails
 
 

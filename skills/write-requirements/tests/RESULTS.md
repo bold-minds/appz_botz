@@ -1,5 +1,17 @@
 # write-requirements test results
 
+## December 7th, 2026: requirements from the design board
+
+write-requirements now reads design-app's approved board (`contract.md`, accepted on the decision page the same day): every board row, the System row included, is named by a `From:` line; nothing is written until `said.md` has "Approved: all" for the round and the design's `decisions.md` has nothing open ("We don't move to requirements until design is done."); revisions read `calls.md`, `notes.md` and `comments.md`; every reply item is a fixed line (`Missing:`, `Files:`, `Publish:`, picks word for word, `Design note:`, each check's last line, `Ready: yes|no`). `trace.py` reads `board.md`; `check-requirements.py` rewritten; `## Look-only` gone. Cases: integration-found-it, e2e-revise-found-it, chaos-design-missing, chaos-design-not-approved, chaos-design-open (the ToolShelf and tally cases removed). Feedling dry run: 33 requirements over all 18 rows, every check clean.
+
+| Run | Cost | Result | What changed after it |
+|---|---|---|---|
+| `2026-12-07-v1` | $2.57 | 12 of 15 | grader: code ticks and list markers ignored on reply lines; skill: an accepted design proposal quoted whole with its period, and paths in `Missing:` lines as the caller gave them |
+| `2026-12-07-v2` (the two failing cases only) | $1.18 | 6 of 6 | — |
+| `2026-12-07-v3` (full) | $2.32 | 15 of 15 | — |
+
+Unit: `test_grade.py` (62 rows), `test_check_requirements.py` (19 rows), `test_decisions.py`, `scripts/test_trace.py` (47 tests), all under 4 s.
+
 ## December 6th, 2026, run 2: every requirement rests on a person
 
 A milestones sample showed requirements no one asked for: requirements resting on design parts an AI drew and no one approved. Now write-requirements writes nothing while any design part is `(proposed)` (the owner approves parts at design-app's markup), and the grader fails a requirement with no quote that rests on a part not approved. New case `chaos-design-not-approved`. New arm, three trials each (`2026-12-06-v3`), $4.05:

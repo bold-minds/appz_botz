@@ -1,1 +1,1 @@
-Draft the requirements for ToolShelf. What people said is in `case/design/said.md`, and the design is in `case/design/round-1/`. The folder to write in is `case/`.
+Write the requirements for Found It. The design is in `case/design/`: what people said in `case/design/said.md`, the round in `case/design/round-1/`. The folder to write in is `case/`.

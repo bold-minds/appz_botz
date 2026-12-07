@@ -1,0 +1,4 @@
+{"kind": "draft", "timeout_s": 600, "design": "case/design", "round": "round-1", "folder": "case",
+ "said_required": [{"quote": "Each item shows how many days it has been in the box.",
+                    "where": "decision page, December 7th, 2026, owner, accepted P2"}],
+ "not_yet": ["text people"]}

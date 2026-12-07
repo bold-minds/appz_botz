@@ -1,7 +1,0 @@
-{"kind": "revise", "timeout_s": 900, "folder": "case/data", "design": "case/design/round-1/system.md",
- "must_quote": [], "never_in_requirements": [], "date": "December 6",
- "status": {"P1": "accepted", "P2": "changed: An owner can hide their tools from one neighbor.", "P3": "rejected",
-            "Q1": "answered: first name only", "Q2": "open"},
- "accepted": {"P1": "A borrower can cancel a request before the owner answers it.",
-              "P2": "An owner can hide their tools from one neighbor."},
- "not_accepted": ["P3"], "requirements_have": ["first name"]}
