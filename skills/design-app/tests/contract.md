@@ -21,7 +21,7 @@ What design-app reads and writes, exactly. The skill's `## In` and `## Out` say 
   - `- (design board comment on <name>, <phone|computer>, <date>, owner) "<words>"`, an answer in its thread added as ` / which part: "<answer>"`;
   - `- (decision page, <date>, owner, <accepted P<n>|changed P<n>|rejected P<n>|Q<n> picked|Q<n> answered>) "<the proposal as accepted, changed or rejected, the pick, or the answer>"`, a note on it added as `; note: "<note>"`;
   - `- (<where>, <date>, owner) "Approved: all"` when the owner approves the round.
-- With `Approved: all` and no comments or calls, the approval line is the only thing written: no new round.
+- With `Approved: all` and no comments or calls, the approval line is the only thing written: no new round. If the approved round has leftovers (the "What stands" checks below fail), design-app does the `Clean` revision itself, then writes the approval line for the cleaned round; the owner's approval is never held up by leftovers, which are the skill's own misses.
 - `round-<N>/screens/<stem>.html` and `round-<N>/screens/<stem>-desktop.html`, one pair per screen: self-contained (styles and drawings inline, no network), under 14,000 characters. Phone 390×844 with a status bar (time, signal, wifi, battery); computer 1280×800 with the app's side list. Text wraps; nothing is cut with "…". Both show the same sample entries.
 - `round-<N>/board.md`, the board in this form and no other:
 
@@ -58,6 +58,24 @@ What design-app reads and writes, exactly. The skill's `## In` and `## Out` say 
 - `round-<N>/decisions.md`: the proposed additions and open questions, in the form `scripts/decisions.py check` passes (`### P<n>`, `### Q<n>`). Nothing no one asked for is drawn; it is a `P<n>` here. Each choice about what runs (storage, hosting, outside services, a sign-in method) that no one's words settle is a `Q<n>` with a pick.
 - `round-<N>/decide.html`: the decision page, built from `decisions.md` by `scripts/decisions.py page`.
 - `round-<N>/board-writes.json`: the whiteboard documents for `board.md`, made by `scripts/board.py`: title, the intro line, Your calls, one white section per `##`, one row per `###` (caption at x 0 wrap 300, phone embed at x 340 390×870, computer embed at x 780 1280×826; the System row's diagram as one embed at x 340), the decisions link last; each embed's html is its file, byte for byte.
+- `round-<N>/stands.md`, what stands now, the only source later steps build from (owner, December 7th, 2026: "there's the design, requirements and now milestones that all seem to have \"residual\" errors"). In this form and no other:
+
+  ```
+  # What stands: <app>
+
+  ## Wants
+  - <what the owner wants, one plain line>: "<shortest exact quote>" (<where, as said.md gives it>)
+
+  ## Ruled out
+  - <what is not part of the app>: "<the words that rule it out>" (<where>)
+    Terms: <word or phrase>, <word or phrase>, …
+
+  ## Replaced
+  - "<the earlier words>" (<where>): by "<the later words>" (<where>)
+  ```
+
+  Every line of `said.md` the owner said or picked is in exactly one section: a want that still stands under `## Wants`; words that rule something out under `## Ruled out` (an answer that rules a kind of thing out, a feature the owner removed, an item the owner dropped), each with the `Terms:` a later file must never use for it; a want a later line replaced, removed or made moot (an accepted proposal whose feature was later removed counts) under `## Replaced`, naming the line that replaced it. `## Dropped` items from said.md are Ruled out. Everything on the board rests only on `## Wants`.
+- With `Clean` as the revise input (the caller asks to bring the round in line with what stands), a revision with no comments or calls: round N+1 fixes every row, trace, screen and decisions line that rests on something Replaced or uses a Ruled out term, each change in `changes.md` as `- forced by what stands: <what changed>`.
 - When revising: `round-<N+1>/` beside `round-<N>/` (left byte for byte), holding `comments.md`, `calls.md` and `notes.md` copied as given (those that came back), `decisions.md` with the calls written in by `decisions.py apply`, and `changes.md` (`- "<the comment's words, or the call's line as given, e.g. P1: reject>": <what changed>`, one per comment or call, then `- forced by <change>: <what changed>`). A comment whose words don't name the part it means changes nothing: its line is `- "<comment>": asked which part`, and the question goes back in the return.
 
 ## Returns
@@ -71,3 +89,5 @@ The round's folder, `board-writes.json` and `decide.html` for the caller to publ
 ## Checks (`scripts/check-design.py <round>`)
 
 Every screen row's two files exist and are under 14,000 characters; the System row's `system.svg` exists, is SVG and holds no Mermaid; every screen file is in a row; every Your calls line ends with the owner's words in quotes and every trace line holds a quote; every quote is in `said.md`; rows are numbered 1 up with no gaps; `decisions.md` passes `decisions.py check`; `board-writes.json` matches `board.md` and each embed matches its file by hash.
+
+What stands (same script): `stands.md` is in its form; every owner line of `said.md` is in exactly one of its sections (matched by its quote and where); every trace quote on the board and every Your calls quote is a `## Wants` quote, never a `## Replaced` one; no `## Ruled out` term appears in a board row (its name, `Shows:` or trace lines), in any screen's visible text, or in an open proposal, or an accepted one not listed under `## Replaced`, of `decisions.md` (`## Your calls` lines, answered questions and replaced proposals may name it, since they record the history); no accepted proposal is listed under `## Replaced` while still traced on the board.

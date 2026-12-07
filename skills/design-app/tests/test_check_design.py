@@ -26,13 +26,49 @@ def load(name, path):
 check_design = load("check_design", CHECK)
 board = load("board", BOARD)
 
+# said.md holds a line someone other than the owner said (msg 9) and an approval line: neither needs a section.
 SAID = """# What people said about Shelf
 
 - (chat, December 5th, 2026, owner) "Show me every book I own, newest first."
 - (chat, December 5th, 2026, owner) "Lend a book to a friend and see who has it."
+- (chat, December 5th, 2026, owner) "Put the books in colour order."
 - (decision page, December 6th, 2026, owner, Q1 answered) "Keep it on this  laptop only."
+- (decision page, December 6th, 2026, owner, accepted P2) "Each book shows its colour on the list."
+- (decision page, December 6th, 2026, owner, accepted P3) "Each book gets a printed label."
 - (chat, December 6th, 2026, owner) "Call it the \\"Shelf\\" app."
+- (chat, December 6th, 2026, owner) "Newest first is better than colour."
+- (chat, December 6th, 2026, owner) "Forget the labels."
+- (msg 9, a friend) "Could it track late books?"
+- (design board, December 7th, 2026, owner) "Approved: all"
+
+## Dropped by the owner
+
+- dropped: Reading streaks
 """
+STANDS = """# What stands: Shelf
+
+## Wants
+- Every book, newest first: "Show me every book I own, newest first." (chat, December 5th, 2026, owner)
+- Lending: "Lend a book to a friend and see who has it." (chat, December 5th, 2026, owner)
+- Its name: "Call it the \\"Shelf\\" app." (chat, December 6th, 2026, owner)
+- Newest first, not colour: "Newest first is better than colour." (chat, December 6th, 2026, owner)
+
+## Ruled out
+- Anything off this laptop: "Keep it on this laptop only." (decision page, December 6th, 2026, owner, Q1 answered)
+  Terms: cloud, sync
+- Printed labels: "Forget the labels." (chat, December 6th, 2026, owner)
+  Terms: label, labels
+- Reading streaks: "Reading streaks" (dropped)
+  Terms: streak, streaks
+
+## Replaced
+- "Put the books in colour order." (chat, December 5th, 2026, owner): by "Newest first is better than colour." (chat, December 6th, 2026, owner)
+- "Each book shows its colour on the list." (decision page, December 6th, 2026, owner, accepted P2): by "Newest first is better than colour." (chat, December 6th, 2026, owner)
+- "Each book gets a printed label." (decision page, December 6th, 2026, owner, accepted P3): by "Forget the labels." (chat, December 6th, 2026, owner)
+"""
+P3_REPLACED = '- "Each book gets a printed label." (decision page, December 6th, 2026, owner, accepted P3): by "Forget the labels." (chat, December 6th, 2026, owner)\n'
+P3_WANTED = '- Printed labels: "Each book gets a printed label." (decision page, December 6th, 2026, owner, accepted P3)\n'
+STREAKS = '- Reading streaks: "Reading streaks" (dropped)\n  Terms: streak, streaks\n'
 BOARD_MD = """# Board: Shelf
 
 ## Your calls
@@ -78,6 +114,27 @@ Why: You'd see how long it has been away.
 Pick: accept
 Status: open
 
+### P2
+Proposal: Each book shows its colour on the list.
+Why: You sort by colour.
+Pick: accept
+Status: accepted
+Decided: December 6th, 2026
+
+### P3
+Proposal: Each book gets a printed label.
+Why: A label finds a book's place.
+Pick: accept
+Status: accepted
+Decided: December 6th, 2026
+
+### P4
+Proposal: Books you lend sync to the cloud.
+Why: You'd see them anywhere.
+Pick: reject
+Status: rejected
+Decided: December 6th, 2026
+
 ## Questions
 
 ### Q1
@@ -86,6 +143,14 @@ Blocks: Whether Shelf needs anything online.
 Pick: On this laptop
 Why: You said one laptop.
 Status: open
+
+### Q2
+Question: Should Shelf sync to the cloud?
+Blocks: Whether Shelf needs anything online.
+Pick: No
+Why: You said one laptop.
+Status: answered: No
+Decided: December 6th, 2026
 """
 
 
@@ -98,6 +163,7 @@ BASE = {
     "round-1/board.md": BOARD_MD,
     "round-1/system.svg": SVG,
     "round-1/decisions.md": DECISIONS,
+    "round-1/stands.md": STANDS,
     "round-1/screens/books.html": page("Books"),
     "round-1/screens/books-desktop.html": page("Books, computer"),
     "round-1/screens/lend.html": page("Lending"),
@@ -185,6 +251,71 @@ ROWS = [
     ("an order that leaves an element out",
      {}, {"edit": edit_writes(lambda ops: [dict(o, data=dict(o["data"], order=o["data"]["order"][:-1])) if o["path"] == "board/meta" else o for o in ops])},
      "board/meta doesn't match board.md"),
+    # what stands
+    ("no stands.md", {}, {"round-1/stands.md": None}, "no stands.md"),
+    ("stands.md titled for another app", {"round-1/stands.md": STANDS.replace("stands: Shelf", "stands: Shelves")}, {},
+     "stands.md doesn't open `# What stands: Shelf`"),
+    ("stands.md with no ## Replaced section", {"round-1/stands.md": STANDS.split("## Replaced")[0]}, {},
+     "not Wants, Ruled out, Replaced"),
+    ("a stands.md line not in its form", {"round-1/stands.md": STANDS.replace('- Lending: "Lend a book to a friend and see who has it." (chat, December 5th, 2026, owner)', "- Lending")}, {},
+     "stands.md has a line not in its form: - Lending"),
+    ("a Ruled out entry with no Terms line", {"round-1/stands.md": STANDS.replace("  Terms: streak, streaks\n", "")}, {},
+     "Ruled out \"Reading streaks\" has no `Terms:` line"),
+    ("an entry no line of said.md says, by quote and where",
+     {"round-1/stands.md": STANDS.replace("## Ruled out", '- Late books: "Could it track late books?" (chat, December 5th, 2026, owner)\n\n## Ruled out')}, {},
+     "is no line of said.md, by its quote and where"),
+    ("an entry whose quote and where match two lines",
+     {"round-1/stands.md": STANDS.replace("## Ruled out", '- Books: "book" (chat, December 5th, 2026, owner)\n\n## Ruled out')}, {},
+     "matches more than one line of said.md"),
+    ("an owner line in no section", {"round-1/stands.md": STANDS.replace('- Its name: "Call it the \\"Shelf\\" app." (chat, December 6th, 2026, owner)\n', "")}, {},
+     "said.md's line (chat, December 6th, 2026, owner) \"Call it the"),
+    ("an owner line in two sections",
+     {"round-1/stands.md": STANDS.replace("## Replaced", '- Another name: "Call it the \\"Shelf\\" app." (chat, December 6th, 2026, owner)\n  Terms: nickname\n\n## Replaced')}, {},
+     "is in more than one section of stands.md: Ruled out, Wants"),
+    ("a dropped item in no section", {"round-1/stands.md": STANDS.replace(STREAKS, "")}, {},
+     "said.md's line (dropped) Reading streaks is in no section"),
+    ("a dropped item under Wants",
+     {"round-1/stands.md": STANDS.replace(STREAKS, "").replace("\n## Ruled out", '- Streaks: "Reading streaks" (dropped)\n\n## Ruled out')}, {},
+     "dropped item Reading streaks is under ## Wants, not ## Ruled out"),
+    ("a row traced to a Replaced line", {"round-1/board.md": BOARD_MD.replace('newest first."\nPhone', 'newest first.", "Put the books in colour order."\nPhone')}, {},
+     "row 1 rests on words listed under ## Replaced: \"Put the books in colour order.\""),
+    ("a row traced to an accepted proposal listed under Replaced",
+     {"round-1/board.md": BOARD_MD.replace('Needed for: "Lend a book to a friend"', 'Needed for: "Lend a book to a friend"\nYou accepted: "Each book shows its colour on the list."')}, {},
+     "row 2 still traces P2, an accepted proposal listed under ## Replaced"),
+    ("a row traced to words that rule something out",
+     {"round-1/board.md": BOARD_MD.replace('Needed for: "Lend a book to a friend"', 'Needed for: "Lend a book to a friend", "Keep it on this laptop only."')}, {},
+     "row 2 quotes words not under ## Wants: \"Keep it on this laptop only.\""),
+    ("a row traced to a line in no section",
+     {"round-1/board.md": BOARD_MD.replace('Needed for: "Lend a book to a friend"', 'Needed for: "Lend a book to a friend", "Could it track late books?"')}, {},
+     "row 2 quotes words not under ## Wants: \"Could it track late books?\""),
+    ("a Your calls line quoting a Replaced line",
+     {"round-1/board.md": BOARD_MD.replace("- It stays", '- Colour order: "Put the books in colour order."\n- It stays')}, {},
+     "Your calls rests on words listed under ## Replaced"),
+    ("a Your calls line naming a Ruled out term and quoting the ruling",
+     {"round-1/board.md": BOARD_MD.replace("- It stays", '- No labels and no sync: "Forget the labels."\n- It stays')}, {}, None),
+    ("a Ruled out term in a row's name", {"round-1/board.md": BOARD_MD.replace("### 2. Lending", "### 2. Lending and sync")}, {},
+     "row 2 uses a Ruled out term: sync in its name"),
+    ("a Ruled out term in a row's Shows", {"round-1/board.md": BOARD_MD.replace("newest first.\nYou said", "newest first, each with its label.\nYou said")}, {},
+     "row 1 uses a Ruled out term: label in its Shows"),
+    ("a Ruled out term in a row's trace line", {"round-1/stands.md": STANDS.replace("Terms: cloud, sync", "Terms: cloud, sync, show me")}, {},
+     "row 1 uses a Ruled out term: show me in its trace"),
+    ("a Ruled out term in another case", {"round-1/board.md": BOARD_MD.replace("newest first.\nYou said", "newest first. SYNC\nYou said")}, {},
+     "row 1 uses a Ruled out term: sync in its Shows"),
+    ("a Ruled out term only inside longer words", {"round-1/board.md": BOARD_MD.replace("newest first.\nYou said", "newest first, asynchronous, labelled.\nYou said")}, {}, None),
+    ("a Ruled out term on a screen", {"round-1/screens/books.html": page("Books").replace("</h1>", "</h1><button>Sync now</button>")}, {},
+     "screens/books.html shows a Ruled out term: sync"),
+    ("a Ruled out term in a screen's placeholder", {"round-1/screens/lend.html": page("Lending").replace("</h1>", '</h1><input placeholder="Search the cloud">')}, {},
+     "screens/lend.html shows a Ruled out term: cloud"),
+    ("a Ruled out term only in a screen's tags, scripts, styles and title",
+     {"round-1/screens/books.html": '<!doctype html><html><head><title>Sync</title><style>.sync{color:red}</style></head>'
+      '<body class="sync"><script>var cloud = 1;</script><!-- cloud --><h1 data-x="sync">Books</h1></body></html>\n'}, {}, None),
+    ("a Ruled out term in an open proposal", {"round-1/decisions.md": DECISIONS.replace("A lent book shows the day it was lent.", "A lent book is kept in the cloud.")}, {},
+     "decisions.md P1 (open) uses a Ruled out term: cloud"),
+    ("a Ruled out term in the Why of an open proposal", {"round-1/decisions.md": DECISIONS.replace("how long it has been away", "how long it has been away, with a streak")}, {},
+     "decisions.md P1 (open) uses a Ruled out term: streak"),
+    ("a Ruled out term in an accepted proposal not listed under Replaced",
+     {"round-1/stands.md": STANDS.replace(P3_REPLACED, "").replace("\n## Ruled out", P3_WANTED + "\n## Ruled out")}, {},
+     "decisions.md P3 (accepted) uses a Ruled out term: label"),
 ]
 
 
@@ -238,6 +369,14 @@ class TestCheckDesign(unittest.TestCase):
             rnd = build(os.path.join(root, "ok"), {}, {})
             p = subprocess.run([sys.executable, CHECK, rnd], capture_output=True, text=True)
             self.assertEqual((p.returncode, p.stdout), (0, "FAILS: 0\n"))
+
+    def test_stands_only(self):
+        """--stands runs only the What stands checks: a round's other FAILs don't show."""
+        with tempfile.TemporaryDirectory() as root:
+            rnd = build(root, {"round-1/screens/extra.html": page("Sync")}, {"round-1/decisions.md": None})
+            p = subprocess.run([sys.executable, CHECK, "--stands", rnd], capture_output=True, text=True)
+            self.assertEqual((p.returncode, p.stdout),
+                             (1, "FAIL screens/extra.html shows a Ruled out term: sync\nFAILS: 1\n"))
 
 
 if __name__ == "__main__":

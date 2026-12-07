@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Check a design round against the contract's checks.
 
-Usage: python3 check-design.py <round folder>
+Usage: python3 check-design.py [--stands] <round folder>
+  --stands: only the What stands checks (an approved round's leftovers).
   round folder: <design folder>/round-<N>/, holding board.md, screens/, system.svg, decisions.md and
   board-writes.json. What people said is read from <design folder>/said.md.
 
@@ -14,9 +15,24 @@ Fails:
   - decisions.md failing write-requirements' `decisions.py check`;
   - board-writes.json not what scripts/board.py makes from board.md (the title and decisions link are
     taken as the file gives them), or an embed whose html doesn't match its file by hash.
+What stands, read from <round>/stands.md (check_stands):
+  - no stands.md, or one not in its form (`# What stands: <the board's app>`, then `## Wants`, `## Ruled out`,
+    `## Replaced` in that order; each Ruled out entry followed by its `Terms:` line);
+  - an entry whose quote and where match no line of said.md, or more than one;
+  - a line of said.md the owner said or picked (`owner` among its where's fields; every `- dropped:` item, where
+    `dropped`) in no section, or in more than one; a dropped item anywhere but `## Ruled out`. An `"Approved: all"`
+    line is about a round, not the app, and isn't sorted;
+  - a row's trace quote whose said.md line isn't under `## Wants` (an accepted proposal listed under `## Replaced`
+    is named as still traced); a Your calls quote whose line is under `## Replaced` (a call may quote words that
+    rule something out: it records the ruling);
+  - a `## Ruled out` term, matched as a whole word or phrase whatever its case, in a row's name, Shows or trace
+    lines, in a screen's visible text (its body less tags, scripts and styles, plus placeholder and value
+    attributes), or in the Proposal or Why of a proposal that is open, or accepted and not listed under
+    `## Replaced`.
 Prints each FAIL, then `FAILS: <n>` last; exits 1 when n > 0.
 """
 import hashlib
+import html
 import importlib.util
 import json
 import os
@@ -168,7 +184,214 @@ def check_writes(rnd):
     return fails
 
 
-def check(rnd):
+# ---- what stands -------------------------------------------------------------------------------------------------
+STANDS_SECTIONS = ("Wants", "Ruled out", "Replaced")
+Q = r'"((?:[^"\\]|\\.)*)"'
+ENTRY = re.compile(r"- (.+?): %s \((.*)\)" % Q)                       # Wants and Ruled out
+REPLACED = re.compile(r"- %s \((.*?)\): by %s \((.*)\)" % (Q, Q))
+TERMS = re.compile(r"\s+Terms: (.+)")
+APPROVAL = '"Approved: all"'
+
+
+def said_lines(text):
+    """said.md -> [{"where", "words", "owner", "dropped"}]: each `- (<where>) <words>` line and each `- dropped:` item."""
+    out = []
+    for raw in text.splitlines():
+        s = raw.strip()
+        if s.startswith("- dropped: "):
+            out.append({"where": "dropped", "words": s[len("- dropped: "):], "owner": True, "dropped": True})
+            continue
+        if not s.startswith("- ("):
+            continue
+        depth, inq, end = 0, False, None
+        for i in range(2, len(s)):
+            c = s[i]
+            if c == '"' and s[i - 1] != "\\":
+                inq = not inq
+            elif not inq and c == "(":
+                depth += 1
+            elif not inq and c == ")":
+                depth -= 1
+                if depth == 0:
+                    end = i
+                    break
+        if end is None:
+            m = re.match(r"- \((.*?)\) \"", s)
+            if not m:
+                continue
+            end = m.end(1)
+        where = s[3:end]
+        out.append({"where": where, "words": s[end + 1:].strip(), "dropped": False,
+                    "owner": "owner" in [f.strip() for f in where.split(",")]})
+    return out
+
+
+def parse_stands(text, app):
+    """stands.md -> ({section: [entry]}, form fails). An entry: {"quote", "where", "what", "terms", "by"}."""
+    secs, fails, part, last = {}, [], None, None
+    lines = text.splitlines()
+    heads = [l for l in lines if l.startswith("#")]
+    if not heads or heads[0].rstrip() != f"# What stands: {app}":
+        fails.append(f"stands.md doesn't open `# What stands: {app}`")
+    got = [l[3:].strip() for l in heads if l.startswith("## ")]
+    if got != list(STANDS_SECTIONS):
+        fails.append(f"stands.md's sections are {got}, not Wants, Ruled out, Replaced")
+    for raw in lines:
+        line = raw.rstrip()
+        if not line.strip() or line.startswith("# "):
+            continue
+        if line.startswith("## "):
+            part = line[3:].strip()
+            secs.setdefault(part, [])
+            last = None
+            continue
+        tm = TERMS.fullmatch(line)
+        if part == "Ruled out" and tm and last is not None and last["terms"] is None:
+            last["terms"] = [t.strip() for t in tm.group(1).split(",") if t.strip()]
+            continue
+        m = (REPLACED if part == "Replaced" else ENTRY).fullmatch(line) if part in STANDS_SECTIONS else None
+        if not m:
+            fails.append(f"stands.md has a line not in its form: {line[:70]}")
+            continue
+        if part == "Replaced":
+            last = {"quote": m.group(1), "where": m.group(2), "what": "", "terms": None, "by": (m.group(3), m.group(4))}
+        else:
+            last = {"what": m.group(1), "quote": m.group(2), "where": m.group(3), "terms": None, "by": None}
+        secs[part].append(last)
+    for e in secs.get("Ruled out", []):
+        if not e["terms"]:
+            fails.append(f"stands.md: Ruled out \"{e['quote'][:50]}\" has no `Terms:` line")
+    return secs, fails
+
+
+def match_line(quote, where, lines):
+    """The said.md lines an entry's quote and where name: [index], or None when they name more than one."""
+    q, w = norm(quote), norm(where)
+    hits = [i for i, l in enumerate(lines) if norm(l["where"]) == w and q and q in norm(l["words"])]
+    return hits if len({norm(lines[i]["words"]) for i in hits}) <= 1 else None
+
+
+def term_re(t):
+    return re.compile(r"(?<!\w)" + r"\s+".join(re.escape(w) for w in t.split()) + r"(?!\w)", re.I)
+
+
+def terms_in(text, terms):
+    return [t for t, rx in terms if rx.search(text)]
+
+
+def visible(page):
+    """A screen's visible text: its body less tags, scripts, styles and comments, plus placeholder and value."""
+    s = re.sub(r"(?is)<!--.*?-->|<(head|script|style|title)\b.*?</\1\s*>", " ", page)
+    attrs = re.findall(r"""\b(?:placeholder|value)\s*=\s*(?:"([^"]*)"|'([^']*)')""", s, re.I)
+    s = re.sub(r"<[^>]*>", " ", s)
+    return html.unescape(" ".join([s] + [a or b for a, b in attrs]))
+
+
+def check_stands(rnd, b):
+    p = os.path.join(rnd, "stands.md")
+    said_path = os.path.join(os.path.dirname(os.path.abspath(rnd)), "said.md")
+    if not os.path.isfile(said_path):
+        return []  # check_quotes has said so
+    if not os.path.isfile(p):
+        return ["no stands.md"]
+    secs, fails = parse_stands(read(p), b["app"])
+    if fails:
+        return fails
+    lines = said_lines(read(said_path))
+    where_of = {}  # said.md line -> the sections it is in
+    for sec in STANDS_SECTIONS:
+        for e in secs[sec]:
+            sides = [(e["quote"], e["where"], True)] + ([(e["by"][0], e["by"][1], False)] if e["by"] else [])
+            for quote, where, counts in sides:
+                hit = match_line(quote, where, lines)
+                if hit is None:
+                    fails.append(f"stands.md: \"{quote[:50]}\" ({where[:40]}) matches more than one line of said.md")
+                elif not hit:
+                    fails.append(f"stands.md: \"{quote[:50]}\" ({where[:40]}) is no line of said.md, by its quote and where")
+                elif counts:
+                    for i in hit:
+                        where_of.setdefault(i, set()).add(sec)
+    for i, l in enumerate(lines):
+        if not l["owner"] or norm(l["words"]) == APPROVAL:
+            continue
+        got = where_of.get(i, set())
+        name = f"({l['where'][:40]}) {l['words'][:50]}"
+        if not got:
+            fails.append(f"said.md's line {name} is in no section of stands.md")
+        elif len(got) > 1:
+            fails.append(f"said.md's line {name} is in more than one section of stands.md: {', '.join(sorted(got))}")
+        elif l["dropped"] and got != {"Ruled out"}:
+            fails.append(f"said.md's dropped item {l['words'][:50]} is under ## {next(iter(got))}, not ## Ruled out")
+
+    # the accepted proposals listed under Replaced, by id
+    replaced_p = {}
+    for i, l in enumerate(lines):
+        m = re.match(r"decision page,.*\b(?:accepted|changed) (P\d+)\b", norm(l["where"]))
+        if m and "Replaced" in where_of.get(i, set()):
+            replaced_p[i] = m.group(1)
+
+    def holders(q):
+        # a quote that is a said.md line whole is that line, even when a later line also holds its words (a renamed
+        # label quotes the old one); otherwise every line holding it
+        whole = [i for i, l in enumerate(lines)
+                 if norm(q) and norm(q).strip('"').rstrip(".") == norm(l["words"]).strip('"').rstrip(".")]
+        return whole or [i for i, l in enumerate(lines) if norm(q) and norm(q) in norm(l["words"])]
+
+    for c in b["calls"]:
+        for q in QUOTE.findall(c):
+            hs = holders(q)
+            if hs and all("Replaced" in where_of.get(i, set()) for i in hs):
+                fails.append(f"Your calls rests on words listed under ## Replaced: \"{q[:60]}\"")
+    rows = [r for s in b["sections"] for r in s["rows"]]
+    for r in rows:
+        for t in r["traces"]:
+            for q in QUOTE.findall(t.partition(": ")[2]):
+                hs = holders(q)
+                if not hs or any("Wants" in where_of.get(i, set()) for i in hs):
+                    continue
+                pid = next((replaced_p[i] for i in hs if i in replaced_p), None)
+                if pid:
+                    fails.append(f"row {r['n']} still traces {pid}, an accepted proposal listed under ## Replaced: \"{q[:60]}\"")
+                elif any("Replaced" in where_of.get(i, set()) for i in hs):
+                    fails.append(f"row {r['n']} rests on words listed under ## Replaced: \"{q[:60]}\"")
+                else:
+                    fails.append(f"row {r['n']} quotes words not under ## Wants: \"{q[:60]}\"")
+
+    terms, seen = [], set()
+    for e in secs["Ruled out"]:
+        for t in e["terms"]:
+            if t.lower() not in seen:
+                seen.add(t.lower())
+                terms.append((t, term_re(norm(t))))
+    if not terms:
+        return fails
+    for r in rows:
+        places = [(where, terms_in(norm(text), terms)) for where, text in
+                  (("name", r["name"]), ("Shows", r["shows"] or ""), ("trace", " ".join(r["traces"])))]
+        found = [(w, ts) for w, ts in places if ts]
+        if found:
+            fails.append(f"row {r['n']} uses a Ruled out term: " + "; ".join(f"{', '.join(ts)} in its {w}" for w, ts in found))
+    scr = os.path.join(rnd, "screens")
+    if os.path.isdir(scr):
+        for f in sorted(os.listdir(scr)):
+            if f.endswith(".html"):
+                ts = terms_in(norm(visible(read(os.path.join(scr, f)))), terms)
+                if ts:
+                    fails.append(f"screens/{f} shows a Ruled out term: {', '.join(ts)}")
+    dp = os.path.join(rnd, "decisions.md")
+    if os.path.isfile(dp):
+        dec = load("decisions", DECISIONS_PY)
+        out_ids = set(replaced_p.values())
+        for pr in dec.parse(read(dp))["proposals"]:
+            st = pr.get("Status", "")
+            if st == "open" or ((st == "accepted" or st.startswith("changed: ")) and pr["id"] not in out_ids):
+                ts = terms_in(norm(" ".join([pr.get("Proposal", ""), pr.get("Why", ""), st])), terms)
+                if ts:
+                    fails.append(f"decisions.md {pr['id']} ({st.split(':')[0]}) uses a Ruled out term: {', '.join(ts)}")
+    return fails
+
+
+def check(rnd, stands_only=False):
     p = os.path.join(rnd, "board.md")
     if not os.path.isfile(p):
         return [f"no board.md in {rnd}"]
@@ -176,15 +399,18 @@ def check(rnd):
         b = board.parse(read(p))
     except board.BoardError as e:
         return [str(e)]
+    if stands_only:
+        return check_stands(rnd, b)
     return (check_files(rnd, b) + check_quotes(rnd, b) + check_numbers(b)
-            + check_decisions(rnd) + check_writes(rnd))
+            + check_decisions(rnd) + check_writes(rnd) + check_stands(rnd, b))
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    args = [a for a in sys.argv[1:] if a != "--stands"]
+    if len(args) != 1:
         print(__doc__)
         sys.exit(2)
-    fails = check(sys.argv[1].rstrip("/"))
+    fails = check(args[0].rstrip("/"), stands_only="--stands" in sys.argv[1:])
     for f in fails:
         print(f"FAIL {f}")
     print(f"FAILS: {len(fails)}")

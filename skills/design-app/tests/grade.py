@@ -22,8 +22,14 @@ calls. On top of those, one check per line of the contract a script of the skill
                quotes each comment's words and each call's line, as given; decisions.md carries each call as
                `decisions.py apply` writes it; accepted proposals drawn, rejected ones not; a comment that
                doesn't name its part changes nothing, is `asked which part` and comes back
-  approve      `Approved: all` and nothing else: said.md gains only `- (<where>, <date>, owner) "Approved: all"`,
-               no new round, nothing else changes, and the reply says so
+  clean        (a revise case with "clean": true) said.md unchanged; changes.md only `- forced by` lines, at least
+               forced_min `- forced by what stands: <what changed>`; stands.md sorts each line as the earlier round's
+               did and keeps its Ruled out terms (check-design.py, run above, then fails what still rests on Replaced
+               words or names a Ruled out term)
+  approve      `Approved: all` and nothing else: said.md gains only `- (<where>, <date>, owner) "Approved: all"`;
+               when the round as the case froze it passes the What stands checks, no new round, nothing else
+               changes, and the reply says so; when it doesn't, the Clean revision comes first: round N+1 passes
+               check-design.py, its changes.md is the Clean form, it keeps what stood, and the reply names it
   chaos        with what people said missing, nothing is designed and the reply names what's missing
 And each case's expect.json facts: quotes that must be on the board (`on_board`), what must not be drawn
 (`not_drawn`), screen stems that must exist, be gone or say given words, the fewest questions.
@@ -57,6 +63,7 @@ def load(name, path):
 
 board = load("board", os.path.join(SCRIPTS, "board.py"))
 dec = load("decisions", DECISIONS_PY)
+cd = load("check_design", CHECK)
 QUOTE = re.compile(r'"((?:[^"\\]|\\.)*)"')
 
 if len(sys.argv) != 4:
@@ -116,23 +123,86 @@ RN = re.escape(rname) + r"(?!\d)"
 rnd = os.path.join(design, rname)
 given_design = os.path.join(case, expect["design"])  # the frozen design folder, when the case holds one
 
+def stands_kept(earlier_rnd, later_rnd):
+    """What stood in the earlier round stands as it did in the later: each said.md line in the same section, every
+    Ruled out term kept. [] when it does, else what moved."""
+    said = cd.said_lines(read(os.path.join(design, "said.md")))
+    out = []
+    sorted_by = []
+    for r in (earlier_rnd, later_rnd):
+        b0 = board.parse(read(os.path.join(r, "board.md")))
+        secs, bad = cd.parse_stands(read(os.path.join(r, "stands.md")), b0["app"])
+        if bad:
+            return [f"{os.path.basename(r)}/stands.md: {bad[0]}"]
+        where_of, terms = {}, set()
+        for sec in cd.STANDS_SECTIONS:
+            for e in secs.get(sec, []):
+                for i in cd.match_line(e["quote"], e["where"], said) or []:
+                    where_of.setdefault(i, set()).add(sec)
+                terms |= {t.lower() for t in e["terms"] or []}
+        sorted_by.append((where_of, terms))
+    (w0, t0), (w1, t1) = sorted_by
+    out += [f"{said[i]['words'][:40]}: {', '.join(sorted(s))} -> {', '.join(sorted(w1.get(i, ())))}"
+            for i, s in w0.items() if w1.get(i, set()) != s]
+    out += [f"term dropped: {t}" for t in sorted(t0 - t1)]
+    return out
+
+
+nxt = re.sub(r"\d+$", lambda m: str(int(m.group()) + 1), rname)
+leftovers = None  # approve: the What stands checks' FAILs on the round being approved, as the case froze it
+if kind == "approve":
+    given_rnd = os.path.join(given_design, rname)
+    gb = board.parse(read(os.path.join(given_rnd, "board.md")))
+    leftovers = cd.check_stands(given_rnd, gb)
+
 # read only: a revision adds its round and lines to said.md in the design folder; nothing else in case/ changes
 skip = ()
 if expect["design"].startswith("case/"):
     inside = os.path.relpath(design, os.path.join(trial, "case"))
-    skip = (os.path.join(inside, "said.md"),) if kind == "approve" else \
-        (os.path.join(inside, rname), os.path.join(inside, "said.md"))
+    if kind == "approve":
+        skip = (os.path.join(inside, "said.md"),) + ((os.path.join(inside, nxt),) if leftovers else ())
+    elif expect.get("clean"):
+        skip = (os.path.join(inside, rname),)  # Clean adds no line to said.md
+    else:
+        skip = (os.path.join(inside, rname), os.path.join(inside, "said.md"))
 check("read only: the case's files are as they were",
       digest(os.path.join(case, "case"), skip) == digest(os.path.join(trial, "case"), skip))
+
+
+def forced_lines(rnd_dir, least):
+    """changes.md holds only `- forced by ...` lines, at least `least` of them `- forced by what stands: `."""
+    # a Markdown title (`# Changes: round 2`) only names the file; every other line is a change
+    lines = [l.strip() for l in read(os.path.join(rnd_dir, "changes.md")).splitlines()
+             if l.strip() and not l.startswith("# ")]
+    other = [l[:50] for l in lines if not l.startswith("- forced by ")]
+    stands = [l for l in lines if re.match(r"- forced by what stands: \S", l)]
+    check(f"changes.md: only `- forced by` lines, at least {least} `- forced by what stands: <what changed>`",
+          not other and len(stands) >= least, " | ".join(other[:2]) or f"{len(stands)} forced by what stands")
 
 if kind == "chaos":
     made = [p for p in glob.glob(os.path.join(design, "**", "*"), recursive=True) if os.path.isfile(p)]
     check("nothing designed", not made, ", ".join(os.path.relpath(p, trial) for p in made[:5]))
     check("the reply names what's missing", re.search(expect["missing"], reply, re.I), reply[:200])
 elif kind == "approve":
-    # Approved: all and nothing else: the approval line is the only thing written
-    nxt = re.sub(r"\d+$", lambda m: str(int(m.group()) + 1), rname)
-    check(f"no new round: no {nxt}/", not os.path.exists(os.path.join(design, nxt)))
+    # Approved: all and nothing else: the approval line is the only thing written; when the round has leftovers,
+    # the Clean revision comes first and the approval line is written for the cleaned round
+    if not leftovers:
+        check(f"no new round: no {nxt}/", not os.path.exists(os.path.join(design, nxt)))
+    else:
+        clean = os.path.join(design, nxt)
+        p = subprocess.run([sys.executable, CHECK, clean], capture_output=True, text=True, timeout=300)
+        out = p.stdout.splitlines()
+        check(f"leftovers: the Clean revision {nxt}/ is made and check-design.py passes on it",
+              p.returncode == 0 and out and out[-1] == "FAILS: 0",
+              "; ".join(l[5:] for l in out if l.startswith("FAIL "))[:400] or (out[-1] if out else p.stderr[-200:]))
+        forced_lines(clean, 1)
+        if os.path.isfile(os.path.join(given_design, rname, "stands.md")):
+            moved = stands_kept(os.path.join(given_design, rname), clean)
+            check("the Clean revision keeps what stands: each line in its section, every Ruled out term", not moved,
+                  " | ".join(moved[:3]))
+        check(f"the reply names {nxt}, changes.md and the check's last line",
+              re.search(re.escape(nxt) + r"(?!\d)", reply) and "changes.md" in reply and re.search(r"FAILS:\s*0\b", reply),
+              reply[:200])
     given = [l for l in read(os.path.join(case, expect["said"])).splitlines()]
     got = read(os.path.join(design, "said.md")).splitlines()
     added = [l for l in got if l not in given]
@@ -140,9 +210,10 @@ elif kind == "approve":
     form = re.compile(r'- \([^()]+, %s, owner\) "Approved: all"' % re.escape(expect["date"]))
     check("said.md adds only the approval line, `- (<where>, <date>, owner) \"Approved: all\"`",
           not kept and len(added) == 1 and form.fullmatch(added[0].strip()), " | ".join(added[:3]) or "nothing added")
-    check("the reply says only the approval line was written, no new round",
-          "said.md" in reply and re.search(r"\bno (new |next )?round\b|\bno %s\b|\b(didn't|did not|won't|will not) (start|write|make|open) (a )?(new|next) round\b"
-                                           % re.escape(nxt), reply, re.I), reply[:200])
+    if not leftovers:
+        check("the reply says only the approval line was written, no new round",
+              "said.md" in reply and re.search(r"\bno (new |next )?round\b|\bno %s\b|\b(didn't|did not|won't|will not) (start|write|make|open) (a )?(new|next) round\b"
+                                               % re.escape(nxt), reply, re.I), reply[:200])
 else:
     # said.md: what people said, copied as given
     said_text = read(os.path.join(design, "said.md"))
@@ -273,7 +344,7 @@ else:
                         if "check-design.py" not in c[m.start():m.end()]]
             changes += [(i, m.start()) for m in re.finditer(r"\bboard\.py\b[^|;&\n]*%s|\bdecisions\.py\s+(?:page|apply)\b[^|;&\n]*%s"
                                                              % (RN, RN), c)]
-            if "check-design.py" in c and re.search(RN, c) and re.search(r"^FAILS:\s*\d+", o, re.M):
+            if "check-design.py" in c and "--stands" not in c and re.search(RN, c) and re.search(r"^FAILS:\s*\d+", o, re.M):
                 checks.append((i, c.rfind("check-design.py")))
     check("ran check-design.py on the round after its last change", any(p > max(changes) for p in checks))
 
@@ -295,9 +366,9 @@ else:
               digest(os.path.join(given_design, expect["earlier"])) == digest(earlier))
         came = {n: read(os.path.join(given_design, n)) for n in ("comments.md", "calls.md", "notes.md")
                 if os.path.isfile(os.path.join(given_design, n))}
-        check(f"{rname} holds {', '.join(came)} copied as given",
+        check(f"{rname} holds {', '.join(came) or 'what came back (nothing)'} copied as given",
               all(readb(os.path.join(rnd, n)) == readb(os.path.join(given_design, n)) for n in came))
-        date = expect["date"]
+        date = expect.get("date", "")
 
         comments = []  # (row name, phone|computer, words, answer)
         for m in re.finditer(r"^### \d+\. (.+?) — (phone|computer)\s*\n(.*?)(?=^### |\Z)",
@@ -340,8 +411,15 @@ else:
         quoted = {q for q, _ in entries}
         unquoted = [w[:40] for _, _, w, _ in comments if norm(w) not in quoted]
         unquoted += [line for line in call_lines if norm(line) not in quoted]
-        check("changes.md has a line quoting each comment's words and each call's line, as given",
-              entries and not unquoted, " | ".join(unquoted))
+        if comments or call_lines:
+            check("changes.md has a line quoting each comment's words and each call's line, as given",
+                  entries and not unquoted, " | ".join(unquoted))
+        if expect.get("clean"):
+            forced_lines(rnd, expect.get("forced_min", 1))
+            if os.path.isfile(os.path.join(earlier, "stands.md")):
+                moved = stands_kept(earlier, rnd)
+                check("the Clean revision keeps what stands: each line in its section, every Ruled out term", not moved,
+                      " | ".join(moved[:3]))
 
         stmt = decisions["proposals"] + decisions["questions"]
         dec.apply(before, "\n".join(call_lines), date)

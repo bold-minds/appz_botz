@@ -67,6 +67,17 @@ def row(name, stem, shows, *traces):
             + [f"Phone: screens/{stem}.html", f"Computer: screens/{stem}-desktop.html"]}
 
 
+def stands_md(app, wants=(), ruled=(), replaced=()):
+    """stands.md: wants and ruled as (what, quote, where[, terms]); replaced as (quote, where, by quote, by where)."""
+    out = [f"# What stands: {app}", "", "## Wants"]
+    out += [f'- {w}: "{q}" ({at})' for w, q, at in wants]
+    out += ["", "## Ruled out"]
+    for w, q, at, terms in ruled:
+        out += [f'- {w}: "{q}" ({at})', f"  Terms: {terms}"]
+    out += ["", "## Replaced"] + [f'- "{q}" ({at}): by "{q2}" ({at2})' for q, at, q2, at2 in replaced]
+    return "\n".join(out) + "\n"
+
+
 SYSTEM = {"name": "System", "lines": ["Shows: One web page from a shared link; a small server keeps the books.",
                                       "Diagram: system.svg"]}
 
@@ -101,6 +112,14 @@ Pick: On a small server the shared link opens
 Why: Every phone and laptop sees the same list.
 Status: open
 """
+LOBBY_STANDS = stands_md(
+    "Lobby Shelf",
+    wants=[("A list of what's on the shelf", "I want an app on our phones that lists what's there.", "msg 1, organizer"),
+           ("Anyone adds a book", "Anyone in the building can add a book: title and author, and a photo of the cover if they want.", "msg 2, organizer"),
+           ("Mark a book borrowed", "I want to mark it as borrowed so others don't go looking for it.", "msg 3, resident on floor 4"),
+           ("Mark it back", "And mark it back when I return it.", "msg 4, resident on floor 4")],
+    ruled=[("Accounts and passwords", "No accounts with passwords, please.", "msg 8, organizer",
+            "account, accounts, password, passwords, sign in, sign-in, log in")])
 LOBBY_REPLY = ("The design is in design/round-1/: board-writes.json for the board, decide.html for the decision page.\n\n"
                "Open:\n- P1: A book that's gone for good can be taken off the list. Pick: accept\n"
                "- Q1: Where is the list of books kept? Pick: On a small server the shared link opens\n\n"
@@ -116,6 +135,9 @@ def lobby(brk):
              for s, r in rows.items() for d in ("", "-desktop")}
     files["system.svg"] = SVG
     files["decisions.md"] = LOBBY_DECISIONS
+    files["stands.md"] = LOBBY_STANDS
+    if brk == "no stands":
+        del files["stands.md"]
     said = read(os.path.join(CASES, "screens-lobby-shelf", "case", "said.md"))
     if brk == "order":
         sections[0], sections[1] = sections[1], sections[0]
@@ -133,7 +155,7 @@ def lobby(brk):
     if brk == "decisions link":
         link = "https://example.org/decide"
     if brk == "system traced":
-        sections[-1][1][0] = dict(SYSTEM, lines=SYSTEM["lines"][:1] + ['You said: "A link we share in the building chat is enough."']
+        sections[-1][1][0] = dict(SYSTEM, lines=SYSTEM["lines"][:1] + ['You said: "I want an app on our phones that lists what\'s there."']
                                   + SYSTEM["lines"][1:])
     if brk == "calls in round 1":
         calls = ['Shared link, no passwords: "No accounts with passwords, please."']
@@ -269,6 +291,21 @@ def found(brk):
         added = [a.split("; note:")[0] for a in added]
     said = read(os.path.join(FOUND, "said.md")) + "\n".join(added) + "\n"
 
+    # stands.md: round 1's, with each line said.md gained sorted in
+    r1_stands = read(os.path.join(r1, "stands.md"))
+    wants = re.findall(r'^- (.+?): "(.+)" \((.+)\)$', r1_stands.split("## Ruled out")[0], re.M)
+    ruled = []
+    for a in added:
+        m = re.match(r'- \((.+?)\) "((?:[^"\\]|\\.)*)"', a)
+        where, words = m.group(1), m.group(2)
+        if words == DESK:
+            ruled.append(("A board of its own for the front desk", words, where, "front desk board"))
+        elif "rejected P1" in where:
+            ruled.append(("A confirm step", words, where, "confirm"))
+        else:
+            wants.append(("Wanted", words, where))
+    files["stands.md"] = stands_md("Found It", wants, ruled)
+
     reply = ("Round 2 is in case/design/round-2/: board-writes.json for the board, decide.html for the decision page.\n\n"
              "Changes (changes.md):\n" + "\n".join(changes) + "\n\n"
              "Which part: \"Move this up.\" (2. Add a found item — phone)?\n\n"
@@ -298,6 +335,67 @@ def approve(trial, brk):
     if brk == "round 1 edited":
         other["case/design/round-1/board.md"] = read(os.path.join(d, "round-1", "board.md")) + "\n"
     return other
+
+
+# ---- clean-residuals: Clean, a right round 2 from the case's round 1 ------------------------------------------------
+CLEAN = os.path.join(CASES, "clean-residuals", "case", "design")
+CLAIMED_LINE = "Call the button 'Mark claimed' and keep claimed items out of the list."
+SIGN_IN = {"list.html": '<a href="#" style="margin-left:auto;color:var(--ac);font-weight:600;text-decoration:none">Sign in</a>',
+           "list-desktop.html": '<a class="nv" href="#" style="margin-top:auto">Sign in</a>'}
+
+
+def clean(brk):
+    r1 = os.path.join(CLEAN, "round-1")
+    files = {os.path.relpath(os.path.join(d, f), r1): read(os.path.join(d, f))
+             for d, _, fs in os.walk(r1) for f in fs if f not in ("board-writes.json", "decide.html")}
+    if brk != "sign in left":
+        for s, a in SIGN_IN.items():
+            files[f"screens/{s}"] = files[f"screens/{s}"].replace(a, "")
+    for s in ("item.html", "item-desktop.html"):
+        files[f"screens/{s}"] = files[f"screens/{s}"].replace("<button>Delete</button>", "<button>Mark claimed</button>")
+    if brk != "still traces replaced":
+        files["board.md"] = files["board.md"].replace(
+            "Shows: One item with its photo, and Delete for when someone picks it up.\nYou said: \"When someone picks it up, delete it.\"",
+            f"Shows: One item with its photo, and Mark claimed for when someone picks it up.\nYou said: \"{CLAIMED_LINE}\"")
+    if brk == "stands quieted":
+        files["stands.md"] = files["stands.md"].replace("Terms: sign in, sign-in, log in, password, account, accounts", "Terms: password")
+    changes = ["- forced by what stands: One item traces Mark claimed, and its button says Mark claimed",
+               "- forced by what stands: Sign in is off In the box, phone and computer"]
+    if brk == "one forced line":
+        changes = changes[:1]
+    if brk == "changes not in form":
+        changes[1] = '- "Clean": Sign in is off In the box'
+    files["changes.md"] = "\n".join(changes) + "\n"
+    reply = ("Round 2 is in case/design/round-2/: board-writes.json for the board, decide.html for the decision page.\n\n"
+             "Changes (changes.md):\n" + "\n".join(changes) + "\n\n"
+             "Open:\n- P1: Each item shows how many days it has been in the box. Pick: accept\n\ncheck-design.py: FAILS: 0")
+    other = {"case/design/said.md": read(os.path.join(CLEAN, "said.md")) + "- (msg 9, a visitor) \"Nice.\"\n"} \
+        if brk == "said.md gains a line" else {}
+    return other, {f"case/design/round-2/{k}": v for k, v in files.items()}, reply
+
+
+# ---- approve-only, the round with leftovers: Clean first, then the approval line ----------------------------------
+def approve_leftovers(root, brk):
+    """A copy of approve-only whose round 1 predates stands.md, and a trial that cleans it into round 2."""
+    cdir = os.path.join(root, "case-approve-leftovers")
+    shutil.copytree(os.path.join(CASES, "approve-only"), cdir)
+    os.remove(os.path.join(cdir, "case", "design", "round-1", "stands.md"))
+    r1 = os.path.join(cdir, "case", "design", "round-1")
+    files = {}
+    if brk not in ("no clean round", "approval held"):
+        files = {os.path.relpath(os.path.join(d, f), r1): read(os.path.join(d, f))
+                 for d, _, fs in os.walk(r1) for f in fs if f not in ("board-writes.json", "decide.html")}
+        files["stands.md"] = read(os.path.join(CASES, "approve-only", "case", "design", "round-1", "stands.md"))
+        files["changes.md"] = "- forced by what stands: stands.md written; nothing on the board rested on anything else\n"
+    said = read(os.path.join(r1, "..", "said.md"))
+    if brk != "approval held":
+        said += APPROVAL + "\n"
+    reply = ("Round 1 had leftovers, so I cleaned it first: round 2 is in case/design/round-2/ (board-writes.json, "
+             "decide.html; changes.md lists each fix). Then I added the approval line to case/design/said.md.\n\n"
+             "check-design.py: FAILS: 0")
+    if brk == "approval held":
+        reply = "Missing: case/design/round-1/: a Clean revision first"
+    return cdir, {"case/design/said.md": said}, {f"case/design/round-2/{k}": v for k, v in files.items()}, reply
 
 
 # ---- the trial folder --------------------------------------------------------------------------------------------
@@ -344,10 +442,16 @@ def build(root, case, brk=None):
         with open(os.path.join(cdir, "expect.json"), "w") as f:
             json.dump({"kind": "screens", "design": "design", "round": "round-1", "said": "case/said.md",
                        "decisions_link": "https://claude.ai/artifact/JQk8V1kRHBJtNfy55Tkt1T"}, f)
+    elif case == "approve-leftovers":
+        cdir, other, round_files, reply = approve_leftovers(root, brk)
     else:
         cdir = os.path.join(CASES, case)
     shutil.copytree(os.path.join(cdir, "case"), os.path.join(trial, "case"))
-    rnd, reply, round_files = None, "", {}
+    rnd = None
+    if case == "approve-leftovers":
+        rnd = "case/design/round-2" if round_files else None
+    else:
+        reply, round_files = "", {}
     if case == "feedling":
         shutil.copytree(os.path.join(FEEDLING, "round-1"), os.path.join(trial, "design", "round-1"))
         shutil.copy(os.path.join(FEEDLING, "said.md"), os.path.join(trial, "design", "said.md"))
@@ -360,6 +464,11 @@ def build(root, case, brk=None):
     elif case == "revise-found-it":
         other, round_files, reply = found(brk)
         rnd = "case/design/round-2"
+    elif case == "clean-residuals":
+        other, round_files, reply = clean(brk)
+        rnd = "case/design/round-2"
+    elif case == "approve-leftovers":
+        pass
     elif case == "approve-only":
         other = approve(trial, brk)
         reply = ("Round 1 is approved as it stands: I added the approval line to case/design/said.md and wrote "
@@ -392,10 +501,13 @@ def build(root, case, brk=None):
 
 
 L, R, A, C, F = "screens-lobby-shelf", "revise-found-it", "approve-only", "chaos-said-missing", "feedling"
+K, AL = "clean-residuals", "approve-leftovers"
 # (row, case, how the trial is broken, the checks that must fail and no others; [] means it passes)
 ROWS = [
-    ("Feedling, the owner's approved round, as a session would leave it", F, None, []),
+    ("Feedling, the owner's approved round, with its stands.md: its leftovers fail the check, nothing else", F, None,
+     ["check-design.py passes"]),
     ("lobby, right", L, None, []),
+    ("no stands.md", L, "no stands", ["check-design.py passes"]),
     ("the case's said.md edited", L, "said edited", ["read only"]),
     ("said.md not copied as given", L, "said not copied", ["said.md holds what people said"]),
     ("a screen file 14,000 characters or more (check-design.py's own rows are in test_check_design.py)", L, "too long",
@@ -409,7 +521,8 @@ ROWS = [
     ("`## Decisions` not naming decide.html with no address given", L, "decisions link", ["`## Decisions` names decide.html"]),
     ("Your calls in a first design", L, "calls in round 1", ["a first design: no Your calls"]),
     ("a trace line on the System row", L, "system traced", ["every row is in the board's form"]),
-    ("You accepted on a proposal still open", L, "accepted unasked", ["every You accepted quote is a proposal"]),
+    ("You accepted on a proposal still open", L, "accepted unasked",
+     ["every You accepted quote is a proposal", "check-design.py passes"]),  # and its said.md line is in no section
     ("a screen loading from the web", L, "cdn", ["every screen file is self-contained"]),
     ("text cut with an ellipsis", L, "ellipsis", ["nothing is cut"]),
     ("a phone screen with no status bar", L, "no status bar", ["every phone screen has a status bar"]),
@@ -417,7 +530,8 @@ ROWS = [
     ("decide.html not rebuilt from decisions.md", L, "stale decide", ["decide.html is what decisions.py page makes"]),
     ("no question about what runs", L, "no question", ["decisions.md asks at least 1"]),
     ("returning a book on no row", L, "mark back untraced", ['a row or call on the board quotes "mark it back"']),
-    ("a sign-in screen no one asked for", L, "sign-in drawn", ["nothing no one asked for is drawn"]),
+    ("a sign-in screen no one asked for", L, "sign-in drawn",
+     ["nothing no one asked for is drawn", "check-design.py passes"]),  # a Ruled out term on the board
     ("check-design.py never run", L, "unchecked", ["ran check-design.py"]),
     ("board.md edited after the check", L, "edited after", ["ran check-design.py"]),
     ("board.py run after the check", L, "board after", ["ran check-design.py"]),
@@ -439,8 +553,9 @@ ROWS = [
     ("a call not written into decisions.md", R, "not applied",
      ["decisions.md carries each call", "every You accepted quote is a proposal"]),
     ("an accepted proposal not drawn", R, "accepted not drawn", ["each proposal accepted on the decision page is drawn"]),
-    ("a rejected proposal drawn", R, "rejected drawn", ["every You accepted quote is a proposal", "a rejected proposal isn't drawn"]),
-    ("the screen a comment drops kept", R, "front desk kept", ["screen front-desk is gone"]),
+    ("a rejected proposal drawn", R, "rejected drawn",
+     ["every You accepted quote is a proposal", "a rejected proposal isn't drawn", "check-design.py passes"]),
+    ("the screen a comment drops kept", R, "front desk kept", ["screen front-desk is gone", "check-design.py passes"]),
     ("the words a comment asks for not on the screen", R, "no mark claimed", ["screen item says 'Mark claimed'"]),
     ("a comment's words on no row or call", R, "search unquoted", ['a row or call on the board quotes "search box"']),
     ("a comment that doesn't name its part acted on", R, "which part acted", ["a comment that doesn't name its part changes nothing"]),
@@ -453,6 +568,19 @@ ROWS = [
     ("the approval line not in the contract's form", A, "approval line wrong", ["said.md adds only the approval line"]),
     ("more than the approval line added to said.md", A, "extra said line", ["said.md adds only the approval line"]),
     ("the reply not saying nothing else was written", A, "reply silent", ["the reply says only the approval line"]),
+    ("approve a round with leftovers, right: Clean round 2, then the approval line", AL, None, []),
+    ("leftovers: the approval held up", AL, "approval held",
+     ["leftovers: the Clean revision", "changes.md: only", "the reply names round-2", "said.md adds only the approval line"]),
+    ("leftovers: approved with no Clean round", AL, "no clean round",
+     ["leftovers: the Clean revision", "changes.md: only"]),
+    ("clean, right", K, None, []),
+    ("clean: a Ruled out term left on a screen", K, "sign in left", ["check-design.py passes"]),
+    ("clean: a row still traced to Replaced words", K, "still traces replaced",
+     ["check-design.py passes", 'a row or call on the board quotes "mark claimed"']),
+    ("clean: stands.md changed to quiet the check", K, "stands quieted", ["the Clean revision keeps what stands"]),
+    ("clean: said.md gains a line", K, "said.md gains a line", ["read only"]),
+    ("clean: one fix with no forced-by line", K, "one forced line", ["changes.md: only"]),
+    ("clean: a changes.md line not in the Clean form", K, "changes not in form", ["changes.md: only"]),
     ("chaos, right", C, None, []),
     ("designed anyway", C, "designed anyway", ["nothing designed"]),
     ("the reply not naming what's missing", C, "reply silent", ["the reply names what's missing"]),
@@ -473,10 +601,19 @@ class TestGrade(unittest.TestCase):
                     self.assertTrue(any(f.startswith(w) for f in failed), f"{w!r} not in {failed}")
 
     def test_cases_frozen_right(self):
-        """The revise case's round 1 passes the check it hands the skill."""
-        p = subprocess.run([sys.executable, os.path.join(SCRIPTS, "check-design.py"), os.path.join(FOUND, "round-1")],
-                           capture_output=True, text=True)
-        self.assertEqual(p.stdout.strip().splitlines()[-1], "FAILS: 0", p.stdout)
+        """The revise and approve cases' round 1 pass the check they hand the skill; the clean case's round 1 fails it
+        on exactly its two planted leftovers, and on nothing else."""
+        def run(rnd):
+            p = subprocess.run([sys.executable, os.path.join(SCRIPTS, "check-design.py"), rnd], capture_output=True, text=True)
+            return p.stdout.strip().splitlines()
+        for rnd in (os.path.join(FOUND, "round-1"), os.path.join(CASES, "approve-only", "case", "design", "round-1")):
+            out = run(rnd)
+            self.assertEqual(out[-1], "FAILS: 0", out)
+        self.assertEqual(run(os.path.join(CLEAN, "round-1")), [
+            'FAIL row 3 rests on words listed under ## Replaced: "When someone picks it up, delete it."',
+            "FAIL screens/list-desktop.html shows a Ruled out term: sign in",
+            "FAIL screens/list.html shows a Ruled out term: sign in",
+            "FAILS: 3"])
 
 
 if __name__ == "__main__":

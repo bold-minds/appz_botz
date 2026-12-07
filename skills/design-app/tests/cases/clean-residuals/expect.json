@@ -1,0 +1,6 @@
+{"kind": "revise", "clean": true, "timeout_s": 900, "design": "case/design", "round": "round-2", "earlier": "round-1",
+ "said": "case/design/said.md",
+ "on_board": ["mark claimed"],
+ "stems": ["list", "report", "item"],
+ "screens_have": {"item": "Mark claimed"},
+ "forced_min": 2}

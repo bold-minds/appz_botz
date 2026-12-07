@@ -1,0 +1,1 @@
+Clean: bring round 1 of the Found It design (`case/design/round-1/`) in line with what stands. No comments or decision-page calls came back. What people said about the app is in `case/design/said.md`. Make the next round in `case/design/`. I'll publish it myself.
