@@ -264,11 +264,54 @@ def parse_stands(text, app):
     return secs, fails
 
 
+def lines_holding(quote, where, lines):
+    """Every said.md line, by index, whose where is this where and whose words hold this quote."""
+    q, w = norm(quote), norm(where)
+    return [i for i, l in enumerate(lines) if norm(l["where"]) == w and q and q in norm(l["words"])]
+
+
 def match_line(quote, where, lines):
     """The said.md lines an entry's quote and where name: [index], or None when they name more than one."""
-    q, w = norm(quote), norm(where)
-    hits = [i for i, l in enumerate(lines) if norm(l["where"]) == w and q and q in norm(l["words"])]
+    hits = lines_holding(quote, where, lines)
     return hits if len({norm(lines[i]["words"]) for i in hits}) <= 1 else None
+
+
+def holders(q, lines):
+    """The said.md lines a quote with no where rests on: a quote that is a line whole is that line, even when a later
+    line also holds its words (a renamed label quotes the old one); otherwise every line holding it."""
+    whole = [i for i, l in enumerate(lines)
+             if norm(q) and norm(q).strip('"').rstrip(".") == norm(l["words"]).strip('"').rstrip(".")]
+    return whole or [i for i, l in enumerate(lines) if norm(q) and norm(q) in norm(l["words"])]
+
+
+def sort_said(secs, lines):
+    """Each said.md line's sections in stands.md: ({index: {section}}, fails). An entry counts for the line its quote
+    and where name; a Replaced entry's `by` side must name a line too, but doesn't count."""
+    where_of, fails = {}, []
+    for sec in STANDS_SECTIONS:
+        for e in secs[sec]:
+            sides = [(e["quote"], e["where"], True)] + ([(e["by"][0], e["by"][1], False)] if e["by"] else [])
+            for quote, where, counts in sides:
+                hit = match_line(quote, where, lines)
+                if hit is None:
+                    fails.append(f"stands.md: \"{quote[:50]}\" ({where[:40]}) matches more than one line of said.md")
+                elif not hit:
+                    fails.append(f"stands.md: \"{quote[:50]}\" ({where[:40]}) is no line of said.md, by its quote and where")
+                elif counts:
+                    for i in hit:
+                        where_of.setdefault(i, set()).add(sec)
+    return where_of, fails
+
+
+def ruled_terms(secs):
+    """Every `## Ruled out` term once, whatever its case: [(term, its whole-word pattern)]."""
+    terms, seen = [], set()
+    for e in secs["Ruled out"]:
+        for t in e["terms"]:
+            if t.lower() not in seen:
+                seen.add(t.lower())
+                terms.append((t, term_re(norm(t))))
+    return terms
 
 
 def term_re(t):
@@ -298,19 +341,7 @@ def check_stands(rnd, b):
     if fails:
         return fails
     lines = said_lines(read(said_path))
-    where_of = {}  # said.md line -> the sections it is in
-    for sec in STANDS_SECTIONS:
-        for e in secs[sec]:
-            sides = [(e["quote"], e["where"], True)] + ([(e["by"][0], e["by"][1], False)] if e["by"] else [])
-            for quote, where, counts in sides:
-                hit = match_line(quote, where, lines)
-                if hit is None:
-                    fails.append(f"stands.md: \"{quote[:50]}\" ({where[:40]}) matches more than one line of said.md")
-                elif not hit:
-                    fails.append(f"stands.md: \"{quote[:50]}\" ({where[:40]}) is no line of said.md, by its quote and where")
-                elif counts:
-                    for i in hit:
-                        where_of.setdefault(i, set()).add(sec)
+    where_of, fails = sort_said(secs, lines)  # said.md line -> the sections it is in
     for i, l in enumerate(lines):
         if not l["owner"] or norm(l["words"]) == APPROVAL:
             continue
@@ -330,23 +361,16 @@ def check_stands(rnd, b):
         if m and "Replaced" in where_of.get(i, set()):
             replaced_p[i] = m.group(1)
 
-    def holders(q):
-        # a quote that is a said.md line whole is that line, even when a later line also holds its words (a renamed
-        # label quotes the old one); otherwise every line holding it
-        whole = [i for i, l in enumerate(lines)
-                 if norm(q) and norm(q).strip('"').rstrip(".") == norm(l["words"]).strip('"').rstrip(".")]
-        return whole or [i for i, l in enumerate(lines) if norm(q) and norm(q) in norm(l["words"])]
-
     for c in b["calls"]:
         for q in QUOTE.findall(c):
-            hs = holders(q)
+            hs = holders(q, lines)
             if hs and all("Replaced" in where_of.get(i, set()) for i in hs):
                 fails.append(f"Your calls rests on words listed under ## Replaced: \"{q[:60]}\"")
     rows = [r for s in b["sections"] for r in s["rows"]]
     for r in rows:
         for t in r["traces"]:
             for q in QUOTE.findall(t.partition(": ")[2]):
-                hs = holders(q)
+                hs = holders(q, lines)
                 if not hs or any("Wants" in where_of.get(i, set()) for i in hs):
                     continue
                 pid = next((replaced_p[i] for i in hs if i in replaced_p), None)
@@ -357,12 +381,7 @@ def check_stands(rnd, b):
                 else:
                     fails.append(f"row {r['n']} quotes words not under ## Wants: \"{q[:60]}\"")
 
-    terms, seen = [], set()
-    for e in secs["Ruled out"]:
-        for t in e["terms"]:
-            if t.lower() not in seen:
-                seen.add(t.lower())
-                terms.append((t, term_re(norm(t))))
+    terms = ruled_terms(secs)
     if not terms:
         return fails
     for r in rows:

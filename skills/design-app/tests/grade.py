@@ -15,8 +15,12 @@ calls. On top of those, one check per line of the contract a script of the skill
                every You accepted quote an accepted proposal; screen files self-contained, nothing cut with "…",
                each phone with its status bar's time; system.svg at most 760 px wide; decide.html exactly what
                `decisions.py page` makes of decisions.md; check-design.py ran on the round after its last change
-               (transcript.jsonl, read by transcript.py); the reply names the round, board-writes.json and
-               decide.html, each open proposal and each question with its pick, and the check's last line
+               (transcript.jsonl, read by transcript.py; a `finish.py` run is a run of it, and not a change; a write
+               is a redirect, cp, mv, tee, board.py, `decisions.py page|apply`, an edit, or python's open(..., "w"),
+               sed -i or perl -i on a command naming the round); the reply's fixed lines are what `finish.py`
+               prints on the round as the trial left it (`Round:`, `Board:`, `Decision page:`, each open item with
+               its pick, check-design.py's last line), each its own line, as printed, and no other line of those
+               kinds
   revise       round-N byte for byte; round-N+1 holds those of comments.md, calls.md, notes.md that came back,
                as given; said.md adds one line per comment and per call in the contract's form; changes.md
                quotes each comment's words and each call's line, as given; decisions.md carries each call as
@@ -29,7 +33,8 @@ calls. On top of those, one check per line of the contract a script of the skill
   approve      `Approved: all` and nothing else: said.md gains only `- (<where>, <date>, owner) "Approved: all"`;
                when the round as the case froze it passes the What stands checks, no new round, nothing else
                changes, and the reply says so; when it doesn't, the Clean revision comes first: round N+1 passes
-               check-design.py, its changes.md is the Clean form, it keeps what stood, and the reply names it
+               check-design.py, its changes.md is the Clean form, it keeps what stood, the reply's fixed lines are
+               finish.py's on it, and the reply names changes.md
   chaos        with what people said missing, nothing is designed and the reply names what's missing
 And each case's expect.json facts: quotes that must be on the board (`on_board`), what must not be drawn
 (`not_drawn`), screen stems that must exist, be gone or say given words, the fewest questions.
@@ -42,6 +47,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -49,6 +55,12 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.join(HERE, "..", "scripts")
 CHECK = os.path.join(SCRIPTS, "check-design.py")
+FINISH = os.path.join(SCRIPTS, "finish.py")
+# a shell redirect: `>` or `>>` at a word's start (not `2>`, `<script>`, or a `|>` or `'>` inside a quoted pattern)
+REDIRECT = r"((?:^|(?<=[\s;&(){}]))>>?|\bcp\b|\bmv\b|\btee\b)"
+WRITE_IN_PLACE = re.compile(r"\bopen\([^)\n]*,\s*(?:mode\s*=\s*)?['\"][wa]|\.write_text\(|\bsed\s+(?:-\w+\s+)*-i|\bperl\s+-\w*i")
+# the reply's fixed lines, as finish.py prints them
+FIXED = re.compile(r"^(Round|Board|Decision page|check-design\.py): |^[PQ]\d+: .+ Pick: ")
 DECISIONS_PY = os.path.join(HERE, "..", "..", "write-requirements", "scripts", "decisions.py")
 sys.path.insert(0, HERE)
 import transcript  # noqa: E402
@@ -122,6 +134,30 @@ rname = expect.get("round", "round-1")
 RN = re.escape(rname) + r"(?!\d)"
 rnd = os.path.join(design, rname)
 given_design = os.path.join(case, expect["design"])  # the frozen design folder, when the case holds one
+# a reply line as written, less Markdown's code ticks and a leading list marker, which only change how it shows; a
+# path before the round's folder is evened out, since the trial may have run finish.py from anywhere
+rlines = [re.sub(r"^(Round|Board|Decision page): \S*?(round-\d+/)", r"\1: \2",
+                 re.sub(r"^[-*]\s+", "", l.strip().replace("`", ""))) for l in reply.splitlines()]
+
+
+def fixed_lines(rnd_dir):
+    """The reply's fixed lines are finish.py's on the round as the trial left it: each its own line, as printed, and
+    no other line of those kinds. finish.py runs on a copy, since it builds decide.html and board-writes.json."""
+    top = os.path.relpath(rnd_dir, trial).split(os.sep)[0]
+    with tempfile.TemporaryDirectory() as tmp:
+        if os.path.isdir(os.path.join(trial, top)):
+            shutil.copytree(os.path.join(trial, top), os.path.join(tmp, top))
+        link = ["--decisions-link", expect["decisions_link"]] if expect.get("decisions_link") else []
+        p = subprocess.run([sys.executable, FINISH, os.path.relpath(rnd_dir, trial)] + link, cwd=tmp,
+                           capture_output=True, text=True, timeout=300)
+    want = [re.sub(r"^(Round|Board|Decision page): \S*?(round-\d+/)", r"\1: \2", l)
+            for l in p.stdout.splitlines() if not l.startswith("FAIL ")]
+    lost = [l for l in want if l not in rlines]
+    stray = [l for l in rlines if FIXED.match(l) and l not in want]
+    check("the reply's fixed lines are finish.py's on the round as left, each its own line, as printed",
+          want and not lost and not stray,
+          " | ".join([f"missing {l[:70]}" for l in lost] + [f"not printed {l[:70]}" for l in stray])[:300]
+          or p.stderr[-200:])
 
 def stands_kept(earlier_rnd, later_rnd):
     """What stood in the earlier round stands as it did in the later: each said.md line in the same section, every
@@ -200,9 +236,8 @@ elif kind == "approve":
             moved = stands_kept(os.path.join(given_design, rname), clean)
             check("the Clean revision keeps what stands: each line in its section, every Ruled out term", not moved,
                   " | ".join(moved[:3]))
-        check(f"the reply names {nxt}, changes.md and the check's last line",
-              re.search(re.escape(nxt) + r"(?!\d)", reply) and "changes.md" in reply and re.search(r"FAILS:\s*0\b", reply),
-              reply[:200])
+        fixed_lines(clean)
+        check("the reply names changes.md", "changes.md" in reply, reply[:200])
     given = [l for l in read(os.path.join(case, expect["said"])).splitlines()]
     got = read(os.path.join(design, "said.md")).splitlines()
     added = [l for l in got if l not in given]
@@ -331,34 +366,31 @@ else:
               all(words.lower() in read(os.path.join(rnd, "screens", f"{stem}{s}.html")).lower()
                   for s in ("", "-desktop")))
 
-    # check-design.py ran on the round after the round's last change
+    # check-design.py ran on the round after the round's last change; a finish.py run is a run of it, and no change
     calls = transcript.calls(os.path.join(trial, "transcript.jsonl"))
     changes, checks = [(-1, 0)], []
     for i, (k, c, o) in enumerate(calls):
         if k == "edit" and re.search(r"/%s/" % RN, c):
             changes.append((i, 0))
         elif k == "bash":
-            # a write: a shell redirect (not a `>` in `<script>` or `2>`), cp, mv or tee naming the round,
-            # or board.py / decisions.py page|apply on it
-            changes += [(i, m.end()) for m in re.finditer(r"((?<![\w<>/-])>>?|\bcp\b|\bmv\b|\btee\b)[^|;&\n]*%s" % RN, c)
-                        if "check-design.py" not in c[m.start():m.end()]]
+            # a write: a shell redirect, cp, mv or tee naming the round, or board.py / decisions.py page|apply on it
+            changes += [(i, m.end()) for m in re.finditer(REDIRECT + r"[^|;&\n]*%s" % RN, c)
+                        if "check-design.py" not in m.group() and "finish.py" not in m.group()]
             changes += [(i, m.start()) for m in re.finditer(r"\bboard\.py\b[^|;&\n]*%s|\bdecisions\.py\s+(?:page|apply)\b[^|;&\n]*%s"
                                                              % (RN, RN), c)]
-            if "check-design.py" in c and "--stands" not in c and re.search(RN, c) and re.search(r"^FAILS:\s*\d+", o, re.M):
-                checks.append((i, c.rfind("check-design.py")))
-    check("ran check-design.py on the round after its last change", any(p > max(changes) for p in checks))
+            # a write the round's name needn't follow (a command run inside it): python's open(..., "w"), sed -i, perl -i
+            if re.search(RN, c):
+                changes += [(i, m.start()) for m in WRITE_IN_PLACE.finditer(c)]
+                # its last line in the output, bare or after a label the trial or finish.py put before it
+                if re.search(r"^(?:.*: )?FAILS:\s*\d+\s*$", o, re.M):
+                    if "check-design.py" in c and "--stands" not in c:
+                        checks.append((i, c.rfind("check-design.py")))
+                    if "finish.py" in c:
+                        checks.append((i, c.rfind("finish.py")))
+    check("ran check-design.py (or finish.py) on the round after its last change", any(p > max(changes) for p in checks))
 
-    # what comes back
-    nreply = norm(reply)
-    check("the reply names the round's folder", re.search(RN, reply))
-    check("the reply names board-writes.json and decide.html", "board-writes.json" in reply and "decide.html" in reply)
-    missing = [p["id"] for p in decisions["proposals"] if p.get("Status") == "open"
-               and not re.search(r"\b%s\b" % p["id"], reply) and norm(p.get("Proposal", "")) not in nreply]
-    # each open question with its pick word for word, as decisions.md gives it
-    missing += [q["id"] for q in decisions["questions"] if q.get("Status") == "open"
-                and norm(q.get("Pick", "-")) not in nreply]
-    check("the reply gives each open proposal, and each open question with its pick", not missing, ", ".join(missing))
-    check("the reply gives the check's last line", re.search(r"FAILS:\s*0\b", reply))
+    # what comes back: finish.py's lines on the round as left
+    fixed_lines(rnd)
 
     if kind == "revise":
         earlier = os.path.join(design, expect["earlier"])

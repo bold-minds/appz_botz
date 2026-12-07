@@ -84,9 +84,16 @@ When an input is missing: nothing written, and one line per missing input, `Miss
 
 Otherwise:
 
-The round's folder, `board-writes.json` and `decide.html` for the caller to publish (the board's db and a page with the `db` capability), each open proposal and question with its pick (the pick word for word as `decisions.md` gives it), the change list when revising (naming `changes.md`), each "which part" question as its own line `Which part: "<the comment's words>" (<n>. <name> — <phone|computer>)?`, and the check's last line.
+The reply's fixed lines, which are what `scripts/finish.py <round>` (with `--decisions-link <address>` when the caller gave one) prints on the round as the skill leaves it, copied as printed from its last run, never written by hand (owner, December 7th, 2026: the checks "have to run after any change"), each its own line:
+- `Round: <round>/`, `Board: <round>/board-writes.json` and `Decision page: <round>/decide.html`, for the caller to publish (the board's db and a page with the `db` capability);
+- each open proposal and question, `<P<n>|Q<n>>: <Proposal or Question> Pick: <Pick>`, the pick word for word as `decisions.md` gives it;
+- `check-design.py: <its last line>`.
+
+Then the change list when revising (naming `changes.md`), and each "which part" question as its own line `Which part: "<the comment's words>" (<n>. <name> — <phone|computer>)?`.
 
 ## Checks (`scripts/check-design.py <round>`)
+
+`scripts/finish.py <round>` builds `decide.html` with `decisions.py page` and `board-writes.json` with `board.py`, runs `check-design.py`, and prints each FAIL, then the reply's fixed lines; it exits 1 when check-design.py's last line isn't `FAILS: 0`. It is the last thing the skill runs on a round: after any change to a file in it or to `said.md`, it runs again.
 
 Every screen row's two files exist and are under 14,000 characters; the System row's `system.svg` exists, is SVG and holds no Mermaid; every screen file is in a row; every Your calls line ends with the owner's words in quotes and every trace line holds a quote; every quote is in `said.md`; rows are numbered 1 up with no gaps; `decisions.md` passes `decisions.py check`; `board-writes.json` matches `board.md` and each embed matches its file by hash.
 

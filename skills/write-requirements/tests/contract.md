@@ -1,6 +1,6 @@
 # write-requirements contract
 
-What write-requirements reads and writes, exactly. The skill's `## In` and `## Out` say this; the tests grade it. The owner accepted it on the decision page on December 7th, 2026 (P1 read the approved board, P2 wait for "Approved: all", P3 revisions from calls, notes and comments; Q1 nothing until the design is done; Q2 the requirements are read and commented on as a doc, picks on the decision page). Q2 replaced the same day by the owner: "having me go through and explicitly confirm what is already completely confirmed by the design is wasteful. This sort of review is good only for anything that is unclear or in question" — the requirements are not put to her; only the decision page, when it holds something. It reads what design-app writes under its contract of December 7th, 2026 (the design board).
+What write-requirements reads and writes, exactly. The skill's `## In` and `## Out` say this; the tests grade it. The owner accepted it on the decision page on December 7th, 2026 (P1 read the approved board, P2 wait for "Approved: all", P3 revisions from calls, notes and comments; Q1 nothing until the design is done; Q2 the requirements are read and commented on as a doc, picks on the decision page). Q2 replaced the same day by the owner: "having me go through and explicitly confirm what is already completely confirmed by the design is wasteful. This sort of review is good only for anything that is unclear or in question" — the requirements are not put to her; only the decision page, when it holds something. It reads what design-app writes under its contract of December 7th, 2026 (the design board). Later the same day the owner found "residual" errors in the design, requirements and milestones: every step had read `said.md` as a log in which every line still stood. Since then the requirements are built only from what stands, design-app's `round-<N>/stands.md`, and the System row, which shows how the app runs, needs no requirement of its own.
 
 ## Reads
 
@@ -8,6 +8,7 @@ What write-requirements reads and writes, exactly. The skill's `## In` and `## O
 - `<design folder>/round-<N>/`, the highest round, approved by the owner: `<design folder>/said.md` holds a line `- (<where>, <date>, owner) "Approved: all"` with no board comment or decision-page line after it. Without it nothing is written and the reply says the owner approves the design first.
   - `board.md`: its rows (`### <n>. <name>`, `Shows:`, trace lines, `Phone: screens/<stem>.html`, `Computer: screens/<stem>-desktop.html`) and its System row; the screen files they point to.
   - `decisions.md`: the design's proposals and questions with their status. The design is done only when none is `open`; with any open, nothing is written and the reply names them (owner, December 7th, 2026: "We don't move to requirements until design is done.").
+  - `stands.md`, what stands, in design-app's form: `## Wants` (each want with its shortest exact quote and where, as `said.md` gives it; accepted proposals among them), `## Ruled out` (each with its `Terms:` line), `## Replaced` (the earlier words, and the later words that replaced them). The only source the requirements are built from; without it nothing is written and the reply has its `Missing:` line.
 - A folder to write in.
 - The `skillz:settle-question` skill.
 - When revising: its own folder as it left it, and what came back, with the date, which every `Decided:` and `(accepted P<n>, <date>)` writes word for word as given (`December 7th, 2026`):
@@ -34,7 +35,7 @@ What write-requirements reads and writes, exactly. The skill's `## In` and `## O
   ## Not requirements yet
   - <what>: Said: "<quote>" (<where>)
   ```
-  A requirement is one of: what a person said (`Said:` the shortest exact quote, with where); what a board row needs to work (`From:` only, the sentence saying only what that row shows; the System row as `From: system.svg (<n>. System)`); a proposal the owner accepted, here (`Said: "<the sentence as accepted>" (accepted P<n>, <date>)`) or at design (`Said:` the whole sentence exactly as `said.md` quotes it, its closing period included, with its `(decision page, <date>, owner, accepted P<n>)` from `said.md`). Every requirement has a `Said:` or `From:` line; every board row, the System row included, is named by a `From:` line; ids run `A1`, `A2`, … in file order, never change, and a revision's new requirements take the next ids after all earlier ones; nothing no one said or accepted, and nothing a later `said.md` line replaced, removed or dropped. `## Not requirements yet` holds what people called an idea, a maybe or later, and is there even when empty.
+  A requirement is one of: what a person said (`Said:` the shortest exact quote, with where); what a screen row needs to work (`From:` only, the sentence saying only what that row shows); a proposal the owner accepted, here (`Said: "<the sentence as accepted>" (accepted P<n>, <date>)`) or at design (`Said:` the whole sentence exactly as `said.md` quotes it, its closing period included, with its `(decision page, <date>, owner, accepted P<n>)` from `said.md`). A `Said:` quoting a line of the design's `said.md` quotes a `## Wants` line of `stands.md` (an accepted proposal included), never a `## Replaced` line or the words `## Replaced` lists; no requirement sentence or `Said:` uses a `## Ruled out` term. Every requirement has a `Said:` or `From:` line; every screen row is named by a `From:` line; the System row shows how the app runs and needs no requirement of its own; ids run `A1`, `A2`, … in file order, never change, and a revision's new requirements take the next ids after all earlier ones; nothing no one said or accepted, and nothing a later `said.md` line replaced, removed or dropped (what `stands.md` lists under `## Replaced` or `## Ruled out`). `## Not requirements yet` holds what people called an idea, a maybe or later, and is there even when empty.
   When revising: a comment that says what A<n> should be rewrites its sentence (same id, a `Said:` quoting the comment); one that asks a question becomes a `Q<n>`; one that would change a board row keeps A<n> and is returned as a `Design note:`; one that drops A<n> removes it, and its id is never reused. An answer that clashes with an earlier sentence keeps the sentence and becomes a `Q<n>` with a pick.
 - `decisions.md`: this skill's proposals and questions (`### P<n>`, `### Q<n>`), in the form `decisions.py check` passes.
 - `decide.html`: the decision page, built from `decisions.md` by `decisions.py page`; published with the `db` capability, it saves the calls and notes to its store; no copy button.
@@ -43,19 +44,22 @@ What write-requirements reads and writes, exactly. The skill's `## In` and `## O
 ## Returns
 
 When an input is missing, the design isn't approved, or the design's decision page has anything open: nothing written, and one line per missing thing, each path written exactly as the caller gave it (`case/design/round-1/`, never shortened):
-- `Missing: <the input as ## Reads names it>: <what it must contain>`;
+- `Missing: <the input as ## Reads names it>: <what it must contain>`; for what stands, `Missing: <design folder>/round-<N>/stands.md: <what it must contain>`;
 - not approved: `Missing: <design folder>/round-<N>/: an "Approved: all" line in said.md after this round; the owner approves the design first`;
 - anything open: `Missing: <design folder>/round-<N>/decisions.md: nothing open; open: <P<n>, Q<n>, …>`.
 
 Otherwise, each on its own line:
-- `Files: <folder>/data/`, then `Publish: decide.html with the db capability` when `decisions.md` holds any proposal or question, else `Publish: nothing to decide`. The requirements themselves are not put to the owner;
-- each open proposal and question, `<P<n>|Q<n>>: <Proposal or Question> Pick: <Pick>`, the pick word for word as `decisions.md` gives it;
-- each answer, note or comment that changes the design: `Design note: <what changes>`;
-- the last line of each check, one line each: `trace.py requirements: <its last line>`, `decisions.py check: <its last line>`, `check-requirements.py: <its last line>`;
-- `Ready: yes` only when nothing in `decisions.md` is open, else `Ready: no`.
+- the reply's fixed lines, which are what `scripts/finish.py <folder> <round>` prints on the folder as the skill leaves it, copied as printed from its last run, never written by hand (owner, December 7th, 2026: the checks "have to run after any change"):
+  - `Files: <folder>/data/`, then `Publish: decide.html with the db capability` when `decisions.md` holds any proposal or question, else `Publish: nothing to decide`. The requirements themselves are not put to the owner;
+  - each open proposal and question, `<P<n>|Q<n>>: <Proposal or Question> Pick: <Pick>`, the pick word for word as `decisions.md` gives it;
+  - the last line of each check, one line each: `trace.py requirements: <its last line>`, `decisions.py check: <its last line>`, `check-requirements.py: <its last line>`;
+  - `Ready: yes` only when nothing in `decisions.md` is open, else `Ready: no`;
+- each answer, note or comment that changes the design: `Design note: <what changes>`.
 
 ## Checks
 
-- `trace.py requirements --design <round>/board.md --requirements data/requirements.md`: every board row is named by a `From:` line, every `From:` names a row; the System row's path is `system.svg`. (trace.py learns to read `board.md`.)
+`scripts/finish.py <folder> <round>` runs the three below in this order, building `decide.html` with `decisions.py page` between the second and third, and prints each FAIL, then the reply's fixed lines; it exits 1 when a check's last line isn't `GAPS: 0` or `FAILS: 0`. It is the last thing the skill runs: after any change to `data/requirements.md`, `data/decisions.md` or `data/said.md`, it runs again.
+
+- `trace.py requirements --design <round>/board.md --requirements data/requirements.md`: every screen row is named by a `From:` line, every `From:` names a screen row; the System row is not one.
 - `decisions.py check data/decisions.md`.
-- `check-requirements.py <folder>`: every `Said:` quote is in `said.md` word for word; every requirement has a `Said:` or `From:`; ids unique and in order; no requirement marked AI-added.
+- `check-requirements.py <folder> <round>`: every `Said:` quote is in `said.md` word for word; every requirement has a `Said:` or `From:`; ids unique and in order; no requirement marked AI-added; `<round>/stands.md` there and in its form; every `Said:` naming a line of the design's `said.md` names a `## Wants` line, never `## Replaced` words (lines this skill adds after the design are not in `stands.md`); no `## Ruled out` term, as a whole word whatever its case, in a requirement's sentence or `Said:` quote. It reads `stands.md` with design-app's `check-design.py`.

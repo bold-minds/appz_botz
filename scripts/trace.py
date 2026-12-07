@@ -12,9 +12,10 @@ Prints one line per gap (`GAP <stage>: ...`), then `GAPS: <n>`. Exits 1 on any g
 
 Input formats:
 - Design board (design-app's `round-<N>/board.md`, `# Board: <app>`): each `### <n>. <name>` row with a
-  `Phone: screens/<stem>.html` line is a design part at `screens/<stem>.html`; the System row (`Diagram: system.svg`)
-  is a part at `system.svg`. Every row is named by a `From:` line and every `From:` line names a row, for example
-  ``From: screens/feed.html (8. One feed)`` or ``From: system.svg (18. System)``. A board has no Look-only.
+  `Phone: screens/<stem>.html` line is a design part at `screens/<stem>.html`. The System row (`Diagram: system.svg`)
+  shows how the app runs and is not a part: no requirement is built from it. Every part is named by a `From:` line
+  and every `From:` line names a part, for example ``From: screens/feed.html (8. One feed)``. A board has no
+  Look-only.
 - Design index (the older form): a `## Interface` section, one part per list line or table row: its name and its path or link,
   for example ``- Shelf: `screens.html#shelf` `` or ``- Add: `round-1/add.md` ``. A route (`/loans`) or a link
   counts as a path. A `## Look-only` section, in the design index or the requirements file, lists parts no
@@ -138,8 +139,8 @@ def is_board(text):
 
 
 def parse_board(text):
-    """design-app's board.md: each `### <n>. <name>` row with `Phone: screens/<stem>.html` is a part at that path;
-    the System row (`Diagram: system.svg`) is a part at `system.svg`."""
+    """design-app's board.md: each `### <n>. <name>` row with `Phone: screens/<stem>.html` is a part at that path.
+    The System row (`Diagram: system.svg`) shows how the app runs: no requirement is built from it, so it is no part."""
     parts, cur = [], None
     for line in text.split("\n"):
         m = BOARD_ROW.match(line)
@@ -151,8 +152,7 @@ def parse_board(text):
             continue
         if cur is None:
             continue
-        found = re.match(r"^Phone:\s*(screens/[\w.\-]+\.html)\s*$", line) or \
-            re.match(r"^Diagram:\s*(system\.svg)\s*$", line)
+        found = re.match(r"^Phone:\s*(screens/[\w.\-]+\.html)\s*$", line)
         if found:
             path = found.group(1)
             stem = re.sub(r"\.[A-Za-z]{1,5}$", "", path.split("/")[-1])
@@ -408,7 +408,7 @@ def stage_requirements(design_text, req_text, gap):
     if not reqs:
         gap("requirements", "the requirements hold no line that starts with an id")
     froms = [f for fs in reqs.values() for f in fs]
-    if board:  # every row, the System row too, is named by a From: line; every From: line names a row
+    if board:  # every screen row is named by a From: line; every From: line names a screen row
         for p in parts:
             if not any(names_part(f, p) for f in froms):
                 gap("requirements", f"board row {p['name']} (`{p['path']}`) is named by no requirement's From: line")

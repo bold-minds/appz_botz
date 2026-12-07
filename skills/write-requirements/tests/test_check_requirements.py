@@ -11,16 +11,42 @@ import unittest
 
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "check-requirements.py")
 
-SAID = """# What people said about Found It
+# the design's said.md, as design-app left it
+DESIGN_SAID = """# What people said about Found It
 
 - (msg 1, office manager) "I want a board on our phones that shows what's in the box."
 - (msg 3, front desk) "When the owner picks it up, take it off the board."
 - (msg 5, office manager) "Maybe one day it could text people when something of theirs turns up."
 - (design board comment on One item, phone, December 7th, 2026, owner) "Call the button \\"Mark claimed\\"."
 - (decision page, December 7th, 2026, owner, accepted P2) "Each item shows how many days it has been in the box."
+- (decision page, December 7th, 2026, owner, accepted P4) "Items are listed by the date they were found."
+- (decision page, December 7th, 2026, owner, Q1 picked) "Just the office, no sign-in"
+- (chat, December 7th, 2026, owner) "List them by room instead."
 - (design board, December 7th, 2026, owner) "Approved: all"
-- (requirements decision page, December 8th, 2026, owner, accepted P1) "An item taken off by mistake can be put back."; note: "Yes, it happens."
+"""
+
+# data/said.md: the design's, then what came back on this skill's own decision page and comments
+SAID = DESIGN_SAID + """- (requirements decision page, December 8th, 2026, owner, accepted P1) "An item taken off by mistake can be put back."; note: "Yes, it happens."
 - (requirements decision page, December 8th, 2026, owner, changed P3) "Found items are listed by the room they were found in."
+- (requirements comment on A1, December 8th, 2026, owner) "Anyone in the office can see it, no account needed."
+"""
+
+STANDS = """# What stands: Found It
+
+## Wants
+- A board on our phones of what's in the box: "I want a board on our phones that shows what's in the box." (msg 1, office manager)
+- Something happens when its owner picks it up: "When the owner picks it up" (msg 3, front desk)
+- The button is called Mark claimed: "Call the button \\"Mark claimed\\"." (design board comment on One item, phone, December 7th, 2026, owner)
+- Each item shows its days in the box: "Each item shows how many days it has been in the box." (decision page, December 7th, 2026, owner, accepted P2)
+- Listed by room: "List them by room instead." (chat, December 7th, 2026, owner)
+
+## Ruled out
+- Signing in: "Just the office, no sign-in" (decision page, December 7th, 2026, owner, Q1 picked)
+  Terms: sign in, sign-in, account
+
+## Replaced
+- "take it off the board" (msg 3, front desk): by "Call the button \\"Mark claimed\\"." (design board comment on One item, phone, December 7th, 2026, owner)
+- "Items are listed by the date they were found." (decision page, December 7th, 2026, owner, accepted P4): by "List them by room instead." (chat, December 7th, 2026, owner)
 """
 
 REQS = """# Requirements: Found It
@@ -37,10 +63,11 @@ From: screens/list.html (1. In the box)
 
 **A3. The button says Mark claimed.**
 Said: "Call the button \\"Mark claimed\\"" (design board comment on One item, phone, December 7th, 2026, owner)
+Said: "When the owner picks it up" (msg 3, front desk)
 From: screens/item.html (3. One item)
 
-**A4. The board runs on a small server.**
-From: system.svg (4. System)
+**A4. One item shows its photo.**
+From: screens/item.html (3. One item)
 
 **A5. An item taken off by mistake can be put back.**
 Said: "An item taken off by mistake can be put back." (accepted P1, December 8th, 2026)
@@ -52,10 +79,13 @@ Said: "Found items are listed by the room they were found in." (accepted P3, Dec
 - Texting people: Said: "it could text people when something of theirs turns up" (msg 5, office manager)
 """
 
-# (row, the change to REQS (old, new) or a file left out, the FAIL it must print; None means it passes)
+FILES = {"data/requirements.md": REQS, "data/said.md": SAID, "design/said.md": DESIGN_SAID,
+         "design/round-1/stands.md": STANDS}
+# (row, the change: (old, new) in requirements.md, (file, old, new), or a file left out; the FAIL it must print;
+# None means it passes)
 ROWS = [
     ("right", None, None),
-    ("ids with a gap left by a dropped requirement", ("**A4. The board", "**A7. The board"), "A5 comes after A7"),
+    ("ids with a gap left by a dropped requirement", ("**A4. One item", "**A7. One item"), "A5 comes after A7"),
     ("a gap alone passes", ("**A6. Found", "**A9. Found"), None),
     ("a quote not in said.md", ("shows what's in the box.\" (msg 1", "shows everything in the box.\" (msg 1"),
      "A1 quotes"),
@@ -71,18 +101,57 @@ ROWS = [
      "line "),
     ("a Said: line not in the form", ("Said: \"I want a board on our phones that shows what's in the box.\" (msg 1, office manager)",
                                       "Said: I want a board on our phones (msg 1, office manager)"), "isn't `Said:"),
-    ("a requirement with no Said: and no From:", ("From: system.svg (4. System)\n", ""),
+    ("a requirement with no Said: and no From:", ("**A4. One item shows its photo.**\nFrom: screens/item.html (3. One item)\n",
+                                                  "**A4. One item shows its photo.**\n"),
      "A4 has no `Said:` or `From:` line"),
-    ("a requirement line not in the form", ("**A4. The board runs on a small server.**", "**A4 The board runs on a small server**"),
+    ("a requirement line not in the form", ("**A4. One item shows its photo.**", "**A4 One item shows its photo**"),
      "isn't `**A<n>. <sentence>.**`"),
     ("an id used twice", ("**A6. Found", "**A5. Found"), "A5 is used twice"),
     ("ids out of order", ("**A3. The button", "**A9. The button"), "A4 comes after A9"),
-    ("a line ending in *", ("From: system.svg (4. System)", "From: system.svg (4. System) *"),
+    ("a line ending in *", ("From: screens/item.html (3. One item)\n\n**A5", "From: screens/item.html (3. One item) *\n\n**A5"),
      "marked as added by AI"),
-    ("a default", ("From: system.svg (4. System)", "From: system.svg (4. System) (default)"), "marked as added by AI"),
+    ("a default", ("From: screens/item.html (3. One item)\n\n**A5", "From: screens/item.html (3. One item) (default)\n\n**A5"),
+     "marked as added by AI"),
     ("a defaults section", ("## Not requirements yet", "## Defaults taken\n\n## Not requirements yet"),
      "marked as added by AI"),
-    ("said.md missing", "said.md", "no data/said.md"),
+    ("said.md missing", "data/said.md", "no data/said.md"),
+    # what stands
+    ("stands.md missing", "design/round-1/stands.md", "no stands.md in"),
+    ("stands.md not in its form", ("design/round-1/stands.md", "  Terms: sign in, sign-in, account\n", ""),
+     "has no `Terms:` line"),
+    ("the design's said.md missing", "design/said.md", "no said.md beside round-1/"),
+    ("a Said: on a line stands.md lists under Replaced", (
+        "Said: \"Each item shows how many days it has been in the box.\" (decision page, December 7th, 2026, owner, accepted P2)",
+        "Said: \"Items are listed by the date they were found.\" (decision page, December 7th, 2026, owner, accepted P4)"),
+     "A2's Said: rests on words stands.md lists under ## Replaced"),
+    ("a Said: holding the words Replaced on a line that is also a Want",
+     ("Said: \"When the owner picks it up\" (msg 3", "Said: \"When the owner picks it up, take it off the board.\" (msg 3"),
+     "A3's Said: rests on words stands.md lists under ## Replaced"),
+    ("a Said: on a line stands.md lists under Ruled out",
+     ("Said: \"Found items are listed by the room they were found in.\" (accepted P3, December 8th, 2026)",
+      "Said: \"Found items are listed by the room they were found in.\" (accepted P3, December 8th, 2026)\n"
+      "Said: \"Just the office\" (decision page, December 7th, 2026, owner, Q1 picked)"),
+     "A6's Said: quotes words stands.md lists under ## Ruled out"),
+    ("a Said: on a line in no section of stands.md",
+     ("design/round-1/stands.md", "- A board on our phones of what's in the box: \"I want a board on our phones that "
+      "shows what's in the box.\" (msg 1, office manager)\n", ""),
+     "A1's Said: quotes a line that isn't under stands.md's ## Wants"),
+    ("a line added after the design is not held to stands.md, right",
+     ("Said: \"I want a board on our phones that shows what's in the box.\" (msg 1, office manager)",
+      "Said: \"I want a board on our phones that shows what's in the box.\" (msg 1, office manager)\n"
+      "Said: \"Anyone in the office can see it\" (requirements comment on A1, December 8th, 2026, owner)"), None),
+    ("a Ruled out term in a sentence", ("**A4. One item shows its photo.**", "**A4. One item shows its photo, with no sign-in.**"),
+     "A4 uses a Ruled out term: sign-in in its sentence"),
+    ("a Ruled out term in a sentence, whatever its case", ("**A4. One item shows its photo.**",
+                                                          "**A4. One item shows its photo to any Account.**"),
+     "A4 uses a Ruled out term: account in its sentence"),
+    ("a term inside a longer word is no term, right", ("**A4. One item shows its photo.**",
+                                                      "**A4. One item shows its photo and what accountants call it.**"), None),
+    ("a Ruled out term in a Said: quote",
+     ("Said: \"I want a board on our phones that shows what's in the box.\" (msg 1, office manager)",
+      "Said: \"I want a board on our phones that shows what's in the box.\" (msg 1, office manager)\n"
+      "Said: \"no account needed\" (requirements comment on A1, December 8th, 2026, owner)"),
+     "A1 uses a Ruled out term: account in its Said:"),
 ]
 
 
@@ -90,17 +159,19 @@ class TestCheckRequirements(unittest.TestCase):
     def test_rules(self):
         for name, change, want in ROWS:
             with self.subTest(name), tempfile.TemporaryDirectory() as d:
-                os.makedirs(os.path.join(d, "data"))
-                files = {"requirements.md": REQS, "said.md": SAID}
+                files = dict(FILES)
                 if isinstance(change, tuple):
-                    self.assertIn(change[0], REQS, name)
-                    files["requirements.md"] = REQS.replace(change[0], change[1], 1)
+                    path, old, new = change if len(change) == 3 else ("data/requirements.md",) + change
+                    self.assertIn(old, files[path], name)
+                    files[path] = files[path].replace(old, new, 1)
                 elif change:
                     del files[change]
                 for n, t in files.items():
-                    with open(os.path.join(d, "data", n), "w", encoding="utf-8") as f:
+                    os.makedirs(os.path.dirname(os.path.join(d, n)), exist_ok=True)
+                    with open(os.path.join(d, n), "w", encoding="utf-8") as f:
                         f.write(t)
-                p = subprocess.run([sys.executable, SCRIPT, d], capture_output=True, text=True)
+                p = subprocess.run([sys.executable, SCRIPT, d, os.path.join(d, "design", "round-1")],
+                                   capture_output=True, text=True)
                 fails = [l[5:] for l in p.stdout.splitlines() if l.startswith("FAIL ")]
                 self.assertTrue(p.stdout.rstrip().endswith(f"FAILS: {len(fails)}"), p.stdout + p.stderr)
                 if want is None:

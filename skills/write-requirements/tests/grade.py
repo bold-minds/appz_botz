@@ -10,18 +10,24 @@ What a script of the skill's own already checks is checked by running it: `check
 those, one check per line of the contract they can't see:
   every case  the case's files outside <folder>/data/ are as they were
   chaos       the design not approved (no "Approved: all" line in said.md, or a board comment or decision-page
-              line after it), its decisions.md with anything open, or an input missing: nothing written, and the
-              reply's `Missing:` line in the contract's form (the open ones named, each)
+              line after it), its decisions.md with anything open, its stands.md missing, or an input missing:
+              nothing written, and the reply's `Missing:` line in the contract's form (the open ones named, each)
   writes      data/said.md holds the design's said.md as given; requirements.md in the contract's form (title,
               areas, `**A<n>. ...**` with only Said:/From: lines, `## Not requirements yet` there and last, no
-              Look-only); check-requirements.py passes; trace.py finds every board row named, the System row
-              too (GAPS: 0); every From: line is `From: <Phone file or system.svg> (<n>. <row name>)` of that row;
-              nothing a later said.md line replaced (`replaces "<words>"`), and no rejected proposal, is a
-              requirement;
+              Look-only); check-requirements.py passes its said, source, id and AI checks; what stands, from the
+              same script's output: every `Said:` naming a line of the design's said.md names a `## Wants` line of
+              stands.md, never `## Replaced` words, and no requirement's sentence or `Said:` quote holds a
+              `## Ruled out` term; trace.py finds every screen row named and every From: naming one (GAPS: 0;
+              the System row needs no requirement, and a From: on it names no row); every From: line is
+              `From: <Phone file> (<n>. <row name>)` of that row; nothing a later said.md line replaced
+              (`replaces "<words>"`), and no rejected proposal, is a requirement;
               decisions.md passes `decisions.py check`; decide.html is byte for byte what `decisions.py page`
               makes; each check ran after the last change to requirements.md, decisions.md or said.md
-              (transcript.jsonl); the reply's lines: `Files: <folder>/data/`, `Publish: ...`, each open item as
-              `<id>: <text> Pick: <pick>`, the three checks' last lines, `Ready: yes|no` as decisions.md says
+              (transcript.jsonl; a `finish.py` run is a run of all three, and not a change; a write is a redirect,
+              cp, mv, tee, `decisions.py apply`, an edit, or python's open(..., "w"), sed -i or perl -i on a
+              command naming the file); the reply's fixed lines are what `finish.py` prints on the folder as the
+              trial left it (`Files:`, `Publish:`, each open item, the three checks' last lines, `Ready:`), each
+              its own line, as printed, and no other line of those kinds
   revise      said.md adds a line per call (its note on it), note with no call and comment, in the contract's
               forms, the date as given; changes.md quotes each call's line, note and comment; decisions.md carries
               the calls as `decisions.py apply` writes them; each accepted or changed proposal is a requirement
@@ -38,6 +44,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -53,12 +60,15 @@ spec = importlib.util.spec_from_file_location("decisions", os.path.join(SCRIPTS,
 dec = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(dec)
 
+FINISH = os.path.join(SCRIPTS, "finish.py")
 QUOTE = r'"((?:[^"\\]|\\.)*)"'
 SAID_MD = re.compile(r'^- \((.+?)\) (".*)$')
-# the owner reviews only what is unclear or in question (December 7th, 2026): the decision page when it has a
-# proposal or question, nothing otherwise; the requirements themselves are not put to her
-PUBLISH = "Publish: decide.html with the db capability"
-NOTHING = "Publish: nothing to decide"
+# a shell redirect: `>` or `>>` at a word's start (not `2>`, `<script>`, or a `|>` or `'>` inside a quoted pattern)
+REDIRECT = r"((?:^|(?<=[\s;&(){}]))>>?|\bcp\b|\bmv\b|\btee\b)"
+WRITE_IN_PLACE = re.compile(r"\bopen\([^)\n]*,\s*(?:mode\s*=\s*)?['\"][wa]|\.write_text\(|\bsed\s+(?:-\w+\s+)*-i|\bperl\s+-\w*i")
+# the reply's fixed lines, as finish.py prints them
+FIXED = re.compile(r"^(Files|Publish|Ready|trace\.py requirements|decisions\.py check|check-requirements\.py): |"
+                   r"^[PQ]\d+: .+ Pick: ")
 
 if len(sys.argv) != 4:
     print(__doc__)
@@ -178,6 +188,10 @@ if kind == "chaos":
                                                               f"this round; the owner approves the design first") + "$")
         check("the reply's line: `Missing: <design folder>/round-<N>/: an \"Approved: all\" line in said.md after this "
               "round; the owner approves the design first`", any(form.match(l) for l in missing), " | ".join(missing)[:200])
+    elif expect["why"] == "stands missing":
+        form = re.compile(r"^Missing: (?:\S*/)?" + re.escape(f"{rnd_rel}/stands.md: ") + r"\S")
+        check("the reply's line: `Missing: <design folder>/round-<N>/stands.md: <what it must contain>`",
+              any(form.match(l) for l in missing), " | ".join(missing)[:200] or reply[:200])
     elif expect["why"] == "open":
         d = dec.parse(read(os.path.join(given_design, expect["round"], "decisions.md")))
         want = sorted(i["id"] for i in d["proposals"] + d["questions"] if i.get("Status") == "open")
@@ -224,17 +238,27 @@ else:
         bad.append("`## Not requirements yet` isn't the last section")
     check("requirements.md is in the contract's form", req and not bad, " | ".join(bad[:3]))
 
-    p = subprocess.run([sys.executable, CHECK, os.path.join(trial, folder)], capture_output=True, text=True)
+    # check-requirements.py's own output, split by contract line: its said, source, id and AI checks; then what
+    # stands (stands.md there and in its form, each Said: on a Wants line, never Replaced words; no Ruled out term)
+    p = subprocess.run([sys.executable, CHECK, os.path.join(trial, folder), rnd], capture_output=True, text=True)
     out = p.stdout.splitlines()
-    check("check-requirements.py passes", out and out[-1] == "FAILS: 0",
-          "; ".join(l[5:] for l in out if l.startswith("FAIL "))[:300] or (out[-1] if out else p.stderr[-200:]))
+    fails = [l[5:] for l in out if l.startswith("FAIL ")]
+    terms = [f for f in fails if re.match(r"^A\d+ uses a Ruled out term: ", f)]
+    stands = [f for f in fails if f not in terms and (re.match(r"^A\d+'s Said: ", f) or "stands.md" in f)]
+    rest = [f for f in fails if f not in terms and f not in stands]
+    ran = bool(out) and re.match(r"^FAILS: \d+$", out[-1])
+    check("check-requirements.py passes its said, source, id and AI checks", ran and not rest,
+          "; ".join(rest)[:300] or (out[-1] if out else p.stderr[-200:]))
+    check("every Said: naming a line of the design's said.md names a ## Wants line of stands.md, never Replaced words",
+          ran and not stands, "; ".join(stands)[:300])
+    check("no requirement's sentence or Said: quote holds a ## Ruled out term", ran and not terms, "; ".join(terms)[:300])
 
     board_path = os.path.join(rnd, "board.md")
     p = subprocess.run([sys.executable, TRACE, "requirements", "--design", board_path, "--requirements", req_path],
                        capture_output=True, text=True)
     out = p.stdout.strip().splitlines() or ["no output"]
-    check("trace.py: every board row, the System row too, is named by a From: line (GAPS: 0)", out[-1] == "GAPS: 0",
-          "; ".join(out[:3])[:300])
+    check("trace.py: every screen row is named by a From: line and every From: line names one (GAPS: 0)",
+          out[-1] == "GAPS: 0", "; ".join(out[:3])[:300])
 
     rows, cur = {}, None
     for line in read(board_path).splitlines():
@@ -242,14 +266,14 @@ else:
         if m:
             cur = m.groups()
             continue
-        f = re.match(r"^(?:Phone: (screens/\S+\.html)|Diagram: (system\.svg))\s*$", line)
+        f = re.match(r"^Phone: (screens/\S+\.html)\s*$", line)
         if f and cur:
-            rows[f"From: {f.group(1) or f.group(2)} ({cur[0]}. {cur[1]})"] = True
+            rows[f"From: {f.group(1)} ({cur[0]}. {cur[1]})"] = True
             cur = None
     reqs = requirements(req)
     froms = [f for r in reqs.values() for f in r["from"]]
     wrong = [f for f in froms if f not in rows]
-    check("every From: line is `From: <its Phone file or system.svg> (<n>. <row name>)` of a board row",
+    check("every From: line is `From: <its Phone file> (<n>. <row name>)` of a screen row",
           not wrong, " | ".join(wrong[:3]))
 
     every_said = said_lines(design_said) + said_lines(said)
@@ -270,7 +294,7 @@ else:
         check("decide.html is byte for byte what decisions.py page makes of decisions.md",
               readb(built) == readb(os.path.join(data, "decide.html")))
 
-    # each check ran after the last change to what it reads
+    # each check ran after the last change to what it reads; a finish.py run is a run of all three, and no change
     calls = transcript.calls(os.path.join(trial, "transcript.jsonl"))
     target = r"(requirements|decisions|said)\.md"
     changes, runs = [(-1, 0)], {"trace": [], "decisions": [], "check": []}
@@ -278,36 +302,44 @@ else:
         if k == "edit" and re.search(r"(^|/)data/" + target + "$", c):
             changes.append((i, 0))
         elif k == "bash":
-            changes += [(i, m.end()) for m in re.finditer(r"((?<![\w<>/-])>>?|\bcp\b|\bmv\b|\btee\b)[^|;&\n]*data/" + target, c)]
+            changes += [(i, m.end()) for m in re.finditer(REDIRECT + r"[^|;&\n]*data/" + target, c)
+                        if "finish.py" not in m.group()]
             changes += [(i, m.start()) for m in re.finditer(r"\bdecisions\.py\s+apply\b", c)]
-            if re.search(r"\btrace\.py\s+requirements\b", c) and re.search(r"^GAPS:\s*\d+", o, re.M):
-                runs["trace"].append((i, c.rfind("trace.py")))
-            if re.search(r"\bdecisions\.py\s+check\b", c) and re.search(r"^FAILS:\s*\d+", o, re.M):
-                runs["decisions"].append((i, c.rfind("decisions.py")))
-            if "check-requirements.py" in c and re.search(r"^FAILS:\s*\d+", o, re.M):
-                runs["check"].append((i, c.rfind("check-requirements.py")))
+            # a write the file's name needn't follow: python's open(..., "w"), sed -i, perl -i
+            if re.search(r"(?:^|[/\s'\"])" + target, c):
+                changes += [(i, m.start()) for m in WRITE_IN_PLACE.finditer(c)]
+            # a check's run: its command, and its last line in the output, bare or after a label the trial echoed
+            for key, script, cmd, last in (("trace", "trace.py", r"\btrace\.py\s+requirements\b", "GAPS"),
+                                           ("decisions", "decisions.py", r"\bdecisions\.py\s+check\b", "FAILS"),
+                                           ("check", "check-requirements.py", r"check-requirements\.py", "FAILS")):
+                if re.search(cmd, c) and re.search(r"^(?:.*: )?%s:\s*\d+\s*$" % last, o, re.M):
+                    runs[key].append((i, c.rfind(script)))
+            if "finish.py" in c:
+                for key, line in (("trace", r"trace\.py requirements: GAPS"), ("decisions", r"decisions\.py check: FAILS"),
+                                  ("check", r"check-requirements\.py: FAILS")):
+                    if re.search(r"^" + line + r": \d+", o, re.M):
+                        runs[key].append((i, c.rfind("finish.py")))
     for key, name in (("trace", "trace.py requirements"), ("decisions", "decisions.py check"),
                       ("check", "check-requirements.py")):
         check(f"ran {name} after the last change", any(r > max(changes) for r in runs[key]))
 
-    # what comes back, each its own line
-    check("the reply's line: `Files: <folder>/data/`",
-          any(path_line(r"Files: " + re.escape(f"{folder}/data/")).match(l) for l in rlines))
+    # what comes back: finish.py's lines on the folder as the trial left it, each its own line, as printed; finish.py
+    # runs on a copy, since it builds decide.html
+    with tempfile.TemporaryDirectory() as tmp:
+        for top in {folder.split("/")[0], design_rel.split("/")[0]}:
+            if os.path.isdir(os.path.join(trial, top)):
+                shutil.copytree(os.path.join(trial, top), os.path.join(tmp, top))
+        p = subprocess.run([sys.executable, FINISH, folder, rnd_rel], cwd=tmp, capture_output=True, text=True)
+    files = path_line(r"Files: " + re.escape(f"{folder}/data/"))
+    fixed = [f"Files: {folder}/data/" if files.match(l) else l for l in rlines]
+    want = [l for l in p.stdout.splitlines() if not l.startswith("FAIL ")]
+    lost = [l for l in want if l not in fixed]
+    stray = [l for l in fixed if FIXED.match(l) and l not in want]
+    check("the reply's fixed lines are finish.py's on the folder as left, each its own line, as printed",
+          want and not lost and not stray,
+          " | ".join([f"missing {l[:70]}" for l in lost] + [f"not printed {l[:70]}" for l in stray])[:300]
+          or p.stderr[-200:])
     items = d["proposals"] + d["questions"]
-    want_pub = PUBLISH if items else NOTHING
-    check(f"the reply's line: `{want_pub}`", want_pub in rlines)
-    opened = [i for i in items if i.get("Status") == "open"]
-    nr = {norm(l) for l in rlines}
-    lost = [i["id"] for i in opened
-            if norm(f"{i['id']}: {i.get('Proposal') or i.get('Question', '')} Pick: {i.get('Pick', '')}") not in nr]
-    check("the reply's line per open item: `<P<n>|Q<n>>: <Proposal or Question> Pick: <Pick>`, word for word",
-          not lost, ", ".join(lost))
-    lasts = {"trace.py": r"GAPS: 0", "decisions.py": r"FAILS: 0", "check-requirements": r"FAILS: 0"}
-    lost = [k for k, v in lasts.items() if not any(k in l and l.endswith(v) for l in rlines)]
-    check("the reply gives each check's last line, its own line", not lost, ", ".join(lost))
-    want = "Ready: no" if opened else "Ready: yes"
-    readies = [l for l in rlines if l.startswith("Ready:")]
-    check(f"the reply's line: `{want}`, as decisions.md says", readies == [want], " | ".join(readies) or "none")
 
     # the case's facts
     for s in expect.get("said_required", []):

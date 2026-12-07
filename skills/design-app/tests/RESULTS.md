@@ -13,6 +13,7 @@ design-app rewritten to the board layout the owner approved for Feedling (`contr
 | `2026-12-07-v5` | $2.58 | lobby 3 of 3 | — |
 | `2026-12-07-v6` (what stands: `stands.md`, Clean, new case clean-residuals) | $6.29 | 14 of 15 | grader: a `# ` title in changes.md is not a change line (2 clean trials re-graded clean). The one miss is the skill's: a clean trial restyled a screen after its last check, the same slip as v1's lobby trial (its design passes the check when run afterwards). Skill: after any change run the check again, and run it once more before returning, its last line in the reply |
 | `2026-12-07-v7` (clean-residuals and lobby only) | $3.76 | 6 of 6 | — |
+| `2026-12-07-v8` (finish.py: one run of every check prints the reply's fixed lines), 1 try per case | $2.17 | 5 of 5 | v6's clean miss re-read: the grader took a `>` inside a quoted grep for a write; with the grader fixed that trial passes |
 
 Unit: `test_check_design.py` (33 rows), `test_board.py`, `test_grade.py` (60 rows), all under 3 s. A full run now costs about $4.50; most of it is the lobby case at about $0.86 a trial.
 

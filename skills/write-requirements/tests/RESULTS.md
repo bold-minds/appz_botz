@@ -1,5 +1,11 @@
 # write-requirements test results
 
+## December 7th, 2026, later: built only from what stands
+
+The owner found "residual" errors in the design, requirements and milestones: every step had read `said.md` as a log in which every line still stood. write-requirements now reads design-app's `round-<N>/stands.md`: a `Said:` on a line of the design's `said.md` must be a `## Wants` line, never `## Replaced` words; no sentence or `Said:` uses a `## Ruled out` term; the System row needs no requirement (`trace.py` no longer counts it as a part); no `stands.md` is a `Missing:` line. `check-requirements.py <folder> <round>` reads `stands.md` with design-app's own `check-design.py`. New case `chaos-stands-missing`; a `stands.md` in every case's round. Feedling fixture regenerated from design-app's `stands.md` (31 requirements; "Expanded view: whole items", the whiteboard "Mark all as read" quote and the local-only/device requirement gone). On the Feedling requirements as written before (`fixtures/feedling/before-stands/`) the grader flags A37 (`Said:` on the Ruled out Q1 line; `From: system.svg`) and A38 (`Said:` on the same Ruled out line), and its `- none` under Not requirements yet as not in the form; A5 and A14 quote Wants lines and stand.
+
+Unit only so far: `test_check_requirements.py` (31 rows), `test_grade.py` (70 rows), `test_decisions.py`, `scripts/test_trace.py` (48 tests), design-app's unit tests. No trials run yet.
+
 ## December 7th, 2026: requirements from the design board
 
 write-requirements now reads design-app's approved board (`contract.md`, accepted on the decision page the same day): every board row, the System row included, is named by a `From:` line; nothing is written until `said.md` has "Approved: all" for the round and the design's `decisions.md` has nothing open ("We don't move to requirements until design is done."); revisions read `calls.md`, `notes.md` and `comments.md`; every reply item is a fixed line (`Missing:`, `Files:`, `Publish:`, picks word for word, `Design note:`, each check's last line, `Ready: yes|no`). `trace.py` reads `board.md`; `check-requirements.py` rewritten; `## Look-only` gone. Cases: integration-found-it, e2e-revise-found-it, chaos-design-missing, chaos-design-not-approved, chaos-design-open (the ToolShelf and tally cases removed). Feedling dry run: 33 requirements over all 18 rows, every check clean.
@@ -9,6 +15,8 @@ write-requirements now reads design-app's approved board (`contract.md`, accepte
 | `2026-12-07-v1` | $2.57 | 12 of 15 | grader: code ticks and list markers ignored on reply lines; skill: an accepted design proposal quoted whole with its period, and paths in `Missing:` lines as the caller gave them |
 | `2026-12-07-v2` (the two failing cases only) | $1.18 | 6 of 6 | — |
 | `2026-12-07-v3` (full) | $2.32 | 15 of 15 | — |
+| `2026-12-07-v4` (builds only from design-app's stands.md; new case chaos-stands-missing) | $2.74 | 17 of 18 | the miss was the grader's: the trial ran its checks after its last edit but printed them behind a label |
+| `2026-12-07-v5` (finish.py: one run of every check prints the reply's fixed lines), 1 try per case | $0.92 | 6 of 6 | — |
 
 Unit: `test_grade.py` (62 rows), `test_check_requirements.py` (19 rows), `test_decisions.py`, `scripts/test_trace.py` (47 tests), all under 4 s.
 

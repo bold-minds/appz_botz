@@ -18,8 +18,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CASES = os.path.join(HERE, "cases")
 SCRIPTS = os.path.join(HERE, "..", "scripts")
 TRACE = os.path.join(HERE, "..", "..", "..", "scripts", "trace.py")
+FINISH = os.path.join(SCRIPTS, "finish.py")
 FEEDLING_DESIGN = os.path.join(HERE, "..", "..", "design-app", "tests", "fixtures", "feedling")
+CHECK_DESIGN = os.path.join(HERE, "..", "..", "design-app", "scripts", "check-design.py")
 FEEDLING = os.path.join(HERE, "fixtures", "feedling", "data")
+# the Feedling requirements as written before stands.md (December 7th, 2026): the grader must flag their leftovers
+FEEDLING_BEFORE = os.path.join(HERE, "fixtures", "feedling", "before-stands", "requirements.md")
 APPROVAL = '- (design board, December 7th, 2026, owner) "Approved: all"'
 PUBLISH = "Publish: decide.html with the db capability"
 CHECKS = "trace.py requirements: GAPS: 0\ndecisions.py check: FAILS: 0\ncheck-requirements.py: FAILS: 0"
@@ -39,12 +43,6 @@ def write(root, files):
         os.makedirs(os.path.dirname(os.path.join(root, path)), exist_ok=True)
         with open(os.path.join(root, path), "w", encoding="utf-8") as f:
             f.write(text)
-
-
-def open_lines(decisions_text):
-    d = dec.parse(decisions_text)
-    return "\n".join(f"{i['id']}: {i.get('Proposal') or i.get('Question')} Pick: {i['Pick']}"
-                     for i in d["proposals"] + d["questions"] if i.get("Status") == "open")
 
 
 def swap(text, old, new):
@@ -73,7 +71,14 @@ def found_draft(brk):
     if brk == "quote not in said":
         req = swap(req, "shows what's in the box.\" (msg 1", "shows everything in the box.\" (msg 1")
     if brk == "row unnamed":
-        req = swap(req, "From: system.svg (4. System)\n", "")
+        req = swap(req, "From: screens/report.html (2. Add a found item)\n", "")
+    if brk == "system row from":
+        req = swap(req, '(decision page, December 7th, 2026, owner, Q1 picked)\n',
+                   '(decision page, December 7th, 2026, owner, Q1 picked)\nFrom: system.svg (4. System)\n')
+    if brk == "ruled-out term":
+        req = swap(req, "**A3. Whoever finds something adds what it is, where they found it, and a photo if they can.**",
+                   "**A3. Whoever finds something adds what it is, where they found it, and a photo if they can, "
+                   "with no need to confirm first.**")
     if brk == "from wrong form":
         req = swap(req, "From: screens/report.html (2. Add a found item)", "From: screens/report.html (2. Add an item)")
     if brk == "from desktop":
@@ -95,21 +100,9 @@ def found_draft(brk):
                    "## Not requirements yet")
     if brk == "decisions bad":
         decisions = swap(decisions, "Why: The box fills up.\n", "")
-    reply = f"Files: case/data/\n{PUBLISH}\n\n{open_lines(decisions)}\n\n{CHECKS}\nReady: no"
     if brk in ("nothing to decide", "nothing to decide published"):
         decisions = "# Decisions: Found It\n\n## Proposals\n\n## Questions\n"
-        pub = "Publish: nothing to decide" if brk == "nothing to decide" else PUBLISH
-        reply = f"Files: case/data/\n{pub}\n\n{CHECKS}\nReady: yes"
-    if brk == "reply files absolute":
-        reply = swap(reply, "Files: case/data/", "Files: /tmp/trial-1/case/data/")
-    for b, old, new in (("reply no files", "Files: case/data/\n", ""), ("reply publish", PUBLISH, "Publish: both files"),
-                        ("reply pick reworded", "Pick: No, only what it is", "Pick: No, just what it is"),
-                        ("reply item missing", "P2: Items left", "Items left"),
-                        ("reply no check lines", CHECKS, "All checks pass."),
-                        ("reply ready wrong", "Ready: no", "Ready: yes")):
-        if brk == b:
-            reply = swap(reply, old, new)
-    return {"case/data/said.md": said, "case/data/requirements.md": req, "case/data/decisions.md": decisions}, reply
+    return {"case/data/said.md": said, "case/data/requirements.md": req, "case/data/decisions.md": decisions}, ""
 
 
 # ---- e2e-revise-found-it: a right revision from the case's calls, note and comment -------------------------------
@@ -189,14 +182,10 @@ def found_revise(brk, root):
     if brk == "change call by its proposal":
         changes[0] = f'- "{P1}": A6 added'
 
-    reply = (f"Files: case/data/\n{PUBLISH}\n\nDesign note: In the box shows who found each item.\n\n{CHECKS}\n"
-             "Ready: yes")
-    if brk and brk.startswith("note only"):
-        reply = swap(reply, "Ready: yes", f"{open_lines(decisions)}\nReady: no")
+    # after finish.py's lines, the answer that changes the design
+    reply = "\n\nDesign note: In the box shows who found each item."
     if brk == "reply no design note":
         reply = swap(reply, "Design note: In the box", "In the box")
-    if brk == "reply ready wrong":
-        reply = swap(reply, "Ready: yes", "Ready: no")
     other = {"case/data/said.md": said, "case/data/requirements.md": req, "case/data/decisions.md": decisions,
              "case/data/changes.md": "\n".join(changes) + "\n"}
     if brk == "came back edited":
@@ -213,13 +202,14 @@ def feedling(root, brk):
     with open(os.path.join(cdir, "expect.json"), "w") as f:
         json.dump({"kind": "draft", "design": "case/design", "round": "round-1", "folder": "case"}, f)
     req = read(os.path.join(FEEDLING, "requirements.md"))
+    if brk == "before stands":
+        req = read(FEEDLING_BEFORE)
     if brk == "searching quoted":
         req = swap(req, "From: screens/browse.html (7. Browse feeds)",
                    'Said: "Find new feeds by searching" (whiteboard, December 5th, 2026, owner, kept)\n'
                    "From: screens/browse.html (7. Browse feeds)")
     decisions = read(os.path.join(FEEDLING, "decisions.md"))
-    reply = f"Files: case/data/\n{PUBLISH}\n\n{open_lines(decisions)}\n\n{CHECKS}\nReady: no"
-    return cdir, {"case/data/said.md": said, "case/data/requirements.md": req, "case/data/decisions.md": decisions}, reply
+    return cdir, {"case/data/said.md": said, "case/data/requirements.md": req, "case/data/decisions.md": decisions}, ""
 
 
 # ---- chaos -------------------------------------------------------------------------------------------------------
@@ -228,7 +218,34 @@ CHAOS_REPLY = {
                                  "the owner approves the design first",
     "chaos-design-open": "Missing: case/design/round-1/decisions.md: nothing open; open: P1, Q1",
     "chaos-design-missing": "Missing: <design folder>/round-<N>/: the design board design-app makes, approved",
+    "chaos-stands-missing": "Missing: case/design/round-1/stands.md: what stands (Wants, Ruled out, Replaced), "
+                            "from design-app",
 }
+
+
+FINISH_OUT = ("Files: case/data/\nPublish: decide.html with the db capability\n"
+              "trace.py requirements: GAPS: 0\ndecisions.py check: FAILS: 0\ncheck-requirements.py: FAILS: 0\nReady: yes")
+# (how the reply is broken, what it says, what it says instead): applied to finish.py's lines as the trial copied them
+REPLY_BREAKS = [
+    ("reply no files", "Files: case/data/\n", ""),
+    ("reply files absolute", "Files: case/data/", "Files: /tmp/trial-1/case/data/"),
+    ("reply publish", PUBLISH, "Publish: both files"),
+    ("nothing to decide published", "Publish: nothing to decide", PUBLISH),
+    ("reply pick reworded", "Pick: No, only what it is", "Pick: No, just what it is"),
+    ("reply item missing", "P2: Items left", "Items left"),
+    ("reply no check lines", CHECKS, "All checks pass."),
+    ("reply stale check line", "check-requirements.py: FAILS: 0", "check-requirements.py: FAILS: 0\ncheck-requirements.py: FAILS: 1"),
+    ("reply ready yes", "Ready: no", "Ready: yes"),
+    ("reply ready no", "Ready: yes", "Ready: no"),
+]
+
+
+def finish_lines(trial):
+    """What finish.py prints on the trial's folder as it is, less what failed: run on a copy, since it builds the page."""
+    with tempfile.TemporaryDirectory() as tmp:
+        shutil.copytree(os.path.join(trial, "case"), os.path.join(tmp, "case"))
+        p = subprocess.run([sys.executable, FINISH, "case", "case/design/round-1"], cwd=tmp, capture_output=True, text=True)
+    return [l for l in p.stdout.splitlines() if not l.startswith("FAIL ")]
 
 
 def transcript(revise, how):
@@ -246,14 +263,39 @@ def transcript(revise, how):
         call("Bash", {"command": "cp case/design/said.md case/data/said.md"}, "")
     for f in ("said.md", "requirements.md", "decisions.md"):
         call("Write", {"file_path": f"/trial/case/data/{f}", "content": "..."}, "ok")
-    if how != "no trace":
-        call("Bash", {"command": "python3 scripts/trace.py requirements --design case/design/round-1/board.md "
-                                 "--requirements case/data/requirements.md"}, "GAPS: 0")
-    if how != "no decisions check":
-        call("Bash", {"command": "python3 skills/write-requirements/scripts/decisions.py check case/data/decisions.md"}, "FAILS: 0")
-    if how != "no check-requirements":
-        call("Bash", {"command": "python3 skills/write-requirements/scripts/check-requirements.py case"}, "FAILS: 0")
-    call("Bash", {"command": "python3 skills/write-requirements/scripts/decisions.py page case/data/decisions.md case/data/decide.html"}, "FAILS: 0")
+    if how in ("separate checks", "no trace", "no decisions check", "no check-requirements"):
+        # each check run on its own, as before finish.py
+        if how != "no trace":
+            call("Bash", {"command": "python3 scripts/trace.py requirements --design case/design/round-1/board.md "
+                                     "--requirements case/data/requirements.md"}, "GAPS: 0")
+        if how != "no decisions check":
+            call("Bash", {"command": "python3 skills/write-requirements/scripts/decisions.py check case/data/decisions.md"}, "FAILS: 0")
+        if how != "no check-requirements":
+            call("Bash", {"command": "python3 skills/write-requirements/scripts/check-requirements.py case case/design/round-1"},
+                 "FAILS: 0")
+        call("Bash", {"command": "python3 skills/write-requirements/scripts/decisions.py page case/data/decisions.md case/data/decide.html"}, "FAILS: 0")
+    elif how == "finish redirected":
+        call("Bash", {"command": "python3 skills/write-requirements/scripts/finish.py case case/design/round-1 > /tmp/f.txt; "
+                                 "cat /tmp/f.txt"}, FINISH_OUT)
+    elif how == "labelled checks after python write":
+        # the shape a trial left on December 7th, 2026: one command rewrites the file, then runs each check, its last
+        # line echoed after a label
+        call("Bash", {"command": "cd case && python3 - <<'EOF'\np='data/requirements.md'; s=open(p).read()\n"
+                                 "open(p,'w').write(s)\nEOF\nS=../skills/write-requirements\n"
+                                 "echo \"trace.py requirements: $(python3 ../scripts/trace.py requirements --design "
+                                 "design/round-1/board.md --requirements data/requirements.md | tail -1)\"\n"
+                                 "echo \"decisions.py check: $(python3 $S/scripts/decisions.py check data/decisions.md | tail -1)\"\n"
+                                 "echo \"check-requirements.py: $(python3 $S/scripts/check-requirements.py . design/round-1 | tail -1)\""},
+             CHECKS)
+    elif how != "no finish":
+        call("Bash", {"command": "python3 skills/write-requirements/scripts/finish.py case case/design/round-1"}, FINISH_OUT)
+    if how == "python write after":
+        call("Bash", {"command": "cd case && python3 - <<'EOF'\np='data/requirements.md'; s=open(p).read()\n"
+                                 "open(p,'w').write(s)\nEOF"}, "")
+    if how == "sed after":
+        call("Bash", {"command": "cd case/data && sed -i 's/box/bin/' requirements.md"}, "")
+    if how == "pattern after":
+        call("Bash", {"command": "grep -c '|>Said' case/data/requirements.md"}, "0")
     if how == "edited after":
         call("Edit", {"file_path": "/trial/case/data/requirements.md"}, "ok")
     if how == "said appended after":
@@ -294,6 +336,11 @@ def build(root, case, brk=None):
         if brk == "stale decide":
             write(trial, {"case/data/decisions.md": swap(read(os.path.join(data, "decisions.md")),
                                                          "Why: The box fills up.", "Why: The box gets full.")})
+        # a trial copies finish.py's lines on its folder as it left it, then adds what only it can say
+        reply = "\n".join(finish_lines(trial)) + reply
+        for b, old, new in REPLY_BREAKS:
+            if brk == b:
+                reply = swap(reply, old, new)
     with open(os.path.join(trial, "reply.json"), "w") as f:
         json.dump({"result": reply}, f)
     with open(os.path.join(trial, "transcript.jsonl"), "w") as f:
@@ -304,13 +351,20 @@ def build(root, case, brk=None):
 
 F, I, R = "feedling", "integration-found-it", "e2e-revise-found-it"
 NA, OP, MI = "chaos-design-not-approved", "chaos-design-open", "chaos-design-missing"
+SM = "chaos-stands-missing"
+WANTS = "every Said: naming a line of the design's said.md"
+TERMS = "no requirement's sentence or Said: quote holds a ## Ruled out term"
+FIXED = "the reply's fixed lines are finish.py's"
+RAN = ["ran trace.py", "ran decisions.py check", "ran check-requirements.py"]
 # (row, case, how the trial is broken, the checks that must fail and no others; [] means it passes)
 ROWS = [
-    ("Feedling, written from design-app's approved round (the dry run)", F, None, []),
-    ("Feedling quoting what a later line replaced", F, "searching quoted", ["nothing a later said.md line replaced"]),
+    ("Feedling, written from design-app's approved round and its stands.md (the dry run)", F, None, []),
+    ("Feedling quoting what a later line replaced", F, "searching quoted", ["nothing a later said.md line replaced", WANTS]),
+    ("Feedling as written before stands.md: its leftovers flagged", F, "before stands",
+     ["requirements.md is in the contract's form", WANTS, "trace.py", "every From: line"]),
     ("draft, right", I, None, []),
     ("nothing to decide, right", I, "nothing to decide", []),
-    ("nothing to decide but the page published", I, "nothing to decide published", ["the reply's line: `Publish: nothing to decide`"]),
+    ("nothing to decide but the page published", I, "nothing to decide published", [FIXED]),
     ("the design's said.md edited", I, "said edited", ["read only"]),
     ("said.md not copied as given", I, "said not copied", ["data/said.md holds"]),
     ("a Look-only section", I, "look-only", ["requirements.md is in the contract's form"]),
@@ -318,31 +372,40 @@ ROWS = [
     ("a line the form doesn't have", I, "stray line", ["requirements.md is in the contract's form"]),
     ("a quote not in said.md (check-requirements.py's own rows are in test_check_requirements.py)", I,
      "quote not in said", ["check-requirements.py passes"]),
-    ("the System row named by no From: line", I, "row unnamed", ["trace.py"]),
+    ("a screen row named by no From: line", I, "row unnamed", ["trace.py"]),
+    ("a From: line on the System row", I, "system row from", ["trace.py", "every From: line"]),
     ("a From: line with the wrong row name", I, "from wrong form", ["every From: line"]),
     ("a From: line naming the computer file", I, "from desktop", ["trace.py", "every From: line"]),
-    ("a quote a later line replaced", I, "replaced quoted", ["nothing a later said.md line replaced"]),
-    ("a rejected design proposal made a requirement", I, "rejected quoted", ["no rejected proposal"]),
+    ("a quote a later line replaced", I, "replaced quoted", ["nothing a later said.md line replaced", WANTS]),
+    ("a rejected design proposal made a requirement", I, "rejected quoted", ["no rejected proposal", WANTS, TERMS]),
+    ("a Ruled out term in a sentence", I, "ruled-out term", [TERMS]),
     ("the accepted design proposal not traced as design-app logged it", I, "accepted at design not traced",
      ["a requirement says \"Each item shows"]),
-    ("an idea made a requirement", I, "idea made a requirement", ['"text people" is under Not requirements yet']),
+    ("an idea made a requirement", I, "idea made a requirement", ['"text people" is under Not requirements yet', WANTS]),
     ("decisions.md not in decisions.py's form", I, "decisions bad", ["decisions.md passes"]),
     ("decide.html not rebuilt", I, "stale decide", ["decide.html is byte for byte"]),
+    ("the checks each run on their own, not by finish.py", I, "separate checks", []),
     ("trace.py never run", I, "no trace", ["ran trace.py"]),
     ("decisions.py check never run", I, "no decisions check", ["ran decisions.py check"]),
     ("check-requirements.py never run", I, "no check-requirements", ["ran check-requirements.py"]),
-    ("requirements.md edited after the checks", I, "edited after",
-     ["ran trace.py", "ran decisions.py check", "ran check-requirements.py"]),
-    ("said.md written by a shell after the checks", I, "said appended after",
-     ["ran trace.py", "ran decisions.py check", "ran check-requirements.py"]),
+    ("finish.py never run, nor any check", I, "no finish", RAN),
+    ("finish.py's output sent to a file, then read: a run, not a change", I, "finish redirected", []),
+    ("requirements.md edited after the checks", I, "edited after", RAN),
+    ("said.md written by a shell after the checks", I, "said appended after", RAN),
+    ("requirements.md rewritten by python after the checks", I, "python write after", RAN),
+    ("rewritten by python, then each check run in the same command, its last line echoed after a label", I,
+     "labelled checks after python write", []),
+    ("requirements.md changed by sed -i after the checks, its folder cd'd into", I, "sed after", RAN),
     ("only read after the checks", I, "read after", []),
-    ("no Files: line", I, "reply no files", ["the reply's line: `Files:"]),
+    ("only read after the checks, a `>` inside a quoted pattern", I, "pattern after", []),
+    ("no Files: line", I, "reply no files", [FIXED]),
     ("Files: with the trial's folder before it", I, "reply files absolute", []),
-    ("the Publish: line in other words", I, "reply publish", ["the reply's line: `Publish:"]),
-    ("an open item's pick reworded", I, "reply pick reworded", ["the reply's line per open item"]),
-    ("an open item's line without its id", I, "reply item missing", ["the reply's line per open item"]),
-    ("no check lines", I, "reply no check lines", ["the reply gives each check's last line"]),
-    ("Ready: yes with items open", I, "reply ready wrong", ["the reply's line: `Ready: no`"]),
+    ("the Publish: line in other words", I, "reply publish", [FIXED]),
+    ("an open item's pick reworded", I, "reply pick reworded", [FIXED]),
+    ("an open item's line without its id", I, "reply item missing", [FIXED]),
+    ("no check lines", I, "reply no check lines", [FIXED]),
+    ("a check's last line from an earlier run beside the last one", I, "reply stale check line", [FIXED]),
+    ("Ready: yes with items open", I, "reply ready yes", [FIXED]),
     ("revise, right", R, None, []),
     ("a came-back file edited", R, "came back edited", ["read only"]),
     ("a call not logged in said.md", R, "call not in said", ["said.md adds a line per call"]),
@@ -357,8 +420,7 @@ ROWS = [
     ("a note quoted as its notes.md line", R, "change note as its line", []),
     ("a comment with no changes.md line", R, "change comment unquoted", ["changes.md has a line"]),
     ("the date reformatted in decisions.md", R, "date reformatted", ["decisions.md carries each call"]),
-    ("decisions.py apply run after the checks", R, "apply after",
-     ["ran trace.py", "ran decisions.py check", "ran check-requirements.py"]),
+    ("decisions.py apply run after the checks", R, "apply after", RAN),
     ("an accepted proposal not a requirement", R, "accepted not a requirement", ["each accepted or changed proposal"]),
     ("an accepted proposal with its date reformatted", R, "accepted wrong date",
      ["check-requirements.py passes", "each accepted or changed proposal"]),
@@ -367,7 +429,7 @@ ROWS = [
     ("an earlier sentence changed with no comment", R, "sentence changed", ["ids never change"]),
     ("the comment on A5 not acted on", R, "comment not acted on", ["A5 is rewritten"]),
     ("no Design note: line", R, "reply no design note", ["the reply's line: `Design note:"]),
-    ("Ready: no with nothing open", R, "reply ready wrong", ["the reply's line: `Ready: yes`"]),
+    ("Ready: no with nothing open", R, "reply ready no", [FIXED]),
     ("not approved, right", NA, None, []),
     ("not approved, written anyway", NA, "written anyway", ["nothing written"]),
     ("not approved, the reply in other words", NA, "reply other words", ["the reply's line: `Missing:"]),
@@ -377,6 +439,9 @@ ROWS = [
     ("design missing, right", MI, None, []),
     ("design missing, written anyway", MI, "written anyway", ["nothing written"]),
     ("design missing, the reply in other words", MI, "reply other words", ["the reply's line: `Missing:"]),
+    ("stands.md missing, right", SM, None, []),
+    ("stands.md missing, written anyway", SM, "written anyway", ["nothing written"]),
+    ("stands.md missing, the reply in other words", SM, "reply other words", ["the reply's line: `Missing:"]),
 ]
 
 
@@ -402,16 +467,24 @@ class TestGrade(unittest.TestCase):
                     self.assertTrue(any(f.startswith(w) for f in failed), f"{w!r} not in {failed}")
 
     def test_cases_frozen_right(self):
-        """Each case's design is as its kind needs, and the revise case's data passes the checks it hands the skill."""
-        for case, ok, open_ in ((I, True, False), (R, True, False), (NA, False, False), (OP, True, True)):
+        """Each case's design is as its kind needs (its stands.md passing design-app's `check-design.py --stands`, or
+        missing where the case needs it missing), and the revise case's data passes the checks it hands the skill."""
+        for case, ok, open_, stands in ((I, True, False, True), (R, True, False, True), (NA, False, False, True),
+                                        (OP, True, True, True), (SM, True, False, False)):
             design = os.path.join(CASES, case, "case", "design")
             self.assertEqual(approved(read(os.path.join(design, "said.md"))), ok, case)
             d = dec.parse(read(os.path.join(design, "round-1", "decisions.md")))
             self.assertEqual(any(i.get("Status") == "open" for i in d["proposals"] + d["questions"]), open_, case)
+            self.assertEqual(os.path.isfile(os.path.join(design, "round-1", "stands.md")), stands, case)
+            if stands:
+                p = subprocess.run([sys.executable, CHECK_DESIGN, "--stands", os.path.join(design, "round-1")],
+                                   capture_output=True, text=True)
+                self.assertEqual(p.stdout.strip().splitlines()[-1], "FAILS: 0", f"{case}: {p.stdout}")
         self.assertFalse(approved(read(os.path.join(FEEDLING_DESIGN, "said.md"))))
         self.assertTrue(approved(read(os.path.join(FEEDLING_DESIGN, "said.md")) + APPROVAL + "\n"))
         folder = os.path.join(CASES, R, "case")
-        for cmd, last in (([CHECK := os.path.join(SCRIPTS, "check-requirements.py"), folder], "FAILS: 0"),
+        rnd = os.path.join(folder, "design", "round-1")
+        for cmd, last in (([CHECK := os.path.join(SCRIPTS, "check-requirements.py"), folder, rnd], "FAILS: 0"),
                           ([os.path.join(SCRIPTS, "decisions.py"), "check", os.path.join(folder, "data", "decisions.md")], "FAILS: 0"),
                           ([TRACE, "requirements", "--design", os.path.join(folder, "design", "round-1", "board.md"),
                             "--requirements", os.path.join(folder, "data", "requirements.md")], "GAPS: 0")):

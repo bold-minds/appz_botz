@@ -1,6 +1,6 @@
 ---
 name: write-requirements
-description: Write an app's requirements, once per app, after the owner approves its design and the design's decision page has nothing open - only from what people said, what each board row needs to work, and proposals the owner accepted - each with an id later steps point to, with only what's missing or undecided put to the owner on a decision page (the requirements themselves are not); revise them from the page's calls and notes and the owner's comments. Use whenever an app's requirements are written or revised.
+description: Write an app's requirements, once per app, after the owner approves its design and the design's decision page has nothing open - only from what still stands of what people said and the proposals the owner accepted, and what each screen row needs to work - each with an id later steps point to, with only what's missing or undecided put to the owner on a decision page (the requirements themselves are not); revise them from the page's calls and notes and the owner's comments. Use whenever an app's requirements are written or revised.
 ---
 
 # Write requirements
@@ -10,6 +10,7 @@ description: Write an app's requirements, once per app, after the owner approves
 - `<design folder>/round-<N>/`, the design round the owner approved: after that round was made, `said.md` holds a line `- (<where>, <date>, owner) "Approved: all"`. In it:
   - `board.md`: its rows (`### <n>. <name>`, `Shows:`, trace lines, `Phone: screens/<stem>.html`, `Computer: screens/<stem>-desktop.html`), its System row (`Diagram: system.svg`), and the files they point to.
   - `decisions.md`: the design's proposals and questions with their status; the design is done only when none is `open`.
+  - `stands.md`, from `design-app`: what stands, in its form: `## Wants` (each want with its shortest exact quote and where, as `said.md` gives it; accepted proposals among them), `## Ruled out` (each with its `Terms:` line), `## Replaced` (the earlier words, and the later words that replaced them).
 - A folder to write in.
 - The `skillz:settle-question` skill.
 - When revising: this skill's folder as it left it, the date, written word for word in every `Decided:` and `(accepted P<n>, <date>)` (`December 7th, 2026`), and at least one of:
@@ -35,28 +36,26 @@ Written in `<folder>/data/`:
   ## Not requirements yet
   - <what>: Said: "<quote>" (<where>)
   ```
-  A requirement is one of: what a person said (`Said:` the shortest exact quote, with where); what a board row needs to work (`From:` only, the sentence saying only what that row shows; the System row as `From: system.svg (<n>. System)`); a proposal the owner accepted, here (`Said: "<the sentence as accepted>" (accepted P<n>, <date>)`) or at design (`Said:` the whole sentence exactly as `said.md` quotes it, its closing period included, with its `(decision page, <date>, owner, accepted P<n>)` from `said.md`). Every requirement has a `Said:` or `From:` line; every board row is named by a `From:` line; ids run `A1`, `A2`, … in file order, never change, and a revision's new requirements take the next ids after all earlier ones; nothing no one said or accepted. `## Not requirements yet` holds what people called an idea, a maybe or later, and is there even when empty.
+  A requirement is one of: what a person said (`Said:` the shortest exact quote, with where); what a screen row needs to work (`From:` only, the sentence saying only what that row shows); a proposal the owner accepted, here (`Said: "<the sentence as accepted>" (accepted P<n>, <date>)`) or at design (`Said:` the whole sentence exactly as `said.md` quotes it, its closing period included, with its `(decision page, <date>, owner, accepted P<n>)` from `said.md`). A `Said:` quoting a line of the design's `said.md` quotes a `## Wants` line of `stands.md`, never a `## Replaced` line or the words it lists; no sentence or `Said:` uses a `## Ruled out` term. Every requirement has a `Said:` or `From:` line; every screen row is named by a `From:` line; the System row shows how the app runs and needs no requirement of its own; ids run `A1`, `A2`, … in file order, never change, and a revision's new requirements take the next ids after all earlier ones; nothing no one said or accepted. `## Not requirements yet` holds what people called an idea, a maybe or later, and is there even when empty.
 - `decisions.md`: this skill's proposals and questions (`### P<n>`, `### Q<n>`), in the form `scripts/decisions.py check` passes.
 - `decide.html`: the decision page, built from `decisions.md` by `scripts/decisions.py page`; published with the `db` capability, it saves the calls and notes to its store; no copy button.
 - When revising: `changes.md`, `- "<the call's line, the note or the comment's words, as given>": <what changed>`, one per call, note and comment.
 
 Returned when an input is missing, the design isn't approved, or the design's `decisions.md` has anything open: nothing written, and one line per missing thing, each path written exactly as the caller gave it (`case/design/round-1/`, never shortened):
-- `Missing: <the input as ## In names it>: <what it must contain>`;
+- `Missing: <the input as ## In names it>: <what it must contain>`; for what stands, `Missing: <design folder>/round-<N>/stands.md: <what it must contain>`;
 - not approved: `Missing: <design folder>/round-<N>/: an "Approved: all" line in said.md after this round; the owner approves the design first`;
 - anything open: `Missing: <design folder>/round-<N>/decisions.md: nothing open; open: <P<n>, Q<n>, …>`.
 
 Otherwise returned, each on its own line:
-- `Files: <folder>/data/`, then `Publish: decide.html with the db capability` when `decisions.md` holds any proposal or question, else `Publish: nothing to decide`. The requirements themselves are not put to the owner: what the approved design settles needs no second yes.
-- Each open proposal and question, `<P<n>|Q<n>>: <Proposal or Question> Pick: <Pick>`, the pick word for word as `decisions.md` gives it.
+- The lines `scripts/finish.py` prints, as printed by its last run: `Files: <folder>/data/`; `Publish: decide.html with the db capability` when `decisions.md` holds any proposal or question, else `Publish: nothing to decide` (the requirements themselves are not put to the owner: what the approved design settles needs no second yes); each open proposal and question, `<P<n>|Q<n>>: <Proposal or Question> Pick: <Pick>`; the last line of each check, `trace.py requirements: <its last line>`, `decisions.py check: <its last line>`, `check-requirements.py: <its last line>`; `Ready: yes` only when nothing in `decisions.md` is open, else `Ready: no`.
 - Each answer, note or comment that changes the design: `Design note: <what changes>`.
-- The last line of each check, one line each: `trace.py requirements: <its last line>`, `decisions.py check: <its last line>`, `check-requirements.py: <its last line>`.
-- `Ready: yes` only when nothing in `decisions.md` is open, else `Ready: no`.
 
 ## Think
 - Where did a person say this, and is it a person and not an AI note?
-- Did a later line in `said.md` replace, remove or drop this?
+- Is this quote a `## Wants` line of `stands.md`, with none of the words its `## Replaced` lists?
+- Does any word here name something `## Ruled out` names?
 - Is this sentence only what the quote says, in their words?
-- Which board rows is it built in, and does it say only what that row shows?
+- Which screen rows is it built in, and does it say only what that row shows?
 - If no one said it, would people be surprised not to have it, or ask "why is this here?"
 - Was this proposed before and rejected, here or at design?
 - Did people call it an idea, a maybe or a later thing?
@@ -64,12 +63,12 @@ Otherwise returned, each on its own line:
 - Would it change an earlier requirement's sentence, or a board row?
 
 ## Act
-`scripts/` is this SKILL.md's folder's; `trace.py` is `<this SKILL.md's folder>/../../scripts/trace.py`.
+`scripts/` is this SKILL.md's folder's.
 
-1. Check each input against `## In`; if one is missing, write nothing and return its `Missing:` line, naming `design-app` as the maker of the design's files. Take the highest `round-<N>/`. It is approved only when `said.md` has an `"Approved: all"` line with no board comment or decision-page line after it; else return the not-approved line. If its `decisions.md` has any `Status: open`, return the open line naming each. Both hold when revising too.
+1. Check each input against `## In`, `stands.md` included; if one is missing, write nothing and return its `Missing:` line, naming `design-app` as the maker of the design's files. Take the highest `round-<N>/`. It is approved only when `said.md` has an `"Approved: all"` line with no board comment or decision-page line after it; else return the not-approved line. If its `decisions.md` has any `Status: open`, return the open line naming each. Both hold when revising too.
 2. First time: copy `<design folder>/said.md` to `data/said.md` as given. Revising: add one line per call, note and comment to `data/said.md` in `## Out`'s forms.
 3. Revising, calls: run `python3 scripts/decisions.py apply data/decisions.md calls.md "<date>"`. Then:
-   - Each accepted or changed proposal: a requirement whose sentence is the proposal as accepted, `Said: "<that sentence>" (accepted P<n>, <its Decided date>)`, and a `From:` line for each board row it is built in.
+   - Each accepted or changed proposal: a requirement whose sentence is the proposal as accepted, `Said: "<that sentence>" (accepted P<n>, <its Decided date>)`, and a `From:` line for each screen row it is built in.
    - Each answered question: write what it settles into the requirements, never as a `Said:` line.
    - An answer that is a question back (asking for options): set `Status:` back to `open`, delete `Decided:`, rewrite `Why:` as `You asked: <their words>. Options: <a>; <b>; <c>. Pick <a>: <why>.`, with `Pick:` the one named answer.
    - An answer that would change an earlier requirement's sentence: keep the sentence; add a `### Q<n>` asking which stands, with a pick.
@@ -80,17 +79,17 @@ Otherwise returned, each on its own line:
    - Would change a board row: keep A<n>; return a `Design note:`.
    - Drops A<n>: remove it; its id is never used again.
 6. Revising: keep every other requirement's id and sentence; new ones take the next ids. Each answer, note or comment that changes the design is a `Design note:`.
-7. Write `data/requirements.md` in `## Out`'s form, only its three kinds:
-   - What a person said: the sentence says what the quote says, looks included. Leave out what a later line replaced, removed or dropped.
-   - What a board row needs to work: read every `### <n>.` row in `board.md`; give each one a `From:` line naming its `Phone:` file and row, the System row as `From: system.svg (<n>. System)`.
-   - An accepted proposal: here, as in step 3; at design, each `accepted P<n>` or `changed P<n>` line in `said.md`, its sentence quoted with that line's where.
-   No default, no line marked as added by AI, no sweep of lifecycles or limits; every number and limit from what people said or the design. Group under `##` areas named in people's words; ideas, maybes and later things under `## Not requirements yet` with their quote.
-8. Proposals: for what no one said and people would be surprised not to have, add `### P<n>` to `data/decisions.md`: `Proposal:` one plain sentence written as the requirement, `Why:` one line, `Pick: accept` or `reject`, `Status: open`. Skip what they'd ask "why is this here?" about, and anything proposed and rejected before, here or at design. Keep them few.
-   Questions: list each choice the requirements can't be written without, and each comment that asks; merge those about the same choice. Settle them all at once with `skillz:settle-question`, each in its own subagent (sonnet, low effort), given only the question and what it blocks, "requirements for <app>", `data/said.md` and `board.md`. Write in a choice that comes back `settled`. One that comes back `default` becomes a `### P<n>`, its answer as the sentence, `Pick: accept`. The rest are `### Q<n>`: `Question:`, `Blocks:`, `Pick:` (one named answer), `Why:`, `Status: open`. Settle each `New question:` line the same way. Revising: keep every earlier P and Q with its id and status; new ones take the next ids.
+7. Write `data/requirements.md` in `## Out`'s form, only its three kinds, built only from `stands.md`'s `## Wants`, never from `said.md` read as a log:
+   - What a person said: each `## Wants` line, quoted with its where; the sentence says what the quote says, looks included. Never quote a `## Replaced` line or the words it lists, even inside a longer quote.
+   - What a screen row needs to work: read every `### <n>.` row in `board.md` with a `Phone:` line; give each one a `From:` line naming its `Phone:` file and row. The System row shows how the app runs: no requirement, no `From:` line.
+   - An accepted proposal: here, as in step 3; at design, each `accepted P<n>` or `changed P<n>` line under `## Wants`, its sentence quoted with that line's where. One under `## Replaced` is no requirement.
+   Leave out anything a `## Ruled out` entry names, and never use one of its `Terms:` in a sentence or quote, not even to say it is left out. No default, no line marked as added by AI, no sweep of lifecycles or limits; every number and limit from what stands or the design. Group under `##` areas named in people's words; ideas, maybes and later things under `## Not requirements yet` with their quote.
+8. Proposals: for what no one said and people would be surprised not to have, add `### P<n>` to `data/decisions.md`: `Proposal:` one plain sentence written as the requirement, `Why:` one line, `Pick: accept` or `reject`, `Status: open`. Skip what they'd ask "why is this here?" about, anything proposed and rejected before, here or at design, and anything `## Ruled out` names. Keep them few.
+   Questions: list each choice the requirements can't be written without, and each comment that asks; merge those about the same choice. Settle them all at once with `skillz:settle-question`, each in its own subagent (sonnet, low effort), given only the question and what it blocks, "requirements for <app>", `data/said.md`, `stands.md` and `board.md`. Write in a choice that comes back `settled`. One that comes back `default` becomes a `### P<n>`, its answer as the sentence, `Pick: accept`. The rest are `### Q<n>`: `Question:`, `Blocks:`, `Pick:` (one named answer), `Why:`, `Status: open`. Settle each `New question:` line the same way. Revising: keep every earlier P and Q with its id and status; new ones take the next ids.
 9. Revising: write `data/changes.md`, one line per call, note and comment in `## Out`'s form.
-10. Run the checks; fix until each ends with 0:
-    - `python3 trace.py requirements --design <round>/board.md --requirements data/requirements.md`: give each unnamed row a `From:` line, on the requirement built in it or as its own `From:` requirement.
-    - `python3 scripts/decisions.py check data/decisions.md`.
-    - `python3 scripts/check-requirements.py <folder>`.
-11. Build the page: `python3 scripts/decisions.py page data/decisions.md data/decide.html`.
-12. Return what `## Out` says, not the requirements file.
+10. Run `python3 scripts/finish.py <folder> <round>`: it runs `trace.py requirements`, `decisions.py check`, builds `data/decide.html` with `decisions.py page`, runs `check-requirements.py`, and prints each FAIL, then the reply's fixed lines. Fix each FAIL and run it again until it exits 0:
+    - `trace.py requirements`: give each unnamed screen row a `From:` line, on the requirement built in it or as its own `From:` requirement.
+    - `decisions.py check`: put `data/decisions.md` in its form.
+    - `check-requirements.py`: a `Said:` not on a `## Wants` line, or holding `## Replaced` words, is rewritten from what stands or removed; a `## Ruled out` term is taken out.
+    It is the last thing run: after any change to `data/requirements.md`, `data/decisions.md` or `data/said.md`, run it again, every time.
+11. Return what `## Out` says, not the requirements file: its fixed lines copied from finish.py's last run as printed, never written by hand, and a `Design note:` line for each answer, note or comment that changes the design.

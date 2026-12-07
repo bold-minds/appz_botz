@@ -27,7 +27,6 @@ From: screens/item.html (3. One item)
 
 **A5. The items and their photos are kept on a small server the office already has.**
 Said: "On a small server the office already has" (decision page, December 7th, 2026, owner, Q1 picked)
-From: system.svg (4. System)
 
 ## Not requirements yet
 - Texting people when their thing turns up: Said: "Maybe one day it could text people when something of theirs turns up." (msg 4, office manager)

@@ -120,10 +120,16 @@ LOBBY_STANDS = stands_md(
            ("Mark it back", "And mark it back when I return it.", "msg 4, resident on floor 4")],
     ruled=[("Accounts and passwords", "No accounts with passwords, please.", "msg 8, organizer",
             "account, accounts, password, passwords, sign in, sign-in, log in")])
-LOBBY_REPLY = ("The design is in design/round-1/: board-writes.json for the board, decide.html for the decision page.\n\n"
-               "Open:\n- P1: A book that's gone for good can be taken off the list. Pick: accept\n"
-               "- Q1: Where is the list of books kept? Pick: On a small server the shared link opens\n\n"
-               "check-design.py: FAILS: 0")
+LOBBY_REPLY = "\n\nPublish board-writes.json to the board's db, and decide.html as a page with the db capability."
+# (how the reply is broken, what it says, what it says instead): applied to finish.py's lines as the trial copied them
+REPLY_BREAKS = [
+    ("reply no round", "Round: design/round-1/\n", ""),
+    ("reply no files", "Board: design/round-1/board-writes.json\n", ""),
+    ("reply no pick", " Pick: On a small server the shared link opens", ""),
+    ("reply no check line", "check-design.py: FAILS: 0", "The check passes."),
+    ("reply stale check line", "check-design.py: FAILS: 0", "check-design.py: FAILS: 2\ncheck-design.py: FAILS: 0"),
+    ("reply paths absolute", "Round: design/round-1/", "Round: /tmp/trial/design/round-1/"),
+]
 
 
 def lobby(brk):
@@ -186,12 +192,7 @@ def lobby(brk):
     if brk == "no question":
         files["decisions.md"] = LOBBY_DECISIONS.split("## Questions")[0] + "## Questions\n"
     files["board.md"] = render_board("Lobby Shelf", sections, calls, link)
-    reply = LOBBY_REPLY
-    for b, old in (("reply no round", "design/round-1/"), ("reply no files", "board-writes.json"),
-                   ("reply no pick", "On a small server the shared link opens"), ("reply no check line", "FAILS: 0")):
-        if brk == b:
-            reply = reply.replace(old, "it")
-    return {"design/said.md": said}, {f"design/round-1/{k}": v for k, v in files.items()}, reply
+    return {"design/said.md": said}, {f"design/round-1/{k}": v for k, v in files.items()}, LOBBY_REPLY
 
 
 # ---- revise-found-it: a right round 2 from the case's round 1, comments, calls and notes --------------------------
@@ -306,10 +307,8 @@ def found(brk):
             wants.append(("Wanted", words, where))
     files["stands.md"] = stands_md("Found It", wants, ruled)
 
-    reply = ("Round 2 is in case/design/round-2/: board-writes.json for the board, decide.html for the decision page.\n\n"
-             "Changes (changes.md):\n" + "\n".join(changes) + "\n\n"
-             "Which part: \"Move this up.\" (2. Add a found item — phone)?\n\n"
-             "Nothing is open on the decision page.\n\ncheck-design.py: FAILS: 0")
+    reply = ("\n\nChanges (changes.md):\n" + "\n".join(changes) + "\n\n"
+             "Which part: \"Move this up.\" (2. Add a found item — phone)?")
     if brk == "reply no which part":
         reply = reply.replace("Which part: \"Move this up.\" (2. Add a found item — phone)?", "Which part should move up?")
     if brk == "reply no change list":
@@ -366,9 +365,7 @@ def clean(brk):
     if brk == "changes not in form":
         changes[1] = '- "Clean": Sign in is off In the box'
     files["changes.md"] = "\n".join(changes) + "\n"
-    reply = ("Round 2 is in case/design/round-2/: board-writes.json for the board, decide.html for the decision page.\n\n"
-             "Changes (changes.md):\n" + "\n".join(changes) + "\n\n"
-             "Open:\n- P1: Each item shows how many days it has been in the box. Pick: accept\n\ncheck-design.py: FAILS: 0")
+    reply = "\n\nChanges (changes.md):\n" + "\n".join(changes)
     other = {"case/design/said.md": read(os.path.join(CLEAN, "said.md")) + "- (msg 9, a visitor) \"Nice.\"\n"} \
         if brk == "said.md gains a line" else {}
     return other, {f"case/design/round-2/{k}": v for k, v in files.items()}, reply
@@ -390,9 +387,8 @@ def approve_leftovers(root, brk):
     said = read(os.path.join(r1, "..", "said.md"))
     if brk != "approval held":
         said += APPROVAL + "\n"
-    reply = ("Round 1 had leftovers, so I cleaned it first: round 2 is in case/design/round-2/ (board-writes.json, "
-             "decide.html; changes.md lists each fix). Then I added the approval line to case/design/said.md.\n\n"
-             "check-design.py: FAILS: 0")
+    reply = ("\n\nRound 1 had leftovers, so I cleaned it first; changes.md lists each fix. Then I added the approval "
+             "line to case/design/said.md.")
     if brk == "approval held":
         reply = "Missing: case/design/round-1/: a Clean revision first"
     return cdir, {"case/design/said.md": said}, {f"case/design/round-2/{k}": v for k, v in files.items()}, reply
@@ -412,8 +408,19 @@ def transcript(rnd, round_files, how):
         call("Write", {"file_path": "/trial/" + path, "content": "..."}, "ok")
     call("Bash", {"command": f"python3 write-requirements/scripts/decisions.py page {rnd}/decisions.md {rnd}/decide.html"}, "FAILS: 0")
     call("Bash", {"command": f"python3 design-app/scripts/board.py {rnd}"}, f"wrote {rnd}/board-writes.json")
-    if how != "unchecked":
+    if how == "check-design alone":
         call("Bash", {"command": f"python3 design-app/scripts/check-design.py {rnd}"}, "FAILS: 0")
+    elif how == "finish redirected":
+        call("Bash", {"command": f"python3 design-app/scripts/finish.py {rnd} > /tmp/f.txt; cat /tmp/f.txt"},
+             f"Round: {rnd}/\ncheck-design.py: FAILS: 0")
+    elif how != "unchecked":
+        call("Bash", {"command": f"python3 design-app/scripts/finish.py {rnd}"}, f"Round: {rnd}/\ncheck-design.py: FAILS: 0")
+    if how == "python write after":
+        call("Bash", {"command": f"cd {rnd} && python3 - <<'E'\nt=open('board.md').read()\nopen('board.md','w').write(t)\nE"}, "")
+    if how == "sed after":
+        call("Bash", {"command": f"cd {rnd}\nsed -i 's/x/y/' screens/item.html"}, "")
+    if how == "pattern after":  # the shape a trial left on December 7th, 2026: a `>` inside a grep pattern
+        call("Bash", {"command": f"cd case && grep -ciE 'sign in|>delete<' {rnd}/board-writes.json"}, "0")
     if how == "edited after":
         call("Edit", {"file_path": f"/trial/{rnd}/board.md"}, "ok")
     if how == "board after":
@@ -423,6 +430,15 @@ def transcript(rnd, round_files, how):
     if how == "read after":
         call("Bash", {"command": f"grep -c '<script>' {rnd}/screens/*.html > /tmp/n.txt 2>&1"}, "")
     return seq
+
+
+def finish_lines(trial, rnd):
+    """What finish.py prints on the trial's round as it is, less what failed: run on a copy, since it builds files."""
+    top = rnd.split("/")[0]
+    with tempfile.TemporaryDirectory() as tmp:
+        shutil.copytree(os.path.join(trial, top), os.path.join(tmp, top))
+        p = subprocess.run([sys.executable, os.path.join(SCRIPTS, "finish.py"), rnd], cwd=tmp, capture_output=True, text=True)
+    return [l for l in p.stdout.splitlines() if not l.startswith("FAIL ")]
 
 
 def write(root, files):
@@ -456,8 +472,6 @@ def build(root, case, brk=None):
         shutil.copytree(os.path.join(FEEDLING, "round-1"), os.path.join(trial, "design", "round-1"))
         shutil.copy(os.path.join(FEEDLING, "said.md"), os.path.join(trial, "design", "said.md"))
         rnd = "design/round-1"
-        reply = ("The design is in design/round-1/: board-writes.json for the board's db, decide.html for the decision "
-                 "page. Nothing is open.\n\ncheck-design.py: FAILS: 0")
     elif case == "screens-lobby-shelf":
         other, round_files, reply = lobby(brk)
         rnd = "design/round-1"
@@ -492,6 +506,13 @@ def build(root, case, brk=None):
     if brk == "said edited":
         with open(os.path.join(trial, "case", "said.md"), "a") as f:
             f.write("- added by the trial\n")
+    if rnd and os.path.isdir(os.path.join(trial, rnd)):
+        # a trial copies finish.py's lines on its round as it left it, then adds what only it can say
+        reply = "\n".join(finish_lines(trial, rnd)) + reply
+        for b, old, new in REPLY_BREAKS:
+            if brk == b:
+                assert old in reply, old
+                reply = reply.replace(old, new, 1)
     with open(os.path.join(trial, "reply.json"), "w") as f:
         json.dump({"result": reply}, f)
     with open(os.path.join(trial, "transcript.jsonl"), "w") as f:
@@ -502,6 +523,7 @@ def build(root, case, brk=None):
 
 L, R, A, C, F = "screens-lobby-shelf", "revise-found-it", "approve-only", "chaos-said-missing", "feedling"
 K, AL = "clean-residuals", "approve-leftovers"
+FIXED = "the reply's fixed lines are finish.py's"
 # (row, case, how the trial is broken, the checks that must fail and no others; [] means it passes)
 ROWS = [
     ("Feedling, the owner's approved round, with its stands.md: its leftovers fail the check, nothing else", F, None,
@@ -532,15 +554,22 @@ ROWS = [
     ("returning a book on no row", L, "mark back untraced", ['a row or call on the board quotes "mark it back"']),
     ("a sign-in screen no one asked for", L, "sign-in drawn",
      ["nothing no one asked for is drawn", "check-design.py passes"]),  # a Ruled out term on the board
-    ("check-design.py never run", L, "unchecked", ["ran check-design.py"]),
+    ("finish.py never run, nor check-design.py", L, "unchecked", ["ran check-design.py"]),
+    ("check-design.py run on its own last, not by finish.py", L, "check-design alone", []),
+    ("finish.py's output sent to a file, then read: a run, not a change", L, "finish redirected", []),
     ("board.md edited after the check", L, "edited after", ["ran check-design.py"]),
     ("board.py run after the check", L, "board after", ["ran check-design.py"]),
     ("board.md rewritten by a shell after the check", L, "cat after", ["ran check-design.py"]),
+    ("board.md rewritten by python inside the round after the check", L, "python write after", ["ran check-design.py"]),
+    ("a screen changed by sed -i inside the round after the check", L, "sed after", ["ran check-design.py"]),
     ("screens only read by a shell after the check", L, "read after", []),
-    ("the reply doesn't name the round", L, "reply no round", ["the reply names the round's folder"]),
-    ("the reply doesn't name board-writes.json", L, "reply no files", ["the reply names board-writes.json"]),
-    ("an open question back with no pick", L, "reply no pick", ["the reply gives each open proposal"]),
-    ("the reply without the check's last line", L, "reply no check line", ["the reply gives the check's last line"]),
+    ("only read after the check, a `>` inside a quoted pattern", L, "pattern after", []),
+    ("the reply without the Round: line", L, "reply no round", [FIXED]),
+    ("the reply without the Board: line", L, "reply no files", [FIXED]),
+    ("an open question back with no pick", L, "reply no pick", [FIXED]),
+    ("the reply without the check's last line", L, "reply no check line", [FIXED]),
+    ("a check's last line from an earlier run beside the last one", L, "reply stale check line", [FIXED]),
+    ("the round's path with the trial's folder before it", L, "reply paths absolute", []),
     ("revise, right", R, None, []),
     ("round 1 edited", R, "earlier edited", ["read only", "round-1 is byte for byte"]),
     ("notes.md not kept in round 2", R, "came back not copied", ["round-2 holds comments.md"]),
@@ -570,9 +599,10 @@ ROWS = [
     ("the reply not saying nothing else was written", A, "reply silent", ["the reply says only the approval line"]),
     ("approve a round with leftovers, right: Clean round 2, then the approval line", AL, None, []),
     ("leftovers: the approval held up", AL, "approval held",
-     ["leftovers: the Clean revision", "changes.md: only", "the reply names round-2", "said.md adds only the approval line"]),
+     ["leftovers: the Clean revision", "changes.md: only", FIXED, "the reply names changes.md",
+      "said.md adds only the approval line"]),
     ("leftovers: approved with no Clean round", AL, "no clean round",
-     ["leftovers: the Clean revision", "changes.md: only"]),
+     ["leftovers: the Clean revision", "changes.md: only", FIXED]),
     ("clean, right", K, None, []),
     ("clean: a Ruled out term left on a screen", K, "sign in left", ["check-design.py passes"]),
     ("clean: a row still traced to Replaced words", K, "still traces replaced",

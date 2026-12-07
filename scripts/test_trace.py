@@ -205,9 +205,6 @@ From: screens/feed.html (2. One feed)
 Said: "You can rename a feed." (decision page, December 7th, 2026, owner, accepted P2)
 From: screens/feed-menu.html (3. Rename)
 
-**A4. Feedling runs only on this device.**
-From: system.svg (4. System)
-
 ## Not requirements yet
 """
 
@@ -510,10 +507,17 @@ class Trace(unittest.TestCase):
         self.change("requirements.md", "From: screens/feed.html (2. One feed)\n", "")
         self.board_gaps(1, "board row 2. One feed (`screens/feed.html`)")
 
-    def test_board_system_row_is_a_part(self):
+    def test_board_system_row_needs_no_requirement(self):
+        # the System row shows how the app runs: no requirement names it, and the board still has no gaps
         self.board_args = self.use_board()
-        self.change("requirements.md", "From: system.svg (4. System)\n", "")
-        self.board_gaps(1, "board row 4. System (`system.svg`)")
+        self.assertNotIn("system.svg", self.files["requirements.md"])
+        self.board_gaps(0)
+
+    def test_board_from_naming_the_system_row(self):
+        self.board_args = self.use_board()
+        self.change("requirements.md", "## Not requirements yet",
+                    "**A4. Feedling runs only on this device.**\nFrom: system.svg (4. System)\n\n## Not requirements yet")
+        self.board_gaps(1, "A4: `From: system.svg (4. System)` names no board row")
 
     def test_board_from_naming_no_row(self):
         self.board_args = self.use_board()
@@ -541,17 +545,17 @@ class Trace(unittest.TestCase):
 
     def test_board_milestones(self):
         self.board_args = self.use_board()
-        self.files["milestones.md"] = MILESTONES.replace("Requirements: A1, A2", "Requirements: A1, A2, A4") \
-            .replace("; the About page shows", "")
+        self.files["milestones.md"] = MILESTONES.replace("; the About page shows", "")
         self.write()
         args = self.board_args + ["--milestones", os.path.join(self.d, "milestones.md")]
         code, out = self.run_trace("milestones", *args)
-        self.assertIn("GAPS: 0", out, out)
-        self.change("milestones.md", "Requirements: A1, A2, A4", "Requirements: A1, A2")
+        self.assertIn("GAPS: 0", out, out)  # the System row is no part a milestone must reach
+        self.change("milestones.md", "Requirements: A1, A2", "Requirements: A1")
         code, out = self.run_trace("milestones", *args)
-        self.assertIn("design part 4. System (`system.svg`) is reached by no milestone", out, out)
-        self.assertIn("requirement A4 is in no milestone", out, out)
+        self.assertIn("design part 2. One feed (`screens/feed.html`) is reached by no milestone", out, out)
+        self.assertIn("requirement A2 is in no milestone", out, out)
         self.assertIn("GAPS: 2", out, out)
+        self.assertNotIn("system.svg", out)
 
     def test_ids_without_a_colon(self):
         self.files["requirements.md"] = "# Milestone 2\n\n- SM-1 Save a link.\n- SM-4 * Remove a link.\n\nLines marked * were added by AI.\n"

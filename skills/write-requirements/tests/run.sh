@@ -2,7 +2,7 @@
 # write-requirements' tests: the unit tests first (no model), then each case as TRIALS trials per arm, everything at
 # once. Arms: `new`, write-requirements as it is now, run every time; `baseline`, write-requirements as frozen in
 # baseline/, run when the tests change: it must fail, or the suite can't catch a regression. Both arms use
-# settle-question as it is now and the chain's trace.py. Every trial reads only frozen files from its case folder,
+# settle-question as it is now, the chain's trace.py and design-app's check-design.py. Every trial reads only frozen files from its case folder,
 # runs a pinned model in a session with no user settings, plugins, hooks or MCP servers, and is graded by grade.py on
 # what it returned, ran and left; time is reported, not graded. A session past its case's timeout_s is killed as hung.
 # A case passes only when every trial passes.
@@ -30,10 +30,13 @@ echo "trace.py unit: $unit"; [[ "$unit" == "OK" ]] || exit 1
 trial() { # <arm> <case> <trial folder>
   local arm="$1" cdir="$HERE/cases/$2" dir="$3"
   local limit; limit="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["timeout_s"])' "$cdir/expect.json")"
-  rm -rf "$dir"; mkdir -p "$dir/skills/write-requirements" "$dir/skills/settle-question" "$dir/scripts"
+  rm -rf "$dir"; mkdir -p "$dir/skills/write-requirements" "$dir/skills/settle-question" "$dir/scripts" \
+    "$dir/skills/design-app/scripts"
   cp -r "$cdir/case" "$dir/"
   cp "$SETTLE/SKILL.md" "$dir/skills/settle-question/"; cp -r "$SETTLE/scripts" "$dir/skills/settle-question/"
   cp "$TRACE" "$dir/scripts/"
+  # check-requirements.py reads stands.md with design-app's own check-design.py, beside it as in the plugin
+  cp "$SKILLS/design-app/scripts/check-design.py" "$SKILLS/design-app/scripts/board.py" "$dir/skills/design-app/scripts/"
   local src="$SKILLS/write-requirements"; [[ "$arm" == baseline ]] && src="$HERE/baseline"
   cp "$src/SKILL.md" "$dir/skills/write-requirements/"
   for d in scripts templates; do

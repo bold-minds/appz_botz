@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Check write-requirements' output: the contract's four checks on data/requirements.md against data/said.md.
+"""Check write-requirements' output: the contract's checks on data/requirements.md against data/said.md and what
+stands in the design round.
 
-Usage: python3 check-requirements.py <folder>
+Usage: python3 check-requirements.py <folder> <round>
   folder: holds data/requirements.md and data/said.md
+  round:  the approved design round, <design folder>/round-<N>/, holding stands.md; the design's said.md is beside it
 
 Fails:
   - said:   a `Said:` line not `Said: "<quote>" (<where>)`, or a quote not word for word in said.md on the line its
@@ -11,20 +13,38 @@ Fails:
   - source: a requirement with no `Said:` and no `From:` line;
   - ids:    a requirement line not `**A<n>. <sentence>.**`, an id used twice, or ids not rising in file order;
   - AI:     anything marked as added by AI: a line ending ` *`, `(default)`, "added by AI", "AI-added", a defaults
-            section.
-Words are compared with spaces, curly quotes and case evened out, and the quote's own end punctuation dropped.
+            section;
+  - stands: no stands.md in the round, or one not in its form (design-app's `parse_stands`);
+  - wants:  a requirement's `Said:` naming a line of the design's said.md (by its quote and where) that isn't under
+            stands.md's `## Wants`, or that holds words a `## Replaced` entry lists for that line; lines added after
+            the design (this skill's own decision page and comments) aren't in stands.md and aren't held to it;
+  - terms:  a `## Ruled out` term, as a whole word or phrase whatever its case, in a requirement's sentence or in a
+            quote on its `Said:` lines.
+Words are compared with spaces, curly quotes and case evened out, and the quote's own end punctuation dropped. What
+stands is read with design-app's own `check-design.py` (its parse_stands, said_lines, lines_holding, sort_said,
+ruled_terms and terms_in), never a copy.
 Prints each FAIL, then `FAILS: <n>` last; exits 1 when n > 0.
 """
+import importlib.util
 import os
 import re
 import sys
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+CHECK_DESIGN = os.path.join(HERE, "..", "..", "design-app", "scripts", "check-design.py")
 REQ = re.compile(r"^\*\*A(\d+)\. (.+)\.\*\*\s*$")
 QUOTE = r'"((?:[^"\\]|\\.)*)"'
 SAID_LINE = re.compile(r'(?:^|\s)Said: ' + QUOTE + r' \((.+)\)\s*$')
 SAID_MD = re.compile(r'^- \((.+?)\) (".*)$')
 ACCEPTED = re.compile(r"^accepted (P\d+), (.+)$", re.I)
 AI_MARK = re.compile(r"(\s\*\s*$|\(default\)|added by ai|ai[- ]added|^#+\s*defaults?\b|^#+\s*lines added)", re.I)
+
+
+def design_checker():
+    spec = importlib.util.spec_from_file_location("check_design", CHECK_DESIGN)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 def norm(s):
@@ -51,13 +71,61 @@ def found(quote, where, lines):
     return bool(q) and any(w in wheres and any(q in s for s in qs) for w, qs in lines)
 
 
-def check(folder):
+def read(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def check_stands(rnd, reqs):
+    """The stands checks: reqs is [(id, sentence, [(quote, where)])]. Returns FAIL lines."""
+    p = os.path.join(rnd, "stands.md")
+    said_path = os.path.join(os.path.dirname(os.path.abspath(rnd)), "said.md")
+    if not os.path.isfile(p):
+        return [f"no stands.md in {rnd}: what stands, from design-app"]
+    if not os.path.isfile(said_path):
+        return [f"no said.md beside {os.path.basename(os.path.abspath(rnd))}/"]
+    cd = design_checker()
+    text = read(p)
+    head = re.match(r"# What stands: (.+?)\s*$", text.lstrip().splitlines()[0] if text.strip() else "")
+    secs, fails = cd.parse_stands(text, head.group(1) if head else "<app>")
+    if fails:
+        return fails
+    lines = cd.said_lines(read(said_path))
+    where_of, _ = cd.sort_said(secs, lines)  # stands.md's own misses are design-app's check to report
+    low = [dict(l, where=l["where"].lower(), words=l["words"].lower()) for l in lines]
+    replaced = [(i, cd.norm(e["quote"]).lower().strip(" .,;:!")) for e in secs["Replaced"]
+                for i in (cd.match_line(e["quote"], e["where"], lines) or [])]
+    terms = cd.ruled_terms(secs)
+    for rid, sentence, saids in reqs:
+        for quote, where in saids:
+            q = cd.norm(quote).lower().strip(" .,;:!")
+            hits = cd.lines_holding(q, where.lower(), low)
+            if not hits:
+                continue  # a line added after the design, or a quote the said check has already failed
+            got = set().union(*(where_of.get(i, set()) for i in hits))
+            moot = any(i in hits and (rq in q or q in rq) for i, rq in replaced)
+            if moot or ("Replaced" in got and "Wants" not in got):
+                fails.append(f"{rid}'s Said: rests on words stands.md lists under ## Replaced: \"{quote[:60]}\"")
+            elif "Wants" not in got and "Ruled out" in got:
+                fails.append(f"{rid}'s Said: quotes words stands.md lists under ## Ruled out: \"{quote[:60]}\"")
+            elif "Wants" not in got:
+                fails.append(f"{rid}'s Said: quotes a line that isn't under stands.md's ## Wants: \"{quote[:60]}\"")
+        if terms:
+            places = [("sentence", sentence)] + [("Said:", q) for q, _ in saids]
+            found_terms = [(w, cd.terms_in(cd.norm(t), terms)) for w, t in places]
+            found_terms = [(w, ts) for w, ts in found_terms if ts]
+            if found_terms:
+                fails.append(f"{rid} uses a Ruled out term: "
+                             + "; ".join(f"{', '.join(ts)} in its {w}" for w, ts in found_terms))
+    return fails
+
+
+def check(folder, rnd):
     fails = []
     texts = {}
     for name in ("requirements.md", "said.md"):
         try:
-            with open(os.path.join(folder, "data", name), encoding="utf-8") as f:
-                texts[name] = f.read()
+            texts[name] = read(os.path.join(folder, "data", name))
         except OSError:
             fails.append(f"no data/{name}")
     if fails:
@@ -83,7 +151,7 @@ def check(folder):
             elif num <= last:
                 fails.append(f"{cur} comes after A{last}: ids rise in file order")
             last = num
-            reqs[cur] = {"said": 0, "from": 0}
+            reqs[cur] = {"said": [], "from": 0, "sentence": m.group(2)}
             continue
         if cur and re.match(r"^From:\s*\S", line):
             reqs[cur]["from"] += 1
@@ -94,7 +162,7 @@ def check(folder):
                 fails.append(f"{who}: `{line.strip()[:80]}` isn't `Said: \"<quote>\" (<where>)`")
                 continue
             if cur and line.startswith("Said:"):
-                reqs[cur]["said"] += 1
+                reqs[cur]["said"].append((m.group(1), m.group(2)))
             if not found(m.group(1), m.group(2), lines):
                 fails.append(f"{who} quotes {m.group(1)[:60]!r} ({m.group(2)[:50]}), which isn't word for word in "
                              f"said.md on that line")
@@ -104,14 +172,14 @@ def check(folder):
     for rid, r in reqs.items():
         if not r["said"] and not r["from"]:
             fails.append(f"{rid} has no `Said:` or `From:` line")
-    return fails
+    return fails + check_stands(rnd, [(rid, r["sentence"], r["said"]) for rid, r in reqs.items()])
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    if len(sys.argv) != 3:
         print(__doc__)
         sys.exit(2)
-    fails = check(sys.argv[1])
+    fails = check(sys.argv[1], sys.argv[2].rstrip("/"))
     for f in fails:
         print(f"FAIL {f}")
     print(f"FAILS: {len(fails)}")
