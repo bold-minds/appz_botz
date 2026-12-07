@@ -1,5 +1,19 @@
 # design-app test results
 
+## December 7th, 2026: the design board
+
+design-app rewritten to the board layout the owner approved for Feedling (`contract.md`, accepted on the decision page the same day): every screen a finished-looking phone file and computer file, `board.md` (Your calls; What you asked for, Needed for those to work, You accepted; How it runs with the hand-drawn diagram last), proposals and open questions on the decision page (`decisions.md`, `decide.html`), and `board-writes.json` for the caller to publish. Revisions read board comments, decision-page calls and notes, or `Approved: all`. No click-through file or click map; apps with no screens are left for later. New `scripts/board.py`; `scripts/check-design.py` rewritten; `scripts/confirm-clicks.mjs` gone. Cases: functions-slugline removed; revise-found-it rebuilt; approve-only added.
+
+| Run | Cost | Result | What changed after it |
+|---|---|---|---|
+| `2026-12-07-v1` | $6.86 | 4 of 12 | three grader bugs fixed; skill: dates word for word, the check runs last, picks word for word in the reply |
+| `2026-12-07-v2` | $5.95 | 11 of 12 | reply names `changes.md`; an accepted proposal is traced on the rows it changes, a row of its own only when it needs a screen; revise case's round 1 redrawn to the design bar |
+| `2026-12-07-v3` | $5.79 | 10 of 12 | the "which part" question and a missing input are fixed reply lines (`Which part: …?`, `Missing: …`), graded exactly |
+| `2026-12-07-v4` | $5.98 | 12 of 12 | lobby case cut from 9 messages (~10 screens) to 6 (~3 screens and a wait) |
+| `2026-12-07-v5` | $2.58 | lobby 3 of 3 | — |
+
+Unit: `test_check_design.py` (33 rows), `test_board.py`, `test_grade.py` (60 rows), all under 3 s. A full run now costs about $4.50; most of it is the lobby case at about $0.86 a trial.
+
 ## December 6th, 2026, run 3: approval recorded per part
 
 A milestones sample showed requirements no one asked for: the chain had treated an AI-made design no one reviewed as agreed. Now every `## Interface` line ends `(proposed)`, or `(approved <date>)` once the owner approves that part at markup (`Approved: all` or `Approved: <file>#<id>`); a part a note changes stays proposed; `check-design.py` fails a line with neither. `contract.md` written. New arm, three trials each (`2026-12-06-v8`), $3.62:

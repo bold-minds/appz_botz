@@ -12,6 +12,7 @@
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SETTLE="$(cd "$HERE/../../../../skillz/skills/settle-question" && pwd)"
+WREQ="$(cd "$HERE/../../write-requirements" && pwd)"
 MODEL="${MODEL:-claude-sonnet-5-5}"   # build-app runs design-app on Sonnet
 
 OUT="$(mkdir -p "$1" && cd "$1" && pwd)"; TRIALS="${2:-3}"; ARM="${3:-new}"
@@ -25,16 +26,14 @@ echo "unit: $unit"; [[ "$unit" == "OK" ]] || exit 1
 trial() { # <arm> <case> <trial folder>
   local arm="$1" cdir="$HERE/cases/$2" dir="$3"
   local limit; limit="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["timeout_s"])' "$cdir/expect.json")"
-  rm -rf "$dir"; mkdir -p "$dir/design-app" "$dir/settle-question"
+  rm -rf "$dir"; mkdir -p "$dir/design-app" "$dir/settle-question" "$dir/write-requirements"
   cp -r "$cdir/case" "$dir/"
   cp "$SETTLE/SKILL.md" "$dir/settle-question/"; cp -r "$SETTLE/scripts" "$dir/settle-question/"
-  if [[ "$arm" == new ]]; then
-    cp "$HERE/../SKILL.md" "$dir/design-app/"
-    [[ -d "$HERE/../scripts" ]] && cp -r "$HERE/../scripts" "$dir/design-app/"
-  else
-    cp "$HERE/baseline/design-app.SKILL.md" "$dir/design-app/SKILL.md"
-    mkdir -p "$dir/design-app/scripts"; cp "$HERE/baseline/check-design.py" "$dir/design-app/scripts/"
-  fi
+  # check-design.py and the decision page use write-requirements' decisions.py and its page template, beside design-app
+  cp -r "$WREQ/scripts" "$WREQ/templates" "$dir/write-requirements/"; rm -rf "$dir/write-requirements/scripts/__pycache__"
+  local src="$HERE/.."; [[ "$arm" == baseline ]] && src="$HERE/baseline"
+  cp "$src/SKILL.md" "$dir/design-app/"; cp -r "$src/scripts" "$dir/design-app/"
+  rm -rf "$dir/design-app/scripts/__pycache__"
   local prompt="Do this by following the skill in \`design-app/SKILL.md\`, as the agent of the work that calls it. The \`skillz:settle-question\` skill is in \`settle-question/SKILL.md\`. Nobody can answer questions during the run: return each one with your pick.
 
 $(cat "$cdir/prompt.md")"
@@ -51,7 +50,7 @@ $(cat "$cdir/prompt.md")"
   python3 "$HERE/grade.py" "$cdir" "$dir" "$took" > "$dir/result.txt" 2>&1
   printf '%-9s %-22s %-8s %5.0fs  %s\n' "$arm" "$2" "$(basename "$dir")" "$took" "$(tail -1 "$dir/result.txt")"
 }
-export -f trial; export HERE MODEL SETTLE
+export -f trial; export HERE MODEL SETTLE WREQ
 
 for a in "${ARMS[@]}"; do for c in "${CASES[@]}"; do for n in $(seq 1 "$TRIALS"); do
   echo "$a $c $OUT/$a/$c/trial-$n"; done; done; done \

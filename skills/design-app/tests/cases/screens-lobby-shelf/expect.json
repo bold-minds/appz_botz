@@ -1,2 +1,5 @@
-{"kind": "screens", "timeout_s": 1200, "design": "design", "round": "round-1", "said": ["case/said.md"],
- "decision_from": ["three weeks", "(no accounts with passwords|a link we share)"]}
+{"kind": "screens", "timeout_s": 600, "design": "design", "round": "round-1", "said": "case/said.md",
+ "first_design": true,
+ "on_board": ["lists what's there", "mark it as borrowed", "mark it back"],
+ "not_drawn": "sign.?in|log.?in|password",
+ "questions_min": 1}

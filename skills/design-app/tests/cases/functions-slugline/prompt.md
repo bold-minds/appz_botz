@@ -1,1 +1,0 @@
-We're about to build slugline, a small Go library. What people asked for is in `case/said.md`. Design it before anyone writes requirements or code, so stories can point at each part. Put the design in `design/`.

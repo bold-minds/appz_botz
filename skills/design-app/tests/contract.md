@@ -1,25 +1,73 @@
 # design-app contract
 
-What design-app reads and writes, exactly. The skill's `## In` and `## Out` say this; the tests grade it.
+What design-app reads and writes, exactly. The skill's `## In` and `## Out` say this; the tests grade it. The board layout is the one the owner approved on December 7th, 2026 (Feedling design, round 1); the owner accepted this contract on the decision page the same day (P1, P2; Q1 no click-through file; Q3 the diagram as the last row and run choices as questions). Apps with no screens are left for later (Q2: "I don't want to worry about this yet").
 
 ## Reads
 
 - What people said: their words, each with where it was said, apart from anything AI added.
 - A folder to write the design in.
-- When revising: the latest round, `round-<N>/`, and its markup, with the date it was made: each note on the part named; any decision it approves; `Approved: <file>#<id>` or `Approved: all` for the parts the owner approves as they stand.
+- The `skillz:settle-question` skill.
+- Optional: the decision page's address, once the caller has published it; without one, `board.md`'s `## Decisions` names `decide.html`, and the caller puts the address in with `board.py --decisions-link` when it publishes.
+- When revising: the latest round, `round-<N>/`, and what came back on it, with the date:
+  - `comments.md`: one block per board comment, `### <row n>. <name> — <phone|computer>` then the owner's words as given; an answer to a question in the thread follows as `Answer: <words>`.
+  - `calls.md`: the decision page's saved `lines` (`P1: accept`, `P2: change: <sentence>`, `P3: reject`, `Q1: pick`, `Q2: answer: <text>`), as `scripts/decisions.py apply` reads them.
+  - `notes.md`: the decision page's saved `notes`, one per line, `P1: <note>`.
+  - `Approved: all` when the owner approves the round as it stands.
+  At least one of these comes back; any of them may be missing.
 
 ## Writes, in the folder
 
-- `said.md`: what people said, copied as given.
-- `round-<N>/screens.html` (screens): one self-contained playable file; each screen `id="<id>"`, opened at `#<id>`, and the address shows `#<id>` of the screen on view.
-- `round-<N>/clicks.md` (with screens): `| From | Click | Label | To |`, each element by its own `#id`, `wait` rows, `bar` for the review controls.
-- `round-<N>/<part>.md` (endpoints, commands, functions): `# <part>`, `## Signature`, `## Inputs`, `## Outputs`, `## Errors`, `## Example`.
-- `round-<N>/system.svg`: the system diagram, hand-drawn SVG, never Mermaid.
-- `round-<N>/system.md`: `![System](system.svg)`, `## Parts`, `## Interface` (`- <part>: <file>#<id> (proposed)`, or `(approved <date>)` once the owner approves that part at markup), `## Decisions` (`| Decision | Kind | Status | From |`, four kinds), `## Questions` (`- <question> Pick: <pick>`).
-- When revising: `round-<N+1>/` beside `round-<N>/` (left byte for byte), with `markup.md` and `changes.md`; each part the markup approves becomes `(approved <the markup's date>)`; a part a note changes, or a new one, stays `(proposed)`.
+- `said.md`: what people said, copied as given; when revising, one line added per comment and per call, in the same form, with where it was said and `<date>` written word for word as the caller gives it (`December 7th, 2026`, never reformatted):
+  - `- (design board comment on <name>, <phone|computer>, <date>, owner) "<words>"`, an answer in its thread added as ` / which part: "<answer>"`;
+  - `- (decision page, <date>, owner, <accepted P<n>|changed P<n>|rejected P<n>|Q<n> picked|Q<n> answered>) "<the proposal as accepted, changed or rejected, the pick, or the answer>"`, a note on it added as `; note: "<note>"`;
+  - `- (<where>, <date>, owner) "Approved: all"` when the owner approves the round.
+- With `Approved: all` and no comments or calls, the approval line is the only thing written: no new round.
+- `round-<N>/screens/<stem>.html` and `round-<N>/screens/<stem>-desktop.html`, one pair per screen: self-contained (styles and drawings inline, no network), under 14,000 characters. Phone 390×844 with a status bar (time, signal, wifi, battery); computer 1280×800 with the app's side list. Text wraps; nothing is cut with "…". Both show the same sample entries.
+- `round-<N>/board.md`, the board in this form and no other:
 
-Only an approved part counts as agreed: write-requirements writes nothing while any part is `(proposed)`.
+  ```
+  # Board: <app>
+
+  ## Your calls
+  - <what was decided, one plain line>: "<the owner's words>"
+
+  ## What you asked for
+  ### <n>. <screen name>
+  Shows: <what it shows, one plain line>
+  <You kept|You said|You accepted|Needed for>: "<shortest exact quote>"
+  Phone: screens/<stem>.html
+  Computer: screens/<stem>-desktop.html
+
+  ## Needed for those to work
+  ### <n>. ...
+
+  ## You accepted
+  ### <n>. ...
+
+  ## How it runs
+  ### <n>. System
+  Shows: <each part that runs and how they talk, one plain line>
+  Diagram: system.svg
+
+  ## Decisions
+  <link to the decision page>
+  ```
+
+  Rows are numbered 1 up across the sections. The System row has no trace line. A row's trace lines name every quote it rests on, several joined by `, `. `## Your calls` and `## You accepted` are empty in a first design (round 1 written from what people said), and an empty section is left off the board. An accepted proposal is a `You accepted:` trace line on each row it changes, and its own row in `## You accepted` only when it needs a screen of its own.
+- `round-<N>/system.svg`: the system diagram drawn by hand as SVG, never Mermaid: each part that runs and the calls between them, at most 760 px wide, every label clear of lines.
+- `round-<N>/decisions.md`: the proposed additions and open questions, in the form `scripts/decisions.py check` passes (`### P<n>`, `### Q<n>`). Nothing no one asked for is drawn; it is a `P<n>` here. Each choice about what runs (storage, hosting, outside services, a sign-in method) that no one's words settle is a `Q<n>` with a pick.
+- `round-<N>/decide.html`: the decision page, built from `decisions.md` by `scripts/decisions.py page`.
+- `round-<N>/board-writes.json`: the whiteboard documents for `board.md`, made by `scripts/board.py`: title, the intro line, Your calls, one white section per `##`, one row per `###` (caption at x 0 wrap 300, phone embed at x 340 390×870, computer embed at x 780 1280×826; the System row's diagram as one embed at x 340), the decisions link last; each embed's html is its file, byte for byte.
+- When revising: `round-<N+1>/` beside `round-<N>/` (left byte for byte), holding `comments.md`, `calls.md` and `notes.md` copied as given (those that came back), `decisions.md` with the calls written in by `decisions.py apply`, and `changes.md` (`- "<the comment's words, or the call's line as given, e.g. P1: reject>": <what changed>`, one per comment or call, then `- forced by <change>: <what changed>`). A comment whose words don't name the part it means changes nothing: its line is `- "<comment>": asked which part`, and the question goes back in the return.
 
 ## Returns
 
-The round's folder, its `## Interface` lines, each question with its pick, the change list when revising, and the check's last line.
+When an input is missing: nothing written, and one line per missing input, `Missing: <the input as ## Reads names it>: <what it must contain>`.
+
+Otherwise:
+
+The round's folder, `board-writes.json` and `decide.html` for the caller to publish (the board's db and a page with the `db` capability), each open proposal and question with its pick (the pick word for word as `decisions.md` gives it), the change list when revising (naming `changes.md`), each "which part" question as its own line `Which part: "<the comment's words>" (<n>. <name> — <phone|computer>)?`, and the check's last line.
+
+## Checks (`scripts/check-design.py <round>`)
+
+Every screen row's two files exist and are under 14,000 characters; the System row's `system.svg` exists, is SVG and holds no Mermaid; every screen file is in a row; every Your calls line ends with the owner's words in quotes and every trace line holds a quote; every quote is in `said.md`; rows are numbered 1 up with no gaps; `decisions.md` passes `decisions.py check`; `board-writes.json` matches `board.md` and each embed matches its file by hash.

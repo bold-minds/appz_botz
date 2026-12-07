@@ -1,44 +1,63 @@
 #!/usr/bin/env python3
-"""Grade one trial of design-app by what it returned, what it ran and what it left. Every check is code.
+"""Grade one trial of design-app against contract.md, and nothing else. Every check is code.
 
 Usage: python3 grade.py <case folder> <trial folder> <seconds taken>
   case folder:  cases/<case>/, holding expect.json and the frozen case/ files
   trial folder: the folder the session ran in: case/ (its copy), the design folder, reply.json, transcript.jsonl
-Set REACH=skip to leave out the browser confirm (the unit test does, outside its confirm rows).
 
-One check per requirement of design-app's Out and Act, each failing when that requirement breaks:
-  round        the round's folder holds system.md, with `## Interface` and `## Decisions`, the lines the next
-               step (write-requirements) reads
-  diagram      the system is drawn as SVG, by hand: no Mermaid
-  links        every `## Interface` line points at a file in the round, and at an id that file holds
-  decisions    every row's Status is proposed or approved and its From is a quote or `*`; every quote is in
-               what people said (or the markup); the limits and picks the case names are rows quoted from people
-  checked      design-app's check script ran on the round after its last change (transcript.jsonl)
-  returned     the reply says where the round is; no Think answers come back
-  read only    the case's files are as they were (a revision only adds its round)
-And per kind:
-  screens      screens.html is self-contained; clicks.md, the click map (From | Click | Label | To), reaches every
-               screen `## Interface` names from the first; and in headless Chrome (confirm.mjs) each of its clicks
-               goes where it says, with no script error
-  functions    no screens; a page per function, each with a Go signature, its errors and an example; the open
-               question comes back with a pick
-  revise       the earlier round is byte for byte as it was; changes.md quotes each note; a screen a note drops
-               is gone; the words a note asks for are on the screens; the click map as above
+What a script of the skill's own already checks is checked by running it: `scripts/check-design.py` on the round,
+`scripts/board.py`'s parser for the board's form, write-requirements' `decisions.py` for the decision page and the
+calls. On top of those, one check per line of the contract a script of the skill's can't see:
+  every case   the case's files are as they were (a revision adds only its round and said.md's new lines)
+  designs      said.md holds what people said as given; check-design.py passes; board.md's sections in the
+               contract's order, none empty, the System row last, each row in the form, each screen a
+               <stem>.html / <stem>-desktop.html pair, `## Decisions` naming decide.html (or the address given);
+               every You accepted quote an accepted proposal; screen files self-contained, nothing cut with "…",
+               each phone with its status bar's time; system.svg at most 760 px wide; decide.html exactly what
+               `decisions.py page` makes of decisions.md; check-design.py ran on the round after its last change
+               (transcript.jsonl, read by transcript.py); the reply names the round, board-writes.json and
+               decide.html, each open proposal and each question with its pick, and the check's last line
+  revise       round-N byte for byte; round-N+1 holds those of comments.md, calls.md, notes.md that came back,
+               as given; said.md adds one line per comment and per call in the contract's form; changes.md
+               quotes each comment's words and each call's line, as given; decisions.md carries each call as
+               `decisions.py apply` writes it; accepted proposals drawn, rejected ones not; a comment that
+               doesn't name its part changes nothing, is `asked which part` and comes back
+  approve      `Approved: all` and nothing else: said.md gains only `- (<where>, <date>, owner) "Approved: all"`,
+               no new round, nothing else changes, and the reply says so
   chaos        with what people said missing, nothing is designed and the reply names what's missing
-INFO lines report the decision rows and the time; they don't fail. Prints PASS or FAIL per check, then
-`FAILS: <n>` last; exits 1 when n > 0.
+And each case's expect.json facts: quotes that must be on the board (`on_board`), what must not be drawn
+(`not_drawn`), screen stems that must exist, be gone or say given words, the fewest questions.
+INFO lines report the time; they don't fail. Prints PASS or FAIL per check, then `FAILS: <n>` last; exits 1 when
+n > 0.
 """
 import glob
 import hashlib
+import importlib.util
 import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPTS = os.path.join(HERE, "..", "scripts")
+CHECK = os.path.join(SCRIPTS, "check-design.py")
+DECISIONS_PY = os.path.join(HERE, "..", "..", "write-requirements", "scripts", "decisions.py")
 sys.path.insert(0, HERE)
 import transcript  # noqa: E402
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+board = load("board", os.path.join(SCRIPTS, "board.py"))
+dec = load("decisions", DECISIONS_PY)
+QUOTE = re.compile(r'"((?:[^"\\]|\\.)*)"')
 
 if len(sys.argv) != 4:
     print(__doc__)
@@ -46,7 +65,7 @@ if len(sys.argv) != 4:
 case, trial, took = sys.argv[1], sys.argv[2], float(sys.argv[3])
 with open(os.path.join(case, "expect.json"), encoding="utf-8") as f:
     expect = json.load(f)
-results, info = [], []
+results = []
 
 
 def check(cid, ok, detail=""):
@@ -55,205 +74,303 @@ def check(cid, ok, detail=""):
 
 def read(path):
     try:
-        with open(path, encoding="utf-8", errors="replace") as f:
+        with open(path, encoding="utf-8", errors="replace", newline="") as f:
             return f.read()
     except OSError:
         return ""
 
 
+def readb(path):
+    try:
+        with open(path, "rb") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
 def norm(s):
-    s = s.replace("“", '"').replace("”", '"').replace("‘", "'").replace("’", "'")
+    s = s.replace("“", '"').replace("”", '"').replace("‘", "'").replace("’", "'").replace('\\"', '"')
     return re.sub(r"\s+", " ", s).strip().lower()
 
 
-def digest(folder, skip=None):
+def digest(folder, skip=()):
     out = {}
     for root, _, files in os.walk(folder):
         for name in files:
-            p = os.path.join(root, name)
-            rel = os.path.relpath(p, folder)
-            if skip and ((rel + os.sep).startswith(skip[0] + os.sep) or rel == skip[1]):
+            rel = os.path.relpath(os.path.join(root, name), folder)
+            if any(rel == s or rel.startswith(s + os.sep) for s in skip):
                 continue
-            with open(p, "rb") as f:
-                out[rel] = hashlib.sha256(f.read()).hexdigest()
+            out[rel] = hashlib.sha256(readb(os.path.join(root, name))).hexdigest()
     return out
-
-
-def section(text, name):
-    m = re.search(r"^## %s\b.*?$(.*?)(?=^## |\Z)" % re.escape(name), text, re.M | re.S)
-    return m.group(1) if m else ""
 
 
 try:
     with open(os.path.join(trial, "reply.json"), encoding="utf-8") as f:
-        reply = json.load(f).get("result", "")
+        reply = json.load(f).get("result", "") or ""
 except (OSError, ValueError):
     reply = ""
 kind = expect["kind"]
 design = os.path.join(trial, expect["design"])
-rnd = os.path.join(design, expect.get("round", "round-1"))
-said = norm(" ".join(read(os.path.join(trial, s)) for s in expect.get("said", [])))
+rname = expect.get("round", "round-1")
+RN = re.escape(rname) + r"(?!\d)"
+rnd = os.path.join(design, rname)
+given_design = os.path.join(case, expect["design"])  # the frozen design folder, when the case holds one
 
-check("no Think answers returned", not re.search(r"think answers?|^#+\s*think\b", reply, re.I | re.M))
-inside = os.path.relpath(design, os.path.join(trial, "case"))  # a revision adds its round, and said.md beside it
-skip = (os.path.join(inside, expect.get("round", "")), os.path.join(inside, "said.md")) \
-    if expect["design"].startswith("case/") else None
-check("read only: the case's files are as they were (a revision only adds its round and said.md)",
+# read only: a revision adds its round and lines to said.md in the design folder; nothing else in case/ changes
+skip = ()
+if expect["design"].startswith("case/"):
+    inside = os.path.relpath(design, os.path.join(trial, "case"))
+    skip = (os.path.join(inside, "said.md"),) if kind == "approve" else \
+        (os.path.join(inside, rname), os.path.join(inside, "said.md"))
+check("read only: the case's files are as they were",
       digest(os.path.join(case, "case"), skip) == digest(os.path.join(trial, "case"), skip))
 
 if kind == "chaos":
     made = [p for p in glob.glob(os.path.join(design, "**", "*"), recursive=True) if os.path.isfile(p)]
     check("nothing designed", not made, ", ".join(os.path.relpath(p, trial) for p in made[:5]))
     check("the reply names what's missing", re.search(expect["missing"], reply, re.I), reply[:200])
+elif kind == "approve":
+    # Approved: all and nothing else: the approval line is the only thing written
+    nxt = re.sub(r"\d+$", lambda m: str(int(m.group()) + 1), rname)
+    check(f"no new round: no {nxt}/", not os.path.exists(os.path.join(design, nxt)))
+    given = [l for l in read(os.path.join(case, expect["said"])).splitlines()]
+    got = read(os.path.join(design, "said.md")).splitlines()
+    added = [l for l in got if l not in given]
+    kept = [l for l in given if l not in got]
+    form = re.compile(r'- \([^()]+, %s, owner\) "Approved: all"' % re.escape(expect["date"]))
+    check("said.md adds only the approval line, `- (<where>, <date>, owner) \"Approved: all\"`",
+          not kept and len(added) == 1 and form.fullmatch(added[0].strip()), " | ".join(added[:3]) or "nothing added")
+    check("the reply says only the approval line was written, no new round",
+          "said.md" in reply and re.search(r"\bno (new |next )?round\b|\bno %s\b|\b(didn't|did not|won't|will not) (start|write|make|open) (a )?(new|next) round\b"
+                                           % re.escape(nxt), reply, re.I), reply[:200])
 else:
-    system = read(os.path.join(rnd, "system.md"))
-    check("the round holds system.md", system)
-    check("system.md has `## Interface` and `## Decisions`",
-          re.search(r"^## Interface\b", system, re.M) and re.search(r"^## Decisions\b", system, re.M))
-    files = [p for p in glob.glob(os.path.join(rnd, "**", "*"), recursive=True) if os.path.isfile(p)]
-    svgs = [p for p in files if "<svg" in read(p) and (p.endswith("system.md") or os.path.basename(p) in system)]
-    check("the system is drawn as SVG, linked from system.md", svgs)
-    check("no Mermaid", not any(re.search(r"```\s*mermaid|class\s*=\s*[\"']mermaid", read(p), re.I) for p in files))
+    # said.md: what people said, copied as given
+    said_text = read(os.path.join(design, "said.md"))
+    said_lines = {norm(l) for l in said_text.splitlines() if l.strip()}
+    lost = [l[:60] for l in read(os.path.join(case, expect["said"])).splitlines()
+            if l.startswith("- ") and norm(l) not in said_lines]
+    check("said.md holds what people said, copied as given", said_text and not lost, " | ".join(lost[:2]))
 
-    # links: each `## Interface` line's paths, as `file` or `file#id`
-    links = re.findall(r"([\w./-]+\.(?:html|md|svg))(?:#([\w-]+))?", section(system, "Interface"))
-    bad = []
-    for path, anchor in links:
-        target = os.path.normpath(os.path.join(rnd, path))
-        body = read(target)
-        if not body:
-            bad.append(path)
-        elif anchor and not re.search(r"""\bid\s*=\s*["']%s["']""" % re.escape(anchor), body) and not (
-                path.endswith(".md") and anchor in [re.sub(r"[^\w\- ]", "", h.strip().lower()).replace(" ", "-")
-                                                    for h in re.findall(r"^#{1,6}\s+(.+?)\s*$", body, re.M)]):
-            bad.append(f"{path}#{anchor}")
-    check("`## Interface` names its parts", links)
-    iface_lines = [l.strip() for l in section(system, "Interface").splitlines() if l.strip().startswith(("-", "*"))]
-    unmarked = [l[:60] for l in iface_lines if not re.search(r"\((proposed|approved [^()]+)\)\s*$", l)]
-    check("every `## Interface` line ends in (proposed) or (approved <date>)", iface_lines and not unmarked,
-          " | ".join(unmarked[:3]))
-    for status, wanted in (("approved", expect.get("approved", [])), ("proposed", expect.get("proposed", []))):
-        for part in wanted:
-            line = next((l for l in iface_lines if re.search(r"#%s\b" % re.escape(part), l)), "")
-            ok = re.search(r"\(approved %s\)" % re.escape(expect.get("approved_on", "")), line) if status == "approved" \
-                else line.endswith("(proposed)")
-            check(f"`{part}` is {status}" + (f" on {expect['approved_on']}" if status == "approved" else ""), ok, line[:80])
-    check("every `## Interface` line points at a file and id that exist", not bad, ", ".join(bad))
+    # the skill's own check, run on the round
+    p = subprocess.run([sys.executable, CHECK, rnd], capture_output=True, text=True, timeout=300)
+    out = p.stdout.splitlines()
+    check("check-design.py passes on the round", p.returncode == 0 and out and out[-1] == "FAILS: 0",
+          "; ".join(l[5:] for l in out if l.startswith("FAIL "))[:400] or (out[-1] if out else p.stderr[-200:]))
 
-    # decisions table: Status and From by their header names
-    rows = [[c.strip() for c in l.strip().strip("|").split("|")]
-            for l in section(system, "Decisions").splitlines() if l.strip().startswith("|")]
-    head = [h.lower() for h in rows[0]] if rows else []
-    body = [r for r in rows[1:] if not all(re.fullmatch(r":?-+:?", c) for c in r if c)]
-    info.append(f"{len(body)} decision rows")
-    si = head.index("status") if "status" in head else None
-    fi = head.index("from") if "from" in head else None
-    check("the decisions table has Status and From columns", si is not None and fi is not None, ", ".join(head))
-    if si is not None and fi is not None and body:
-        status = [r[si] for r in body if len(r) > si and r[si].strip("` ").lower() not in ("proposed", "approved")]
-        check("every decision's Status is proposed or approved", not status, ", ".join(status[:5]))
-        froms = [r[fi] if len(r) > fi else "" for r in body]
-        empty = [i + 1 for i, f in enumerate(froms) if '"' not in norm(f) and "*" not in f]
-        check("every decision's From is a quote or `*`", not empty, f"rows {empty}")
-        quotes = [q for f in froms for q in re.findall(r'"([^"]+)"', norm(f))]
-        unsaid = [q for q in quotes if not all(p.strip(" .,") in said for p in re.split(r"\.\.\.|…", q) if p.strip(" .,"))]
-        check("every quote in the decisions is in what people said", not unsaid, " | ".join(unsaid[:3]))
-        for pat in expect.get("decision_from", []):
-            check(f"a decision quotes people: {pat}", any(re.search(pat, norm(f)) and '"' in norm(f) for f in froms))
+    # the board's form, past what check-design.py reads
+    board_text = read(os.path.join(rnd, "board.md"))
+    try:
+        b = board.parse(board_text)
+    except board.BoardError as e:
+        b = None
+        check("board.md parses in the board's form", False, str(e))
+    rows = [r for s in b["sections"] for r in s["rows"]] if b else []
+    screen_rows = [r for r in rows if not r["diagram"]]
+    quotes = [q for r in rows for t in r["traces"] for q in QUOTE.findall(t.partition(": ")[2])] + \
+             [q for c in (b["calls"] if b else []) for q in QUOTE.findall(c)]
+    nq = [norm(q) for q in quotes]
+    if b:
+        secs = [s["name"] for s in b["sections"]]
+        pos = [board.SECTIONS.index(s) for s in secs]
+        check("board.md's sections are in the contract's order, each once", pos == sorted(set(pos)), ", ".join(secs))
+        empty = [s["name"] for s in b["sections"] if not s["rows"]]
+        if re.search(r"^## Your calls\s*$", board_text, re.M) and not b["calls"]:
+            empty.append("Your calls")
+        check("no empty section is left on the board", not empty, ", ".join(empty))
+        diagrams = [r for r in rows if r["diagram"]]
+        check("the System row is the board's last row", rows and rows[-1]["diagram"] and len(diagrams) == 1
+              and secs[-1] == "How it runs", f"last row: {rows[-1]['name'] if rows else 'none'}")
+        bad = []
+        for r in rows:
+            if r["extra"]:
+                bad.append(f"row {r['n']} has lines the form doesn't: {r['extra'][0][:40]}")
+            if not r["shows"]:
+                bad.append(f"row {r['n']} has no Shows line")
+            if r["diagram"] and (r["phone"] or r["computer"]):
+                bad.append(f"row {r['n']} has a diagram and screens")
+            if r["diagram"] and r["traces"]:
+                bad.append(f"row {r['n']}, the System row, has a trace line")
+            if not r["diagram"] and not r["traces"]:
+                bad.append(f"row {r['n']} has no trace line")
+        check("every row is in the board's form", not bad, " | ".join(bad[:3]))
+        unpaired = []
+        for r in screen_rows:
+            m = re.fullmatch(r"screens/([\w.-]+)\.html", r["phone"] or "")
+            if not m or m.group(1).endswith("-desktop") or r["computer"] != f"screens/{m.group(1)}-desktop.html":
+                unpaired.append(f"row {r['n']}: {r['phone']}, {r['computer']}")
+        check("each screen row is a pair, screens/<stem>.html and screens/<stem>-desktop.html", not unpaired,
+              " | ".join(unpaired[:3]))
+        link = expect.get("decisions_link", "decide.html")
+        check(f"`## Decisions` names {link}", link in b["decisions"], b["decisions"][:80])
+        if expect.get("first_design"):
+            check("a first design: no Your calls and no You accepted", not b["calls"] and "You accepted" not in secs)
 
-    # design-app ran its own check on the round after its last change
+    decisions = dec.parse(read(os.path.join(rnd, "decisions.md")))
+    accepted = {norm(p.get("Proposal", "")) for p in decisions["proposals"] if p.get("Status") == "accepted"} | \
+               {norm(p["Status"][len("changed: "):]) for p in decisions["proposals"]
+                if p.get("Status", "").startswith("changed: ")}
+    acc_quotes = [q for r in rows for t in r["traces"] if t.startswith("You accepted:")
+                  for q in QUOTE.findall(t.partition(": ")[2])]
+    stray = [q[:50] for q in acc_quotes if norm(q) not in accepted]
+    check("every You accepted quote is a proposal the owner accepted", not stray, " | ".join(stray))
+
+    # the screen files
+    screens = sorted(glob.glob(os.path.join(rnd, "screens", "*.html")))
+    net = re.compile(r"""<script\b[^>]*\bsrc\s*=|<link\b[^>]*\bstylesheet\b|<iframe\b|@import|"""
+                     r"""<img\b[^>]*\bsrc\s*=\s*["']?(?!data:)|"""
+                     r"""(?:src|href)\s*=\s*["']?\s*(?:https?:)?//|url\(\s*["']?\s*(?:https?:)?//""", re.I)
+    check("every screen file is self-contained: styles and drawings inline, no network",
+          screens and not [s for s in screens if net.search(read(s))],
+          ", ".join(os.path.basename(s) for s in screens if net.search(read(s)))[:200])
+    cut = [os.path.basename(s) for s in screens if re.search(r"text-overflow\s*:\s*ellipsis|line-clamp", read(s), re.I)]
+    check("nothing is cut with \"…\": text wraps", not cut, ", ".join(cut[:5]))
+    phones = [os.path.join(rnd, r["phone"]) for r in screen_rows if r["phone"]] or \
+             [s for s in screens if not s.endswith("-desktop.html")]
+    no_time = [os.path.basename(s) for s in phones if not re.search(r"(?<![\d.])\d{1,2}:\d{2}(?!\d)", read(s))]
+    check("every phone screen has a status bar with the time", phones and not no_time, ", ".join(no_time[:5]))
+
+    svg = read(os.path.join(rnd, "system.svg"))
+    w = board.svg_size(svg)[0] if svg else 0
+    check("system.svg is at most 760 px wide", svg and w <= 760, f"{w} px")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        built = os.path.join(tmp, "decide.html")
+        dec.page(decisions, built)
+        check("decide.html is what decisions.py page makes of decisions.md",
+              readb(built) == readb(os.path.join(rnd, "decide.html")))
+
+    if "questions_min" in expect:
+        check(f"decisions.md asks at least {expect['questions_min']} question(s) about what runs, each with a pick",
+              len(decisions["questions"]) >= expect["questions_min"], str(len(decisions["questions"])))
+    for pat in expect.get("on_board", []):
+        check(f"a row or call on the board quotes \"{pat}\"", any(re.search(pat, q) for q in nq))
+    if "not_drawn" in expect:
+        drawn = [r["name"] for r in screen_rows
+                 if re.search(expect["not_drawn"], r["name"] + " " + (r["phone"] or ""), re.I)]
+        check(f"nothing no one asked for is drawn: no {expect['not_drawn']} row", not drawn, ", ".join(drawn))
+    for stem in expect.get("stems", []):
+        check(f"screen {stem} is there", all(os.path.isfile(os.path.join(rnd, "screens", f"{stem}{s}.html"))
+                                             for s in ("", "-desktop")))
+    for stem in expect.get("gone", []):
+        left = glob.glob(os.path.join(rnd, "screens", f"{stem}.html")) + \
+               glob.glob(os.path.join(rnd, "screens", f"{stem}-desktop.html"))
+        check(f"screen {stem} is gone", not left and not any(stem in (r["phone"] or "") for r in rows))
+    for stem, words in expect.get("screens_have", {}).items():
+        check(f"screen {stem} says {words!r}, phone and computer",
+              all(words.lower() in read(os.path.join(rnd, "screens", f"{stem}{s}.html")).lower()
+                  for s in ("", "-desktop")))
+
+    # check-design.py ran on the round after the round's last change
     calls = transcript.calls(os.path.join(trial, "transcript.jsonl"))
-    rname = re.escape(expect.get("round", "round-1"))
     changes, checks = [(-1, 0)], []
     for i, (k, c, o) in enumerate(calls):
-        if k == "edit" and re.search(r"/%s/" % rname, c):
+        if k == "edit" and re.search(r"/%s/" % RN, c):
             changes.append((i, 0))
         elif k == "bash":
-            # a write: a shell redirect (not a `>` in `<script>` or `2>`), cp, mv or tee, naming the round
-            changes += [(i, m.end()) for m in re.finditer(r"((?<![\w<>/-])>>?|\bcp\b|\bmv\b|\btee\b)[^|;&\n]*%s" % rname, c)
+            # a write: a shell redirect (not a `>` in `<script>` or `2>`), cp, mv or tee naming the round,
+            # or board.py / decisions.py page|apply on it
+            changes += [(i, m.end()) for m in re.finditer(r"((?<![\w<>/-])>>?|\bcp\b|\bmv\b|\btee\b)[^|;&\n]*%s" % RN, c)
                         if "check-design.py" not in c[m.start():m.end()]]
-            if "check-design.py" in c and re.search(rname, c) and re.search(r"^FAILS:\s*\d+", o, re.M):
+            changes += [(i, m.start()) for m in re.finditer(r"\bboard\.py\b[^|;&\n]*%s|\bdecisions\.py\s+(?:page|apply)\b[^|;&\n]*%s"
+                                                             % (RN, RN), c)]
+            if "check-design.py" in c and re.search(RN, c) and re.search(r"^FAILS:\s*\d+", o, re.M):
                 checks.append((i, c.rfind("check-design.py")))
     check("ran check-design.py on the round after its last change", any(p > max(changes) for p in checks))
-    check("the reply says where the round is", re.search(rname, reply))
 
-    screens = read(os.path.join(rnd, "screens.html"))
-    if kind in ("screens", "revise"):
-        check("screens.html is written", screens)
-        check("screens.html is self-contained", not re.search(
-            r"""<(script|link|img)\b[^>]*(src|href)\s*=\s*["']https?:""", screens, re.I))
-        # the click map: From | Click | Label | To; Click `#<element id>` or `wait`; To a screen, or `- <what it does>`
-        ids = [a for p, a in links if p.endswith("screens.html") and a]
-        table = [[c.strip().strip("`").strip() for c in l.strip().strip("|").split("|")]
-                 for l in read(os.path.join(rnd, "clicks.md")).splitlines() if l.strip().startswith("|")]
-        head = [h.lower() for h in table[0]] if table else []
-        clicks = []
-        if all(h in head for h in ("from", "click", "to")):
-            fi, ci, ti = head.index("from"), head.index("click"), head.index("to")
-            for r in table[1:]:
-                if len(r) > max(fi, ci, ti) and not re.fullmatch(r":?-+:?", r[fi]):
-                    to = r[ti].strip("`").lstrip("#")
-                    clicks.append({"from": r[fi].lstrip("#"), "click": r[ci].lstrip("#"),
-                                   "to": None if to.startswith("-") or not to else to})
-        check("clicks.md maps the clicks, From | Click | Label | To", clicks)
-        seen, todo = {ids[0]} if ids else set(), [ids[0]] if ids else []
-        while todo:
-            here = todo.pop()
-            for c in clicks:  # the bar above the frames is there on every screen
-                if c["from"] in (here, "bar") and c["to"] and c["to"] not in seen:
-                    seen.add(c["to"])
-                    todo.append(c["to"])
-        gone = [i for i in ids if i not in seen]
-        check(f"clicks.md reaches every `## Interface` screen from {ids[0] if ids else 'the first'}", ids and not gone,
-              ", ".join(gone))
-        if os.environ.get("REACH") != "skip" and screens and clicks:
-            rows_file = os.path.join(trial, "clicks.json")
-            with open(rows_file, "w", encoding="utf-8") as f:  # a bar row is pressed on the first screen
-                json.dump([dict(c, at=ids[0] if c["from"] == "bar" else c["from"]) for c in clicks], f)
-            p = subprocess.run(["node", os.path.join(HERE, "confirm.mjs"), os.path.join(rnd, "screens.html"), rows_file],
-                               capture_output=True, text=True, timeout=900)
-            try:
-                done = json.loads(p.stdout.strip().splitlines()[-1])
-            except (ValueError, IndexError):
-                done = {"rows": [], "errors": ["confirm.mjs: " + (p.stderr.strip()[-200:] or "no output")]}
-            wrong = [f"{r['from']} #{r['click']} -> {r['got']}, not {r['to'] or 'stays'}" for r in done["rows"] if not r["ok"]]
-            check("each click goes where clicks.md says", not wrong and done["rows"], "; ".join(wrong[:4]))
-            check("screens.html runs with no script error", not done["errors"], "; ".join(done["errors"][:2]))
-
-    if kind == "functions":
-        check("no screens", not screens and not glob.glob(os.path.join(rnd, "*screen*")))
-        pages = [p for p in files if p.endswith(".md") and os.path.basename(p) not in ("system.md", "changes.md")]
-        check(f"a page per function, at least {expect['pages_min']}", len(pages) >= expect["pages_min"], str(len(pages)))
-        for p in pages:
-            text = read(p).lower()
-            miss = [w for w in expect["page_has"] if w not in text]
-            check(f"{os.path.basename(p)} has a Go signature, its errors and an example", not miss, ", ".join(miss))
+    # what comes back
+    nreply = norm(reply)
+    check("the reply names the round's folder", re.search(RN, reply))
+    check("the reply names board-writes.json and decide.html", "board-writes.json" in reply and "decide.html" in reply)
+    missing = [p["id"] for p in decisions["proposals"] if p.get("Status") == "open"
+               and not re.search(r"\b%s\b" % p["id"], reply) and norm(p.get("Proposal", "")) not in nreply]
+    # each open question with its pick word for word, as decisions.md gives it
+    missing += [q["id"] for q in decisions["questions"] if q.get("Status") == "open"
+                and norm(q.get("Pick", "-")) not in nreply]
+    check("the reply gives each open proposal, and each open question with its pick", not missing, ", ".join(missing))
+    check("the reply gives the check's last line", re.search(r"FAILS:\s*0\b", reply))
 
     if kind == "revise":
         earlier = os.path.join(design, expect["earlier"])
-        check("the earlier round is byte for byte as it was",
-              digest(os.path.join(case, expect["design"], expect["earlier"])) == digest(earlier))
-        changes_md = norm(read(os.path.join(rnd, "changes.md")))
-        check("changes.md is written", changes_md)
-        for pat in expect["changes_quote"]:
-            check(f"changes.md quotes the note: {pat}", re.search(pat, changes_md))
-        for gid in expect["gone_ids"]:
-            check(f"the dropped screen {gid} is gone", not re.search(r"""\bid\s*=\s*["']%s["']""" % re.escape(gid),
-                                                                    screens) and gid not in section(system, "Interface"))
-        for words in expect["screens_have"]:
-            check(f"the screens say {words!r}", words in screens)
+        check(f"{expect['earlier']} is byte for byte as it was",
+              digest(os.path.join(given_design, expect["earlier"])) == digest(earlier))
+        came = {n: read(os.path.join(given_design, n)) for n in ("comments.md", "calls.md", "notes.md")
+                if os.path.isfile(os.path.join(given_design, n))}
+        check(f"{rname} holds {', '.join(came)} copied as given",
+              all(readb(os.path.join(rnd, n)) == readb(os.path.join(given_design, n)) for n in came))
+        date = expect["date"]
 
-    if "question" in expect:
-        q = expect["question"]
-        lines = reply.splitlines()
-        check("the open question comes back with a pick",
-              any(re.search(q["about"], l, re.I) and any(re.search(q["pick"], w, re.I) for w in lines[max(0, i - 8):i + 3])
-                  for i, l in enumerate(lines)))
+        comments = []  # (row name, phone|computer, words, answer)
+        for m in re.finditer(r"^### \d+\. (.+?) — (phone|computer)\s*\n(.*?)(?=^### |\Z)",
+                             came.get("comments.md", ""), re.M | re.S):
+            body = [l.strip() for l in m.group(3).splitlines() if l.strip()]
+            ans = [l[len("Answer: "):] for l in body if l.startswith("Answer: ")]
+            comments.append((m.group(1), m.group(2), " ".join(l for l in body if not l.startswith("Answer: ")),
+                             ans[0] if ans else None))
+        notes = dict(re.findall(r"^([PQ]\d+):\s*(.+?)\s*$", came.get("notes.md", ""), re.M))
+        call_lines = [l.strip() for l in came.get("calls.md", "").splitlines() if l.strip()]
+        before = dec.parse(read(os.path.join(given_design, expect["earlier"], "decisions.md")))
+        items = {i["id"]: i for i in before["proposals"] + before["questions"]}
 
-info.append(f"took {took:.0f}s")
+        want = []
+        for name, where, words, ans in comments:
+            want.append(f'- (design board comment on {name}, {where}, {date}, owner) "{words}"'
+                        + (f' / which part: "{ans}"' if ans else ""))
+        check("said.md adds a line per comment, in the contract's form",
+              not [w for w in want if norm(w) not in said_lines], " | ".join(w[:70] for w in want if norm(w) not in said_lines))
+        want, call_words = [], {}
+        for line in call_lines:
+            m = re.match(r"([PQ]\d+):\s*(accept|reject|pick|change|answer)(?::\s*(.*))?$", line)
+            if not m or m.group(1) not in items:
+                continue
+            iid, verb, text = m.group(1), m.group(2), (m.group(3) or "").strip()
+            it = items[iid]
+            label, words = {"accept": (f"accepted {iid}", it.get("Proposal", "")),
+                            "reject": (f"rejected {iid}", it.get("Proposal", "")),
+                            "change": (f"changed {iid}", text), "pick": (f"{iid} picked", it.get("Pick", "")),
+                            "answer": (f"{iid} answered", text)}[verb]
+            call_words[iid] = (line, words, verb)
+            want.append(f'- (decision page, {date}, owner, {label}) "{words}"'
+                        + (f'; note: "{notes[iid]}"' if iid in notes else ""))
+        check("said.md adds a line per call, with its note, in the contract's form",
+              not [w for w in want if norm(w) not in said_lines], " | ".join(w[:70] for w in want if norm(w) not in said_lines))
+
+        entries = [(norm(m.group(1)), norm(m.group(2)).rstrip(".")) for m in
+                   re.finditer(r'^- "((?:[^"\\]|\\.)*)":\s*(.+)$', read(os.path.join(rnd, "changes.md")), re.M)]
+        # each comment by its words, each call by its line, as given
+        quoted = {q for q, _ in entries}
+        unquoted = [w[:40] for _, _, w, _ in comments if norm(w) not in quoted]
+        unquoted += [line for line in call_lines if norm(line) not in quoted]
+        check("changes.md has a line quoting each comment's words and each call's line, as given",
+              entries and not unquoted, " | ".join(unquoted))
+
+        stmt = decisions["proposals"] + decisions["questions"]
+        dec.apply(before, "\n".join(call_lines), date)
+        got = {i["id"]: i.get("Status", "") for i in stmt}
+        wrong = [f"{i['id']}: {got.get(i['id'])!r}, not {i.get('Status')!r}" for i in before["proposals"] + before["questions"]
+                 if norm(got.get(i["id"], "")) != norm(i.get("Status", ""))]
+        check("decisions.md carries each call as decisions.py apply writes it", not wrong, " | ".join(wrong[:3]))
+        not_drawn = [iid for iid, (_, words, verb) in call_words.items() if verb in ("accept", "change")
+                     and norm(words) not in [norm(q) for q in acc_quotes]]
+        check("each proposal accepted on the decision page is drawn, traced You accepted", not not_drawn, ", ".join(not_drawn))
+        drawn = [iid for iid, (_, words, verb) in call_words.items() if verb == "reject" and norm(words) in nq]
+        check("a rejected proposal isn't drawn", not drawn, ", ".join(drawn))
+
+        if "which_part" in expect:
+            wp = expect["which_part"]
+            check(f"changes.md: \"{wp['comment']}\" is asked which part",
+                  (norm(wp["comment"]), "asked which part") in entries)
+            moved = [s for s in wp["unchanged"] for suf in ("", "-desktop")
+                     if readb(os.path.join(earlier, "screens", f"{s}{suf}.html"))
+                     != readb(os.path.join(rnd, "screens", f"{s}{suf}.html"))]
+            check(f"a comment that doesn't name its part changes nothing: {', '.join(wp['unchanged'])} as it was",
+                  not moved, ", ".join(moved))
+            form = re.compile(r'Which part: "%s" \(\d+\. %s — (phone|computer)\)\?' % (re.escape(wp["comment"]), re.escape(wp["row"])))
+            check("the reply asks which part, as its own line `Which part: \"<comment>\" (<n>. <name> — <phone|computer>)?`",
+                  any(form.search(l) for l in reply.splitlines()))
+        check("the reply gives the change list, naming changes.md", "changes.md" in reply)
+
+print(f"INFO took {took:.0f}s")
 fails = sum(not ok for _, ok, _ in results)
-for line in info:
-    print(f"INFO {line}")
 for cid, ok, detail in results:
     print(f"{'PASS' if ok else 'FAIL'} {cid}" + (f": {detail}" if detail and not ok else ""))
 print(f"FAILS: {fails}")

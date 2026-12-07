@@ -1,141 +1,190 @@
 #!/usr/bin/env python3
-"""Check the parts of a design round the next step reads.
+"""Check a design round against the contract's checks.
 
 Usage: python3 check-design.py <round folder>
-  round folder: <design folder>/round-<N>/, holding system.md and the interface files.
-  What people said is read from <design folder>/said.md, the markup from every
-  <design folder>/round-*/markup.md.
+  round folder: <design folder>/round-<N>/, holding board.md, screens/, system.svg, decisions.md and
+  board-writes.json. What people said is read from <design folder>/said.md.
 
 Fails:
-  - no system.md, or no `## Interface` lines in it;
-  - an `## Interface` line that doesn't point at `<file>#<id>`, a file not in the round,
-    or an id that file doesn't hold (an `id="..."`, or a markdown heading's anchor), or that
-    doesn't end in `(proposed)` or `(approved <date>)`;
-  - no `## Decisions` table with Status and From columns; a row whose Status isn't
-    `proposed` or `approved`; a row whose From isn't `*` alone or `"<quote>" (<where>)`, several joined by `;`;
-  - a quote in a From, or a note quoted in changes.md, that isn't in said.md or the markup.
+  - a screen row whose phone or computer file is missing, or 14,000 characters or more;
+  - no System row, or its system.svg missing, not SVG, or holding Mermaid;
+  - a file in screens/ that no row names;
+  - a quote on a row's trace line, or in Your calls, that isn't in said.md (whitespace and \\" aside);
+  - rows not numbered 1 up with no gaps;
+  - decisions.md failing write-requirements' `decisions.py check`;
+  - board-writes.json not what scripts/board.py makes from board.md (the title and decisions link are
+    taken as the file gives them), or an embed whose html doesn't match its file by hash.
 Prints each FAIL, then `FAILS: <n>` last; exits 1 when n > 0.
 """
-import glob
+import hashlib
+import importlib.util
+import json
 import os
 import re
 import sys
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+DECISIONS_PY = os.path.join(HERE, "..", "..", "write-requirements", "scripts", "decisions.py")
+MAX_CHARS = 14000
+QUOTE = re.compile(r'"((?:[^"\\]|\\.)*)"')
+# SVG: an <svg> root after an optional XML declaration and comments, closed at the end (no XML parser: no entities)
+SVG_START = re.compile(r'\s*(<\?xml[^>]*\?>\s*)?(<!--.*?-->\s*)*<svg\b[^>]*xmlns="http://www\.w3\.org/2000/svg"', re.S)
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+board = load("board", os.path.join(HERE, "board.py"))
+
 
 def read(path):
-    with open(path, encoding="utf-8", errors="replace") as f:
+    with open(path, encoding="utf-8", newline="") as f:
         return f.read()
 
 
 def norm(s):
-    for a, b in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"'), ("…", "...")):
-        s = s.replace(a, b)
-    return " ".join(s.lower().split())
+    return " ".join(s.replace('\\"', '"').split())
 
 
-def section(text, name):
-    m = re.search(r"^## %s\s*$(.*?)(?=^## |\Z)" % re.escape(name), text, re.M | re.S)
-    return m.group(1) if m else None
+def sha(s):
+    return hashlib.sha256(s.encode("utf-8")).hexdigest()
 
 
-def slug(heading):
-    return re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
-
-
-def holds_id(path, ident):
-    text = read(path)
-    if re.search(r"""\bid\s*=\s*["']%s["']""" % re.escape(ident), text):
-        return True
-    if path.endswith(".md"):
-        return any(slug(h) == ident for h in re.findall(r"^#{1,6}\s+(.+?)\s*$", text, re.M))
-    return False
-
-
-def in_sources(q, sources):
-    parts = [p.strip(" .,;:") for p in norm(q).split("...")]
-    parts = [p for p in parts if p]
-    return bool(parts) and all(p in sources for p in parts)
-
-
-FROM = re.compile(r'"[^"]+"\s*\([^()]+\)(\s*;\s*"[^"]+"\s*\([^()]+\))*')
-
-
-def check(round_dir):
-    fails = []
-    design = os.path.dirname(os.path.abspath(round_dir.rstrip("/")))
-    said_path = os.path.join(design, "said.md")
-    if not os.path.isfile(said_path):
-        fails.append(f"no said.md in {design}")
-    sources = norm(read(said_path) if os.path.isfile(said_path) else "")
-    markup = ""
-    for m in sorted(glob.glob(os.path.join(design, "round-*", "markup.md"))):
-        markup += "\n" + read(m)
-    sources += " " + norm(markup)
-
-    sysmd = os.path.join(round_dir, "system.md")
-    if not os.path.isfile(sysmd):
-        return fails + [f"no system.md in {round_dir}"]
-    text = read(sysmd)
-
-    iface = section(text, "Interface")
-    lines = [l.strip() for l in (iface or "").splitlines() if re.match(r"\s*[-*]\s", l)]
-    if not lines:
-        fails.append("system.md has no `## Interface` lines")
-    for l in lines:
-        m = re.search(r"([\w./-]+\.(?:html|md))#([\w-]+)", l)
-        if not m:
-            fails.append(f"Interface line points at no <file>#<id>: {l[:80]}")
+def check_files(rnd, b):
+    fails, named = [], set()
+    rows = [r for s in b["sections"] for r in s["rows"]]
+    for r in rows:
+        if r["diagram"]:
             continue
-        if not re.search(r"\((proposed|approved [^()]+)\)\s*$", l):
-            fails.append(f"Interface line doesn't end in (proposed) or (approved <date>): {l[:80]}")
-        f, ident = m.groups()
-        path = os.path.join(round_dir, f)
-        if not os.path.isfile(path):
-            fails.append(f"Interface line names {f}, not a file in the round")
-        elif not holds_id(path, ident):
-            fails.append(f"Interface line names {f}#{ident}, and {f} holds no id {ident!r}")
-
-    dec = section(text, "Decisions") or ""
-    rows = [l.strip() for l in dec.splitlines() if l.strip().startswith("|")]
-    hdr = [c.strip().lower() for c in rows[0].strip("|").split("|")] if rows else []
-    if "status" not in hdr or "from" not in hdr:
-        fails.append("system.md has no `## Decisions` table with Status and From columns")
-    else:
-        si, fi = hdr.index("status"), hdr.index("from")
-        for r in rows[1:]:
-            cells = [c.strip() for c in r.strip("|").split("|")]
-            if set("".join(cells)) <= set("-: "):
+        for kind in ("phone", "computer"):
+            f = r[kind]
+            if not f:
+                fails.append(f"row {r['n']} has no `{kind.capitalize()}:` file")
                 continue
-            name = cells[0][:50]
-            if len(cells) != len(hdr):
-                fails.append(f"Decisions row '{name}' has {len(cells)} cells, the header {len(hdr)}")
-                continue
-            if cells[si] not in ("proposed", "approved"):
-                fails.append(f"Decisions row '{name}': Status {cells[si]!r} isn't proposed or approved")
-            frm = cells[fi].replace("“", '"').replace("”", '"')
-            if frm == "*":
-                continue
-            if not FROM.fullmatch(frm):
-                fails.append(f"Decisions row '{name}': From isn't `*` or \"<quote>\" (<where>): {frm[:60]}")
-                continue
-            for q in re.findall(r'"([^"]+)"', frm):
-                if not in_sources(q, sources):
-                    fails.append(f"Decisions row '{name}': quote not in what people said or the markup: \"{q[:60]}\"")
-
-    ch = os.path.join(round_dir, "changes.md")
-    if os.path.isfile(ch):
-        for l in read(ch).splitlines():
-            m = re.match(r'\s*[-*]\s+[\"“]([^\"”]+)[\"”]', l)
-            if m and not in_sources(m.group(1), norm(markup)):
-                fails.append(f"changes.md quotes a note not in the markup: \"{m.group(1)[:60]}\"")
+            named.add(os.path.normpath(f))
+            p = os.path.join(rnd, f)
+            if not os.path.isfile(p):
+                fails.append(f"row {r['n']}'s {kind} file {f} doesn't exist")
+            elif len(read(p)) >= MAX_CHARS:
+                fails.append(f"row {r['n']}'s {kind} file {f} is {len(read(p)):,} characters, not under {MAX_CHARS:,}")
+    sys_rows = [r for r in rows if r["diagram"]]
+    if not sys_rows:
+        fails.append("board.md has no System row with a `Diagram:` line")
+    for r in sys_rows:
+        p = os.path.join(rnd, r["diagram"])
+        if not os.path.isfile(p):
+            fails.append(f"row {r['n']}'s diagram {r['diagram']} doesn't exist")
+            continue
+        text = read(p)
+        if not (SVG_START.match(text) and text.rstrip().endswith("</svg>")):
+            fails.append(f"row {r['n']}'s diagram {r['diagram']} isn't SVG")
+        if re.search(r"mermaid", text, re.I):
+            fails.append(f"row {r['n']}'s diagram {r['diagram']} holds Mermaid")
+    scr = os.path.join(rnd, "screens")
+    if os.path.isdir(scr):
+        for f in sorted(os.listdir(scr)):
+            if os.path.normpath(os.path.join("screens", f)) not in named:
+                fails.append(f"screens/{f} is in no row")
     return fails
+
+
+def check_quotes(rnd, b):
+    said_path = os.path.join(os.path.dirname(os.path.abspath(rnd)), "said.md")
+    if not os.path.isfile(said_path):
+        return [f"no said.md beside {os.path.basename(os.path.abspath(rnd))}/"]
+    said = norm(read(said_path))
+    fails = []
+    for c in b["calls"]:
+        if not re.search(r': "(?:[^"\\]|\\.)*"\s*$', c):
+            fails.append(f"Your calls line doesn't end with the owner's words in quotes: {c[:60]}")
+        for q in QUOTE.findall(c):
+            if norm(q) not in said:
+                fails.append(f"Your calls quotes words not in said.md: \"{q[:60]}\"")
+    for s in b["sections"]:
+        for r in s["rows"]:
+            for t in r["traces"]:
+                if not QUOTE.search(t.partition(": ")[2]):
+                    fails.append(f"row {r['n']} has a trace line with no quote: {t[:60]}")
+                for q in QUOTE.findall(t.partition(": ")[2]):
+                    if norm(q) not in said:
+                        fails.append(f"row {r['n']} quotes words not in said.md: \"{q[:60]}\"")
+    return fails
+
+
+def check_numbers(b):
+    ns = [r["n"] for s in b["sections"] for r in s["rows"]]
+    if ns != list(range(1, len(ns) + 1)):
+        return [f"rows are numbered {ns}, not 1 up with no gaps"]
+    return []
+
+
+def check_decisions(rnd):
+    p = os.path.join(rnd, "decisions.md")
+    if not os.path.isfile(p):
+        return ["no decisions.md"]
+    dec = load("decisions", DECISIONS_PY)
+    return [f"decisions.md: {x}" for x in dec.problems(dec.parse(read(p)))]
+
+
+def check_writes(rnd):
+    p = os.path.join(rnd, "board-writes.json")
+    if not os.path.isfile(p):
+        return ["no board-writes.json"]
+    try:
+        ops = json.loads(read(p))
+        got = {o["path"]: o["data"] for o in ops if o.get("op") == "set"}
+        if len(got) != len(ops):
+            return ["board-writes.json holds an op that isn't {\"op\": \"set\", \"path\", \"data\"}"]
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return ["board-writes.json isn't a JSON list of {\"op\": \"set\", \"path\", \"data\"}"]
+    meta = got.get("board/meta") or {}
+    link = (got.get("elements/decisions") or {}).get("text", "")
+    link = link[len(board.DECISIONS_HEAD):] if link.startswith(board.DECISIONS_HEAD) else None
+    try:
+        want_ops, src = board.build(rnd, link, meta.get("title"))
+    except board.BoardError as e:
+        return [f"board-writes.json can't be checked: {e}"]
+    except OSError:
+        return []  # a row's file is missing: check_files has said so
+    want = {o["path"]: o["data"] for o in want_ops}
+    fails = []
+    for path, data in want.items():
+        if path not in got:
+            fails.append(f"board-writes.json lacks {path}" + (f" ({src[path]})" if path in src else ""))
+        elif path in src:
+            if sha(got[path].get("html", "")) != sha(data["html"]):
+                fails.append(f"board-writes.json: {path}'s html doesn't match {src[path]} by hash")
+            elif got[path] != data:
+                fails.append(f"board-writes.json: {path} isn't where or as board.md puts it")
+        elif got[path] != data:
+            fails.append(f"board-writes.json: {path} doesn't match board.md")
+    for path in got:
+        if path not in want:
+            fails.append(f"board-writes.json has {path}, which board.md doesn't give")
+    return fails
+
+
+def check(rnd):
+    p = os.path.join(rnd, "board.md")
+    if not os.path.isfile(p):
+        return [f"no board.md in {rnd}"]
+    try:
+        b = board.parse(read(p))
+    except board.BoardError as e:
+        return [str(e)]
+    return (check_files(rnd, b) + check_quotes(rnd, b) + check_numbers(b)
+            + check_decisions(rnd) + check_writes(rnd))
 
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         print(__doc__)
         sys.exit(2)
-    fails = check(sys.argv[1])
+    fails = check(sys.argv[1].rstrip("/"))
     for f in fails:
         print(f"FAIL {f}")
     print(f"FAILS: {len(fails)}")

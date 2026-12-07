@@ -1,56 +1,92 @@
 ---
 name: design-app
-description: Design an app once, before requirements, stories or code, from what people said it should do - its interface in the form people or code use it (a playable screens file, or one page per endpoint, command or function) and a system page with a hand-drawn diagram, the interface list stories point to, the decisions and the open questions - proposed for markup as round-1, then revised round by round from the markup. "App" means any software people or code use - an app, a service, a library, a tool. Use whenever one has no design and no interface already running, and whenever a design round comes back marked up.
+description: Design an app's screens once, before requirements, stories or code, from what people said it should do - every screen finished-looking on a phone and a computer, and a hand-drawn system diagram, laid out as a board the owner comments on, with proposed additions and open questions on a decision page - then revise it round by round from the board's comments and the page's calls. Use whenever an app with screens has no design, and whenever a design round comes back with comments, calls or an approval.
 ---
 
 # Design app
 
 ## In
-- What people said the app should do, in their own words, each with where it was said, marked apart from anything AI added.
+- What people said: their words, each with where it was said, apart from anything AI added.
 - A folder to write the design in.
 - The `skillz:settle-question` skill.
-- Optional: a look the design must fit, such as a brand or a design system.
-- When revising: the folder's latest round, `round-<N>/`, and its markup, with the date it was made: each note, with the part it is on; any decision it approves; and `Approved: <file>#<id>` or `Approved: all` for the parts the owner approves as they stand.
+- Optional: the decision page's address, once the caller has published it; without one, `board.md`'s `## Decisions` names `decide.html`, and the caller puts the address in with `board.py --decisions-link` when it publishes.
+- When revising: the latest round, `round-<N>/`, and what came back on it, with the date:
+  - `comments.md`: one block per board comment, `### <row n>. <name> — <phone|computer>` then the owner's words as given; an answer to a question in the thread follows as `Answer: <words>`.
+  - `calls.md`: the decision page's saved `lines` (`P1: accept`, `P2: change: <sentence>`, `P3: reject`, `Q1: pick`, `Q2: answer: <text>`), as write-requirements' `scripts/decisions.py apply` reads them.
+  - `notes.md`: the decision page's saved `notes`, one per line, `P1: <note>`.
+  - `Approved: all` when the owner approves the round as it stands.
+  At least one of these comes back; any of them may be missing.
 
 ## Out
-Written in the folder; the caller publishes or shares it.
-- `said.md`: what people said, copied as given.
-- `round-<N>/`, starting at `round-1/`, holding the interface in the form people or code use it:
-  - Screens: `screens.html`, one self-contained file that plays. Each screen shows at phone width (390 px) and desktop width (1280 px) side by side, the fold marked (844 px down on the phone, 800 px on the desktop) and a status bar on each phone (the time, signal, wifi, battery); every screen is reachable by clicking from the first; each wait (a save, a search, a send) plays out in real time, then its result; each screen has an `id="<id>"`, opening the file at `#<id>` shows it, and the address shows `#<id>` of the screen on view after every change.
-  - With screens, `clicks.md`: the click map, a table `| From | Click | Label | To |`, one row for every clickable element on each screen and in the bar above the frames, and one for every wait: From is the screen's id, or `bar` for the bar above the frames; Click is `#<the element's own id>` (every clickable element has one, and keeps it where it shows in the frames, in both frames alike), or `wait` for a wait screen that moves on by itself; Label is what the element shows; To is the id of the screen it shows next (a wait screen, when there is one), or `- <what it does>` when the screen stays. Every field holds a sample entry, so each button works by a click alone.
-  - Endpoints, commands or functions: one page per part, `<part>.md`, headed `# <part>` and then `## Signature`, `## Inputs`, `## Outputs`, `## Errors`, `## Example` (a call and its result).
-- `round-<N>/system.svg`, the system diagram drawn by hand as SVG, never Mermaid: each part that runs and the calls between them.
-- `round-<N>/system.md`, with these sections in this order:
-  - `![System](system.svg)`, then `## Parts`: each part that runs and how they talk, a line each.
-  - `## Interface`: one line per part, `- <part>: <file>#<id> (proposed)`, the file in the round and the id it holds (`screens.html#feed`, `add-feed.md#add-feed`); `(approved <date>)` in place of `(proposed)` once the owner approves that part at markup. Only an approved part counts as agreed: the next steps build nothing from a proposed one.
-  - `## Decisions`: a table `| Decision | Kind | Status | From |`. Kind is one of `runs` (language, storage, hosting, outside services), `talks` (calls between parts, background jobs, what is stored where), `limit` (a limit people stated) or `hard to undo` (an id format, a sign-in method, data public or private). Status is `proposed` or `approved`. From is `"<shortest quote that says it>" (<where it was said>)`, several joined by `; `, or `*` alone for a default or a pick.
-  - `## Questions`: `- <question> Pick: <pick>`, one per open question.
-- When revising: `round-<N+1>/` beside `round-<N>/`, holding `markup.md` (the notes as given) and `changes.md` (`- "<note>": <what changed>`, one per note, then `- forced by <change>: <what changed>` for each change a note forced). `round-<N>/` stays byte for byte as it was.
-- Returned: the round's folder, its `## Interface` lines, each question with its pick, the change list when revising, and the check's last line.
+Written in the folder; the caller publishes `board-writes.json` and `decide.html`.
+- `said.md`: what people said, copied as given; when revising, one line added per comment and per call, in the same form, with where it was said and `<date>` written word for word as the caller gives it (`December 7th, 2026`, never reformatted):
+  - `- (design board comment on <name>, <phone|computer>, <date>, owner) "<words>"`, an answer in its thread added as ` / which part: "<answer>"`;
+  - `- (decision page, <date>, owner, <accepted P<n>|changed P<n>|rejected P<n>|Q<n> picked|Q<n> answered>) "<the proposal as accepted, changed or rejected, the pick, or the answer>"`, a note on it added as `; note: "<note>"`;
+  - `- (<where>, <date>, owner) "Approved: all"` when the owner approves the round.
+- With `Approved: all` and no comments or calls, the approval line is the only thing written: no new round.
+- `round-<N>/screens/<stem>.html` and `round-<N>/screens/<stem>-desktop.html`, one pair per screen: self-contained (styles and drawings inline, no network), under 14,000 characters. Phone 390×844 with a status bar (time, signal, wifi, battery); computer 1280×800 with the app's side list. Text wraps; nothing is cut with "…". Both show the same sample entries.
+- `round-<N>/board.md`, the board in this form and no other:
+
+  ```
+  # Board: <app>
+
+  ## Your calls
+  - <what was decided, one plain line>: "<the owner's words>"
+
+  ## What you asked for
+  ### <n>. <screen name>
+  Shows: <what it shows, one plain line>
+  <You kept|You said|You accepted|Needed for>: "<shortest exact quote>"
+  Phone: screens/<stem>.html
+  Computer: screens/<stem>-desktop.html
+
+  ## Needed for those to work
+  ### <n>. ...
+
+  ## You accepted
+  ### <n>. ...
+
+  ## How it runs
+  ### <n>. System
+  Shows: <each part that runs and how they talk, one plain line>
+  Diagram: system.svg
+
+  ## Decisions
+  <link to the decision page>
+  ```
+
+  Rows are numbered 1 up across the sections. The System row has no trace line. A row's trace lines name every quote it rests on, several joined by `, `. `## Your calls` and `## You accepted` are empty in a first design (round 1 written from what people said), and an empty section is left off the board. An accepted proposal is a `You accepted:` trace line on each row it changes, and its own row in `## You accepted` only when it needs a screen of its own.
+- `round-<N>/system.svg`: the system diagram drawn by hand as SVG, never Mermaid: each part that runs and the calls between them, at most 760 px wide, every label clear of lines.
+- `round-<N>/decisions.md`: the proposed additions and open questions, in the form write-requirements' `scripts/decisions.py check` passes (`### P<n>`, `### Q<n>`). Nothing no one asked for is drawn; it is a `P<n>` here. Each choice about what runs (storage, hosting, outside services, a sign-in method) that no one's words settle is a `Q<n>` with a pick.
+- `round-<N>/decide.html`: the decision page, built from `decisions.md` by write-requirements' `scripts/decisions.py page`.
+- `round-<N>/board-writes.json`: the whiteboard documents for `board.md`, made by `scripts/board.py`: title, the intro line, Your calls, one white section per `##`, one row per `###` (caption at x 0 wrap 300, phone embed at x 340 390×870, computer embed at x 780 1280×826; the System row's diagram as one embed at x 340), the decisions link last; each embed's html is its file, byte for byte.
+- When revising: `round-<N+1>/` beside `round-<N>/` (left byte for byte), holding `comments.md`, `calls.md` and `notes.md` copied as given (those that came back), `decisions.md` with the calls written in by `decisions.py apply`, and `changes.md` (`- "<the comment's words, or the call's line as given, e.g. P1: reject>": <what changed>`, one per comment or call, then `- forced by <change>: <what changed>`). A comment whose words don't name the part it means changes nothing: its line is `- "<comment>": asked which part`, and the question goes back in the return.
+- Returned: the round's folder, `board-writes.json` and `decide.html` for the caller to publish (the board's db and a page with the `db` capability), each open proposal and question with its pick (the pick word for word as `decisions.md` gives it), the change list when revising (naming `changes.md`), each "which part" question as its own line `Which part: "<the comment's words>" (<n>. <name> — <phone|computer>)?`, and the check's last line.
 
 ## Think
-- Is each part in the form its user meets it: screens where people look and touch, endpoints where software calls over a network, commands where people or scripts run it, functions where code calls it?
-- Does every action people asked for have a part, and every part an action someone asked for?
-- Is each decision one of the four kinds, and is anything else (a message, a label, screen wording) kept out of the table?
-- Does each From quote say the decision in its own words, or is it a reading that should be `*`?
-- Can every screen, its empty and error states included, be reached by clicking from the first, at both widths?
-- When revising: does each change trace to a note, or to a change a note forced?
+- Does every row rest on words in `said.md`, or on a screen those words can't work without? Is anything drawn that no one asked for?
+- Is each trace quote the shortest exact words that say it, or a reading of them?
+- Does any screen assume the app is hosted, has accounts, or uses an outside service no one named?
+- Does each screen look finished at its size, with nothing cut, overlapping or left as a box, and do phone and computer show the same entries?
+- When revising: does each change trace to a comment or call, or to a change one forced? Does each comment's wording name the part it means?
 
 ## Act
-1. Check each input against `## In`. If what people said, the folder or `skillz:settle-question` is missing, or when revising the round or its markup is, return what's missing and what it must contain, and write nothing. Copy what people said to `said.md` unless it is there. When revising, go to step 6.
-2. List each action people or code take with the app and who or what takes it, and pick each part's form from that. When a look to fit is given, use its names and look.
-3. Take each choice the design can't go on without to `skillz:settle-question`, with what people said; start independent ones together. Take each `New question:` it returns back to it as a question of its own. Use `settled` answers with their quote; put each `default`'s Answer and each `question`'s Pick in `## Questions` as its pick, and into the design.
-4. Write the interface; when there are screens and other parts, write both at once (a subagent each: sonnet, medium effort, given `said.md` and the parts list with their ids).
-   - Screens: one `screens.html` with styles and scripts inline, in the form `## Out` gives. A click in either frame moves both. Link every screen from the first by the clicks people make, including the empty and error states people said or would plainly hit; a state only typing, failure or time brings up gets a button in a bar above the frames, marked "not part of the app". Fill screens and fields with sample entries of the kind people said they'd make. Write `clicks.md` from the file as `## Out` gives it. Then open the file in a headless browser (`google-chrome --headless=new --enable-logging=stderr --v=0 --dump-dom file://<path>`) and fix each script error it logs, until it logs none.
-   - Pages: one `<part>.md` each, in the form `## Out` gives.
-5. Write `system.svg` by hand and `system.md` as `## Out` gives. Put in `## Decisions` only rows of the four kinds, each `proposed`. A row whose Decision goes past its quote's words, or rests on a pick, is From `*`.
-   Then go to step 7.
-6. Revising: record a checksum of each file in `round-<N>/`; copy it to `round-<N+1>/`; save the markup as `round-<N+1>/markup.md`.
-   - Change only what a note asks for and what that forces (a link to a removed screen, say). Keep names, look and code where no note touches them.
-   - Set a row `approved` where the markup approves it; add a row for a decision a note makes, with the note quoted in From.
-   - Set each `## Interface` part the markup approves (`Approved: all`: every part no note changes) to `(approved <the markup's date, word for word>)`; a part a note changes, or a new one, is `(proposed)` until a later markup approves it.
-   - Take a question to `skillz:settle-question` only when a change can't be written without its answer.
-   - Bring `clicks.md` in line with every screen a change touches.
-   - Write `changes.md`. Diff each file against `round-<N>/` and undo any hunk `changes.md` doesn't account for. Check the checksums of `round-<N>/` again.
-7. Run `python3 <this SKILL.md's folder>/scripts/check-design.py <the round's folder>`; fix until `FAILS: 0`.
-8. Return what `## Out` says.
+`decisions.py` is `<this SKILL.md's folder>/../write-requirements/scripts/decisions.py`; `scripts/` is this SKILL.md's folder's.
+
+1. Check each input against `## In`. If what people said, the folder or `skillz:settle-question` is missing, or when revising the round is, or all of `comments.md`, `calls.md`, `notes.md` and `Approved: all` are, write nothing; return one line per missing input, `Missing: <the input as ## In names it>: <what it must contain>`. Copy what people said to `said.md` unless it is there. When revising, go to step 7.
+2. List the screens: each thing people said they'd do or see, then each screen those can't work without (a wait, what a list opens to, an empty state the words force). Give each a name, a stem (lowercase, hyphens), its section and its trace quotes from `said.md`. The first screen is the first thing people said they'd do. Anything else that would help is a `P<n>`, never a screen.
+3. Take each choice the screens can't be drawn without to `skillz:settle-question`, with what people said; start independent ones together, and take each `New question:` it returns back to it as a question of its own. Draw `settled` answers as their quote says; put each `default`'s Answer and each `question`'s Pick in `decisions.md` as a `Q<n>` with that pick, and draw by the pick. A choice about what runs that no words settle is always a `Q<n>`: never assume the app is hosted or has accounts.
+4. Draw the first screen's pair yourself, as `## Out` gives: the app's name and one brand colour, a real type scale, cards, icons drawn inline; sample entries of the kind people said they'd make. Render each file headless, outside the round folder (`google-chrome --headless=new --hide-scrollbars --window-size=390,844 --screenshot=<png> file://<file>`; `1280,800` for the computer), read the image, and fix until it looks finished. Never open a browser window.
+5. Draw the rest at once, a subagent per screen (sonnet, medium effort), each given `said.md`, the screen list with stems, its screen, the first pair as the style reference, and step 4's render-and-look. Meanwhile:
+   - Draw `system.svg` by hand as `## Out` gives.
+   - Write `decisions.md`: `# Decisions: <app>`, then `## Proposals` (`Proposal:`, `Why:`, `Pick: accept|reject`, `Status: open`) and `## Questions` (`Question:`, `Blocks:`, `Pick:` one named answer, `Why:`, `Status: open`). Run `python3 decisions.py check <decisions.md>` until `FAILS: 0`, then `python3 decisions.py page <decisions.md> <round>/decide.html`.
+6. Write `board.md` in `## Out`'s form, the System row last. Under `## Decisions` put the decision page's address if the caller gave one, else `decide.html`. Go to step 9.
+7. Revising: with `Approved: all` and no comments or calls, add the approval line to `said.md`, write nothing else, and return. Otherwise record a checksum of each file in `round-<N>/`; copy it to `round-<N+1>/`; save `comments.md`, `calls.md` and `notes.md` there as given.
+   - Add one line per comment and per call to `said.md`, in `## Out`'s forms, with its thread answer or its note from `notes.md`.
+   - A comment whose words don't name the part it means ("move this" on a whole screen): don't guess; change nothing for it, write its `changes.md` line as `asked which part`, and return the question.
+   - When there is a `calls.md`, run `python3 decisions.py apply <round-N+1>/decisions.md <round-N+1>/calls.md <date>`, then `page` again.
+   - Each accepted proposal (a changed one as its new sentence) is drawn and traced `You accepted: "<proposal>"`: on each existing row it changes, as a trace line there; only when it needs a screen of its own, as a new row in `## You accepted`. Each answer, and each comment that decides something, gets a `## Your calls` line.
+   - Change only what a comment or call asks for and what that forces; keep names, look and code where none touches them. Draw new or changed screens as steps 4 and 5 do, with an unchanged screen as the style reference.
+8. Write `changes.md`. Diff each file against `round-<N>/` and undo any hunk `changes.md` doesn't account for. Check the checksums of `round-<N>/` again.
+9. Run `python3 scripts/board.py <round>`, then `python3 scripts/check-design.py <round>`; fix and rerun both until `FAILS: 0`. The check is the last thing you run on the round: after any later change to a file in it (a screen, `decisions.md`, `board.md`), run both again.
+10. Return what `## Out` says.

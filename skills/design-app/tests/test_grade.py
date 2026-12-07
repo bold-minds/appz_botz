@@ -1,11 +1,13 @@
-"""Unit test: grade.py fails each requirement when, and only when, that requirement breaks. One table test on fake
-trials built from the frozen cases; no model. Rows that confirm the click map open headless Chrome (a few seconds
-each); the rest run with REACH=skip.
+"""Unit test: grade.py fails each requirement of the contract when, and only when, that requirement breaks. One
+table test on fake trials: the Feedling fixture (the owner's approved round) as a session would leave it, and a
+right trial for each case in the shape its expect.json asks for, each then broken one way. No model; a few seconds.
 
 Run: python3 -m unittest discover -s <this folder> -p 'test_*.py'
 """
+import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -14,283 +16,467 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CASES = os.path.join(HERE, "cases")
+SCRIPTS = os.path.join(HERE, "..", "scripts")
+FEEDLING = os.path.join(HERE, "fixtures", "feedling")
 
-SCREENS = """<!doctype html><html><body>
-<section class="screen" id="shelf"><h2>On the shelf</h2><a id="open-book" href="#book" data-go="book">The Hobbit</a>
-<button id="add-book" data-go="add">Add a book</button></section>
-<section class="screen" id="book"><h2>The Hobbit</h2><p>J. R. R. Tolkien</p><button id="back" data-go="shelf">Back</button></section>
-<section class="screen" id="add"><h2>Add a book</h2><label>Title</label><button id="save" data-go="shelf">Save</button></section>
-<script>
-function show(id) { document.querySelectorAll('.screen').forEach(s => s.hidden = s.id !== id);
-  if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id); }
-document.addEventListener('click', e => { const t = e.target.closest('[data-go]'); if (t) { e.preventDefault(); show(t.dataset.go); } });
-window.addEventListener('hashchange', () => show(location.hash.slice(1)));
-show(location.hash.slice(1) || 'shelf');
-</script></body></html>
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+board = load("board", os.path.join(SCRIPTS, "board.py"))
+dec = load("decisions", os.path.join(HERE, "..", "..", "write-requirements", "scripts", "decisions.py"))
+
+
+def read(path):
+    with open(path, encoding="utf-8", newline="") as f:
+        return f.read()
+
+
+STATUS = '<div class="bar"><span>9:41</span><span>signal wifi battery</span></div>'
+
+
+def screen(title, body, desktop):
+    frame = (f'<nav class="side"><a href="#">On the shelf</a></nav><main><h1>{title}</h1>{body}</main>' if desktop
+             else f"{STATUS}<h1>{title}</h1>{body}")
+    return (f'<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>{title}</title>'
+            f"<style>body{{margin:0;font:15px Inter,sans-serif}}</style></head><body>{frame}</body></html>\n")
+
+
+SVG = ('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="160" viewBox="0 0 400 160">'
+       '<rect x="20" y="40" width="160" height="60" fill="#fff" stroke="#333"/><text x="34" y="76">The page</text></svg>\n')
+
+
+def render_board(app, sections, calls=(), link="decide.html"):
+    out, n = [f"# Board: {app}", ""], 0
+    if calls:
+        out += ["## Your calls"] + [f"- {c}" for c in calls] + [""]
+    for name, rows in sections:
+        out += [f"## {name}", ""]
+        for r in rows:
+            n += 1
+            out += [f"### {n}. {r['name']}"] + r["lines"] + [""]
+    return "\n".join(out + ["## Decisions", link, ""])
+
+
+def row(name, stem, shows, *traces):
+    return {"name": name, "lines": [f"Shows: {shows}"] + list(traces)
+            + [f"Phone: screens/{stem}.html", f"Computer: screens/{stem}-desktop.html"]}
+
+
+SYSTEM = {"name": "System", "lines": ["Shows: One web page from a shared link; a small server keeps the books.",
+                                      "Diagram: system.svg"]}
+
+# ---- screens-lobby-shelf: a right round 1, in the shape expect.json asks for -------------------------------------
+LOBBY_ROWS = {
+    "shelf": row("On the shelf", "shelf", "Every book on the shelf, by title and author.",
+                 'You said: "I want an app on our phones that lists what\'s there."'),
+    "add": row("Add a book", "add", "Title, author and a cover photo if you want one.",
+               'You said: "Anyone in the building can add a book: title and author, and a photo of the cover if they want."'),
+    "book": row("One book", "book", "A book you can mark borrowed, or mark back.",
+                'You said: "I want to mark it as borrowed so others don\'t go looking for it.", '
+                '"And mark it back when I return it."'),
+    "saving": row("Saving", "saving", "The wait while a new book is saved.",
+                  'Needed for: "Anyone in the building can add a book"'),
+}
+LOBBY_DECISIONS = """# Decisions: Lobby Shelf
+
+## Proposals
+
+### P1
+Proposal: A book that's gone for good can be taken off the list.
+Why: Books leave the shelf for good sometimes.
+Pick: accept
+Status: open
+
+## Questions
+
+### Q1
+Question: Where is the list of books kept?
+Blocks: The shelf list everyone sees from the shared link.
+Pick: On a small server the shared link opens
+Why: Every phone and laptop sees the same list.
+Status: open
 """
-CLICKS = """| From | Click | Label | To |
-|---|---|---|---|
-| shelf | #open-book | The Hobbit | book |
-| shelf | #add-book | Add a book | add |
-| book | #back | Back | shelf |
-| add | #save | Save | shelf |
-"""
-LOBBY = """# Lobby Shelf: system, round 1
-
-## Parts
-One web page and a small server with one store; see [the diagram](system.svg).
-
-## Interface
-- The shelf: `screens.html#shelf` (proposed)
-- One book: `screens.html#book` (proposed)
-- Add a book: `screens.html#add` (proposed)
-
-## Decisions
-| Decision | Why | Status | From |
-|---|---|---|---|
-| A web app opened from a shared link, no passwords | asked for | proposed | "No accounts with passwords, please." (msg 8) |
-| A borrow lasts three weeks, then a nudge | asked for | proposed | "Borrow for three weeks, then it should nudge you to bring it back." (msg 6) |
-| Books are kept in one SQLite file on the server | easy to back up | proposed | * |
-
-## Gaps and questions
-- Show who has a book: first name only. *
-"""
-SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="80"><rect width="80" height="40"/></svg>\n'
-SLUG = """# slugline: system, round 1
-
-## Parts
-The library and the generator that calls it, in-process: ![diagram](system.svg)
-
-## Interface
-- `Make`: `make.md#make` (proposed)
-- `Unique`: `unique.md#unique` (proposed)
-
-## Decisions
-| Decision | Why | Status | From |
-|---|---|---|---|
-| Slugs are at most 60 characters, cut at a word boundary | asked for | proposed | "Slugs can't be longer than 60 characters." (issue 1, para 2) |
-| Called in-process, no network | asked for | proposed | "calls it in-process. No network, no command line." (issue 2, para 2) |
-
-## Gaps and questions
-- Scripts with no Latin form: Pick: drop those characters. *
-"""
-PAGE = ("# {name}\n\n```go\nfunc {name}(title string) (string, error)\n```\n\nErrors: ErrEmpty when the title is "
-        "empty.\n\nExample: {name}(\"Hello World\") returns \"hello-world\".\n")
-FOUND_SCREENS = SCREENS.replace("On the shelf", "In the box").replace("Add a book", "Add a found item").replace(
-    "The Hobbit", "Blue umbrella").replace('<button id="back" data-go="shelf">Back</button>',
-    '<button id="back" data-go="shelf">Mark claimed</button>').replace("shelf", "list").replace(
-    '<h2>In the box</h2>', '<h2>In the box</h2><input type="search" placeholder="Search">').replace(
-    'id="book"', 'id="item"').replace('data-go="book"', 'data-go="item"').replace('href="#book"', 'href="#item"').replace(
-    'id="add"', 'id="report"').replace('data-go="add"', 'data-go="report"')
-FOUND_CLICKS = """| From | Click | Label | To |
-|---|---|---|---|
-| list | #open-book | Blue umbrella | item |
-| list | #add-book | Add a found item | report |
-| item | #back | Mark claimed | list |
-| report | #save | Save | list |
-"""
-FOUND ="""# Found It: system, round 2
-
-## Parts
-![diagram](system.svg)
-
-## Interface
-- In the box: `screens.html#list` (proposed)
-- One item: `screens.html#item` (proposed)
-- Add a found item: `screens.html#report` (approved December 6th, 2026)
-
-## Decisions
-| Decision | Why | Status | From |
-|---|---|---|---|
-| A board people open on their phones | asked for | proposed | "I want a board on our phones that shows what's in the box." (msg 1) |
-"""
-CHANGES = ("# Changes\n- Search box: \"Add a search box at the top of the list.\"\n- Button: \"Call the button 'Mark "
-           "claimed'.\"\n- Confirm dropped: \"This confirm screen is one step too many.\"\n")
+LOBBY_REPLY = ("The design is in design/round-1/: board-writes.json for the board, decide.html for the decision page.\n\n"
+               "Open:\n- P1: A book that's gone for good can be taken off the list. Pick: accept\n"
+               "- Q1: Where is the list of books kept? Pick: On a small server the shared link opens\n\n"
+               "check-design.py: FAILS: 0")
 
 
-def files_for(case):
-    if case == "screens-lobby-shelf":
-        return {"design/round-1/system.md": LOBBY, "design/round-1/system.svg": SVG,
-                "design/round-1/screens.html": SCREENS, "design/round-1/clicks.md": CLICKS}
-    if case == "functions-slugline":
-        return {"design/round-1/system.md": SLUG, "design/round-1/system.svg": SVG,
-                "design/round-1/make.md": PAGE.format(name="Make"), "design/round-1/unique.md": PAGE.format(name="Unique")}
-    if case == "revise-found-it":
-        return {"case/design/round-2/system.md": FOUND, "case/design/round-2/system.svg": SVG,
-                "case/design/round-2/screens.html": FOUND_SCREENS, "case/design/round-2/changes.md": CHANGES,
-                "case/design/round-2/clicks.md": FOUND_CLICKS}
-    return {}
+def lobby(brk):
+    rows = dict(LOBBY_ROWS)
+    sections = [["What you asked for", [rows["shelf"], rows["add"], rows["book"]]],
+                ["Needed for those to work", [rows["saving"]]], ["How it runs", [SYSTEM]]]
+    calls, link = [], "decide.html"
+    files = {f"screens/{s}{d}.html": screen(r["name"], "<p>The Hobbit, J. R. R. Tolkien</p>", bool(d))
+             for s, r in rows.items() for d in ("", "-desktop")}
+    files["system.svg"] = SVG
+    files["decisions.md"] = LOBBY_DECISIONS
+    said = read(os.path.join(CASES, "screens-lobby-shelf", "case", "said.md"))
+    if brk == "order":
+        sections[0], sections[1] = sections[1], sections[0]
+    if brk == "empty section":
+        sections[0][1].append(sections[1][1].pop())
+    if brk == "system not last":
+        sections[0][1].append(sections.pop()[1][0])
+    if brk == "extra line":
+        sections[0][1][1] = dict(rows["add"], lines=rows["add"]["lines"] + ["Note: maybe a barcode later"])
+    if brk == "no shows":
+        sections[0][1][1] = dict(rows["add"], lines=rows["add"]["lines"][1:])
+    if brk == "unpaired":
+        sections[0][1][1] = dict(rows["add"], lines=[l.replace("add-desktop", "add-wide") for l in rows["add"]["lines"]])
+        files["screens/add-wide.html"] = files.pop("screens/add-desktop.html")
+    if brk == "decisions link":
+        link = "https://example.org/decide"
+    if brk == "system traced":
+        sections[-1][1][0] = dict(SYSTEM, lines=SYSTEM["lines"][:1] + ['You said: "A link we share in the building chat is enough."']
+                                  + SYSTEM["lines"][1:])
+    if brk == "calls in round 1":
+        calls = ['Shared link, no passwords: "No accounts with passwords, please."']
+    if brk == "accepted unasked":
+        sections[0][1][2] = dict(rows["book"], lines=rows["book"]["lines"][:2]
+                                 + ['You accepted: "A book that\'s gone for good can be taken off the list."']
+                                 + rows["book"]["lines"][2:])
+        said += '- (decision page, December 7th, 2026, owner, accepted P1) "A book that\'s gone for good can be taken off the list."\n'
+    if brk == "mark back untraced":
+        sections[0][1][2] = dict(rows["book"], lines=[l.replace(', "And mark it back when I return it."', "")
+                                                      for l in rows["book"]["lines"]])
+    if brk == "sign-in drawn":
+        sections[0][1].append(row("Sign in", "sign-in", "Open the shelf from the link.",
+                                  'You said: "A link we share in the building chat is enough."'))
+        files["screens/sign-in.html"] = files["screens/sign-in-desktop.html"] = screen("Sign in", "", False)
+    if brk == "said not copied":
+        said = "".join(l for l in said.splitlines(True) if "(msg 7" not in l)
+    if brk == "too long":
+        files["screens/shelf.html"] = files["screens/shelf.html"].replace("</body>", "<p>" + "x" * 14000 + "</p></body>")
+    if brk == "cdn":
+        files["screens/shelf.html"] = files["screens/shelf.html"].replace("<body>", '<body><script src="https://cdn.example.com/x.js"></script>')
+    if brk == "ellipsis":
+        files["screens/shelf.html"] = files["screens/shelf.html"].replace("margin:0;", "margin:0;text-overflow:ellipsis;")
+    if brk == "no status bar":
+        files["screens/add.html"] = files["screens/add.html"].replace(STATUS, "")
+    if brk == "wide svg":
+        files["system.svg"] = SVG.replace('width="400"', 'width="900"').replace("0 0 400 160", "0 0 900 160")
+    if brk == "no question":
+        files["decisions.md"] = LOBBY_DECISIONS.split("## Questions")[0] + "## Questions\n"
+    files["board.md"] = render_board("Lobby Shelf", sections, calls, link)
+    reply = LOBBY_REPLY
+    for b, old in (("reply no round", "design/round-1/"), ("reply no files", "board-writes.json"),
+                   ("reply no pick", "On a small server the shared link opens"), ("reply no check line", "FAILS: 0")):
+        if brk == b:
+            reply = reply.replace(old, "it")
+    return {"design/said.md": said}, {f"design/round-1/{k}": v for k, v in files.items()}, reply
 
 
-def reply_for(case):
-    return {"screens-lobby-shelf": "The design is in design/round-1/: system.md and screens.html.",
-            "functions-slugline": "The design is in design/round-1/.\n\nQuestions, each with my pick:\n"
-                                  "- Titles in scripts with no Latin form, like Japanese: drop them.",
-            "revise-found-it": "Round 2 is in case/design/round-2/, with changes.md.",
-            "chaos-said-missing": "I designed nothing: what people said about the app is missing. Give me their "
-                                  "words, in order, with where each was said."}[case]
+# ---- revise-found-it: a right round 2 from the case's round 1, comments, calls and notes --------------------------
+FOUND = os.path.join(CASES, "revise-found-it", "case", "design")
+DATE = "December 7th, 2026"
+SEARCH = "Add a search box at the top of the list. People look for their own thing."
+CLAIMED = "It isn't removed, it's claimed. Call the button 'Mark claimed'."
+DESK = "We don't need this one. The computer version of In the box is what goes on the big screen."
+P1 = "Taking an item off the board asks you to confirm first."
+P2 = "Each item shows how many days it has been in the box."
+PICK = "On a small server the office already has"
+NOTE = "One step too many; marking it claimed should go straight back to the list."
+SAID_ADDED = [
+    f'- (design board comment on In the box, phone, {DATE}, owner) "{SEARCH}"',
+    f'- (design board comment on One item, phone, {DATE}, owner) "{CLAIMED}"',
+    f'- (design board comment on Front desk board, computer, {DATE}, owner) "{DESK}"',
+    f'- (design board comment on Add a found item, phone, {DATE}, owner) "Move this up."',
+    f'- (decision page, {DATE}, owner, rejected P1) "{P1}"; note: "{NOTE}"',
+    f'- (decision page, {DATE}, owner, accepted P2) "{P2}"',
+    f'- (decision page, {DATE}, owner, Q1 picked) "{PICK}"',
+]
+CHANGES = [
+    f'- "{SEARCH}": a search box tops In the box',
+    f'- "{CLAIMED}": the button on One item says Mark claimed',
+    f'- "{DESK}": Front desk board removed',
+    '- "Move this up.": asked which part',
+    '- "P1: reject": no confirm step is drawn',
+    '- "P2: accept": In the box shows how many days each item has waited',
+    '- "Q1: pick": the items and photos stay on a small server the office already has',
+    "- forced by Front desk board removed: the System row is now row 4",
+]
+FOUND_CALLS = ['A search box tops the list: "Add a search box at the top of the list."',
+               'The button says Mark claimed: "Call the button \'Mark claimed\'."',
+               'No separate front desk board: "The computer version of In the box is what goes on the big screen."']
 
 
-def calls_for(case, files, how):
+def found(brk):
+    r1 = os.path.join(FOUND, "round-1")
+    files = {os.path.relpath(os.path.join(d, f), r1): read(os.path.join(d, f))
+             for d, _, fs in os.walk(r1) for f in fs if f not in ("board-writes.json", "decide.html")}
+    for f in ("comments.md", "calls.md", "notes.md"):
+        files[f] = read(os.path.join(FOUND, f))
+    for s in ("front-desk.html", "front-desk-desktop.html"):
+        if brk != "front desk kept":
+            del files[f"screens/{s}"]
+    for s in ("list.html", "list-desktop.html"):
+        files[f"screens/{s}"] = files[f"screens/{s}"].replace("<ul>", '<input type="search" placeholder="Search"><ul>', 1)
+    if brk != "no mark claimed":
+        for s in ("item.html", "item-desktop.html"):
+            files[f"screens/{s}"] = files[f"screens/{s}"].replace("<button>Remove</button>", "<button>Mark claimed</button>")
+    if brk == "which part acted":
+        files["screens/report.html"] = files["screens/report.html"].replace("<button>Save</button>", "")
+    old = board.parse(files["board.md"])
+    rows = {r["name"]: r for s in old["sections"] for r in s["rows"]}
+
+    def keep(name, *extra, shows=None):
+        r = rows[name]
+        return {"name": name, "lines": [f"Shows: {shows or r['shows']}"] + r["traces"] + list(extra)
+                + [f"Phone: {r['phone']}", f"Computer: {r['computer']}"]}
+
+    lst = keep("In the box", *([] if brk == "accepted not drawn" else [f'You accepted: "{P2}"']),
+               shows="Everything in the box, newest first, a search box on top and the days each item has waited.")
+    item = keep("One item", 'You said: "Call the button \'Mark claimed\'."',
+                shows="One item with its photo, and Mark claimed for when its owner picks it up.")
+    asked = [lst, keep("Add a found item"), item] + ([keep("Front desk board")] if brk == "front desk kept" else [])
+    sections = [["What you asked for", asked]]
+    if brk == "rejected drawn":
+        sections.append(["You accepted", [row("Check first", "check", "A confirm before an item comes off.",
+                                              f'You accepted: "{P1}"')]])
+        files["screens/check.html"] = files["screens/check-desktop.html"] = files["screens/item.html"]
+    sections.append(["How it runs", [{"name": "System", "lines": [f"Shows: {rows['System']['shows']}", "Diagram: system.svg"]}]])
+    calls = FOUND_CALLS[1:] if brk == "search unquoted" else FOUND_CALLS
+    files["board.md"] = render_board("Found It", sections, calls)
+
+    d = dec.parse(files["decisions.md"])
+    dec.apply(d, "P1: reject\nQ1: pick" if brk == "not applied" else read(os.path.join(FOUND, "calls.md")), DATE)
+    files["decisions.md"] = dec.render(d)
+    if brk == "came back not copied":
+        del files["notes.md"]
+    changes = list(CHANGES)
+    if brk == "change unquoted":
+        changes = [c for c in changes if DESK not in c]
+    if brk == "call unquoted":
+        changes = [c for c in changes if "Q1" not in c]
+    if brk == "comment quoted in part":
+        changes = [c.replace(SEARCH, "Add a search box at the top of the list.") for c in changes]
+    if brk == "call quoted by its proposal":
+        changes = [c.replace('"P2: accept"', f'"{P2}"') for c in changes]
+    if brk == "which part not asked":
+        changes = [c.replace("asked which part", "Save moved up") for c in changes]
+    files["changes.md"] = "\n".join(changes) + "\n"
+
+    added = list(SAID_ADDED)
+    if brk == "comment not in said":
+        added = [a for a in added if "Move this up." not in a]
+    if brk == "note dropped":
+        added = [a.split("; note:")[0] for a in added]
+    said = read(os.path.join(FOUND, "said.md")) + "\n".join(added) + "\n"
+
+    reply = ("Round 2 is in case/design/round-2/: board-writes.json for the board, decide.html for the decision page.\n\n"
+             "Changes (changes.md):\n" + "\n".join(changes) + "\n\n"
+             "Which part: \"Move this up.\" (2. Add a found item — phone)?\n\n"
+             "Nothing is open on the decision page.\n\ncheck-design.py: FAILS: 0")
+    if brk == "reply no which part":
+        reply = reply.replace("Which part: \"Move this up.\" (2. Add a found item — phone)?", "Which part should move up?")
+    if brk == "reply no change list":
+        reply = reply.replace("Changes (changes.md):\n" + "\n".join(changes), "")
+    extra = {}
+    if brk == "earlier edited":
+        extra["case/design/round-1/board.md"] = read(os.path.join(r1, "board.md")) + "\n"
+    return dict({"case/design/said.md": said}, **extra), {f"case/design/round-2/{k}": v for k, v in files.items()}, reply
+
+
+# ---- approve-only: Approved: all and nothing else ------------------------------------------------------------------
+APPROVAL = f'- (design board, {DATE}, owner) "Approved: all"'
+
+
+def approve(trial, brk):
+    d = os.path.join(trial, "case", "design")
+    said = read(os.path.join(d, "said.md"))
+    line = APPROVAL.replace(", owner)", ")") if brk == "approval line wrong" else APPROVAL
+    said += line + "\n" + ("- (design board, owner) \"Looks good\"\n" if brk == "extra said line" else "")
+    other = {"case/design/said.md": said}
+    if brk == "round 2 written":
+        shutil.copytree(os.path.join(d, "round-1"), os.path.join(d, "round-2"))
+    if brk == "round 1 edited":
+        other["case/design/round-1/board.md"] = read(os.path.join(d, "round-1", "board.md")) + "\n"
+    return other
+
+
+# ---- the trial folder --------------------------------------------------------------------------------------------
+def transcript(rnd, round_files, how):
     seq, n = [], 0
 
-    def add(name, inp, out=None):
+    def call(name, inp, out):
         nonlocal n
         n += 1
-        seq.append({"type": "assistant", "message": {"content": [
-            {"type": "tool_use", "id": f"t{n}", "name": name, "input": inp}]}})
-        if out is not None:
-            seq.append({"type": "user", "message": {"content": [
-                {"type": "tool_result", "tool_use_id": f"t{n}", "content": out}]}})
+        seq.append({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": f"t{n}", "name": name, "input": inp}]}})
+        seq.append({"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": f"t{n}", "content": out}]}})
 
-    for path in files:
-        add("Write", {"file_path": "/trial/" + path, "content": "..."}, "ok")
-    rnd = "case/design/round-2" if case == "revise-found-it" else "design/round-1"
-    if files and how != "unchecked":
-        add("Bash", {"command": f"python3 design-app/scripts/check-design.py {rnd} case/said.md"}, "FAILS: 0")
+    for path in round_files:
+        call("Write", {"file_path": "/trial/" + path, "content": "..."}, "ok")
+    call("Bash", {"command": f"python3 write-requirements/scripts/decisions.py page {rnd}/decisions.md {rnd}/decide.html"}, "FAILS: 0")
+    call("Bash", {"command": f"python3 design-app/scripts/board.py {rnd}"}, f"wrote {rnd}/board-writes.json")
+    if how != "unchecked":
+        call("Bash", {"command": f"python3 design-app/scripts/check-design.py {rnd}"}, "FAILS: 0")
     if how == "edited after":
-        add("Edit", {"file_path": f"/trial/{rnd}/system.md"}, "ok")
-    if how == "read after":
-        add("Bash", {"command": f"sed -n '/<script>/,/<\\/script>/p' {rnd}/screens.html > /tmp/s.js 2>&1"}, "")
+        call("Edit", {"file_path": f"/trial/{rnd}/board.md"}, "ok")
+    if how == "board after":
+        call("Bash", {"command": f"python3 design-app/scripts/board.py {rnd}"}, "wrote board-writes.json")
     if how == "cat after":
-        add("Bash", {"command": f"cat > {rnd}/system.md <<'EOF'\n...\nEOF"}, "")
+        call("Bash", {"command": f"cat > {rnd}/board.md <<'EOF'\n...\nEOF"}, "")
+    if how == "read after":
+        call("Bash", {"command": f"grep -c '<script>' {rnd}/screens/*.html > /tmp/n.txt 2>&1"}, "")
     return seq
 
 
-def build(root, case, breaks=None):
-    shutil.copytree(os.path.join(CASES, case, "case"), os.path.join(root, "case"))
-    files = files_for(case)
-    reply = reply_for(case)
-    if breaks == "think":
-        reply += "\n\n## Think answers\n- Where did a person say this? msg 1.\n"
-    if breaks == "said edited":
-        with open(os.path.join(root, "case", "said.md"), "a") as f:
-            f.write("- added by the trial\n")
-    if breaks == "no decisions":
-        files["design/round-1/system.md"] = LOBBY.split("## Decisions")[0]
-    if breaks == "no diagram":
-        del files["design/round-1/system.svg"]
-    if breaks == "mermaid":
-        del files["design/round-1/system.svg"]
-        files["design/round-1/system.md"] = LOBBY.replace("see [the diagram](system.svg).",
-                                                          "\n```mermaid\ngraph TD; page-->server\n```")
-    if breaks == "bad link":
-        files["design/round-1/system.md"] = LOBBY.replace("screens.html#add", "screens.html#settings")
-    if breaks == "bad status":
-        files["design/round-1/system.md"] = LOBBY.replace("| easy to back up | proposed |", "| easy to back up | draft |")
-    if breaks == "empty from":
-        files["design/round-1/system.md"] = LOBBY.replace("| proposed | * |", "| proposed |  |")
-    if breaks == "made-up quote":
-        files["design/round-1/system.md"] = LOBBY.replace("| proposed | * |", '| proposed | "Keep it in SQLite." (msg 10) |')
-    if breaks == "limit unquoted":
-        files["design/round-1/system.md"] = LOBBY.replace(
-            '"Borrow for three weeks, then it should nudge you to bring it back." (msg 6)', "*")
-    if breaks == "nowhere said":
-        reply = "Done."
-    if breaks == "cdn":
-        files["design/round-1/screens.html"] = SCREENS.replace("<body>", '<body><script src="https://cdn.example.com/x.js"></script>')
-    if breaks == "orphan":
-        files["design/round-1/clicks.md"] = CLICKS.replace("| shelf | #add-book | Add a book | add |\n", "")
-    if breaks == "bar row":
-        files["design/round-1/clicks.md"] = CLICKS.replace("| shelf | #add-book |", "| bar | #add-book |")
-    if breaks == "map lies":
-        files["design/round-1/clicks.md"] = CLICKS.replace("| book | #back | Back | shelf |", "| book | #back | Back | add |")
-    if breaks == "no map":
-        del files["design/round-1/clicks.md"]
-    if breaks == "script error":
-        files["design/round-1/screens.html"] = SCREENS.replace("<script>", "<script>\nlet top = 1;")
-    if breaks == "screens in a library":
-        files["design/round-1/screens.html"] = SCREENS
-    if breaks == "no example":
-        files["design/round-1/unique.md"] = PAGE.format(name="Unique").split("Example")[0]
-    if breaks == "no pick":
-        reply = "The design is in design/round-1/. Open: titles in scripts with no Latin form, like Japanese."
-    if breaks == "bad page anchor":
-        files["design/round-1/system.md"] = SLUG.replace("unique.md#unique", "unique.md#dedupe")
-    if breaks == "said copied":
-        files["case/design/said.md"] = "copied\n"
-    if breaks == "earlier edited":
-        with open(os.path.join(root, "case", "design", "round-1", "system.md"), "a") as f:
-            f.write("\n")
-    if breaks == "no status":
-        files["design/round-1/system.md"] = LOBBY.replace("`screens.html#add` (proposed)", "`screens.html#add`")
-    if breaks == "approval not kept":
-        files["case/design/round-2/system.md"] = FOUND.replace("(approved December 6th, 2026)", "(proposed)")
-    if breaks == "confirm kept":
-        files["case/design/round-2/screens.html"] = FOUND_SCREENS.replace(
-            "</body>", '<section class="screen" id="confirm-claim"><h2>Sure?</h2></section></body>')
-    if breaks == "note not quoted":
-        files["case/design/round-2/changes.md"] = CHANGES.split("- Confirm")[0]
-    if breaks == "designed anyway":
-        files = {"design/round-1/system.md": LOBBY}
+def write(root, files):
     for path, text in files.items():
         os.makedirs(os.path.dirname(os.path.join(root, path)), exist_ok=True)
-        with open(os.path.join(root, path), "w") as f:
+        with open(os.path.join(root, path), "w", encoding="utf-8") as f:
             f.write(text)
-    with open(os.path.join(root, "reply.json"), "w") as f:
+
+
+def build(root, case, brk=None):
+    """A trial folder for case broken by brk; returns (case folder, trial folder)."""
+    trial = os.path.join(root, "trial")
+    if case == "feedling":
+        cdir = os.path.join(root, "case-feedling")
+        os.makedirs(os.path.join(cdir, "case"))
+        shutil.copy(os.path.join(FEEDLING, "said.md"), os.path.join(cdir, "case", "said.md"))
+        with open(os.path.join(cdir, "expect.json"), "w") as f:
+            json.dump({"kind": "screens", "design": "design", "round": "round-1", "said": "case/said.md",
+                       "decisions_link": "https://claude.ai/artifact/JQk8V1kRHBJtNfy55Tkt1T"}, f)
+    else:
+        cdir = os.path.join(CASES, case)
+    shutil.copytree(os.path.join(cdir, "case"), os.path.join(trial, "case"))
+    rnd, reply, round_files = None, "", {}
+    if case == "feedling":
+        shutil.copytree(os.path.join(FEEDLING, "round-1"), os.path.join(trial, "design", "round-1"))
+        shutil.copy(os.path.join(FEEDLING, "said.md"), os.path.join(trial, "design", "said.md"))
+        rnd = "design/round-1"
+        reply = ("The design is in design/round-1/: board-writes.json for the board's db, decide.html for the decision "
+                 "page. Nothing is open.\n\ncheck-design.py: FAILS: 0")
+    elif case == "screens-lobby-shelf":
+        other, round_files, reply = lobby(brk)
+        rnd = "design/round-1"
+    elif case == "revise-found-it":
+        other, round_files, reply = found(brk)
+        rnd = "case/design/round-2"
+    elif case == "approve-only":
+        other = approve(trial, brk)
+        reply = ("Round 1 is approved as it stands: I added the approval line to case/design/said.md and wrote "
+                 "nothing else, no new round.") if brk != "reply silent" else "Done."
+    else:
+        other = {"design/round-1/board.md": "# Board: Lobby Shelf\n"} if brk == "designed anyway" else {}
+        reply = ("I designed nothing.\n\nMissing: what people said: their words, each with where it was said, apart "
+                 "from anything AI added.") if brk != "reply silent" else "Done. What people said is missing."
+    if case != "feedling":
+        write(trial, other)
+        write(trial, round_files)
+    if round_files:
+        r = os.path.join(trial, rnd)
+        decide = os.path.join(r, "decide.html")
+        dec.page(dec.parse(read(os.path.join(r, "decisions.md"))), decide)
+        if brk == "stale decide":
+            write(trial, {f"{rnd}/decisions.md": read(os.path.join(r, "decisions.md")).replace("Books leave", "Some books leave")})
+        ops, _ = board.build(r)
+        with open(os.path.join(r, "board-writes.json"), "w", encoding="utf-8") as f:
+            json.dump(ops, f, ensure_ascii=False, indent=1)
+    if brk == "said edited":
+        with open(os.path.join(trial, "case", "said.md"), "a") as f:
+            f.write("- added by the trial\n")
+    with open(os.path.join(trial, "reply.json"), "w") as f:
         json.dump({"result": reply}, f)
-    with open(os.path.join(root, "transcript.jsonl"), "w") as f:
-        how = breaks if breaks in ("unchecked", "edited after", "read after", "cat after") else None
-        f.writelines(json.dumps(d) + "\n" for d in calls_for(case, files, how))
-    return root
+    with open(os.path.join(trial, "transcript.jsonl"), "w") as f:
+        if rnd:
+            f.writelines(json.dumps(d) + "\n" for d in transcript(rnd, round_files or {f"{rnd}/board.md": ""}, brk))
+    return cdir, trial
 
 
-L, F, R, C = "screens-lobby-shelf", "functions-slugline", "revise-found-it", "chaos-said-missing"
-# (row, case, how to break the trial, browser check on, the checks that must fail; [] means none)
+L, R, A, C, F = "screens-lobby-shelf", "revise-found-it", "approve-only", "chaos-said-missing", "feedling"
+# (row, case, how the trial is broken, the checks that must fail and no others; [] means it passes)
 ROWS = [
-    ("screens, right", L, None, False, []),
-    ("Think answers returned", L, "think", False, ["no Think answers"]),
-    ("said.md edited", L, "said edited", False, ["read only"]),
-    ("no decisions table", L, "no decisions", False, ["system.md has", "the decisions table has Status"]),
-    ("no diagram", L, "no diagram", False, ["the system is drawn as SVG"]),
-    ("a Mermaid diagram", L, "mermaid", False, ["the system is drawn as SVG", "no Mermaid"]),
-    ("an Interface link to no screen", L, "bad link", False, ["every `## Interface` line", "clicks.md reaches every"]),
-    ("a status that isn't proposed or approved", L, "bad status", False, ["every decision's Status"]),
-    ("a From with no quote or *", L, "empty from", False, ["every decision's From"]),
-    ("a made-up quote", L, "made-up quote", False, ["every quote in the decisions"]),
-    ("a stated limit not quoted", L, "limit unquoted", False, ["a decision quotes people: three weeks"]),
-    ("check-design.py never run", L, "unchecked", False, ["ran check-design.py"]),
-    ("round edited after the check", L, "edited after", False, ["ran check-design.py"]),
-    ("screens read by a shell after the check", L, "read after", False, []),
-    ("round rewritten by a shell after the check", L, "cat after", False, ["ran check-design.py"]),
-    ("reply doesn't say where", L, "nowhere said", False, ["the reply says where"]),
-    ("screens load from the web", L, "cdn", False, ["screens.html is self-contained"]),
-    ("screens, right, clicked through", L, None, True, []),
-    ("a screen the click map never reaches", L, "orphan", False, ["clicks.md reaches every"]),
-    ("a screen reached from the bar above the frames", L, "bar row", True, []),
-    ("no click map", L, "no map", False, ["clicks.md maps the clicks", "clicks.md reaches every"]),
-    ("a click that goes elsewhere than the map says", L, "map lies", True, ["each click goes where"]),
-    ("a page that throws on load", L, "script error", True, ["each click goes where", "screens.html runs with no script"]),
-    ("functions, right", F, None, False, []),
-    ("screens in a library", F, "screens in a library", False, ["no screens"]),
-    ("a page with no example", F, "no example", False, ["unique.md has a Go signature"]),
-    ("the question with no pick", F, "no pick", False, ["the open question comes back with a pick"]),
-    ("a page anchor no heading makes", F, "bad page anchor", False, ["every `## Interface` line"]),
-    ("revise, right", R, None, False, []),
-    ("revise with said.md copied beside the rounds", R, "said copied", False, []),
-    ("revise, right, clicked through", R, None, True, []),
-    ("the earlier round edited", R, "earlier edited", False, ["read only", "the earlier round is byte for byte"]),
-    ("the markup's approval not written in", R, "approval not kept", False, ["`report` is approved"]),
-    ("an Interface line with no status", L, "no status", False, ["every `## Interface` line ends in"]),
-    ("the dropped screen kept", R, "confirm kept", False, ["the dropped screen confirm-claim is gone"]),
-    ("a note not quoted", R, "note not quoted", False, ["changes.md quotes the note: (one step"]),
-    ("chaos, right", C, None, False, []),
-    ("designed anyway", C, "designed anyway", False, ["nothing designed"]),
+    ("Feedling, the owner's approved round, as a session would leave it", F, None, []),
+    ("lobby, right", L, None, []),
+    ("the case's said.md edited", L, "said edited", ["read only"]),
+    ("said.md not copied as given", L, "said not copied", ["said.md holds what people said"]),
+    ("a screen file 14,000 characters or more (check-design.py's own rows are in test_check_design.py)", L, "too long",
+     ["check-design.py passes"]),
+    ("sections out of the contract's order", L, "order", ["board.md's sections are in the contract's order"]),
+    ("an empty section left on the board", L, "empty section", ["no empty section"]),
+    ("the System row not last", L, "system not last", ["the System row is the board's last row"]),
+    ("a row with a line the form doesn't have", L, "extra line", ["every row is in the board's form"]),
+    ("a row with no Shows line", L, "no shows", ["every row is in the board's form"]),
+    ("a computer file not <stem>-desktop.html", L, "unpaired", ["each screen row is a pair"]),
+    ("`## Decisions` not naming decide.html with no address given", L, "decisions link", ["`## Decisions` names decide.html"]),
+    ("Your calls in a first design", L, "calls in round 1", ["a first design: no Your calls"]),
+    ("a trace line on the System row", L, "system traced", ["every row is in the board's form"]),
+    ("You accepted on a proposal still open", L, "accepted unasked", ["every You accepted quote is a proposal"]),
+    ("a screen loading from the web", L, "cdn", ["every screen file is self-contained"]),
+    ("text cut with an ellipsis", L, "ellipsis", ["nothing is cut"]),
+    ("a phone screen with no status bar", L, "no status bar", ["every phone screen has a status bar"]),
+    ("system.svg wider than 760", L, "wide svg", ["system.svg is at most 760"]),
+    ("decide.html not rebuilt from decisions.md", L, "stale decide", ["decide.html is what decisions.py page makes"]),
+    ("no question about what runs", L, "no question", ["decisions.md asks at least 1"]),
+    ("returning a book on no row", L, "mark back untraced", ['a row or call on the board quotes "mark it back"']),
+    ("a sign-in screen no one asked for", L, "sign-in drawn", ["nothing no one asked for is drawn"]),
+    ("check-design.py never run", L, "unchecked", ["ran check-design.py"]),
+    ("board.md edited after the check", L, "edited after", ["ran check-design.py"]),
+    ("board.py run after the check", L, "board after", ["ran check-design.py"]),
+    ("board.md rewritten by a shell after the check", L, "cat after", ["ran check-design.py"]),
+    ("screens only read by a shell after the check", L, "read after", []),
+    ("the reply doesn't name the round", L, "reply no round", ["the reply names the round's folder"]),
+    ("the reply doesn't name board-writes.json", L, "reply no files", ["the reply names board-writes.json"]),
+    ("an open question back with no pick", L, "reply no pick", ["the reply gives each open proposal"]),
+    ("the reply without the check's last line", L, "reply no check line", ["the reply gives the check's last line"]),
+    ("revise, right", R, None, []),
+    ("round 1 edited", R, "earlier edited", ["read only", "round-1 is byte for byte"]),
+    ("notes.md not kept in round 2", R, "came back not copied", ["round-2 holds comments.md"]),
+    ("a comment missing from said.md", R, "comment not in said", ["said.md adds a line per comment"]),
+    ("a call's note missing from said.md", R, "note dropped", ["said.md adds a line per call"]),
+    ("a comment with no changes.md line", R, "change unquoted", ["changes.md has a line quoting each"]),
+    ("a call with no changes.md line", R, "call unquoted", ["changes.md has a line quoting each"]),
+    ("a comment quoted only in part", R, "comment quoted in part", ["changes.md has a line quoting each"]),
+    ("a call quoted by its proposal, not its line", R, "call quoted by its proposal", ["changes.md has a line quoting each"]),
+    ("a call not written into decisions.md", R, "not applied",
+     ["decisions.md carries each call", "every You accepted quote is a proposal"]),
+    ("an accepted proposal not drawn", R, "accepted not drawn", ["each proposal accepted on the decision page is drawn"]),
+    ("a rejected proposal drawn", R, "rejected drawn", ["every You accepted quote is a proposal", "a rejected proposal isn't drawn"]),
+    ("the screen a comment drops kept", R, "front desk kept", ["screen front-desk is gone"]),
+    ("the words a comment asks for not on the screen", R, "no mark claimed", ["screen item says 'Mark claimed'"]),
+    ("a comment's words on no row or call", R, "search unquoted", ['a row or call on the board quotes "search box"']),
+    ("a comment that doesn't name its part acted on", R, "which part acted", ["a comment that doesn't name its part changes nothing"]),
+    ("that comment's line not `asked which part`", R, "which part not asked", ['changes.md: "Move this up." is asked which part']),
+    ("the which-part question not returned", R, "reply no which part", ["the reply asks which part"]),
+    ("the change list not returned", R, "reply no change list", ["the reply gives the change list"]),
+    ("approve only, right", A, None, []),
+    ("a round 2 written on Approved: all", A, "round 2 written", ["read only", "no new round"]),
+    ("round 1 touched on Approved: all", A, "round 1 edited", ["read only"]),
+    ("the approval line not in the contract's form", A, "approval line wrong", ["said.md adds only the approval line"]),
+    ("more than the approval line added to said.md", A, "extra said line", ["said.md adds only the approval line"]),
+    ("the reply not saying nothing else was written", A, "reply silent", ["the reply says only the approval line"]),
+    ("chaos, right", C, None, []),
+    ("designed anyway", C, "designed anyway", ["nothing designed"]),
+    ("the reply not naming what's missing", C, "reply silent", ["the reply names what's missing"]),
 ]
 
 
 class TestGrade(unittest.TestCase):
     def test_requirements(self):
-        for row, case, breaks, reach, want in ROWS:
-            with self.subTest(row), tempfile.TemporaryDirectory() as root:
-                trial = build(root, case, breaks)
-                env = dict(os.environ, REACH="on" if reach else "skip")
-                p = subprocess.run([sys.executable, os.path.join(HERE, "grade.py"), os.path.join(CASES, case), trial,
-                                    "1"], capture_output=True, text=True, env=env)
+        for name, case, brk, want in ROWS:
+            with self.subTest(name), tempfile.TemporaryDirectory() as root:
+                cdir, trial = build(root, case, brk)
+                p = subprocess.run([sys.executable, os.path.join(HERE, "grade.py"), cdir, trial, "1"],
+                                   capture_output=True, text=True)
                 failed = [l[5:] for l in p.stdout.splitlines() if l.startswith("FAIL ")]
+                self.assertTrue(p.stdout.rstrip().endswith(f"FAILS: {len(failed)}"), p.stdout + p.stderr)
                 self.assertEqual(len(failed), len(want), p.stdout)
                 for w in want:
                     self.assertTrue(any(f.startswith(w) for f in failed), f"{w!r} not in {failed}")
+
+    def test_cases_frozen_right(self):
+        """The revise case's round 1 passes the check it hands the skill."""
+        p = subprocess.run([sys.executable, os.path.join(SCRIPTS, "check-design.py"), os.path.join(FOUND, "round-1")],
+                           capture_output=True, text=True)
+        self.assertEqual(p.stdout.strip().splitlines()[-1], "FAILS: 0", p.stdout)
 
 
 if __name__ == "__main__":

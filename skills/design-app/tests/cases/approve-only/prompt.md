@@ -1,0 +1,1 @@
+Round 1 of the Found It design (`case/design/round-1/`) came back on December 7th, 2026: the owner approved it as it stands on the design board, "Approved: all". No comments and no decision-page calls came back. What people said about the app is in `case/design/said.md`. The design folder is `case/design/`.
