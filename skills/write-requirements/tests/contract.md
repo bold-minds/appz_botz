@@ -1,6 +1,6 @@
 # write-requirements contract
 
-What write-requirements reads and writes, exactly. The skill's `## In` and `## Out` say this; the tests grade it. The owner accepted it on the decision page on December 7th, 2026 (P1 read the approved board, P2 wait for "Approved: all", P3 revisions from calls, notes and comments; Q1 nothing until the design is done; Q2 the requirements are read and commented on as a doc, picks on the decision page). It reads what design-app writes under its contract of December 7th, 2026 (the design board).
+What write-requirements reads and writes, exactly. The skill's `## In` and `## Out` say this; the tests grade it. The owner accepted it on the decision page on December 7th, 2026 (P1 read the approved board, P2 wait for "Approved: all", P3 revisions from calls, notes and comments; Q1 nothing until the design is done; Q2 the requirements are read and commented on as a doc, picks on the decision page). Q2 replaced the same day by the owner: "having me go through and explicitly confirm what is already completely confirmed by the design is wasteful. This sort of review is good only for anything that is unclear or in question" — the requirements are not put to her; only the decision page, when it holds something. It reads what design-app writes under its contract of December 7th, 2026 (the design board).
 
 ## Reads
 
@@ -13,7 +13,7 @@ What write-requirements reads and writes, exactly. The skill's `## In` and `## O
 - When revising: its own folder as it left it, and what came back, with the date, which every `Decided:` and `(accepted P<n>, <date>)` writes word for word as given (`December 7th, 2026`):
   - `calls.md`: the decision page's saved `lines` (`P1: accept` · `P2: change: <sentence>` · `P3: reject` · `Q1: pick` · `Q2: answer: <text>`);
   - `notes.md`: its saved `notes`, `P1: <note>`, one per line;
-  - `comments.md`: the owner's comments on the requirements doc, `### A<n>` then the words as given.
+  - `comments.md`: anything the owner says about a requirement, wherever she says it, `### A<n>` then the words as given.
   At least one of these comes back.
 
 ## Writes, in `<folder>/data/`
@@ -48,7 +48,7 @@ When an input is missing, the design isn't approved, or the design's decision pa
 - anything open: `Missing: <design folder>/round-<N>/decisions.md: nothing open; open: <P<n>, Q<n>, …>`.
 
 Otherwise, each on its own line:
-- `Files: <folder>/data/`, then `Publish: requirements.md as a doc to comment on; decide.html with the db capability`;
+- `Files: <folder>/data/`, then `Publish: decide.html with the db capability` when `decisions.md` holds any proposal or question, else `Publish: nothing to decide`. The requirements themselves are not put to the owner;
 - each open proposal and question, `<P<n>|Q<n>>: <Proposal or Question> Pick: <Pick>`, the pick word for word as `decisions.md` gives it;
 - each answer, note or comment that changes the design: `Design note: <what changes>`;
 - the last line of each check, one line each: `trace.py requirements: <its last line>`, `decisions.py check: <its last line>`, `check-requirements.py: <its last line>`;

@@ -1,6 +1,6 @@
 ---
 name: write-requirements
-description: Write an app's requirements, once per app, after the owner approves its design and the design's decision page has nothing open - only from what people said, what each board row needs to work, and proposals the owner accepted - each with an id later steps point to, read and commented on as a doc, with what's missing or undecided put to the owner on a decision page; revise them from the page's calls and notes and the doc's comments. Use whenever an app's requirements are written or revised.
+description: Write an app's requirements, once per app, after the owner approves its design and the design's decision page has nothing open - only from what people said, what each board row needs to work, and proposals the owner accepted - each with an id later steps point to, with only what's missing or undecided put to the owner on a decision page (the requirements themselves are not); revise them from the page's calls and notes and the owner's comments. Use whenever an app's requirements are written or revised.
 ---
 
 # Write requirements
@@ -15,7 +15,7 @@ description: Write an app's requirements, once per app, after the owner approves
 - When revising: this skill's folder as it left it, the date, written word for word in every `Decided:` and `(accepted P<n>, <date>)` (`December 7th, 2026`), and at least one of:
   - `calls.md`: the decision page's saved `lines` (`P1: accept` · `P2: change: <sentence>` · `P3: reject` · `Q1: pick` · `Q2: answer: <text>`);
   - `notes.md`: its saved `notes`, `P1: <note>`, one per line;
-  - `comments.md`: the owner's comments on the requirements doc, `### A<n>` then the words as given.
+  - `comments.md`: anything the owner says about a requirement, wherever she says it, `### A<n>` then the words as given.
 
 ## Out
 Written in `<folder>/data/`:
@@ -46,7 +46,7 @@ Returned when an input is missing, the design isn't approved, or the design's `d
 - anything open: `Missing: <design folder>/round-<N>/decisions.md: nothing open; open: <P<n>, Q<n>, …>`.
 
 Otherwise returned, each on its own line:
-- `Files: <folder>/data/`, then `Publish: requirements.md as a doc to comment on; decide.html with the db capability`.
+- `Files: <folder>/data/`, then `Publish: decide.html with the db capability` when `decisions.md` holds any proposal or question, else `Publish: nothing to decide`. The requirements themselves are not put to the owner: what the approved design settles needs no second yes.
 - Each open proposal and question, `<P<n>|Q<n>>: <Proposal or Question> Pick: <Pick>`, the pick word for word as `decisions.md` gives it.
 - Each answer, note or comment that changes the design: `Design note: <what changes>`.
 - The last line of each check, one line each: `trace.py requirements: <its last line>`, `decisions.py check: <its last line>`, `check-requirements.py: <its last line>`.

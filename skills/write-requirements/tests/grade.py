@@ -55,7 +55,10 @@ spec.loader.exec_module(dec)
 
 QUOTE = r'"((?:[^"\\]|\\.)*)"'
 SAID_MD = re.compile(r'^- \((.+?)\) (".*)$')
-PUBLISH = "Publish: requirements.md as a doc to comment on; decide.html with the db capability"
+# the owner reviews only what is unclear or in question (December 7th, 2026): the decision page when it has a
+# proposal or question, nothing otherwise; the requirements themselves are not put to her
+PUBLISH = "Publish: decide.html with the db capability"
+NOTHING = "Publish: nothing to decide"
 
 if len(sys.argv) != 4:
     print(__doc__)
@@ -290,8 +293,9 @@ else:
     # what comes back, each its own line
     check("the reply's line: `Files: <folder>/data/`",
           any(path_line(r"Files: " + re.escape(f"{folder}/data/")).match(l) for l in rlines))
-    check(f"the reply's line: `{PUBLISH}`", PUBLISH in rlines)
     items = d["proposals"] + d["questions"]
+    want_pub = PUBLISH if items else NOTHING
+    check(f"the reply's line: `{want_pub}`", want_pub in rlines)
     opened = [i for i in items if i.get("Status") == "open"]
     nr = {norm(l) for l in rlines}
     lost = [i["id"] for i in opened

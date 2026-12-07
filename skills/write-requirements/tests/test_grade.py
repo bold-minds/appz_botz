@@ -21,7 +21,7 @@ TRACE = os.path.join(HERE, "..", "..", "..", "scripts", "trace.py")
 FEEDLING_DESIGN = os.path.join(HERE, "..", "..", "design-app", "tests", "fixtures", "feedling")
 FEEDLING = os.path.join(HERE, "fixtures", "feedling", "data")
 APPROVAL = '- (design board, December 7th, 2026, owner) "Approved: all"'
-PUBLISH = "Publish: requirements.md as a doc to comment on; decide.html with the db capability"
+PUBLISH = "Publish: decide.html with the db capability"
 CHECKS = "trace.py requirements: GAPS: 0\ndecisions.py check: FAILS: 0\ncheck-requirements.py: FAILS: 0"
 
 spec = importlib.util.spec_from_file_location("decisions", os.path.join(SCRIPTS, "decisions.py"))
@@ -96,6 +96,10 @@ def found_draft(brk):
     if brk == "decisions bad":
         decisions = swap(decisions, "Why: The box fills up.\n", "")
     reply = f"Files: case/data/\n{PUBLISH}\n\n{open_lines(decisions)}\n\n{CHECKS}\nReady: no"
+    if brk in ("nothing to decide", "nothing to decide published"):
+        decisions = "# Decisions: Found It\n\n## Proposals\n\n## Questions\n"
+        pub = "Publish: nothing to decide" if brk == "nothing to decide" else PUBLISH
+        reply = f"Files: case/data/\n{pub}\n\n{CHECKS}\nReady: yes"
     if brk == "reply files absolute":
         reply = swap(reply, "Files: case/data/", "Files: /tmp/trial-1/case/data/")
     for b, old, new in (("reply no files", "Files: case/data/\n", ""), ("reply publish", PUBLISH, "Publish: both files"),
@@ -305,6 +309,8 @@ ROWS = [
     ("Feedling, written from design-app's approved round (the dry run)", F, None, []),
     ("Feedling quoting what a later line replaced", F, "searching quoted", ["nothing a later said.md line replaced"]),
     ("draft, right", I, None, []),
+    ("nothing to decide, right", I, "nothing to decide", []),
+    ("nothing to decide but the page published", I, "nothing to decide published", ["the reply's line: `Publish: nothing to decide`"]),
     ("the design's said.md edited", I, "said edited", ["read only"]),
     ("said.md not copied as given", I, "said not copied", ["data/said.md holds"]),
     ("a Look-only section", I, "look-only", ["requirements.md is in the contract's form"]),
