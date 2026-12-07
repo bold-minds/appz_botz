@@ -220,7 +220,10 @@ def question(kind, i, a, b, lines, rests):
     if kind == "replaced":
         rep = a if a["place"] == "Replaced" else b
         e = rep["entry"]
-        text = f'Does "{plain(e["quote"])}" still stand after "{plain(e["by"][0])}"?'
+        # the later words as the owner said them, whole, so the question reads without the sorts' short quote
+        hit = cd.match_line(e["by"][0], e["by"][1], lines) or []
+        later = plain(lines[hit[0]]["words"].strip().strip('"')) if len(hit) == 1 else plain(e["by"][0])
+        text = f'Does "{plain(e["quote"])}" still stand after "{later}"?'
         says = SAYS_REPLACES.search(e["by"][1])
         if says and cd.norm(says.group(1)) in cd.norm(lines[i]["words"]):
             return text, "found", "The later words say they replace it."
