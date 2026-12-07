@@ -5,6 +5,7 @@
 - Whoever finds something adds it, with a photo if they can: "Whoever finds something adds it: what it is, where they found it, and a photo if they can." (chat, December 5th, 2026, owner)
 - Just the office uses it: "Just the office, no sign-in" (decision page, December 6th, 2026, owner, Q1 picked)
 - Mark claimed, and claimed items leave the list: "Call the button 'Mark claimed' and keep claimed items out of the list." (chat, December 6th, 2026, owner)
+- Each photo small, left of what it is, on the list: "On the list, show each photo small, to the left of what it is." (chat, December 6th, 2026, owner)
 
 ## Ruled out
 - Signing in: "Just the office, no sign-in" (decision page, December 6th, 2026, owner, Q1 picked)

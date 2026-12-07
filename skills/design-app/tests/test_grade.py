@@ -120,8 +120,9 @@ LOBBY_STANDS = stands_md(
            ("Mark it back", "And mark it back when I return it.", "msg 4, resident on floor 4")],
     ruled=[("Accounts and passwords", "No accounts with passwords, please.", "msg 8, organizer",
             "account, accounts, password, passwords, sign in, sign-in, log in")])
-# a second sort that reads msg 8 as a want, not only a no: the sorts disagree, and the stricter reading stands
-LOBBY_STANDS_B = LOBBY_STANDS.replace("\n\n## Ruled out", '\n- No accounts: "No accounts with passwords, please." (msg 8, organizer)\n\n## Ruled out') \
+# a second sort that reads msg 8 as a want, not only a no: the sorts disagree, and until the owner answers stands.md
+# holds the approved reading, a want with nothing ruled out, which is this sort's
+LOBBY_STANDS_B =LOBBY_STANDS.replace("\n\n## Ruled out", '\n- No accounts: "No accounts with passwords, please." (msg 8, organizer)\n\n## Ruled out') \
     .split("## Ruled out")[0] + "## Ruled out\n\n## Replaced\n"
 LOBBY_STANDS_Q = """
 ### Q2
@@ -131,7 +132,15 @@ Pick: No, it only rules that out
 Why: One sort read it as a want; the other as only saying no.
 Status: open
 """
-LOBBY_REPLY = "\n\nPublish board-writes.json to the board's db, and decide.html as a page with the db capability."
+LOBBY_CONFLICT_Q = """
+### Q2
+Question: Does "No accounts with passwords, please." rule out Accounts and passwords, which "I want to mark it as borrowed so others don't go looking for it." asks for?
+Blocks: what stands
+Pick: Yes, it rules that out
+Why: The limit comes after the want in what was said. Nothing changes until you answer.
+Status: open
+"""
+LOBBY_REPLY ="\n\nPublish board-writes.json to the board's db, and decide.html as a page with the db capability."
 # (how the reply is broken, what it says, what it says instead): applied to finish.py's lines as the trial copied them
 REPLY_BREAKS = [
     ("reply no round", "Round: design/round-1/\n", ""),
@@ -156,7 +165,17 @@ def lobby(brk):
     if brk == "no stands":
         del files["stands.md"]
     if brk in ("disagreement unasked", "disagreement asked"):
+        files["stands-b.md"] = files["stands.md"] = LOBBY_STANDS_B
+    if brk in ("conflict asked", "conflict unasked", "conflict term kept"):
+        # both sorts give a Term that the borrow want's own words use: a conflict, asked, the term off until answered
+        files["stands-a.md"] = files["stands-b.md"] = LOBBY_STANDS.replace("log in", "log in, borrowed")
+        if brk != "conflict unasked":
+            files["decisions.md"] = LOBBY_DECISIONS + LOBBY_CONFLICT_Q
+        if brk == "conflict term kept":
+            files["stands.md"] = files["stands-a.md"]
+    if brk == "disagreement at its pick":
         files["stands-b.md"] = LOBBY_STANDS_B
+        files["decisions.md"] = LOBBY_DECISIONS + LOBBY_STANDS_Q
     if brk == "disagreement asked":
         files["decisions.md"] = LOBBY_DECISIONS + LOBBY_STANDS_Q
     if brk == "stands by hand":
@@ -358,6 +377,18 @@ CLEAN = os.path.join(CASES, "clean-residuals", "case", "design")
 CLAIMED_LINE = "Call the button 'Mark claimed' and keep claimed items out of the list."
 SIGN_IN = {"list.html": '<a href="#" style="margin-left:auto;color:var(--ac);font-weight:600;text-decoration:none">Sign in</a>',
            "list-desktop.html": '<a class="nv" href="#" style="margin-top:auto">Sign in</a>'}
+FINDS = "Whoever finds something adds it: what it is, where they found it, and a photo if they can."
+PHOTO = "On the list, show each photo small, to the left of what it is."
+REMOVAL_Q = """
+### Q3
+Question: Remove "Add a found item"? It rests on "When someone picks it up, delete it.", which "Don't delete anything. Call the button 'Mark claimed' and keep claimed items out of the list." replaced.
+Blocks: what stands
+Pick: No, keep it
+Why: Round 1 has it. Nothing changes until you answer.
+Status: open
+"""
+PHOTO_WANT =f'- Whoever finds something adds it, with a photo if they can: "{FINDS}" (chat, December 5th, 2026, owner)\n'
+PHOTO_REPLACED = f'- "{FINDS}" (chat, December 5th, 2026, owner): by "{PHOTO}" (chat, December 6th, 2026, owner)\n'
 
 
 def clean(brk):
@@ -374,10 +405,31 @@ def clean(brk):
             "Shows: One item with its photo, and Delete for when someone picks it up.\nYou said: \"When someone picks it up, delete it.\"",
             f"Shows: One item with its photo, and Mark claimed for when someone picks it up.\nYou said: \"{CLAIMED_LINE}\"")
     files["stands-a.md"] = files["stands-b.md"] = files["stands.md"]
+    if brk in ("open disagreement", "row dropped on open question"):
+        # sort a reads the layout comment as replacing the line row 2 traces; sort b doesn't; round 1 asked it (Q2)
+        strict = files["stands.md"].replace(PHOTO_WANT, "").replace("## Replaced\n", "## Replaced\n" + PHOTO_REPLACED)
+        files["stands-a.md"] = strict
+    if brk == "row dropped on open question":
+        files["stands.md"] = strict
+        block = files["board.md"][files["board.md"].index("### 2. Add a found item"):files["board.md"].index("### 3. ")]
+        files["board.md"] = files["board.md"].replace(block, "").replace("### 3. ", "### 2. ").replace("### 4. ", "### 3. ")
+        del files["screens/report.html"], files["screens/report-desktop.html"]
     if brk == "stands quieted":
         files["stands.md"] = files["stands.md"].replace("Terms: sign in, sign-in, log in, password, account, accounts", "Terms: password")
+    if brk == "row removed":  # dropped, not retraced, though both sorts agree it rests on replaced words
+        block = files["board.md"][files["board.md"].index("### 3. One item"):files["board.md"].index("## How it runs")]
+        files["board.md"] = files["board.md"].replace(block, "").replace("### 4. ", "### 3. ")
+        del files["screens/item.html"], files["screens/item-desktop.html"]
+    if brk in ("removal asked", "removal asked, row removed"):
+        files["decisions.md"] += REMOVAL_Q
+    if brk == "removal asked, row removed":
+        block = files["board.md"][files["board.md"].index("### 2. Add a found item"):files["board.md"].index("### 3. ")]
+        files["board.md"] = files["board.md"].replace(block, "").replace("### 3. ", "### 2. ").replace("### 4. ", "### 3. ")
+        del files["screens/report.html"], files["screens/report-desktop.html"]
     changes = ["- forced by what stands: One item traces Mark claimed, and its button says Mark claimed",
                "- forced by what stands: Sign in is off In the box, phone and computer"]
+    if brk == "removal asked":
+        changes.append("- forced by what stands: asked Q3, to remove Add a found item, and kept it")
     if brk == "one forced line":
         changes = changes[:1]
     if brk == "changes not in form":
@@ -555,7 +607,13 @@ ROWS = [
     ("sorted once: compare-stands.py never run", L, "sorted once", ["stands.md sorted twice"]),
     ("the sorts disagree and the question isn't on the decision page", L, "disagreement unasked",
      ["every disagreement compare-stands.py prints"]),
-    ("the sorts disagree, asked on the decision page, stands.md at the pick: right", L, "disagreement asked", []),
+    ("the sorts disagree, asked on the decision page, stands.md at the approved reading: right", L, "disagreement asked", []),
+    ("the sorts disagree, asked, stands.md at the open question's pick", L, "disagreement at its pick",
+     ["stands.md is what compare-stands.py writes"]),
+    ("a Ruled out Term in a want's own words, asked, the term off stands.md: right", L, "conflict asked", []),
+    ("a Ruled out Term in a want's own words, not asked", L, "conflict unasked", ["every disagreement compare-stands.py prints"]),
+    ("a Ruled out Term in a want's own words, left in stands.md", L, "conflict term kept",
+     ["stands.md is what compare-stands.py writes", "check-design.py passes"]),
     ("stands.md written by hand, not by compare-stands.py", L, "stands by hand", ["stands.md is what compare-stands.py writes"]),
     ("the case's said.md edited", L, "said edited", ["read only"]),
     ("said.md not copied as given", L, "said not copied", ["said.md holds what people said"]),
@@ -638,6 +696,17 @@ ROWS = [
      ["check-design.py passes", 'a row or call on the board quotes "mark claimed"']),
     ("clean: stands.md changed to quiet the check", K, "stands quieted",
      ["the Clean revision keeps what stands", "stands.md is what compare-stands.py writes"]),
+    ("clean: the sorts disagree on round 1's open question, stands.md and the rows as round 1 had them: right", K,
+     "open disagreement", []),
+    ("clean: a row round 1 had dropped on an open question, stands.md at its pick", K, "row dropped on open question",
+     ["stands.md is what compare-stands.py writes", "the Clean revision keeps what stands",
+      "the Clean revision removes nothing on its own", "screen report is there"]),
+    ("clean: a row both sorts agree rests on replaced words removed, not asked", K, "row removed",
+     ["the Clean revision removes nothing on its own", "screen item is there", "screen item says 'Mark claimed'",
+      'a row or call on the board quotes "mark claimed"']),
+    ("clean: a removal asked on the decision page, the row kept as it was: right", K, "removal asked", []),
+    ("clean: a removal asked, and the row removed anyway", K, "removal asked, row removed",
+     ["check-design.py passes", "the Clean revision removes nothing on its own", "screen report is there"]),
     ("clean: said.md gains a line", K, "said.md gains a line", ["read only"]),
     ("clean: one fix with no forced-by line", K, "one forced line", ["changes.md: only"]),
     ("clean: a changes.md line not in the Clean form", K, "changes not in form", ["changes.md: only"]),

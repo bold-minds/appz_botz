@@ -84,7 +84,10 @@ ROWS = [
      ['FAIL check-design.py: row 3 rests on words listed under ## Replaced: "When someone picks it up, delete it."',
       "FAIL check-design.py: screens/list-desktop.html shows a Ruled out term: sign in",
       "FAIL check-design.py: screens/list.html shows a Ruled out term: sign in"]
-     + HEAD + ["P1: Each item shows how many days it has been in the box. Pick: accept", "check-design.py: FAILS: 3"]),
+     + HEAD + ["P1: Each item shows how many days it has been in the box. Pick: accept",
+               'Q2: Does "Whoever finds something adds it: what it is, where they found it, and a photo if they can."'
+               ' still stand after "On the list, show each photo small, to the left of what it is."? Pick: Yes, it still stands',
+               "check-design.py: FAILS: 3"]),
     ("board.md that doesn't parse: board.py's FAIL and check-design.py's", "revise-found-it", "no title", [], 1,
      ["FAIL board.py: board.md has no `# Board: <app>` title",
       "FAIL check-design.py: board.md has no `# Board: <app>` title"] + HEAD + [P1, P2, Q1, "check-design.py: FAILS: 1"]),

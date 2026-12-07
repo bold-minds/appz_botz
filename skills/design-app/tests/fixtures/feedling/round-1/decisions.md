@@ -115,3 +115,10 @@ Pick: No
 Why: Your board comment, December 6th.
 Status: answered: Read items leave All items and their feed; Starred keeps them, read or not.
 Decided: December 6th, 2026
+
+### Q8
+Question: Does "Just me" rule out Anything hosted?
+Blocks: what stands
+Pick: Yes, it rules that out
+Why: One sort read it as ruling out Anything hosted; the other didn't. Nothing changes until you answer.
+Status: open

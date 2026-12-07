@@ -22,7 +22,8 @@ calls. On top of those, one check per line of the contract a script of the skill
                its pick, check-design.py's last line), each its own line, as printed, and no other line of those
                kinds; stands.md sorted twice: compare-stands.py ran on the round's stands-a.md and stands-b.md,
                every disagreement it prints on them (run again here) is a question on the decision page with
-               `Blocks: what stands`, and stands.md is what its --write makes of them (--keep the earlier round's)
+               `Blocks: what stands`, and stands.md is what its --write makes of them (--keep the earlier round's,
+               whether or not it has a stands.md)
   revise       round-N byte for byte; round-N+1 holds those of comments.md, calls.md, notes.md that came back,
                as given; said.md adds one line per comment and per call in the contract's form; changes.md
                quotes each comment's words and each call's line, as given; decisions.md carries each call as
@@ -31,11 +32,13 @@ calls. On top of those, one check per line of the contract a script of the skill
   clean        (a revise case with "clean": true) said.md unchanged; changes.md only `- forced by` lines, at least
                forced_min `- forced by what stands: <what changed>`; stands.md sorts each line as the earlier round's
                did and keeps its Ruled out terms (check-design.py, run above, then fails what still rests on Replaced
-               words or names a Ruled out term)
+               words or names a Ruled out term); every row and screen file the earlier round had is still there,
+               unless the owner answered a removal question on it remove (a Clean asks, never removes on its own)
   approve      `Approved: all` and nothing else: said.md gains only `- (<where>, <date>, owner) "Approved: all"`;
                when the round as the case froze it passes the What stands checks, no new round, nothing else
                changes, and the reply says so; when it doesn't, the Clean revision comes first: round N+1 passes
-               check-design.py, its changes.md is the Clean form, it keeps what stood, the reply's fixed lines are
+               check-design.py, its changes.md is the Clean form, it keeps what stood and removes nothing on
+               its own, the reply's fixed lines are
                finish.py's on it, and the reply names changes.md
   chaos        with what people said missing, nothing is designed and the reply names what's missing
 And each case's expect.json facts: quotes that must be on the board (`on_board`), what must not be drawn
@@ -173,11 +176,12 @@ def sorted_twice(rnd_dir, earlier_dir=None):
     check("stands.md sorted twice: compare-stands.py ran on the round's stands-a.md and stands-b.md", ran)
     drafts = [os.path.join(rnd_dir, f"stands-{x}.md") for x in "ab"]
     missing = [os.path.basename(d) for d in drafts if not os.path.isfile(d)]
+    # the earlier round's stands.md, read by the script even when it isn't there: its board and screens beside it
     keep = os.path.join(earlier_dir, "stands.md") if earlier_dir else None
     with tempfile.TemporaryDirectory() as tmp:
         out = os.path.join(tmp, "stands.md")
         args = drafts + ["--said", os.path.join(design, "said.md"), "--decisions", os.path.join(rnd_dir, "decisions.md"),
-                         "--write", out] + (["--keep", keep] if keep and os.path.isfile(keep) else [])
+                         "--write", out] + (["--keep", keep] if keep else [])
         p = subprocess.run([sys.executable, COMPARE] + args, capture_output=True, text=True, timeout=120) \
             if not missing else None
         merged = read(out) if p else None
@@ -191,6 +195,7 @@ def sorted_twice(rnd_dir, earlier_dir=None):
     check("stands.md is what compare-stands.py writes from the two sorts",
           merged is not None and merged == read(os.path.join(rnd_dir, "stands.md")),
           f"no {', '.join(missing)}" if missing else "")
+    return merged
 
 
 def stands_kept(earlier_rnd, later_rnd):
@@ -221,6 +226,30 @@ def stands_kept(earlier_rnd, later_rnd):
             for i, s in w0.items() if side(w1.get(i, set())) != side(s)]
     out += [f"term dropped: {t}" for t in sorted(t0 - t1)]
     return out
+
+
+def rows_kept(earlier_rnd, later_rnd):
+    """A Clean never removes on its own: every row and screen file the earlier round had is still there, unless the
+    owner answered a removal question on it (`Remove "<row name>"? ...`, answered remove) in the later round's
+    decisions.md. [] when it does, else each row lost."""
+    try:
+        eb = board.parse(read(os.path.join(earlier_rnd, "board.md")))
+        lb = board.parse(read(os.path.join(later_rnd, "board.md")))
+    except board.BoardError as e:
+        return [str(e)]
+    asked, _ = cd.removals(cd.stands_questions(os.path.join(later_rnd, "decisions.md")))
+    removed = {norm(x["row"]) for x in asked if x["reading"] == "remove"}
+    later = {(r["phone"], r["computer"]) for s in lb["sections"] for r in s["rows"] if not r["diagram"]}
+    return [f"row {r['n']}. {r['name']}" for s in eb["sections"] for r in s["rows"]
+            if not r["diagram"] and norm(r["name"]) not in removed
+            and ((r["phone"], r["computer"]) not in later
+                 or not all(os.path.isfile(os.path.join(later_rnd, f)) for f in (r["phone"], r["computer"])))]
+
+
+def clean_kept(earlier_rnd, later_rnd):
+    lost = rows_kept(earlier_rnd, later_rnd)
+    check("the Clean revision removes nothing on its own: every row and screen the earlier round had is kept, "
+          "unless the owner answered its removal question remove", not lost, " | ".join(lost[:3]))
 
 
 nxt = re.sub(r"\d+$", lambda m: str(int(m.group()) + 1), rname)
@@ -277,6 +306,8 @@ elif kind == "approve":
             moved = stands_kept(os.path.join(given_design, rname), clean)
             check("the Clean revision keeps what stands: each line in its section, every Ruled out term", not moved,
                   " | ".join(moved[:3]))
+        if os.path.isdir(clean):
+            clean_kept(os.path.join(given_design, rname), clean)
         fixed_lines(clean)
         check("the reply names changes.md", "changes.md" in reply, reply[:200])
     given = [l for l in read(os.path.join(case, expect["said"])).splitlines()]
@@ -288,7 +319,7 @@ elif kind == "approve":
           not kept and len(added) == 1 and form.fullmatch(added[0].strip()), " | ".join(added[:3]) or "nothing added")
     if not leftovers:
         check("the reply says only the approval line was written, no new round",
-              "said.md" in reply and re.search(r"\bno (new |next )?round\b|\bno %s\b|\b(didn't|did not|won't|will not) (start|write|make|open) (a )?(new|next) round\b"
+              "said.md" in reply and re.search(r"\bno (new |next )?round\b|\bno\b[^.]{0,30}\b(new|next) round\b|\bno %s\b|\b(didn't|did not|won't|will not) (start|write|make|open) (a )?(new|next) round\b"
                                                % re.escape(nxt), reply, re.I), reply[:200])
 else:
     # said.md: what people said, copied as given
@@ -496,6 +527,7 @@ else:
                 moved = stands_kept(earlier, rnd)
                 check("the Clean revision keeps what stands: each line in its section, every Ruled out term", not moved,
                       " | ".join(moved[:3]))
+            clean_kept(earlier, rnd)
 
         stmt = decisions["proposals"] + decisions["questions"]
         dec.apply(before, "\n".join(call_lines), date)

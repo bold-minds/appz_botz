@@ -166,6 +166,26 @@ Decided: December 6th, 2026
 """
 
 
+RM_LENDING = 'Remove "Lending"? It rests on "Put the books in colour order.", which "Newest first is better than colour." replaced.'
+
+
+def removal(question=RM_LENDING, status="open", pick="No, keep it", why="The owner approved a round after the later words. Nothing changes until you answer."):
+    """decisions.md with a removal asked on the decision page."""
+    return DECISIONS + f"""
+### Q3
+Question: {question}
+Blocks: what stands
+Pick: {pick}
+Why: {why}
+Status: {status}
+"""
+
+
+# row 2 resting on a Replaced line, a Ruled out term in its Shows and on its screen: what a removal would take away
+LENDING_REPLACED = BOARD_MD.replace('Needed for: "Lend a book to a friend"', 'Needed for: "Lend a book to a friend", "Put the books in colour order."') \
+    .replace("Who has each book you lent.", "Who has each book you lent, in sync.")
+
+
 def page(title):
     return f"<!doctype html><html><head><meta charset=\"utf-8\"><title>{title}</title></head><body><h1>{title}</h1></body></html>\n"
 
@@ -348,6 +368,30 @@ ROWS = [
     ("a Ruled out term in an accepted proposal not listed under Replaced",
      {"round-1/stands.md": STANDS.replace(P3_REPLACED, "").replace("\n## Ruled out", P3_WANTED + "\n## Ruled out")}, {},
      "decisions.md P3 (accepted) uses a Ruled out term: label"),
+    # a removal what stands would force, asked instead: the round keeps the row until the owner answers
+    ("a removal asked and open: its row kept as it is, unchecked against what stands",
+     {"round-1/board.md": LENDING_REPLACED, "round-1/decisions.md": removal(),
+      "round-1/screens/lend.html": page("Lending").replace("</h1>", "</h1><button>Sync now</button>")}, {}, None),
+    ("a removal asked and open: a Ruled out term in its row's name isn't flagged on other screens",
+     {"round-1/board.md": BOARD_MD.replace("### 2. Lending", "### 2. Lending and sync"),
+      "round-1/decisions.md": removal(RM_LENDING.replace('"Lending"', '"Lending and sync"')),
+      "round-1/screens/books.html": page("Books").replace("</h1>", "</h1><button>Sync now</button>")}, {}, None),
+    ("a removal answered remove: the row is checked again",
+     {"round-1/board.md": LENDING_REPLACED.replace(", in sync.", "."),
+      "round-1/decisions.md": removal(status="answered: Yes, remove it\nDecided: December 8th, 2026", pick="Yes, remove it")}, {},
+     'row 2 rests on words listed under ## Replaced: "Put the books in colour order."'),
+    ("a removal asked of a row not on the board",
+     {"round-1/decisions.md": removal(RM_LENDING.replace('"Lending"', '"Lending list"'))}, {},
+     'decisions.md Q3 asks to remove "Lending list", which no row of the board is named'),
+    ("a removal resting on words no one said",
+     {"round-1/decisions.md": removal(RM_LENDING.replace("colour order", "size order"))}, {},
+     'decisions.md Q3: "Put the books in size order." is no line of said.md'),
+    ("a removal not in its form", {"round-1/decisions.md": removal("Remove the Lending row?")}, {},
+     "decisions.md Q3: a removal not in its form"),
+    ("a removal whose Pick isn't remove or keep", {"round-1/decisions.md": removal(pick="Keep lending")}, {},
+     "decisions.md Q3: a removal's Pick is"),
+    ("a removal whose Why doesn't say nothing changes", {"round-1/decisions.md": removal(why="It was replaced.")}, {},
+     "decisions.md Q3: a removal's Why ends"),
 ]
 
 

@@ -33,7 +33,13 @@ What stands, read from <round>/stands.md (check_stands):
   - a `## Ruled out` term, matched as a whole word or phrase whatever its case, in a row's name, Shows or trace
     lines, in a screen's visible text (its body less tags, scripts and styles, plus placeholder and value
     attributes), or in the Proposal or Why of a proposal that is open, or accepted and not listed under
-    `## Replaced`.
+    `## Replaced`;
+  - a removal asked on the decision page (a `Blocks: what stands` question `Remove "<row name>"? It rests on
+    "<words>", which "<later words>" replaced.`, or `... rules out.`) not in that form, with a Pick other than
+    `Yes, remove it` or `No, keep it`, or a Why not ending `Nothing changes until you answer.`; while it is open, a
+    row of that name not on the board, or words that are no line of said.md. While it is open the row is kept as it
+    is: its traces, name, Shows and screens aren't checked against what stands, and a Ruled out term in its name
+    isn't flagged anywhere (it is what the question asks about).
 Prints each FAIL, then `FAILS: <n>` last; exits 1 when n > 0.
 """
 import hashlib
@@ -198,6 +204,10 @@ TERMS = re.compile(r"\s+Terms: (.+)")
 APPROVAL = '"Approved: all"'
 STANDS_BLOCKS = "what stands"  # a decisions.md question's Blocks: one the two sorts disagreed on
 ANSWER_ID = re.compile(r"\b(Q\d+) (?:picked|answered)\b")
+# a removal what stands would force, asked instead of made: the round keeps the row until the owner answers
+REMOVE = re.compile(r'Remove "(.+?)"\? It rests on %s, which %s (replaced|rules out)\.' % (Q, Q))
+REMOVE_PICKS = {"remove": "Yes, remove it", "keep": "No, keep it"}
+WAIT = "Nothing changes until you answer."
 
 
 def stands_questions(path):
@@ -206,6 +216,42 @@ def stands_questions(path):
         return {}
     dec = load("decisions", DECISIONS_PY)
     return {q["id"]: q for q in dec.parse(read(path))["questions"] if q.get("Blocks", "").strip() == STANDS_BLOCKS}
+
+
+def answer_reading(q, named):
+    """The reading an answered question takes, of named ({reading: its words}): the one its answer names; else the
+    pick's when the answer is the pick, and the other one when it isn't. None while it is open."""
+    if not q.get("Status", "").startswith("answered: "):
+        return None
+    low = lambda s: norm(s).lower().rstrip(".")  # noqa: E731
+    ans, pick = low(q["Status"][len("answered: "):]), low(q.get("Pick", ""))
+    by_words = {low(t): r for r, t in named.items()}
+    if ans in by_words:
+        return by_words[ans]
+    mine = by_words.get(pick, next(iter(named)))
+    return mine if ans == pick else next(r for r in named if r != mine)
+
+
+def removals(questions):
+    """The removal questions among decisions.md's questions on what stands: [{"id", "row", "words", "later", "verb",
+    "reading"}], reading None while open, else "remove" or "keep"; and the form FAILs of any that aren't right."""
+    out, fails = [], []
+    for q in questions.values():
+        text = q.get("Question", "").strip()
+        if not text.startswith("Remove "):
+            continue
+        m = REMOVE.fullmatch(text)
+        if not m:
+            fails.append(f'decisions.md {q["id"]}: a removal not in its form, `Remove "<row name>"? It rests on '
+                         f'"<words>", which "<later words>" replaced.`: {text[:60]}')
+            continue
+        if q.get("Pick", "") not in REMOVE_PICKS.values():
+            fails.append(f'decisions.md {q["id"]}: a removal\'s Pick is {REMOVE_PICKS["remove"]!r} or {REMOVE_PICKS["keep"]!r}')
+        if not q.get("Why", "").rstrip().endswith(WAIT):
+            fails.append(f'decisions.md {q["id"]}: a removal\'s Why ends "{WAIT}"')
+        out.append({"id": q["id"], "row": m.group(1), "words": m.group(2), "later": m.group(3), "verb": m.group(4),
+                    "reading": answer_reading(q, REMOVE_PICKS)})
+    return out, fails
 
 
 def about_app(l, settled=()):
@@ -392,7 +438,27 @@ def check_stands(rnd, b):
         return fails
     lines = said_lines(read(said_path))
     where_of, fails = sort_said(secs, lines)  # said.md line -> the sections it is in
-    fails += partition_fails(lines, where_of, stands_questions(os.path.join(rnd, "decisions.md")))
+    questions = stands_questions(os.path.join(rnd, "decisions.md"))
+    fails += partition_fails(lines, where_of, questions)
+
+    # a removal asked and still open: its row stays as it is, and what it would remove isn't flagged anywhere
+    rows = [r for s in b["sections"] for r in s["rows"]]
+    named = {norm(r["name"]).lower(): r for r in rows}
+    asked, rfails = removals(questions)
+    fails += rfails
+    held = []
+    for x in asked:
+        if x["reading"] is not None:
+            continue
+        if norm(x["row"]).lower() not in named:
+            fails.append(f'decisions.md {x["id"]} asks to remove "{x["row"][:50]}", which no row of the board is named: '
+                         "a round keeps what it asks to remove until the owner answers")
+        elif not holders(x["words"], lines):
+            fails.append(f'decisions.md {x["id"]}: "{x["words"][:50]}" is no line of said.md')
+        else:
+            held.append(named[norm(x["row"]).lower()])
+    held_n = {r["n"] for r in held}
+    held_files = {os.path.basename(f) for r in held for f in (r["phone"], r["computer"]) if f}
 
     # the accepted proposals listed under Replaced, by id
     replaced_p = {}
@@ -406,8 +472,9 @@ def check_stands(rnd, b):
             hs = holders(q, lines)
             if hs and all("Replaced" in where_of.get(i, set()) for i in hs):
                 fails.append(f"Your calls rests on words listed under ## Replaced: \"{q[:60]}\"")
-    rows = [r for s in b["sections"] for r in s["rows"]]
     for r in rows:
+        if r["n"] in held_n:
+            continue
         for t in r["traces"]:
             for q in QUOTE.findall(t.partition(": ")[2]):
                 hs = holders(q, lines)
@@ -421,11 +488,13 @@ def check_stands(rnd, b):
                 else:
                     fails.append(f"row {r['n']} quotes words not under ## Wants: \"{q[:60]}\"")
 
-    terms = ruled_terms(secs)
+    terms = [(t, rx) for t, rx in ruled_terms(secs) if not any(rx.search(norm(r["name"])) for r in held)]
     if not terms:
         return fails
     for r in rows:
-        places = [(where, terms_in(norm(text), terms)) for where, text in
+        if r["n"] in held_n:
+            continue
+        places =[(where, terms_in(norm(text), terms)) for where, text in
                   (("name", r["name"]), ("Shows", r["shows"] or ""), ("trace", " ".join(r["traces"])))]
         found = [(w, ts) for w, ts in places if ts]
         if found:
@@ -433,7 +502,7 @@ def check_stands(rnd, b):
     scr = os.path.join(rnd, "screens")
     if os.path.isdir(scr):
         for f in sorted(os.listdir(scr)):
-            if f.endswith(".html"):
+            if f.endswith(".html") and f not in held_files:
                 ts = terms_in(norm(visible(read(os.path.join(scr, f)))), terms)
                 if ts:
                     fails.append(f"screens/{f} shows a Ruled out term: {', '.join(ts)}")

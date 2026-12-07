@@ -7,3 +7,4 @@ Everything below is what people said, in their words, in the order they said it.
 - (chat, December 5th, 2026, owner) "When someone picks it up, delete it."
 - (decision page, December 6th, 2026, owner, Q1 picked) "Just the office, no sign-in"
 - (chat, December 6th, 2026, owner) "Don't delete anything. Call the button 'Mark claimed' and keep claimed items out of the list."
+- (chat, December 6th, 2026, owner) "On the list, show each photo small, to the left of what it is."

@@ -1,6 +1,7 @@
 """Unit test: scripts/compare-stands.py compares two sorts of what stands line by line, one row per rule: two drafts,
-the second changed one way, must print exactly the disagreements that change makes, and --write must give the
-stands.md the agreements and picks make. No model; runs in well under a second.
+the second changed one way, must print exactly the disagreements that change makes, each with the pick the evidence
+gives, and --write must give the stands.md the agreements and the approved readings (or the answers) make. No model;
+runs in well under a second.
 
 Run: python3 -m unittest discover -s <this folder> -p 'test_*.py'
 """
@@ -52,9 +53,25 @@ LABEL_W = '- Printed labels: "Each book gets a printed label." (decision page, D
 LABELS_W = '- No labels: "Forget the labels." (chat, December 6th, 2026, owner)'
 Q_COLOUR = 'Does "Put the books in colour order." still stand after "Newest first is better than colour."?'
 Q_LAPTOP = 'Does "Keep it on this laptop only." rule out Anything off this laptop?'
+# a draft that keeps colour order as a want: against A, the sorts disagree on whether it still stands
+COLOUR_KEPT = A.replace(COLOUR_R + "\n", "").replace(BETTER, BETTER + "\n" + COLOUR_W)
+
+# the picks
+REPLACE, STILL = "No, the later words replace it", "Yes, it still stands"
+RULES, NOT_RULED = "Yes, it rules that out", "No, it doesn't rule that out"
+ONLY_NO, WANT_TOO = "No, it only rules that out", "Yes, it's a want too"
+
+# a later line whose where says it replaces colour order
+HEIGHT = "Sort them by height."
+HEIGHT_WHERE = 'chat, December 7th, 2026, owner, replaces "Put the books in colour order."'
+SAID_HEIGHT = SAID.replace("\n\n## Dropped", f'\n- ({HEIGHT_WHERE}) "{HEIGHT}"\n\n## Dropped')
+HEIGHT_W = f'- By height: "{HEIGHT}" ({HEIGHT_WHERE})'
+A_HEIGHT = A.replace(BETTER, BETTER + "\n" + HEIGHT_W).replace(
+    COLOUR_R, COLOUR_R.split(": by ")[0] + f': by "{HEIGHT}" ({HEIGHT_WHERE})')
+COLOUR_KEPT_HEIGHT = COLOUR_KEPT.replace(BETTER, BETTER + "\n" + HEIGHT_W)
 
 
-def decisions(status):
+def decisions(status, pick=REPLACE, question=Q_COLOUR):
     return f"""# Decisions: Shelf
 
 ## Proposals
@@ -62,61 +79,187 @@ def decisions(status):
 ## Questions
 
 ### Q2
-Question: {Q_COLOUR}
+Question: {question}
 Blocks: what stands
-Pick: No, the later words replace it
+Pick: {pick}
 Why: One sort kept it as a want; the other read the later words as replacing it.
 Status: {status}
 """
 
 
-# (row, draft b, {extra files}, the disagreement lines printed (Question lines and Asked lines), what stands.md holds
-# that A doesn't, what it lacks that A has)
+LAPTOP_Q = '"Keep it on this laptop only." (decision page, December 6th, 2026, owner, Q1 answered)'
+Q_OVER_COLOUR = ('Does "Keep it on this laptop only." rule out Anything off this laptop, which "Newest first is better than '
+                 'colour." asks for?')
+Q_OVER_EVERY = ('Does "Keep it on this laptop only." rule out Anything off this laptop, which "Show me every book I own, '
+                'newest first." asks for?')
+RM_COLOUR = 'Remove "Colours"? It rests on "Put the books in colour order.", which "Newest first is better than colour." replaced.'
+RM_LABELS = 'Remove "Labels"? It rests on "Each book gets a printed label.", which "Forget the labels." replaced.'
+KEEP, REMOVE = "No, keep it", "Yes, remove it"
+# a second thing one sort rules out on the laptop line, nothing like the first: no Term or name word shared
+PHONE_APPS = ('- Phone apps: "Keep it on this laptop only." (decision page, December 6th, 2026, owner, Q1 answered)\n'
+              '  Terms: app, apps')
+Q_PHONE_APPS = 'Does "Keep it on this laptop only." rule out Phone apps?'
+
+
+def removal(question, status, pick=KEEP):
+    return decisions(status, pick, question).replace(
+        "One sort kept it as a want; the other read the later words as replacing it.",
+        "The owner approved a round after the later words. Nothing changes until you answer.")
+
+
+def earlier(quote, screen="Every book"):
+    """The earlier round, as --keep reads it beside its stands.md: one row tracing quote, its screen saying screen."""
+    page = f'<!doctype html><html><head><style>p{{margin:0}}</style></head><body><p>{screen}</p></body></html>\n'
+    return {"round-0/board.md": f"""# Board: Shelf
+
+## What you asked for
+
+### 1. Every book
+Shows: Every book on the shelf.
+You said: "{quote}"
+Phone: screens/books.html
+Computer: screens/books-desktop.html
+
+## How it runs
+
+### 2. System
+Shows: One page on this laptop.
+Diagram: system.svg
+
+## Decisions
+decide.html
+""", "round-0/screens/books.html": page, "round-0/screens/books-desktop.html": page}
+
+
+# (row, draft b, {extra files}, the disagreement lines printed (Question lines and Asked lines), the picks printed,
+# what stands.md holds that A doesn't, what it lacks that A has)
 ROWS = [
-    ("agree", A, {}, [], [], []),
+    ("agree", A, {}, [], [], [], []),
     ("other words for what each entry is, and shorter quotes of the same lines",
      A.replace("Every book, newest first:", "All my books:").replace("Printed labels: ", "Labels: ")
-      .replace('"Show me every book I own, newest first."', '"every book I own"'), {}, [], [], []),
+      .replace('"Show me every book I own, newest first."', '"every book I own"'), {}, [], [], [], []),
     ("a Replaced line replaced by another later line",
-     A.replace(LABEL_R, LABEL_R.replace('"Forget the labels." (chat', '"Newest first is better than colour." (chat')), {}, [], [], []),
+     A.replace(LABEL_R, LABEL_R.replace('"Forget the labels." (chat', '"Newest first is better than colour." (chat')), {},
+     [], [], [], []),
     ("only the Terms differ: not compared, unioned",
-     A.replace("Terms: cloud, sync", "Terms: cloud, servers"), {}, [], ["Terms: cloud, sync, servers"], ["Terms: cloud, sync\n"]),
-    ("Wants against Replaced: still stand?, Replaced picked",
-     A.replace(COLOUR_R + "\n", "").replace(BETTER, BETTER + "\n" + COLOUR_W), {},
-     [f"Question: {Q_COLOUR}"], [], []),
-    ("ruled out against not: rule out?, ruled out picked",
-     A.replace(LAPTOP_RULED + "\n", ""), {}, [f"Question: {Q_LAPTOP}"], [], []),
-    ("Wants against Ruled out alone: ask for anything?, Ruled out alone picked",
+     A.replace("Terms: cloud, sync", "Terms: cloud, servers"), {}, [], [], ["Terms: cloud, sync, servers"],
+     ["Terms: cloud, sync\n"]),
+    ("Wants against Replaced: still stand?, replaced picked, still a want until answered",
+     COLOUR_KEPT, {}, [f"Question: {Q_COLOUR}"], [REPLACE], [COLOUR_W], [COLOUR_R]),
+    ("ruled out against not: rule out?, ruled out picked, not ruled out until answered",
+     A.replace(LAPTOP_RULED + "\n", ""), {}, [f"Question: {Q_LAPTOP}"], [RULES], [], ["Anything off this laptop"]),
+    ("Wants against Ruled out alone: ask for anything?, only no picked, a want until answered, ruling out what both do",
      A.replace(BETTER, BETTER + "\n" + LABELS_W), {},
-     ['Question: Does "Forget the labels." ask for anything besides ruling out Printed labels?'], [], []),
-    ("Replaced against Ruled out alone: still stand?, Replaced picked, its Ruled out entry gone",
+     ['Question: Does "Forget the labels." ask for anything besides ruling out Printed labels?'], [ONLY_NO],
+     [LABELS_W, LABELS_RULED], []),
+    ("Replaced against Ruled out alone: still stand?, replaced picked; Replaced until answered, its entry in one sort only",
      A.replace(LABELS_RULED + "\n", "").replace(
          LABEL_R, LABEL_R + '\n- "Forget the labels." (chat, December 6th, 2026, owner): by "Newest first is better than colour." (chat, December 6th, 2026, owner)'), {},
-     ['Question: Does "Forget the labels." still stand after "Newest first is better than colour."?'],
+     ['Question: Does "Forget the labels." still stand after "Newest first is better than colour."?'], [REPLACE],
      ['- "Forget the labels." (chat'], [LABELS_RULED]),
-    ("a question already asked, still open: printed with the question's id",
-     A.replace(COLOUR_R + "\n", "").replace(BETTER, BETTER + "\n" + COLOUR_W), {"round-1/decisions.md": decisions("open")},
-     [f"Question: {Q_COLOUR}", "Asked: Q2"], [], []),
+    ("still stand?, a row of the earlier round traces the line: still stands picked",
+     COLOUR_KEPT, earlier("Put the books in colour order."), [f"Question: {Q_COLOUR}"], [STILL], [COLOUR_W], [COLOUR_R]),
+    ("still stand?, the later line's where says it replaces the line: replaced picked, though a row traces it",
+     COLOUR_KEPT_HEIGHT, {"said.md": SAID_HEIGHT, "round-1/stands-a.md": A_HEIGHT,
+                          **earlier("Put the books in colour order.")},
+     [f'Question: Does "Put the books in colour order." still stand after "{HEIGHT}"?'], [REPLACE], [COLOUR_W, HEIGHT_W],
+     [COLOUR_R]),
+    ("still stand?, replaced by a dropped item: still stands picked",
+     A.replace(COLOUR_R, COLOUR_R.split(": by ")[0] + ': by "Reading streaks" (dropped)'),
+     {"round-1/stands-a.md": COLOUR_KEPT},
+     ['Question: Does "Put the books in colour order." still stand after "Reading streaks"?'], [STILL], [COLOUR_W],
+     [COLOUR_R]),
+    ("rule out?, a screen of the earlier round shows a Term: not ruled out picked",
+     A.replace(LAPTOP_RULED + "\n", ""), earlier("Show me every book I own, newest first.", "Back up to the cloud"),
+     [f"Question: {Q_LAPTOP}"], [NOT_RULED], [], ["Anything off this laptop"]),
+    ("ask for anything?, a row of the earlier round traces the line: a want too picked",
+     A.replace(BETTER, BETTER + "\n" + LABELS_W), earlier("Forget the labels."),
+     ['Question: Does "Forget the labels." ask for anything besides ruling out Printed labels?'], [WANT_TOO],
+     [LABELS_W, LABELS_RULED], []),
+    ("a question already asked, still open: printed with the question's id, still a want",
+     COLOUR_KEPT, {"round-1/decisions.md": decisions("open")}, [f"Question: {Q_COLOUR}", "Asked: Q2"], [REPLACE],
+     [COLOUR_W], [COLOUR_R]),
     ("a question answered with the pick: not printed, the pick stands",
-     A.replace(COLOUR_R + "\n", "").replace(BETTER, BETTER + "\n" + COLOUR_W),
-     {"round-1/decisions.md": decisions("answered: No, the later words replace it")}, [], [], []),
+     COLOUR_KEPT, {"round-1/decisions.md": decisions(f"answered: {REPLACE}")}, [], [], [], []),
     ("a question answered otherwise: not printed, the other reading stands",
-     A.replace(COLOUR_R + "\n", "").replace(BETTER, BETTER + "\n" + COLOUR_W),
-     {"round-1/decisions.md": decisions("answered: Both, colour within each day")}, [], [COLOUR_W], [COLOUR_R]),
+     COLOUR_KEPT, {"round-1/decisions.md": decisions("answered: Both, colour within each day")}, [], [], [COLOUR_W],
+     [COLOUR_R]),
+    ("a question answered with the other reading's words: that reading",
+     COLOUR_KEPT, {"round-1/decisions.md": decisions(f"answered: {STILL}")}, [], [], [COLOUR_W], [COLOUR_R]),
+    ("a question picked still stands, answered in other words: the other reading, replaced",
+     COLOUR_KEPT, {"round-1/decisions.md": decisions("answered: Only within a shelf", pick=STILL)}, [], [], [], []),
+    ("a rule-out question answered no: not ruled out",
+     A.replace(LAPTOP_RULED + "\n", ""), {"round-1/decisions.md": decisions(f"answered: {NOT_RULED}", RULES, Q_LAPTOP)},
+     [], [], [], ["Anything off this laptop"]),
     ("the answer's line in said.md isn't sorted",
      A, {"said.md": SAID + '- (decision page, December 8th, 2026, owner, Q2 picked) "No, the later words replace it"\n',
-         "round-1/decisions.md": decisions("answered: No, the later words replace it")}, [], [], []),
+         "round-1/decisions.md": decisions(f"answered: {REPLACE}")}, [], [], [], []),
     ("someone else's line placed by one sort only: kept as placed",
-     A.replace(BETTER, BETTER + '\n- Late books: "Could it track late books?" (msg 9, a friend)'), {}, [],
+     A.replace(BETTER, BETTER + '\n- Late books: "Could it track late books?" (msg 9, a friend)'), {}, [], [],
      ['- Late books: "Could it track late books?" (msg 9, a friend)'], []),
-    ("someone else's line placed apart by both sorts: asked",
+    ("someone else's line placed apart by both sorts: asked, a want until answered",
      A.replace(BETTER, BETTER + '\n- Late books: "Could it track late books?" (msg 9, a friend)'),
      {"round-1/stands-a.md": A.replace("## Replaced\n", '## Replaced\n- "Could it track late books?" (msg 9, a friend): by "Forget the labels." (chat, December 6th, 2026, owner)\n')},
-     ['Question: Does "Could it track late books?" still stand after "Forget the labels."?'],
-     ['- "Could it track late books?" (msg 9, a friend): by'], []),
+     ['Question: Does "Could it track late books?" still stand after "Forget the labels."?'], [REPLACE],
+     ['- Late books: "Could it track late books?" (msg 9, a friend)'], ['- "Could it track late books?" (msg 9, a friend): by']),
+    # Ruled out entries compared thing by thing: Terms join only the same thing's entry
+    ("one sort rules out a second thing on a line both rule out: asked, its Terms never join the other thing",
+     A.replace(LAPTOP_RULED, LAPTOP_RULED + "\n" + PHONE_APPS), {}, [f"Question: {Q_PHONE_APPS}"], [RULES], [],
+     ["Phone apps", "app, apps"]),
+    ("a second thing one sort rules out, answered yes: its own entry, its own Terms",
+     A.replace(LAPTOP_RULED, LAPTOP_RULED + "\n" + PHONE_APPS),
+     {"round-1/decisions.md": decisions(f"answered: {RULES}", RULES, Q_PHONE_APPS)}, [], [],
+     [LAPTOP_RULED + "\n" + PHONE_APPS], []),
+    ("a second thing one sort rules out, the earlier round's screen showing it: not ruled out picked",
+     A.replace(LAPTOP_RULED, LAPTOP_RULED + "\n" + PHONE_APPS),
+     earlier("Show me every book I own, newest first.", "Get the apps"), [f"Question: {Q_PHONE_APPS}"], [NOT_RULED], [],
+     ["Phone apps"]),
+    ("the same thing named apart, sharing a name word only: one thing, Terms joined",
+     A.replace("- Anything off this laptop:", "- Off-laptop storage:").replace("Terms: cloud, sync", "Terms: servers"), {},
+     [], [], ["- Anything off this laptop:", "Terms: cloud, sync, servers"], []),
+    ("on a line that only says no, one entry each is one thing, whatever its name",
+     A.replace("- Reading streaks: \"Reading streaks\" (dropped)\n  Terms: streak, streaks",
+               "- Daily goals: \"Reading streaks\" (dropped)\n  Terms: goal"), {}, [], [], ["Terms: streak, streaks, goal"], []),
+    # a Ruled out Term in a standing want's own words: a conflict, asked; the term off the entry until answered yes
+    ("a Term in a want said after the limit: asked, not ruled out picked, the term off the entry",
+     A.replace("Terms: cloud, sync", "Terms: cloud, sync, colour"), {}, [f"Question: {Q_OVER_COLOUR}"], [NOT_RULED], [], []),
+    ("a Term in a want said before the limit: asked, ruled out picked, the term off the entry until answered",
+     A.replace("Terms: cloud, sync", "Terms: cloud, sync, every book"), {}, [f"Question: {Q_OVER_EVERY}"], [RULES], [], []),
+    ("a Term in a want a row of the earlier round traces: not ruled out picked",
+     A.replace("Terms: cloud, sync", "Terms: cloud, sync, every book"), earlier("Show me every book I own, newest first."),
+     [f"Question: {Q_OVER_EVERY}"], [NOT_RULED], [], []),
+    ("a conflict already asked, still open: printed with the question's id",
+     A.replace("Terms: cloud, sync", "Terms: cloud, sync, every book"),
+     {"round-1/decisions.md": decisions("open", RULES, Q_OVER_EVERY)}, [f"Question: {Q_OVER_EVERY}", "Asked: Q2"], [RULES],
+     [], []),
+    ("a conflict answered yes: the term stays and the want is Replaced by the limit",
+     A.replace("Terms: cloud, sync", "Terms: cloud, sync, every book"),
+     {"round-1/decisions.md": decisions(f"answered: {RULES}", RULES, Q_OVER_EVERY)}, [], [],
+     ['- "Show me every book I own, newest first." (chat, December 5th, 2026, owner): by ' + LAPTOP_Q,
+      "Terms: cloud, sync, every book"], [NEWEST]),
+    ("a conflict answered no: the term stays off, nothing printed",
+     A.replace("Terms: cloud, sync", "Terms: cloud, sync, every book"),
+     {"round-1/decisions.md": decisions(f"answered: {NOT_RULED}", RULES, Q_OVER_EVERY)}, [], [], [], []),
+    ("a Term in the want on the entry's own line: no conflict",
+     A.replace("Terms: cloud, sync", "Terms: cloud, sync, laptop"), {}, [], [], ["Terms: cloud, sync, laptop"], []),
+    # a removal asked on the decision page: nothing moves until the owner answers
+    ("a removal still open: nothing changes", A, {"round-1/decisions.md": removal(RM_COLOUR, "open")}, [], [], [], []),
+    ("a removal answered remove: nothing changes", A,
+     {"round-1/decisions.md": removal(RM_COLOUR, f"answered: {REMOVE}", REMOVE)}, [], [], [], []),
+    ("a removal answered keep: the words it rests on stand as a want, named for the row", A,
+     {"round-1/decisions.md": removal(RM_COLOUR, f"answered: {KEEP}")}, [], [],
+     ['- Colours: "Put the books in colour order." (chat, December 5th, 2026, owner)'], [COLOUR_R]),
+    ("a removal answered keep: the Term in the row's name goes; one in its words is a conflict, asked; the entry, "
+     "left with none, goes, and its line that only said no is Replaced by the kept one",
+     A, {"round-1/decisions.md": removal(RM_LABELS, f"answered: {KEEP}")},
+     ['Question: Does "Forget the labels." rule out Printed labels, which "Each book gets a printed label." asks for?'],
+     [NOT_RULED],
+     ['- Labels: "Each book gets a printed label." (decision page, December 6th, 2026, owner, accepted P2)',
+      '- "Forget the labels." (chat, December 6th, 2026, owner): by "Each book gets a printed label." (decision page, '
+      'December 6th, 2026, owner, accepted P2)'], [LABELS_RULED, LABEL_R]),
     ("the earlier round's Terms kept with --keep",
-     A, {"round-0/stands.md": A.replace("Terms: label, labels", "Terms: label, labels, sticker")}, [], ["Terms: label, labels, sticker"],
-     ["Terms: label, labels\n"]),
+     A, {"round-0/stands.md": A.replace("Terms: label, labels", "Terms: label, labels, sticker")}, [], [],
+     ["Terms: label, labels, sticker"], ["Terms: label, labels\n"]),
 ]
 FAILS = [
     ("a draft missing an owner line", A.replace(NEWEST + "\n", ""), "is in no section of stands.md"),
@@ -134,7 +277,7 @@ def run(root, b, extra, write=True):
             f.write(text)
     rnd = os.path.join(root, "round-1")
     args = [os.path.join(rnd, "stands-a.md"), os.path.join(rnd, "stands-b.md")]
-    if "round-0/stands.md" in extra:
+    if any(k.startswith("round-0/") for k in extra):
         args += ["--keep", os.path.join(root, "round-0", "stands.md")]
     if write:
         args += ["--write", os.path.join(rnd, "stands.md")]
@@ -148,20 +291,21 @@ def run(root, b, extra, write=True):
 
 class TestCompareStands(unittest.TestCase):
     def test_rows(self):
-        for row, b, extra, printed, has, lacks in ROWS:
+        for row, b, extra, printed, picks, has, lacks in ROWS:
             with self.subTest(row), tempfile.TemporaryDirectory() as root:
                 p, merged = run(root, b, extra)
                 lines = p.stdout.splitlines()
                 self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
-                n = sum(l.startswith("DISAGREE ") for l in lines)
+                n = sum(l.startswith(("DISAGREE ", "CONFLICT ")) for l in lines)
                 self.assertEqual(lines[-1], f"DISAGREEMENTS: {n}")
                 self.assertEqual([l for l in lines if l.startswith(("Question: ", "Asked: "))], printed, p.stdout)
                 self.assertEqual(n, sum(l.startswith("Question: ") for l in printed))
-                for l in lines:
-                    if l.startswith("Pick: "):
-                        self.assertIn(l[6:], ("No, the later words replace it", "Yes, it rules that out",
-                                              "No, it only rules that out"))
-                # the merge: A as it is, less what it lacks and with what it has; a disagreement at its pick is A
+                self.assertEqual([l[len("Pick: "):] for l in lines if l.startswith("Pick: ")], picks, p.stdout)
+                whys = [l for l in lines if l.startswith("Why: ")]
+                self.assertEqual(len(whys), n)
+                for w in whys:
+                    self.assertTrue(w.endswith(" Nothing changes until you answer."), w)
+                # the merge: A as it is, less what it lacks and with what it has
                 for h in has:
                     self.assertIn(h, merged)
                 for l in lacks:
@@ -179,6 +323,60 @@ class TestCompareStands(unittest.TestCase):
                 self.assertTrue(any(want in l for l in lines), p.stdout)
                 self.assertEqual(lines[-1], f"FAILS: {len(lines) - 1}")
                 self.assertIsNone(merged)
+
+    def test_a_real_clean(self):
+        """The two sorts a Clean made on the owner's approved round (December 7th, 2026), seven questions open: each
+        line the approved board traces stays a want, the one rule-out only one sort gave isn't written, and only an
+        answer moves a line."""
+        src = os.path.join(HERE, "fixtures", "feedling-clean")
+        kept = ["Unread count beside every feed and folder", "List view: headlines only", "Expanded view: whole items",
+                "Starred items", "Mobile version (2006), apps (2008, 2010)",
+                "an option in hamburger menu to default to either opening the article in the reader or in a browswer"]
+        for answered in (False, True):
+            with self.subTest(answered=answered), tempfile.TemporaryDirectory() as root:
+                for d in ("round-1", "round-2"):
+                    os.makedirs(os.path.join(root, d))
+                for f in ("said.md", "round-1/board.md", "round-2/stands-a.md", "round-2/stands-b.md", "round-2/decisions.md"):
+                    with open(os.path.join(src, f), encoding="utf-8") as i, open(os.path.join(root, f), "w", encoding="utf-8") as o:
+                        text = i.read()
+                        if answered and f.endswith("decisions.md"):  # Q10 answered with its stored pick
+                            head, _, tail = text.partition("### Q10")
+                            text = head + "### Q10" + tail.replace("Status: open", f"Status: answered: {REPLACE}", 1)
+                        o.write(text)
+                rnd = os.path.join(root, "round-2")
+                p = subprocess.run([sys.executable, COMPARE, os.path.join(rnd, "stands-a.md"), os.path.join(rnd, "stands-b.md"),
+                                    "--keep", os.path.join(root, "round-1", "stands.md"), "--write", os.path.join(rnd, "stands.md")],
+                                   capture_output=True, text=True)
+                lines = p.stdout.splitlines()
+                with open(os.path.join(rnd, "stands.md"), encoding="utf-8") as f:
+                    merged = f.read()
+                wants, _, rest = merged.partition("## Ruled out")
+                ruled_out, _, replaced = rest.partition("## Replaced")
+                # then the thing only one sort rules out on "Just me" (phone and tablet apps: on the approved screens),
+                # and one Term found in a standing want's own words (folder)
+                picks = [STILL, STILL, STILL, STILL, REPLACE, RULES, STILL, NOT_RULED, NOT_RULED]
+                asked = ["Q8", "Q9", "Q10", "Q11", "Q12", "Q13", "Q14"]
+                if answered:
+                    del picks[2], asked[2]
+                self.assertEqual(sum(l.startswith("CONFLICT ") for l in lines), 1, p.stdout)
+                self.assertIn('Question: Does "Just me" rule out Phone and tablet apps?', lines)
+                # the leak: that sort's "app, apps" never join the other sort's sharing entry
+                sharing = next(l for l in ruled_out.splitlines()[ruled_out.splitlines().index(
+                    next(x for x in ruled_out.splitlines() if x.startswith("- Sharing with anyone else:"))) + 1:])
+                self.assertNotRegex(sharing, r"\bapps?\b")
+                self.assertNotIn("Phone and tablet apps", ruled_out)
+                self.assertIn('Question: Does "Folders for feeds" rule out Folders for feeds, which "Unread count beside '
+                              'every feed and folder" asks for?', lines)
+                # "folder" leaves the entry while the question is open: an unread count asks for it
+                self.assertIn("  Terms: folders, feed folder, feed folders, folder tree, nested feeds\n", merged)
+                self.assertEqual([l[6:] for l in lines if l.startswith("Pick: ")], picks, p.stdout)
+                self.assertEqual([l[7:] for l in lines if l.startswith("Asked: ")], asked, p.stdout)
+                for q in kept:
+                    moved = answered and q.startswith("Expanded")
+                    self.assertEqual(f'"{q}"' in wants, not moved, q)
+                    self.assertEqual(f'- "{q}"' in replaced, moved, q)
+                self.assertNotIn("Finding feeds by searching", ruled_out)
+                self.assertIn('- "Share items"', replaced)  # both sorts agree: not a question
 
     def test_usage(self):
         p = subprocess.run([sys.executable, COMPARE, "one.md"], capture_output=True, text=True)

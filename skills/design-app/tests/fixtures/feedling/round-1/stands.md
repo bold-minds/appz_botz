@@ -42,7 +42,7 @@
 - Anything run or kept online: "This is a local only website at this time." (decision page, December 7th, 2026, owner, Q1 picked)
   Terms: server, servers, cloud, hosted, hosting
 - Other people, accounts and signing in: "Just me" (decision page, December 7th, 2026, owner, Q2 picked)
-  Terms: sign in, sign-in, log in, account, accounts, password, other users, sign up, server, cloud, hosted, hosting
+  Terms: sign in, sign-in, log in, account, accounts, password, other users, sign up
 - Adding a website by its address, and watched websites: "Let's actually remove the \"Add a website\" feature completely" (decision page, December 7th, 2026, owner, Q6 answered, replaces "Add any website by its address, even one with no feed")
   Terms: Add a website, Add any website, watched website, watched websites, website with no feed, by its address
 - Keyboard shortcuts: "Keyboard shortcuts; ? lists them all" (dropped)
