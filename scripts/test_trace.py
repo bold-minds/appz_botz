@@ -88,13 +88,9 @@ Arrows:
 |---|---|---|
 | install | Milestone 1 | one command |
 | start | Milestone 1 | task start |
-| background running | N/A | it runs only while open |
 | first run | Milestone 1 | an empty Inbox |
-| config | N/A | nothing to set |
 | data upgrades | Milestone 2 | the store has a version |
 | error states | Milestone 1 | a failed send says so |
-| sign-in and sign-out | N/A | one person, one machine |
-| docs | Milestone 1 | README says how to run it |
 | release | Milestone 1 | release to test on merge |
 | update | Milestone 1 | install over it |
 
@@ -347,16 +343,31 @@ class Trace(unittest.TestCase):
         self.assertGaps("milestones", 3, "ends at `pager`", "`server` -> `pager` is added by no milestone",
                         "adds arrow `server` -> `mailer`, which is not in the whole app")
 
-    def test_frame_lines_in_milestone_one(self):
+    def test_frame_lines_are_the_apps_own(self):
+        # no fixed Frame list: an app no one asked to release to test has no such line, and no Frame at all is no gap
         self.change("milestones.md", "- stop: `task stop`\n", "")
-        self.assertGaps("milestones", 1, "Milestone 1's `Frame:` has no `- stop:` line")
+        self.change("milestones.md", "- release to test: each merge releases to test\n", "")
+        self.assertGaps("milestones", 0)
+        self.change("milestones.md", "Frame:\n- install: one command puts it on the machine\n- start: `task start`\n"
+                    "- update: install the next release over it\n", "")
+        self.assertGaps("milestones", 0)
 
     def test_cross_cutting_rows(self):
-        self.change("milestones.md", "| config | N/A | nothing to set |\n", "")
-        self.change("milestones.md", "| background running | N/A | it runs only while open |", "| background running | N/A |  |")
+        # no fixed list: a concern left out is no gap; each row there is owned by a milestone that exists, never N/A
+        self.change("milestones.md", "| release | Milestone 1 | release to test on merge |\n", "")
+        self.assertGaps("milestones", 0)
+        self.change("milestones.md", "| first run | Milestone 1 | an empty Inbox |",
+                    "| background running | N/A | it runs only while open |")
+        self.change("milestones.md", "| start | Milestone 1 |", "| start |  |")
         self.change("milestones.md", "| data upgrades | Milestone 2 |", "| data upgrades | Milestone 7 |")
-        self.assertGaps("milestones", 3, "no `config` row", "`background running` is owned by `N/A`",
-                        "`data upgrades` is owned by `Milestone 7`")
+        self.assertGaps("milestones", 3, "`background running` is owned by `N/A`: a concern the app doesn't have",
+                        "`start` is owned by `no one`", "`data upgrades` is owned by `Milestone 7`: give a milestone")
+
+    def test_cross_cutting_with_no_rows(self):
+        text = self.files["milestones.md"]
+        table = text[text.index("| install |"):text.index("## Not in any milestone yet")]
+        self.change("milestones.md", table, "\n")
+        self.assertGaps("milestones", 1, "`## Cross-cutting` has no row")
 
     def test_no_whole_app_or_cross_cutting(self):
         self.files["milestones.md"] = self.files["milestones.md"].split("## Milestone 1")[0].split("## The whole app")[0] \
@@ -458,7 +469,7 @@ class Trace(unittest.TestCase):
     # Full chain and usage.
     def test_full_reports_each_stage(self):
         self.change("requirements.md", "From: round-1/screens.html#inbox\n", "")
-        self.change("milestones.md", "| docs | Milestone 1 | README says how to run it |\n", "")
+        self.change("milestones.md", "| start | Milestone 1 |", "| start | N/A |")
         self.change("M1.design.md", "- `01-2` attach `TestSendServerDown`\n", "")
         code, out = self.run_trace("full")
         self.assertIn("GAP requirements:", out)
@@ -552,10 +563,22 @@ class Trace(unittest.TestCase):
         self.assertIn("GAPS: 0", out, out)  # the System row is no part a milestone must reach
         self.change("milestones.md", "Requirements: A1, A2", "Requirements: A1")
         code, out = self.run_trace("milestones", *args)
-        self.assertIn("design part 2. One feed (`screens/feed.html`) is reached by no milestone", out, out)
+        self.assertIn("board row 2. One feed (`screens/feed.html`) is reached by no requirement placed in a milestone",
+                      out, out)
         self.assertIn("requirement A2 is in no milestone", out, out)
         self.assertIn("GAPS: 2", out, out)
         self.assertNotIn("system.svg", out)
+
+    def test_board_row_reached_only_by_a_requirement_placed(self):
+        # on a board, a flow naming the row doesn't reach it, nor does its one requirement waiting under Not yet
+        self.board_args = self.use_board()
+        self.files["milestones.md"] = MILESTONES.replace("; the About page shows", "; One feed shows it") \
+            .replace("Requirements: A1, A2", "Requirements: A1").replace("(none)", '- A2: Said: "later" (Mar 3)')
+        self.write()
+        args = self.board_args + ["--milestones", os.path.join(self.d, "milestones.md")]
+        code, out = self.run_trace("milestones", *args)
+        self.assertIn("board row 2. One feed (`screens/feed.html`) is reached by no requirement placed", out, out)
+        self.assertIn("GAPS: 1", out, out)
 
     def test_ids_without_a_colon(self):
         self.files["requirements.md"] = "# Milestone 2\n\n- SM-1 Save a link.\n- SM-4 * Remove a link.\n\nLines marked * were added by AI.\n"

@@ -25,10 +25,14 @@ Input formats:
   when several parts share one path, the part's name must appear too.
 - Milestones: `## Milestone N: <name>` sections, each with `Requirements: <ids>`, a `Flows:` block
   (``- `send-and-reply`: <sentence>``), a `Parts:` block (``- adds `store`: <what>`` or ``- changes `server`: <what>``)
-  and an optional `Arrows:` block (``- adds `cli` -> `server`: <label>``). Milestone 1 has a `Frame:` block with
-  `- install:`, `- start:`, `- stop:`, `- update:` and `- release to test:` lines. `## The whole app` has `Parts:`,
+  and an optional `Arrows:` block (``- adds `cli` -> `server`: <label>``). `## The whole app` has `Parts:`,
   `Arrows:` and `Outside edges:` blocks in the same forms without adds/changes. `## Cross-cutting` is a table:
-  concern | owner (`Milestone N` or `N/A`) | how, or the reason for N/A. `## Not in any milestone yet` lists ids.
+  concern | owner (`Milestone N`, a milestone that exists) | how; one row per concern the app has, no fixed list and
+  no `N/A` row. Milestone 1's `Frame:` lines are the app's own: none is required here (plan-milestones'
+  check-milestones.py checks their form). `## Not in any milestone yet` lists ids. On a board, every row is reached
+  by a requirement placed in a milestone; on the older design index, a flow naming the part, or every requirement
+  that builds it waiting under Not in any milestone yet, also reaches it. Older milestones files (a fixed Frame,
+  `N/A` rows) still read for `scenarios --milestones`.
 - Stories: Markdown files named `<number>-<action>.md` with a numbered `## Scenarios` list; scenario 2 of story 03
   is `03-2`. Each scenario line names its requirement ids.
 - Milestone design (the map): a `## Scenario → test` section, one line per scenario:
@@ -44,9 +48,6 @@ import re
 import sys
 
 ID_PAT = r"[A-Z][A-Z0-9]*-\d+|[A-Z]{1,3}\d+"
-CROSS_CUTTING = ["install", "start", "background running", "first run", "config", "data upgrades",
-                 "error states", "sign-in and sign-out", "docs", "release", "update"]
-FRAME = ["install", "start", "stop", "update", "release to test"]
 SKIP_DIRS = {".git", "node_modules", "vendor", "dist", "build", "__pycache__", ".venv"}
 TEST_PATH = re.compile(r"(^|[/_.\-])(tests?|spec|specs|e2e|flows?)([/_.\-]|$)", re.I)
 
@@ -426,6 +427,7 @@ def stage_requirements(design_text, req_text, gap):
 
 def stage_milestones(design_text, req_text, ms_text, gap):
     _, parts = parse_design(design_text)
+    board = is_board(design_text)
     reqs = parse_requirements(req_text)
     ms, notyet, whole, cross = parse_milestones(ms_text)
     g = lambda msg: gap("milestones", msg)
@@ -454,6 +456,9 @@ def stage_milestones(design_text, req_text, ms_text, gap):
     for p in parts:
         by_req = [i for i, fs in reqs.items() if any(names_part(f, p) for f in fs)]
         if any(i in placed for i in by_req):
+            continue
+        if board:  # an approved board row is built: only a requirement placed in a milestone reaches it
+            g(f"board row {p['name']} (`{p['path']}`) is reached by no requirement placed in a milestone")
             continue
         if any(mentions_part(FLOW_LINE.match(l).group(2), p) for m in ms for l in m["flows"] if FLOW_LINE.match(l)):
             continue
@@ -493,16 +498,6 @@ def stage_milestones(design_text, req_text, ms_text, gap):
                 g(f"Milestone {m['n']}: arrow line not in the form - adds `a` -> `b`: <what crosses>: {l.strip()[:100]}")
             elif a.group(1) == "adds":
                 arrows_added.add((a.group(2), a.group(3)))
-    m1 = next((m for m in ms if m["n"] == 1), None)
-    if m1 is not None:
-        frame = {}
-        for l in m1["frame"] or []:
-            f = re.match(r"^\s*[-*]\s+([^:]+):\s*(\S.*)$", l)
-            if f:
-                frame[f.group(1).strip().strip("`").lower()] = f.group(2)
-        for k in FRAME:
-            if k not in frame:
-                g(f"Milestone 1's `Frame:` has no `- {k}:` line")
     if whole is None:
         g("no `## The whole app` section with its parts, arrows and outside edges")
     else:
@@ -542,25 +537,24 @@ def stage_milestones(design_text, req_text, ms_text, gap):
     if cross is None:
         g("no `## Cross-cutting` table")
     else:
-        rows = {}
+        rows = []
         for l in cross:
             cells = [c.strip() for c in l.strip().strip("|").split("|")]
             if not cells or set("".join(cells)) <= set("-: ") or cells[0].lower() in ("concern", "what"):
                 continue
-            rows[cells[0].strip("`*").lower()] = cells
-        for k in CROSS_CUTTING:
-            c = rows.get(k)
-            if c is None:
-                g(f"Cross-cutting has no `{k}` row")
-                continue
+            rows.append(cells)
+        if not rows:
+            g("`## Cross-cutting` has no row: one per concern the app has, each owned by a milestone")
+        for c in rows:  # no fixed list: each row there is owned by a milestone that exists, and none is N/A
+            k = c[0].strip("`*")
             owner = c[1].strip("`* ") if len(c) > 1 else ""
-            why = c[2] if len(c) > 2 else ""
             o = re.match(r"^Milestone\s+(\d+)$", owner)
             if o and int(o.group(1)) in numbers:
                 continue
-            if owner.upper() == "N/A" and why.strip(" -"):
+            if owner.upper().strip(".") in ("N/A", "NA", "NONE", "-", ""):
+                g(f"Cross-cutting `{k}` is owned by `{owner or 'no one'}`: a concern the app doesn't have is no row")
                 continue
-            g(f"Cross-cutting `{k}` is owned by `{owner}`: give a milestone that exists, or N/A with its reason")
+            g(f"Cross-cutting `{k}` is owned by `{owner}`: give a milestone that exists")
 
 
 def stage_scenarios(req_text, story_paths, ms_text, milestone, gap):

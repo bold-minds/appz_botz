@@ -1,0 +1,2 @@
+{"kind": "draft", "timeout_s": 600, "design": "case/design", "round": "round-1", "requirements": "case/requirements",
+ "folder": "case/plan", "absent": ["release to test", "test copy"]}
