@@ -28,7 +28,7 @@ decisions.md, in this form and no other:
   Status: open | answered: <the answer>
   Decided: <date>                     once Status isn't open
 
-The calls file is what the page copies, one line per call:
+The calls file is the `lines` field the page saves to its store, one line per call:
   P1: accept | P2: change: <sentence> | P3: reject | Q1: pick | Q2: answer: <text>
 """
 import json

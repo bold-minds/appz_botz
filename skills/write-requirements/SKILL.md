@@ -10,7 +10,7 @@ description: Write an app's requirements, once per app, from what people said an
 - The design the owner approved at markup: `design-app`'s latest round folder, with `system.md` holding `## Interface` (one line per part, `- <part>: <path> (approved <date>)`; a `(proposed)` part is not agreed yet), `## Decisions` (each `proposed` or `approved`) and `## Questions` (each with a pick), and the interface files those paths point to.
 - A folder to write in.
 - The `skillz:settle-question` skill.
-- When revising: that folder as this skill left it, and the owner's calls, as the lines the decision page copies (`P1: accept`, `P2: change: <sentence>`, `P3: reject`, `Q1: pick`, `Q2: answer: <text>`), with the date they were made.
+- When revising: that folder as this skill left it, and the owner's calls, as the lines the decision page saves to its store (`P1: accept`, `P2: change: <sentence>`, `P3: reject`, `Q1: pick`, `Q2: answer: <text>`), with the date they were made.
 
 ## Out
 Written in the folder, under `data/`:
@@ -34,7 +34,7 @@ Written in the folder, under `data/`:
   ```
   Each requirement has at least one `Said:` or `From:` line. Ids run `A1`, `A2`, … across the file and never change.
 - `decisions.md`: the proposals and questions, in the form `scripts/decisions.py` gives.
-- `decide.html`: the decision page, built from `decisions.md` by `scripts/decisions.py page`. Where it is published with a store, it saves the owner's calls there (doc `decisions/calls`, field `lines`); elsewhere the owner copies the lines.
+- `decide.html`: the decision page, built from `decisions.md` by `scripts/decisions.py page`. It is published with a store (the `db` capability) and saves the owner's calls there as they are made (doc `decisions/calls`: field `lines`, and `notes` for the note on each card); it has no copy button.
 
 Returned to the caller:
 - Where the four files are; the page is for the owner, and the caller publishes it.
