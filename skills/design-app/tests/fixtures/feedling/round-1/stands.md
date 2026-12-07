@@ -24,6 +24,8 @@
 - All items shows its unread total: "All items shows its unread total." (decision page, December 7th, 2026, owner, accepted P3)
 - Mark all read can be undone: "Mark all read can be undone." (decision page, December 7th, 2026, owner, accepted P4)
 - An empty Starred list says how to star: "An empty Starred list says how to star an item." (decision page, December 7th, 2026, owner, accepted P6)
+- Each device keeps its own reads: "No, each device keeps its own" (decision page, December 7th, 2026, owner, Q1 picked)
+- Feedling is just for you: "Just me" (decision page, December 7th, 2026, owner, Q2 picked)
 - Expanded view shows summaries, with Read article: "The summary, with Read article to open the whole article" (decision page, December 7th, 2026, owner, Q3 picked)
 - List view marks an item read once it scrolls away: "Yes, once the item is not in view it is considered read." (decision page, December 7th, 2026, owner, Q4 answered, list view)
 - Offline keeps unread newest first, then starred, up to 2,000: "Unread items newest first, then starred, up to 2,000" (decision page, December 7th, 2026, owner, Q5 picked)
@@ -35,10 +37,12 @@
 - Article: how long ago, where the web address was: "Move this to where the url is being shown" (design board comment on Article in Feedling, phone, December 7th, 2026, owner)
 
 ## Ruled out
-- Reads kept in step across devices, or anything run online for it: "No, each device keeps its own" (decision page, December 7th, 2026, owner, Q1 picked)
-  Terms: sync, synced, server, cloud, hosted
+- Reads kept in step across devices: "No, each device keeps its own" (decision page, December 7th, 2026, owner, Q1 picked)
+  Terms: sync, synced, syncing, sync across devices
+- Anything run or kept online: "This is a local only website at this time." (decision page, December 7th, 2026, owner, Q1 picked)
+  Terms: server, servers, cloud, hosted, hosting
 - Other people, accounts and signing in: "Just me" (decision page, December 7th, 2026, owner, Q2 picked)
-  Terms: sign in, sign-in, log in, account, accounts, password, other users
+  Terms: sign in, sign-in, log in, account, accounts, password, other users, sign up, server, cloud, hosted, hosting
 - Adding a website by its address, and watched websites: "Let's actually remove the \"Add a website\" feature completely" (decision page, December 7th, 2026, owner, Q6 answered, replaces "Add any website by its address, even one with no feed")
   Terms: Add a website, Add any website, watched website, watched websites, website with no feed, by its address
 - Keyboard shortcuts: "Keyboard shortcuts; ? lists them all" (dropped)
@@ -66,7 +70,7 @@
 - A +1 button: "+1 button (2011-2013)" (dropped)
   Terms: +1
 - A front page of new items: "Front page of new items at a glance" (dropped)
-  Terms: front page
+  Terms: front page, at a glance
 - Feed bundles: "Feed bundles (2008)" (dropped)
   Terms: bundle, bundles
 - Reading trends: "Reading trends: what you read, when, which feeds went quiet" (dropped)

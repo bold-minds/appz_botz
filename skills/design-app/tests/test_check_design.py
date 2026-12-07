@@ -50,6 +50,7 @@ STANDS = """# What stands: Shelf
 ## Wants
 - Every book, newest first: "Show me every book I own, newest first." (chat, December 5th, 2026, owner)
 - Lending: "Lend a book to a friend and see who has it." (chat, December 5th, 2026, owner)
+- Only this laptop: "Keep it on this laptop only." (decision page, December 6th, 2026, owner, Q1 answered)
 - Its name: "Call it the \\"Shelf\\" app." (chat, December 6th, 2026, owner)
 - Newest first, not colour: "Newest first is better than colour." (chat, December 6th, 2026, owner)
 
@@ -69,6 +70,17 @@ STANDS = """# What stands: Shelf
 P3_REPLACED = '- "Each book gets a printed label." (decision page, December 6th, 2026, owner, accepted P3): by "Forget the labels." (chat, December 6th, 2026, owner)\n'
 P3_WANTED = '- Printed labels: "Each book gets a printed label." (decision page, December 6th, 2026, owner, accepted P3)\n'
 STREAKS = '- Reading streaks: "Reading streaks" (dropped)\n  Terms: streak, streaks\n'
+LAPTOP_WANTED = '- Only this laptop: "Keep it on this laptop only." (decision page, December 6th, 2026, owner, Q1 answered)\n'
+COLOUR_REPLACED = '- "Put the books in colour order." (chat, December 5th, 2026, owner): by "Newest first is better than colour." (chat, December 6th, 2026, owner)'
+SETTLED_Q = """
+### Q3
+Question: Does "Put the books in colour order." still stand after "Newest first is better than colour."?
+Blocks: what stands
+Pick: No, the later words replace it
+Why: One sort kept it as a want; the other read the later words as replacing it.
+Status: answered: No, the later words replace it
+Decided: December 7th, 2026
+"""
 BOARD_MD = """# Board: Shelf
 
 ## Your calls
@@ -269,22 +281,42 @@ ROWS = [
      "matches more than one line of said.md"),
     ("an owner line in no section", {"round-1/stands.md": STANDS.replace('- Its name: "Call it the \\"Shelf\\" app." (chat, December 6th, 2026, owner)\n', "")}, {},
      "said.md's line (chat, December 6th, 2026, owner) \"Call it the"),
-    ("an owner line in two sections",
-     {"round-1/stands.md": STANDS.replace("## Replaced", '- Another name: "Call it the \\"Shelf\\" app." (chat, December 6th, 2026, owner)\n  Terms: nickname\n\n## Replaced')}, {},
-     "is in more than one section of stands.md: Ruled out, Wants"),
+    ("an owner line under both Wants and Replaced",
+     {"round-1/stands.md": STANDS.replace("\n## Ruled out", '- Colour order: "Put the books in colour order." (chat, December 5th, 2026, owner)\n\n## Ruled out')}, {},
+     "is under both ## Wants and ## Replaced"),
+    ("a Wants line quoted under Ruled out, and one line backing two Ruled out entries",
+     {"round-1/stands.md": STANDS.replace("  Terms: cloud, sync\n", "  Terms: cloud, sync\n- Anyone else: \"Keep it on this laptop only.\" (decision page, December 6th, 2026, owner, Q1 answered)\n  Terms: other users\n")}, {}, None),
+    ("a line that only says no, under Ruled out alone",
+     {"round-1/stands.md": STANDS.replace(LAPTOP_WANTED, "")}, {}, None),
+    ("a Ruled out entry quoting a Replaced line",
+     {"round-1/stands.md": STANDS.replace("## Replaced", '- Colour order: "Put the books in colour order." (chat, December 5th, 2026, owner)\n  Terms: colour order\n\n## Replaced')}, {},
+     "is under ## Replaced and quoted under ## Ruled out"),
     ("a dropped item in no section", {"round-1/stands.md": STANDS.replace(STREAKS, "")}, {},
      "said.md's line (dropped) Reading streaks is in no section"),
     ("a dropped item under Wants",
      {"round-1/stands.md": STANDS.replace(STREAKS, "").replace("\n## Ruled out", '- Streaks: "Reading streaks" (dropped)\n\n## Ruled out')}, {},
-     "dropped item Reading streaks is under ## Wants, not ## Ruled out"),
+     "dropped item Reading streaks is under ## Wants: it only says no"),
+    ("a dropped item under Wants and quoted under Ruled out",
+     {"round-1/stands.md": STANDS.replace("\n## Ruled out", '- Streaks: "Reading streaks" (dropped)\n\n## Ruled out')}, {},
+     "dropped item Reading streaks is under ## Wants: it only says no"),
+    ("an answer to a question on what stands, in no section",
+     {"said.md": SAID.replace("\n## Dropped", '- (decision page, December 7th, 2026, owner, Q3 picked) "No, the later words replace it"\n\n## Dropped'),
+      "round-1/decisions.md": DECISIONS + SETTLED_Q}, {}, None),
+    ("an answer to a question on something else, in no section",
+     {"said.md": SAID.replace("\n## Dropped", '- (decision page, December 7th, 2026, owner, Q3 picked) "No, the later words replace it"\n\n## Dropped'),
+      "round-1/decisions.md": DECISIONS + SETTLED_Q.replace("Blocks: what stands", "Blocks: the list")}, {},
+     "\"No, the later words replace it\" is in no section of stands.md"),
     ("a row traced to a Replaced line", {"round-1/board.md": BOARD_MD.replace('newest first."\nPhone', 'newest first.", "Put the books in colour order."\nPhone')}, {},
      "row 1 rests on words listed under ## Replaced: \"Put the books in colour order.\""),
     ("a row traced to an accepted proposal listed under Replaced",
      {"round-1/board.md": BOARD_MD.replace('Needed for: "Lend a book to a friend"', 'Needed for: "Lend a book to a friend"\nYou accepted: "Each book shows its colour on the list."')}, {},
      "row 2 still traces P2, an accepted proposal listed under ## Replaced"),
-    ("a row traced to words that rule something out",
-     {"round-1/board.md": BOARD_MD.replace('Needed for: "Lend a book to a friend"', 'Needed for: "Lend a book to a friend", "Keep it on this laptop only."')}, {},
+    ("a row traced to a line that only says no",
+     {"round-1/stands.md": STANDS.replace(LAPTOP_WANTED, ""),
+      "round-1/board.md": BOARD_MD.replace('Needed for: "Lend a book to a friend"', 'Needed for: "Lend a book to a friend", "Keep it on this laptop only."')}, {},
      "row 2 quotes words not under ## Wants: \"Keep it on this laptop only.\""),
+    ("a row traced to a want that rules something out",
+     {"round-1/board.md": BOARD_MD.replace('Needed for: "Lend a book to a friend"', 'Needed for: "Lend a book to a friend", "Keep it on this laptop only."')}, {}, None),
     ("a row traced to a line in no section",
      {"round-1/board.md": BOARD_MD.replace('Needed for: "Lend a book to a friend"', 'Needed for: "Lend a book to a friend", "Could it track late books?"')}, {},
      "row 2 quotes words not under ## Wants: \"Could it track late books?\""),

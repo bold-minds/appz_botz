@@ -20,8 +20,13 @@ What stands, read from <round>/stands.md (check_stands):
     `## Replaced` in that order; each Ruled out entry followed by its `Terms:` line);
   - an entry whose quote and where match no line of said.md, or more than one;
   - a line of said.md the owner said or picked (`owner` among its where's fields; every `- dropped:` item, where
-    `dropped`) in no section, or in more than one; a dropped item anywhere but `## Ruled out`. An `"Approved: all"`
-    line is about a round, not the app, and isn't sorted;
+    `dropped`) in neither `## Wants` nor `## Replaced` and quoted by no `## Ruled out` entry, or in both; a `## Ruled
+    out` entry quoting a line under `## Replaced`; a dropped item under `## Wants` or `## Replaced`. `## Wants` and
+    `## Replaced` share out the owner's lines; `## Ruled out` is drawn from them: each entry quotes a Wants line, or
+    a line that only says no (a dropped item, a removal), which is under Ruled out alone, and one line may back
+    several entries. An `"Approved: all"` line is about a round, not the app, and an answer to a question decisions.md
+    asks with `Blocks: what stands` (where `Q<n> picked` or `Q<n> answered`) settles the sorting, not the app:
+    neither is sorted;
   - a row's trace quote whose said.md line isn't under `## Wants` (an accepted proposal listed under `## Replaced`
     is named as still traced); a Your calls quote whose line is under `## Replaced` (a call may quote words that
     rule something out: it records the ruling);
@@ -191,6 +196,28 @@ ENTRY = re.compile(r"- (.+?): %s \((.*)\)" % Q)                       # Wants an
 REPLACED = re.compile(r"- %s \((.*?)\): by %s \((.*)\)" % (Q, Q))
 TERMS = re.compile(r"\s+Terms: (.+)")
 APPROVAL = '"Approved: all"'
+STANDS_BLOCKS = "what stands"  # a decisions.md question's Blocks: one the two sorts disagreed on
+ANSWER_ID = re.compile(r"\b(Q\d+) (?:picked|answered)\b")
+
+
+def stands_questions(path):
+    """decisions.md's questions on what stands, by id: {id: question}; {} when there is no decisions.md."""
+    if not path or not os.path.isfile(path):
+        return {}
+    dec = load("decisions", DECISIONS_PY)
+    return {q["id"]: q for q in dec.parse(read(path))["questions"] if q.get("Blocks", "").strip() == STANDS_BLOCKS}
+
+
+def about_app(l, settled=()):
+    """Whether a said.md line is about the app: not an approval of a round, nor an answer to a question on what
+    stands (its id in settled), which settles the sorting, not the app."""
+    m = ANSWER_ID.search(l["where"])
+    return norm(l["words"]) != APPROVAL and not (m and m.group(1) in settled)
+
+
+def sorted_line(l, settled=()):
+    """Whether a said.md line is one stands.md must sort: the owner's, and about the app."""
+    return l["owner"] and about_app(l, settled)
 
 
 def said_lines(text):
@@ -303,6 +330,29 @@ def sort_said(secs, lines):
     return where_of, fails
 
 
+def partition_fails(lines, where_of, settled=()):
+    """`## Wants` and `## Replaced` share out the owner's lines, each in one of them; a line in neither only says no
+    and is quoted under `## Ruled out`; a Ruled out entry never quotes a Replaced line; a dropped item only says no."""
+    fails = []
+    for i, l in enumerate(lines):
+        if not sorted_line(l, settled):
+            continue
+        got = where_of.get(i, set())
+        base = got & {"Wants", "Replaced"}
+        name = f"({l['where'][:40]}) {l['words'][:50]}"
+        if not got:
+            fails.append(f"said.md's line {name} is in no section of stands.md")
+        elif len(base) > 1:
+            fails.append(f"said.md's line {name} is under both ## Wants and ## Replaced")
+        elif l["dropped"] and base:
+            fails.append(f"said.md's dropped item {l['words'][:50]} is under ## {next(iter(base))}: it only says no,"
+                         " so it is under ## Ruled out alone")
+        elif base == {"Replaced"} and "Ruled out" in got:
+            fails.append(f"said.md's line {name} is under ## Replaced and quoted under ## Ruled out: what a replaced"
+                         " line ruled out no longer stands")
+    return fails
+
+
 def ruled_terms(secs):
     """Every `## Ruled out` term once, whatever its case: [(term, its whole-word pattern)]."""
     terms, seen = [], set()
@@ -342,17 +392,7 @@ def check_stands(rnd, b):
         return fails
     lines = said_lines(read(said_path))
     where_of, fails = sort_said(secs, lines)  # said.md line -> the sections it is in
-    for i, l in enumerate(lines):
-        if not l["owner"] or norm(l["words"]) == APPROVAL:
-            continue
-        got = where_of.get(i, set())
-        name = f"({l['where'][:40]}) {l['words'][:50]}"
-        if not got:
-            fails.append(f"said.md's line {name} is in no section of stands.md")
-        elif len(got) > 1:
-            fails.append(f"said.md's line {name} is in more than one section of stands.md: {', '.join(sorted(got))}")
-        elif l["dropped"] and got != {"Ruled out"}:
-            fails.append(f"said.md's dropped item {l['words'][:50]} is under ## {next(iter(got))}, not ## Ruled out")
+    fails += partition_fails(lines, where_of, stands_questions(os.path.join(rnd, "decisions.md")))
 
     # the accepted proposals listed under Replaced, by id
     replaced_p = {}

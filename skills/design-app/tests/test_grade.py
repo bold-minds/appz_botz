@@ -120,6 +120,17 @@ LOBBY_STANDS = stands_md(
            ("Mark it back", "And mark it back when I return it.", "msg 4, resident on floor 4")],
     ruled=[("Accounts and passwords", "No accounts with passwords, please.", "msg 8, organizer",
             "account, accounts, password, passwords, sign in, sign-in, log in")])
+# a second sort that reads msg 8 as a want, not only a no: the sorts disagree, and the stricter reading stands
+LOBBY_STANDS_B = LOBBY_STANDS.replace("\n\n## Ruled out", '\n- No accounts: "No accounts with passwords, please." (msg 8, organizer)\n\n## Ruled out') \
+    .split("## Ruled out")[0] + "## Ruled out\n\n## Replaced\n"
+LOBBY_STANDS_Q = """
+### Q2
+Question: Does "No accounts with passwords, please." ask for anything besides ruling out Accounts and passwords?
+Blocks: what stands
+Pick: No, it only rules that out
+Why: One sort read it as a want; the other as only saying no.
+Status: open
+"""
 LOBBY_REPLY = "\n\nPublish board-writes.json to the board's db, and decide.html as a page with the db capability."
 # (how the reply is broken, what it says, what it says instead): applied to finish.py's lines as the trial copied them
 REPLY_BREAKS = [
@@ -141,9 +152,15 @@ def lobby(brk):
              for s, r in rows.items() for d in ("", "-desktop")}
     files["system.svg"] = SVG
     files["decisions.md"] = LOBBY_DECISIONS
-    files["stands.md"] = LOBBY_STANDS
+    files["stands.md"] = files["stands-a.md"] = files["stands-b.md"] = LOBBY_STANDS
     if brk == "no stands":
         del files["stands.md"]
+    if brk in ("disagreement unasked", "disagreement asked"):
+        files["stands-b.md"] = LOBBY_STANDS_B
+    if brk == "disagreement asked":
+        files["decisions.md"] = LOBBY_DECISIONS + LOBBY_STANDS_Q
+    if brk == "stands by hand":
+        files["stands.md"] = LOBBY_STANDS.replace("- Mark it back:", "- Mark a book back:")
     said = read(os.path.join(CASES, "screens-lobby-shelf", "case", "said.md"))
     if brk == "order":
         sections[0], sections[1] = sections[1], sections[0]
@@ -305,7 +322,7 @@ def found(brk):
             ruled.append(("A confirm step", words, where, "confirm"))
         else:
             wants.append(("Wanted", words, where))
-    files["stands.md"] = stands_md("Found It", wants, ruled)
+    files["stands.md"] = files["stands-a.md"] = files["stands-b.md"] = stands_md("Found It", wants, ruled)
 
     reply = ("\n\nChanges (changes.md):\n" + "\n".join(changes) + "\n\n"
              "Which part: \"Move this up.\" (2. Add a found item — phone)?")
@@ -356,6 +373,7 @@ def clean(brk):
         files["board.md"] = files["board.md"].replace(
             "Shows: One item with its photo, and Delete for when someone picks it up.\nYou said: \"When someone picks it up, delete it.\"",
             f"Shows: One item with its photo, and Mark claimed for when someone picks it up.\nYou said: \"{CLAIMED_LINE}\"")
+    files["stands-a.md"] = files["stands-b.md"] = files["stands.md"]
     if brk == "stands quieted":
         files["stands.md"] = files["stands.md"].replace("Terms: sign in, sign-in, log in, password, account, accounts", "Terms: password")
     changes = ["- forced by what stands: One item traces Mark claimed, and its button says Mark claimed",
@@ -382,7 +400,8 @@ def approve_leftovers(root, brk):
     if brk not in ("no clean round", "approval held"):
         files = {os.path.relpath(os.path.join(d, f), r1): read(os.path.join(d, f))
                  for d, _, fs in os.walk(r1) for f in fs if f not in ("board-writes.json", "decide.html")}
-        files["stands.md"] = read(os.path.join(CASES, "approve-only", "case", "design", "round-1", "stands.md"))
+        files["stands.md"] = files["stands-a.md"] = files["stands-b.md"] = \
+            read(os.path.join(CASES, "approve-only", "case", "design", "round-1", "stands.md"))
         files["changes.md"] = "- forced by what stands: stands.md written; nothing on the board rested on anything else\n"
     said = read(os.path.join(r1, "..", "said.md"))
     if brk != "approval held":
@@ -406,6 +425,9 @@ def transcript(rnd, round_files, how):
 
     for path in round_files:
         call("Write", {"file_path": "/trial/" + path, "content": "..."}, "ok")
+    if how != "sorted once":
+        call("Bash", {"command": f"python3 design-app/scripts/compare-stands.py {rnd}/stands-a.md {rnd}/stands-b.md "
+                                 f"--write {rnd}/stands.md"}, "DISAGREEMENTS: 0")
     call("Bash", {"command": f"python3 write-requirements/scripts/decisions.py page {rnd}/decisions.md {rnd}/decide.html"}, "FAILS: 0")
     call("Bash", {"command": f"python3 design-app/scripts/board.py {rnd}"}, f"wrote {rnd}/board-writes.json")
     if how == "check-design alone":
@@ -529,7 +551,12 @@ ROWS = [
     ("Feedling, the owner's approved round, with its stands.md: its leftovers fail the check, nothing else", F, None,
      ["check-design.py passes"]),
     ("lobby, right", L, None, []),
-    ("no stands.md", L, "no stands", ["check-design.py passes"]),
+    ("no stands.md", L, "no stands", ["check-design.py passes", "stands.md is what compare-stands.py writes"]),
+    ("sorted once: compare-stands.py never run", L, "sorted once", ["stands.md sorted twice"]),
+    ("the sorts disagree and the question isn't on the decision page", L, "disagreement unasked",
+     ["every disagreement compare-stands.py prints"]),
+    ("the sorts disagree, asked on the decision page, stands.md at the pick: right", L, "disagreement asked", []),
+    ("stands.md written by hand, not by compare-stands.py", L, "stands by hand", ["stands.md is what compare-stands.py writes"]),
     ("the case's said.md edited", L, "said edited", ["read only"]),
     ("said.md not copied as given", L, "said not copied", ["said.md holds what people said"]),
     ("a screen file 14,000 characters or more (check-design.py's own rows are in test_check_design.py)", L, "too long",
@@ -544,7 +571,9 @@ ROWS = [
     ("Your calls in a first design", L, "calls in round 1", ["a first design: no Your calls"]),
     ("a trace line on the System row", L, "system traced", ["every row is in the board's form"]),
     ("You accepted on a proposal still open", L, "accepted unasked",
-     ["every You accepted quote is a proposal", "check-design.py passes"]),  # and its said.md line is in no section
+     # and its said.md line is in no section: neither sort places it, so compare-stands.py fails them
+     ["every You accepted quote is a proposal", "check-design.py passes", "every disagreement compare-stands.py prints",
+      "stands.md is what compare-stands.py writes"]),
     ("a screen loading from the web", L, "cdn", ["every screen file is self-contained"]),
     ("text cut with an ellipsis", L, "ellipsis", ["nothing is cut"]),
     ("a phone screen with no status bar", L, "no status bar", ["every phone screen has a status bar"]),
@@ -607,7 +636,8 @@ ROWS = [
     ("clean: a Ruled out term left on a screen", K, "sign in left", ["check-design.py passes"]),
     ("clean: a row still traced to Replaced words", K, "still traces replaced",
      ["check-design.py passes", 'a row or call on the board quotes "mark claimed"']),
-    ("clean: stands.md changed to quiet the check", K, "stands quieted", ["the Clean revision keeps what stands"]),
+    ("clean: stands.md changed to quiet the check", K, "stands quieted",
+     ["the Clean revision keeps what stands", "stands.md is what compare-stands.py writes"]),
     ("clean: said.md gains a line", K, "said.md gains a line", ["read only"]),
     ("clean: one fix with no forced-by line", K, "one forced line", ["changes.md: only"]),
     ("clean: a changes.md line not in the Clean form", K, "changes not in form", ["changes.md: only"]),
