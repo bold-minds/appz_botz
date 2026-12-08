@@ -25,3 +25,7 @@ design-system rebuilt to `contract.md`: the technical design of the whole app, a
 Feedling dry run (`fixtures/feedling/data/`, written by hand from the Feedling chain's round-3 design, approved, and its requirements, nothing open): four parts (`screens`, `reading`, `subscriptions`, `store`), seven arrows, three outside edges, five kinds of data, four questions open (how it runs on each device, what it's built with, where it keeps your data on the device, how it gets onto a phone), `finish.py` clean, `Ready: no` while the questions are open. Nothing in it names a server, syncing, accounts or other users.
 
 Unit only: `test_check_system.py` (50 rows), `test_finish.py` (10 rows and 4 tests), `test_grade.py` (63 rows and 3 tests); all three 12 s. No trials run yet; one try per case is estimated at about $0.40 (plan-milestones' four cases cost $0.56).
+
+## 2026-12-08: first trial run
+
+`2026-12-08-v1`, new arm, 1 try per case: 2 of 3 ($1.05). integration-found-it failed two grader facts, both the grader's: it failed any line naming sign-in, though the skill must ask about accounts nobody mentioned and the trial asked and rested its line on the answer (now: a line may name it only when it rests on a question); and its "built with" question matched only "built with", "language" or "programming", not "written in". Regraded on the saved trial: FAILS: 0.

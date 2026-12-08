@@ -7,3 +7,7 @@ design-api writes the API of one service other parts call, out of design-system 
 Unit only: `test_check_api.py` (77 rows and 2 tests, about 2 s), `test_finish.py` (9 rows and 3 tests, under 1 s), `test_grade.py` (46 rows and 1 test, about 4 s); all four files about 7 s. No trials run yet.
 
 One try per case, new arm, is estimated at about $0.35: plan-milestones' four cases cost $0.56 at one try (about $0.14 a case, its revise alone $0.13), and design-system's three are estimated at about $0.40; design-api's two writing cases write one file and a question where design-system writes `system.md`, a drawing per level and two pages, so about $0.15 each, plus settle-question's subagent, and its chaos case writes nothing, about $0.05. `both` arms, about $0.75, the baseline writing a whole system each time.
+
+## 2026-12-08: first trial run
+
+`2026-12-08-v1`, new arm, 1 try per case: 2 of 3 ($0.50). revise-items-program failed `decisions.py check`: its pick "No version number: the addresses stay /items" was read as two answers because of the `/` in the path. decisions.py now reads a path or an address as one thing (write-requirements' test rows added). Regraded on the saved trial: FAILS: 0.

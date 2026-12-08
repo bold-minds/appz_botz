@@ -52,6 +52,10 @@ CHECKS = [
     ("a proposal pick that isn't accept or reject", FILE.replace("Pick: reject", "Pick: later"), "P2 Pick isn't accept"),
     ("a question with two picks", FILE.replace("Pick: SQLite in one file", "Pick: SQLite or Postgres"),
      "Q1 Pick isn't one named answer"),
+    ("a question with two picks split by a slash", FILE.replace("Pick: SQLite in one file", "Pick: SQLite/Postgres"),
+     "Q1 Pick isn't one named answer"),
+    ("a pick naming a path or an address is one answer",
+     FILE.replace("Pick: SQLite in one file", "Pick: No version: paths stay /items, as at https://x.example/a"), None),
     ("an id used twice", FILE.replace("### P2", "### P1"), "proposal id 'P1'"),
 ]
 

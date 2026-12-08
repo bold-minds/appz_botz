@@ -90,7 +90,9 @@ def problems(d):
                 fails.append(f"{i['id']} is decided but has no `Decided:` date")
             if kind == "proposal" and i.get("Pick") not in (None, "accept", "reject"):
                 fails.append(f"{i['id']} Pick isn't accept or reject")
-            if kind == "question" and re.search(r"\bor\b|\beither\b|/", i.get("Pick", ""), re.I):
+            # a path or an address (`/items`, `https://…`) names one thing; any other `/` offers two
+            pick = re.sub(r"(?<!\S)(?:/\S*|\w+://\S*)", "", i.get("Pick", ""))
+            if kind == "question" and re.search(r"\bor\b|\beither\b|/", pick, re.I):
                 fails.append(f"{i['id']} Pick isn't one named answer")
     return fails
 

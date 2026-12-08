@@ -235,8 +235,11 @@ else:
     # the case's facts
     low = md.lower()
     for words in expect.get("absent", []):
-        check(f"no line of system.md says \"{words}\": no one asked for it",
-              not re.search(r"(?<!\w)" + re.escape(words.lower()) + r"(?!\w)", low))
+        # nobody said it, so it is never assumed: a line may name it only when it rests on the owner's question
+        pat = re.compile(r"(?<!\w)" + re.escape(words.lower()) + r"(?!\w)")
+        assumed = [l for l in low.splitlines() if pat.search(l) and not re.search(r"\bq\d+ picked\b", l)]
+        check(f"no line of system.md says \"{words}\" unless it rests on a question: no one asked for it",
+              not assumed, " | ".join(assumed)[:200])
     opened = [q.get("Question", "").lower() for q in d["questions"] if q.get("Status") == "open"]
     for group in expect.get("asked", []):
         check(f"an open question asks about \"{group[0]}\": a hard-to-undo choice, never a default",

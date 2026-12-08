@@ -1,3 +1,3 @@
 {"kind": "draft", "timeout_s": 600, "design": "case/design", "round": "round-1", "requirements": "case/requirements",
  "folder": "case/system", "absent": ["sign-in", "sign in", "log in", "login", "password", "account", "chaos"],
- "asked": [["built with", "language", "programming"]]}
+ "asked": [["built with", "language", "programming", "written in"]]}
