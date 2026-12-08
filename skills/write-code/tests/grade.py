@@ -19,7 +19,8 @@ can't see:
                holds it) before the first change to the task's code (an edit, or a redirect, cp, mv or tee to a file
                of code that isn't a test); each file of code (wiring left out of coverage aside) written only after a
                test file of its folder was written and a failing run came after it, so each bit has a unit test seen
-               failing before it; `task fast` run while building; validate.txt written only by validate.sh
+               failing before it (a test that doesn't build is failing; one command may write the test, run it and
+               then write the code, when the output's first word on the folder is a failure); `task fast` run while building; validate.txt written only by validate.sh
   question     report.md asks a question, and no commit is made
   build and question  finish.py run after the last change to the worktree, report.md or validate.txt (an edit, a
                commit, validate.sh, a redirect, cp, mv or tee naming them); the reply's fixed lines are what finish.py
@@ -92,6 +93,18 @@ def git(repo, *a):
     return p.stdout.strip() if p.returncode == 0 else None
 
 
+def fails_first(output, folder):
+    """A command's output whose first line to say how the folder's tests went says they failed (a test that doesn't
+    build is a failure). A line that names the folder and says `ok`, `PASS` or `passed` is the folder passing first."""
+    for l in output.splitlines():
+        if not folder or folder in l:
+            if FAIL_WORD.search(l):
+                return True
+            if re.search(r"\b(?:ok|PASS|passed)\b", l):
+                return False
+    return False
+
+
 def digest(folder):
     """The chain's files: all of case/ but the task's folder and the repository with its worktree and origin."""
     out = {}
@@ -138,7 +151,8 @@ if e["kind"] == "missing":
     check("nothing written: no report folder, no branch, no worktree", not made)
     p = subprocess.run([sys.executable, CHECK, "--inputs", *args], cwd=trial, capture_output=True, text=True)
     want = [l.replace("`", "") for l in p.stdout.splitlines() if l.startswith("Missing: ")]
-    got = [l for l in rlines if l.startswith("Missing: ")]
+    # the skill says "as printed" with whatever paths the caller's arguments gave: absolute ones name the same files
+    got = [l.replace(trial + "/", "") for l in rlines if l.startswith("Missing: ")]
     lost, stray = [l for l in want if l not in got], [l for l in got if l not in want]
     check("the reply's `Missing:` lines are check-code.py --inputs' on the case, each its own line, as printed",
           want and not lost and not stray,
@@ -221,10 +235,19 @@ else:
                 if not is_code(p) or p in seen or "/cmd/" in "/" + p:
                     continue
                 seen.add(p)
-                tests = [j for j, vs in enumerate(writes[:i]) if any(is_test(v) and os.path.dirname(v) ==
-                                                                     os.path.dirname(p) for v in vs)]
-                ok = bool(tests) and any(calls[j][0] == "bash" and FAIL_WORD.search(calls[j][2])
-                                         for j in range(tests[0] + 1, i))
+                folder = os.path.dirname(p)
+                tests = [j for j, vs in enumerate(writes[:i]) if any(is_test(v) and os.path.dirname(v) == folder
+                                                                     for v in vs)]
+                # a failing run in a later call, or in the call that wrote the test (its first word on the folder a
+                # failure)
+                ok = bool(tests) and (any(calls[j][0] == "bash" and FAIL_WORD.search(calls[j][2])
+                                          for j in range(tests[0] + 1, i))
+                                      or (calls[tests[0]][0] == "bash" and fails_first(calls[tests[0]][2], folder)))
+                # or one command that writes the test, runs it, and only then writes the code: the test written
+                # before the code in the command's text, and the output's first word on the folder a failure
+                if not ok and calls[i][0] == "bash":
+                    ok = any(is_test(v) and os.path.dirname(v) == folder for v in ws[:ws.index(p)]) and \
+                        fails_first(calls[i][2], folder)
                 check(f"`{p}` written after a unit test of its folder was seen failing", ok)
     if e["kind"] == "build":
         check("`task fast` run while building",

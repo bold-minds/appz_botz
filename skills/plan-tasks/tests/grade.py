@@ -161,8 +161,8 @@ else:
         check("tasks.html is byte for byte what tasks_page.py makes of tasks.md and the stories",
               built.returncode == 0 and readb(os.path.join(tmp, "tasks.html")) == readb(os.path.join(data,
                                                                                                 "tasks.html")),
-              built.stderr[-200:])
-        page = read(os.path.join(data, "tasks.html"))
+              built.stderr[-200:] or "made without --app-colour: no case gives the caller's brand colour")
+        page =read(os.path.join(data, "tasks.html"))
         fetch = NETWORK.findall(page)
         check("tasks.html is self-contained: nothing fetched from a network", page and not fetch,
               " | ".join(fetch[:3]))
@@ -217,9 +217,11 @@ else:
         comments = [" ".join(l.strip() for l in m.group(2).splitlines() if l.strip())
                     for m in re.finditer(r"^### (\S.*?)\s*\n(.*?)(?=^### |\Z)",
                                          read(os.path.join(case, folder, "comments.md")), re.M | re.S)]
-        quoted = {norm(m.group(1)) for m in
-                  re.finditer(r'^- "((?:[^"\\]|\\.)*)":\s*\S', read(os.path.join(data, "changes.md")), re.M)}
-        lost = [w[:40] for w in comments if norm(w) not in quoted]
+        # a line is `- "<words>": <what changed>`; quotes inside the words may be escaped or not, so a line is found by
+        # its start, not by where the first closing quote falls
+        lines = [norm(l) for l in read(os.path.join(data, "changes.md")).splitlines()]
+        lost = [w[:40] for w in comments if not any(re.match(re.escape(f'- "{norm(w)}":') + r"\s*\S", l)
+                                                    for l in lines)]
         check("changes.md has a line `- \"<as given>\": <what changed>` per comment", not lost, " | ".join(lost))
         old, _ = ct.parse(read(os.path.join(case, folder, "data", "tasks.md")))
         new = {x["id"]: x["head"] for x in t["tasks"]}

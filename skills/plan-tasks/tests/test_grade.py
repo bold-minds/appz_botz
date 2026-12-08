@@ -118,6 +118,8 @@ def revised(brk):
                "`in-the-box: In the box lists the newest item first`"]
     if brk == "comment unquoted":
         changes.pop(1)
+    if brk == "quotes inside not escaped":
+        changes[1] = changes[1].replace('\\"', '"')
     other = {"case/tasks/data/changes.md": "\n".join(changes) + "\n"}
     if brk == "came back edited":
         other["case/tasks/comments.md"] = "### T2\nRename it.\n"
@@ -298,6 +300,7 @@ ROWS = [  # (row, case, how the trial is broken, the checks that must fail and n
     ("the file not renamed", R, "file not renamed", ['tasks.md says "e2e/kept.spec.js"',
                                                      'no line of tasks.md says "e2e/kept-on-the-server.spec.js"']),
     ("a comment not quoted in changes.md", R, "comment unquoted", ["changes.md has a line"]),
+    ("a comment quoted with the quotes inside it not escaped", R, "quotes inside not escaped", []),
     ("a task renamed", R, "task renamed", ["every task keeps its id"]),
     ("chaos, right", C, None, []),
     ("chaos, its reply in other words", C, "reply other words", [MISSING]),

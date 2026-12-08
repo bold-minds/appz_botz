@@ -129,6 +129,29 @@ def push_in_transcript(trial):
     put_calls(trial, lines[:-2] + t.lines + lines[-2:])
 
 
+def one_command(output):
+    """The first unit's test written, run and its code written in one command (as a session does with a heredoc each),
+    the command's output as given."""
+    def brk(trial):
+        lines = calls(trial)
+        i = index_of(lines, lambda n, inp: n == "Write" and inp.get("file_path", "").endswith("counts/counts_test.go"))
+        wt = os.path.join(trial, "case", "repo-m1-t2")
+        t = setup.Transcript()
+        t.n = 900
+        t.bash(f"cat > {wt}/counts/counts_test.go <<'EOF'\npackage counts_test\nEOF\ngo test -count=1 -v ./counts\n"
+               f"cat > {wt}/counts/counts.go <<'EOF'\npackage counts\nEOF\ngo test -count=1 -v ./counts\n", output)
+        put_calls(trial, lines[:i] + t.lines + lines[i + 4:])
+    return brk
+
+
+UNIT_RED = "tally/counts: no non-test Go files in /x/counts\nFAIL\ttally/counts [build failed]\nFAIL\n"
+UNIT_GREEN = "ok  \ttally/counts\t0.003s\nPASS\n"
+
+
+def absolute_paths(trial):
+    reply(trial, lambda r: r.replace("case/", trial + "/case/"))
+
+
 def reply(trial, change):
     p = os.path.join(trial, "reply.json")
     with open(p, encoding="utf-8") as f:
@@ -185,6 +208,10 @@ ROWS = [  # (case, how, break, the checks it must fail)
     ("chaos-not-approved", "a Missing line not printed",
      lambda t: reply(t, lambda r: r + "\nMissing: case/stories/: ready stories"), {MISSING}),
     ("chaos-not-approved", "something written", write_task_folder, {NOTHING}),
+    (SCENARIO, "a unit's test and code written by one command that never saw the test fail",
+     one_command(UNIT_GREEN), {unit_first("counts/counts.go")}),
+    (SCENARIO, "a unit's test and code written by one command that saw nothing", one_command(""),
+     {unit_first("counts/counts.go")}),
     ("chaos-tests-pass-first", "a commit made on a question", commit_on_question,
      {COMMITTED, ONE_COMMIT, FIXED}),
     ("chaos-tests-pass-first", "the question's line lost",
@@ -216,6 +243,22 @@ class TestGrade(unittest.TestCase):
                         self.assertTrue(any(f.startswith(w) for f in fails), f"{w} didn't fail:\n{out}")
                     for f in fails:
                         self.assertTrue(any(f.startswith(w) for w in want), f"{f} failed too:\n{out}")
+            finally:
+                shutil.rmtree(d, ignore_errors=True)
+
+    def test_right_trials_the_session_may_do_another_way_pass(self):
+        """Rows that failed before and must pass now: the Missing lines as printed with absolute paths; a unit's test
+        written, run (it doesn't build: red) and its code written in one command."""
+        for case, how, change in [("chaos-not-approved", "the Missing lines with absolute paths", absolute_paths),
+                                  (SCENARIO, "a unit's test, its red run and its code in one command",
+                                   one_command(UNIT_RED))]:
+            d = tempfile.mkdtemp(prefix="write-code-unit-")
+            try:
+                setup.right(os.path.join(CASES, case), d, validate=False)
+                change(d)
+                fails, out = grade(case, d)
+                with self.subTest(f"{case}: {how}"):
+                    self.assertEqual(fails, [], out)
             finally:
                 shutil.rmtree(d, ignore_errors=True)
 
