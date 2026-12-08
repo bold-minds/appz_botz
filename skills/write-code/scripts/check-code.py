@@ -39,8 +39,9 @@ Fails, each FAIL line starting with its kind:
               files, the shared paths and the pending file, or changing components.md; the frame's components.md not
               in its form, not mapping each component the milestone adds, or naming a path the commit lacks; the
               pending file not naming each of the frame's flow tests;
-  - lines:    the changed lines, less the standard's own files and what install.sh writes, past 1.5 times the
-              estimate with no `## Note`;
+  - lines:    the changed lines, less the standard's own files and what install.sh writes, tests included, past
+              MAX_LINES (400, the most a pull request holds), note or not; past 1.5 times the estimate with no
+              `## Note`;
   - standard: no Taskfile.yml with `validate` and `fast`, or no scripts/checks.sh, at the commit; `FILL-ME` left; a
               Makefile; validate.txt missing, run on another commit, on a tree not clean, or not passing.
 With a question asked, only inputs, form, commit (none) and pushed run.
@@ -71,6 +72,7 @@ FAIL_WORD = re.compile(r"FAIL|\bfail(?:ed|s|ing|ure)?\b|✘|×|✗", re.I)
 PASS_WORD = re.compile(r"PASS|\bpass(?:ed|es)?\b|\bok\b|✓|✔", re.I)
 MAKEFILES = ("Makefile", "makefile", "GNUmakefile")
 SECTIONS = ("Tests", "Note", "Questions", "Built")
+MAX_LINES = 400  # the owner, November 19th, 2026: "Keep PRs under 400 lines of changes, tests included"
 TIMEOUT = 600
 
 
@@ -494,6 +496,9 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
     std = standard_files(web)
     lines = sum((a or 0) + (d or 0) for a, d, p in rows if p not in std)
     est = task["lines"]
+    if lines > MAX_LINES:
+        fails.append(f"lines: {lines} lines changed, tests included, past the {MAX_LINES} a pull request holds: cut "
+                     f"the change, or the task is split in plan-tasks")
     if est and lines > 1.5 * est and not r["note"]:
         fails.append(f"lines: {lines} lines changed, past 1.5 times the estimate of about {est}, and no ## Note says "
                      f"why")

@@ -34,7 +34,7 @@
       - `items` (list, required): the items, in the order asked for.
       - `items[].id` (string, required): the item's id.
       - `items[].feed` (string, required): its feed's id.
-      - `items[].feedName` (string, required): its feed's name, as you named it.
+      - `items[].feed_name` (string, required): its feed's name, as you named it.
       - `items[].title` (string, required): its title.
       - `items[].summary` (string, required): its summary from the feed, which may be empty.
       - `items[].content` (string, optional): its whole text, when the feed carries it.
@@ -45,14 +45,14 @@
     - Fails:
       - 422 `invalid`: a sort it doesn't know, or a feed id nothing has, as when you just unsubscribed from it; the web app shows All items.
     - Example request: `{"unread": true, "sort": "newest"}`
-    - Example response: `{"items": [{"id": "i-4102", "feed": "marrow-garden-journal", "feedName": "Marrow Garden Journal", "title": "Saving bean seed for next spring", "summary": "Leave the best few pods on the plant until they rattle when you shake them.", "link": "https://marrowgarden.example/2026/12/saving-bean-seed", "time": "2026-12-08T05:20:00-08:00", "read": false, "starred": false}, {"id": "i-4097", "feed": "the-slow-rail", "feedName": "The Slow Rail", "title": "The night train to the coast is back", "summary": "From Friday the sleeper leaves the city at 9:40 pm and pulls in beside the harbor just after seven.", "content": "<p>From Friday the sleeper leaves the city at 9:40 pm and pulls in beside the harbor just after seven, in time for breakfast by the water.</p>", "link": "https://slowrail.example/night-train-to-the-coast", "time": "2026-12-08T04:10:00-08:00", "read": false, "starred": true}]}`
+    - Example response: `{"items": [{"id": "i-4102", "feed": "marrow-garden-journal", "feed_name": "Marrow Garden Journal", "title": "Saving bean seed for next spring", "summary": "Leave the best few pods on the plant until they rattle when you shake them.", "link": "https://marrowgarden.example/2026/12/saving-bean-seed", "time": "2026-12-08T05:20:00-08:00", "read": false, "starred": false}, {"id": "i-4097", "feed": "the-slow-rail", "feed_name": "The Slow Rail", "title": "The night train to the coast is back", "summary": "From Friday the sleeper leaves the city at 9:40 pm and pulls in beside the harbor just after seven.", "content": "<p>From Friday the sleeper leaves the city at 9:40 pm and pulls in beside the harbor just after seven, in time for breakfast by the water.</p>", "link": "https://slowrail.example/night-train-to-the-coast", "time": "2026-12-08T04:10:00-08:00", "read": false, "starred": true}]}`
   - `GET /api/items/{id}`: one item, for an opened item reached by its web address (A9).
     - Request:
       - `id` (string, required): the item's id.
     - Response (200):
       - `id` (string, required): the item's id.
       - `feed` (string, required): its feed's id.
-      - `feedName` (string, required): its feed's name, as you named it.
+      - `feed_name` (string, required): its feed's name, as you named it.
       - `title` (string, required): its title.
       - `summary` (string, required): its summary from the feed, which may be empty.
       - `content` (string, optional): its whole text, when the feed carries it.
@@ -63,7 +63,7 @@
     - Fails:
       - 404 `not_found`: no item of that id, as it is no longer among the 2,000 kept; the web app shows All items.
     - Example request: `{"id": "i-4102"}`
-    - Example response: `{"id": "i-4102", "feed": "marrow-garden-journal", "feedName": "Marrow Garden Journal", "title": "Saving bean seed for next spring", "summary": "Leave the best few pods on the plant until they rattle when you shake them.", "link": "https://marrowgarden.example/2026/12/saving-bean-seed", "time": "2026-12-08T05:20:00-08:00", "read": false, "starred": false}`
+    - Example response: `{"id": "i-4102", "feed": "marrow-garden-journal", "feed_name": "Marrow Garden Journal", "title": "Saving bean seed for next spring", "summary": "Leave the best few pods on the plant until they rattle when you shake them.", "link": "https://marrowgarden.example/2026/12/saving-bean-seed", "time": "2026-12-08T05:20:00-08:00", "read": false, "starred": false}`
   - `PATCH /api/items/{id}`: marks one item read or unread, starred or not; one never changes the other (A10, A11, A12, A16).
     - Request:
       - `id` (string, required): the item's id.
@@ -84,7 +84,7 @@
       - `id` (string, required): the item's id.
     - Response (200):
       - `id` (string, required): the item's id.
-      - `feedName` (string, required): its feed's name, as you named it.
+      - `feed_name` (string, required): its feed's name, as you named it.
       - `title` (string, required): the article's title.
       - `time` (string, required): when the feed published it, in ISO 8601.
       - `link` (string, required): the article's web address, for Read in browser.
@@ -93,7 +93,7 @@
       - 404 `not_found`: no item of that id; Article in Feedling says the item is gone.
       - 502 `site_unreachable`: the article's site didn't answer, as when you're offline; Article in Feedling says it can't load it here, with Read in browser.
     - Example request: `{"id": "i-4102"}`
-    - Example response: `{"id": "i-4102", "feedName": "Marrow Garden Journal", "title": "Saving bean seed for next spring", "time": "2026-12-08T05:20:00-08:00", "link": "https://marrowgarden.example/2026/12/saving-bean-seed", "content": "<p>Leave the best few pods on the plant until they rattle when you shake them. Pick them on a dry afternoon and spread them on a tray indoors for two weeks.</p><p>Store them in a paper envelope, never plastic, somewhere cool and dark.</p>"}`
+    - Example response: `{"id": "i-4102", "feed_name": "Marrow Garden Journal", "title": "Saving bean seed for next spring", "time": "2026-12-08T05:20:00-08:00", "link": "https://marrowgarden.example/2026/12/saving-bean-seed", "content": "<p>Leave the best few pods on the plant until they rattle when you shake them. Pick them on a dry afternoon and spread them on a tray indoors for two weeks.</p><p>Store them in a paper envelope, never plastic, somewhere cool and dark.</p>"}`
   - `POST /api/read-batches`: Mark all read: marks every unread item of All items or of one feed read, as one batch Undo can take back (A14, A15).
     - Request:
       - `feed` (string, optional): the feed's id; left out, All items.
@@ -121,11 +121,11 @@
       - `feeds[].id` (string, required): the feed's id, from the topics.
       - `feeds[].name` (string, required): its name, as you named it.
       - `feeds[].topic` (string, required): the id of the topic it came from.
-      - `feeds[].unreadCount` (integer, required): its unread items.
-      - `unreadTotal` (integer, required): the unread items in All items.
+      - `feeds[].unread_count` (integer, required): its unread items.
+      - `unread_total` (integer, required): the unread items in All items.
     - Fails: none.
     - Example request: none.
-    - Example response: `{"feeds": [{"id": "marrow-garden-journal", "name": "Marrow Garden Journal", "topic": "gardening", "unreadCount": 1}, {"id": "the-slow-rail", "name": "The Slow Rail", "topic": "trains-and-travel", "unreadCount": 1}, {"id": "kettle-and-crumb", "name": "Kettle & Crumb", "topic": "baking-and-cooking", "unreadCount": 1}, {"id": "orbit-notes", "name": "Orbit Notes", "topic": "sky-and-space", "unreadCount": 1}], "unreadTotal": 4}`
+    - Example response: `{"feeds": [{"id": "marrow-garden-journal", "name": "Marrow Garden Journal", "topic": "gardening", "unread_count": 1}, {"id": "the-slow-rail", "name": "The Slow Rail", "topic": "trains-and-travel", "unread_count": 1}, {"id": "kettle-and-crumb", "name": "Kettle & Crumb", "topic": "baking-and-cooking", "unread_count": 1}, {"id": "orbit-notes", "name": "Orbit Notes", "topic": "sky-and-space", "unread_count": 1}], "unread_total": 4}`
   - `POST /api/feeds`: subscribes to a feed from a topic, reading it once and keeping its items (A30, A32).
     - Request:
       - `feed` (string, required): the feed's id in the topics.
@@ -133,14 +133,14 @@
       - `id` (string, required): the new feed's id, its id in the topics.
       - `name` (string, required): its name.
       - `topic` (string, required): the id of the topic it came from.
-      - `unreadCount` (integer, required): the items it brought, all unread.
+      - `unread_count` (integer, required): the items it brought, all unread.
     - Fails:
       - 409 `already_subscribed`: you have it already; One topic shows it as Subscribed.
       - 422 `invalid`: no feed of that id in the topics; nothing is subscribed.
       - 500 `not_saved`: the feed couldn't be saved; Subscribing says so, and nothing is subscribed.
       - 502 `site_unreachable`: the feed's site didn't answer or sent no feed; Subscribing says so, and nothing is subscribed.
     - Example request: `{"feed": "branch-line-weekly"}`
-    - Example response: `{"id": "branch-line-weekly", "name": "Branch Line Weekly", "topic": "trains-and-travel", "unreadCount": 12}`
+    - Example response: `{"id": "branch-line-weekly", "name": "Branch Line Weekly", "topic": "trains-and-travel", "unread_count": 12}`
   - `PATCH /api/feeds/{id}`: renames a feed (A27, A28).
     - Request:
       - `id` (string, required): the feed's id.
@@ -177,10 +177,10 @@
     - Fails: none.
     - Example request: none.
     - Example response: `{"topics": [{"id": "gardening", "name": "Gardening", "feeds": [{"id": "marrow-garden-journal", "name": "Marrow Garden Journal", "about": "A vegetable plot through the year.", "subscribed": true}]}, {"id": "trains-and-travel", "name": "Trains & travel", "feeds": [{"id": "branch-line-weekly", "name": "Branch Line Weekly", "about": "Small railways, and the lines that are coming back.", "subscribed": false}, {"id": "the-slow-rail", "name": "The Slow Rail", "about": "Unhurried journeys by train, and where to stop.", "subscribed": true}]}]}`
-  - `GET /api/topics/{id}/feeds/{feedId}/items?limit=3`: Preview: a topic feed's latest items, read from its site now and kept nowhere (A31).
+  - `GET /api/topics/{id}/feeds/{feed_id}/items?limit=3`: Preview: a topic feed's latest items, read from its site now and kept nowhere (A31).
     - Request:
       - `id` (string, required): the topic's id.
-      - `feedId` (string, required): the feed's id in that topic.
+      - `feed_id` (string, required): the feed's id in that topic.
       - `limit` (integer, optional): how many of its latest items, 1 to 10; Preview asks for 3.
     - Response (200):
       - `items` (list, required): its latest items, newest first.
@@ -191,28 +191,28 @@
       - 404 `not_found`: no topic of that id, or no feed of that id in it; nothing is read.
       - 422 `invalid`: a limit outside 1 to 10; nothing is read.
       - 502 `site_unreachable`: the feed's site didn't answer or sent no feed; Feed preview says it can't be read now.
-    - Example request: `{"id": "trains-and-travel", "feedId": "branch-line-weekly", "limit": 3}`
+    - Example request: `{"id": "trains-and-travel", "feed_id": "branch-line-weekly", "limit": 3}`
     - Example response: `{"items": [{"title": "Steam returns to the valley line this weekend", "time": "2026-12-08T06:05:00-08:00", "link": "https://branchline.example/steam-returns-to-the-valley-line"}, {"title": "Restoring a 1950s signal box", "time": "2026-12-07T10:30:00-08:00", "link": "https://branchline.example/restoring-a-signal-box"}, {"title": "Five branch lines worth a winter ride", "time": "2026-12-04T09:00:00-08:00", "link": "https://branchline.example/five-winter-rides"}]}`
   - `GET /api/settings`: your settings: the view, the sort and where articles open (A8, A13, A19, A37).
     - Request: none.
     - Response (200):
       - `view` (string, required): list or expanded.
       - `sort` (string, required): newest or oldest.
-      - `openIn` (string, required): where an article opens: feedling or browser.
+      - `open_in` (string, required): where an article opens: feedling or browser.
     - Fails: none.
     - Example request: none.
-    - Example response: `{"view": "list", "sort": "newest", "openIn": "feedling"}`
+    - Example response: `{"view": "list", "sort": "newest", "open_in": "feedling"}`
   - `PUT /api/settings`: saves your settings whole (A8, A13, A19, A37).
     - Request:
       - `view` (string, required): list or expanded.
       - `sort` (string, required): newest or oldest.
-      - `openIn` (string, required): where an article opens: feedling or browser.
+      - `open_in` (string, required): where an article opens: feedling or browser.
     - Response (200):
       - `view` (string, required): the view, as saved.
       - `sort` (string, required): the sort, as saved.
-      - `openIn` (string, required): where an article opens, as saved.
+      - `open_in` (string, required): where an article opens, as saved.
     - Fails:
       - 422 `invalid`: a value it doesn't know; the settings stay as they were, with a short note.
       - 500 `not_saved`: the settings couldn't be saved; they stay as they were, with a short note.
-    - Example request: `{"view": "expanded", "sort": "newest", "openIn": "browser"}`
-    - Example response: `{"view": "expanded", "sort": "newest", "openIn": "browser"}`
+    - Example request: `{"view": "expanded", "sort": "newest", "open_in": "browser"}`
+    - Example response: `{"view": "expanded", "sort": "newest", "open_in": "browser"}`

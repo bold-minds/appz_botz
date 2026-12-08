@@ -50,5 +50,36 @@ class Coverage(unittest.TestCase):
                 self.assertIn("Go coverage 66.7% is below 80%. The least-covered functions:", out)
 
 
+LINT = os.path.join(HERE, "..", "standard", ".golangci.yml")
+TAGGED = ("// Package feeds is a probe.\npackage feeds\n\n// Feed is one feed.\ntype Feed struct {\n"
+          "\tName string `json:\"{tag}\"`\n}\n")
+
+
+@unittest.skipUnless(shutil.which("golangci-lint"), "golangci-lint isn't on the PATH")
+class JSONNames(unittest.TestCase):
+    """The standard's Go lint: every JSON field's tag snake_case (the owner, November 19th, 2026: "snake_case for
+    every JSON field, browser-facing APIs included"; references/code.md)."""
+
+    def lint(self, tag):
+        with tempfile.TemporaryDirectory() as tmp:
+            files = {"go.mod": "module example.com/feeds\n\ngo 1.24\n", "feeds.go": TAGGED.replace("{tag}", tag)}
+            with open(LINT, encoding="utf-8") as f:
+                files[".golangci.yml"] = f.read().replace("FILL-ME/module/path", "example.com/feeds")
+            for rel, text in files.items():
+                with open(os.path.join(tmp, rel), "w", encoding="utf-8") as f:
+                    f.write(text)
+            p = subprocess.run(["golangci-lint", "run", "./..."], cwd=tmp, capture_output=True, text=True)
+            return p.returncode, p.stdout + p.stderr
+
+    def test_snake_case_passes(self):
+        code, out = self.lint("feed_name")
+        self.assertEqual(code, 0, out)
+
+    def test_camel_case_fails(self):
+        code, out = self.lint("feedName")
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("json(snake): got 'feedName' want 'feed_name' (tagliatelle)", out)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -11,7 +11,7 @@ description: Build one task of a milestone from its approved tasks (the frame, o
 - `<system folder>/data/system.md` and its `api-<service>.md` files: the task's component (its job, `Owns:`, `Interface:`) or arrow (what crosses, `Fails:`); for the frame each component the milestone adds; `## Built with`, `## How it runs`, `## How it's tested`.
 - `<plan folder>`, the milestone's number `N`, `<requirements folder>`, `<design folder>/round-<k>/`: what plan-tasks' check reads.
 - `<repo>`, the app's git repository, and `<base>`, the branch to build on: each task this one waits on merged in (a commit `M<N> T<k>: …`); for any task but the frame, the frame's `components.md` at its root.
-- `standard/` beside this file: the standard checks (`install.sh`, `Taskfile.yml`, `scripts/checks.sh`, the lint configs, the CI workflow), with their defaults: coverage at least `COVERAGE_MIN` (80%), and while `flows-pending.txt` names any flow, coverage below it is a warning, not a failure (a stand-in has no tests until its part task); once every flow passes, it fails. `references/code.md`: how the code is written, past what the checks check.
+- `standard/` beside this file: the standard checks (`install.sh`, `Taskfile.yml`, `scripts/checks.sh`, the lint configs, the CI workflow), with their defaults: coverage at least `COVERAGE_MIN` (80%), and while `flows-pending.txt` names any flow, coverage below it is a warning, not a failure (a stand-in has no tests until its part task); once every flow passes, it fails; the Go lint fails a JSON tag not snake_case. `references/code.md`: how the code is written, past what the checks check.
 
 ## Out
 In the repo, nothing on `<base>` and nothing pushed:
@@ -43,6 +43,7 @@ In `<tasks folder>/T<n>/`:
   - Q<n>: <question> Pick: <pick>
   ```
   `## Tests` holds each test the task names, or the one line `none`; the frame's flow tests are `Green: pending`. `## Note` only when the changed lines are past 1.5 times the estimate; `## Questions` only when there is one. `finish.py` writes `## Built` below them.
+- The commit changes at most 400 lines, tests included (less the standard's own files), note or not: the owner, November 19th, 2026, "Keep PRs under 400 lines of changes, tests included".
 
 Returned when an input is missing or isn't ready: nothing written, no branch, and the `Missing:` lines `check-code.py --inputs` prints, as printed.
 
@@ -55,7 +56,7 @@ Otherwise returned: the lines `scripts/finish.py` prints, as printed by its last
 - Is each stand-in the simplest answer its interface allows, with the interface's real names and types?
 - Does every path this change touches belong to the task's own components, its own tests or a shared path?
 - Does the tech design give every interface, call and failure this task needs? If not, what one named answer would I pick?
-- Is the change the smallest that makes the tests pass, and is it near its estimate?
+- Is the change the smallest that makes the tests pass, near its estimate and at most 400 lines, tests included?
 - Did the standard checks run on the commit as it stands, the tree clean?
 
 ## Act
@@ -86,7 +87,7 @@ Otherwise returned: the lines `scripts/finish.py` prints, as printed by its last
     - `red:` a test that doesn't fail on its own check without the task's code: write it so it checks what its scenario says, and run it red again;
     - `green:` make the code pass the test, never the test pass the code;
     - `others:`, `scope:` put back what isn't the task's; the frame maps each component it adds in `components.md` and names each flow test in the pending file;
-    - `lines:` cut the change to what the task needs, or say why in `## Note`;
+    - `lines:` cut the change to what the task needs, or say why in `## Note`; past 400 lines a note doesn't do: cut it, or ask (`## Questions`) with the split as the pick;
     - `standard:` install or fill the standard checks, take out the Makefile, run `validate.sh` on the commit.
     It is the last thing run: after any change to the worktree, the report or `validate.txt`, run it again, every time.
 13. Return what `## Out` says: its fixed lines copied from finish.py's last run as printed, never written by hand.

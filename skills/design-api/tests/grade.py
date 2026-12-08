@@ -6,7 +6,7 @@ Usage: python3 grade.py <case folder> <trial folder> <seconds taken>
   trial folder: the folder the session ran in: case/ (its copy), reply.json, transcript.jsonl
 
 What a script of the skill's own already checks is checked by running it: `check-api.py` on the folder (its output
-split by kind: form, service, paths, methods, statuses, errors, examples, rests, term), and `decisions.py` for the page
+split by kind: form, service, paths, methods, statuses, errors, examples, names, rests, term), and `decisions.py` for the page
 it builds. On top of those, one check per line of the contract they can't see:
   every case  the case's files outside <system folder>/data/ are as they were; system.md as it was (design-api never
               edits it)
@@ -70,6 +70,7 @@ KINDS = (("the API is in the contract's form", "form"),
          ("each answer's status is the one that applies", "statuses"),
          ("one error shape answers every failure, each with a declared code of its status", "errors"),
          ("each example is built from the fields it declares, each path and query name declared", "examples"),
+         ("every field, example key, path and query name is snake_case", "names"),
          ("every endpoint and rule rests on real ids, a question, the owner's words or a default", "rests"),
          ("no ## Ruled out term in the API", "term"))
 

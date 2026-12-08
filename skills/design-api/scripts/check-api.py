@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check design-api's output: one service's API, data/api-<service>.md, in its form, its paths named for things, each
-method doing what it means, each answer's status the one that applies, one error shape for every failure, and every
-example built from the fields it declares.
+method doing what it means, each answer's status the one that applies, one error shape for every failure, every
+example built from the fields it declares, and every name its JSON and routes carry in snake_case.
 
 Usage: python3 check-api.py <folder> <service> <round> <requirements folder>
   folder:              the system folder: data/system.md (from design-system), data/decisions.md, and the API,
@@ -60,7 +60,11 @@ Fails, each FAIL line starting with its kind:
   - examples: an example that isn't a JSON object, holds a field its part doesn't declare, or leaves out a required
               one where its parent is; a path's `{<name>}` that isn't a required request field; a query parameter
               that isn't a request field;
-  - rests:    an endpoint not ending with its requirement ids; a rule not ending with ids, `Q<n> picked`,
+  - names:    a name that isn't snake_case, lower case letters and digits, words joined by `_` (the owner, November
+              19th, 2026: "snake_case for every JSON field, browser-facing APIs included"): a request or response
+              field, a shape field, a key in an example or the shape as deep as it goes, a path's `{<name>}`, a query
+              name; a field's path (`<list>[].<field>`) is checked a segment at a time;
+  - rests:   an endpoint not ending with its requirement ids; a rule not ending with ids, `Q<n> picked`,
               `said: "<words>"` or `default: <why>`; an id that is no requirement; a `Q<n>` decisions.md lacks;
   - term:     a `## Ruled out` term of stands.md, as a whole word or phrase whatever its case, in the API.
 What stands is read with design-app's own `check-design.py` (parse_stands, ruled_terms, terms_in, norm), and
@@ -103,6 +107,7 @@ merge modify move mute open pause perform post preview process publish purge put
 remove rename reorder replace reset resolve restore resume retrieve revoke run save search select send set share show
 signin signout signup sort start stop submit subscribe suspend sync toggle trigger undo unlock unmark unmute unpublish
 unstar unsubscribe update upload upsert validate verify write""".split())
+SNAKE = re.compile(r"[a-z0-9]+(?:_[a-z0-9]+)*")
 IRREGULAR = {"people", "children", "men", "women", "data", "media", "criteria", "feet", "teeth", "mice", "geese"}
 
 
@@ -499,6 +504,50 @@ def check_examples(api):
     return fails
 
 
+def snake(name):
+    """Whether a name is snake_case: lower case letters and digits, words joined by `_`; a field's path
+    (`items[].feed_name`) is checked a segment at a time, each less its `[]`."""
+    return all(SNAKE.fullmatch(s[:-2] if s.endswith("[]") else s) for s in name.split("."))
+
+
+def check_names(api):
+    """Every name the API's JSON or its routes carry is snake_case: each field, the error shape's fields and keys, each
+    example's keys as deep as they go, each path's `{<name>}` and each query name."""
+    fails, how = [], "write it in snake_case: lower case letters and digits, words joined by `_`"
+
+    def keys(at, text):
+        try:
+            value = json.loads(text)
+        except ValueError:
+            return  # not JSON: the examples: or errors: check says so
+        for path, obj in objects(value):
+            for k in obj:
+                if not snake(k):
+                    fails.append(f"names: {at} key `{k}` isn't snake_case: {how}")
+
+    for f in api["shape_fields"]:
+        if not snake(f["name"]):
+            fails.append(f"names: the error shape's field `{f['name']}` isn't snake_case: {how}")
+    if api["shape"] is not None:
+        keys("the error shape's", api["shape"])
+    for ep in api["endpoints"]:
+        at = f"`{ep['name']}`'s"
+        r = route(ep["name"])
+        for p in params(r[1] if r else ep["name"]):
+            if not snake(p):
+                fails.append(f"names: {at} path parameter `{{{p}}}` isn't snake_case: {how}")
+        for q in (r[2] if r else []):
+            if not snake(q):
+                fails.append(f"names: {at} query parameter `?{q}=` isn't snake_case: {how}")
+        for part in ("Request", "Response"):
+            for f in ep[part]:
+                if not snake(f["name"]):
+                    fails.append(f"names: {at} {part.lower()} field `{f['name']}` isn't snake_case: {how}")
+            if ep.get(f"Example {part.lower()}") is not None:
+                keys(f"{at} example {part.lower()}", ep[f"Example {part.lower()}"])
+    return list(dict.fromkeys(fails))
+
+
 def check_errors(api):
     fails, codes = [], {}
     for c in api["codes"]:
@@ -614,7 +663,7 @@ def check(folder, service, rnd, req_folder):
         decisions = None
     colls = collections(api)
     fails += check_paths(api, colls) + check_methods(api, colls) + check_statuses(api) + check_errors(api)
-    fails += check_examples(api)
+    fails += check_examples(api) + check_names(api)
     if req_text is not None:
         fails += check_rests(api, req_text, decisions)
     fails += check_terms(text, rnd, load("check_design", CHECK_DESIGN))

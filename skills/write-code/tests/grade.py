@@ -53,7 +53,7 @@ KINDS = (("the inputs are there and ready", ("inputs:",)),
          ("each test fails on its own check without the task's code", ("red:",)),
          ("each test passes on the commit", ("green:",)),
          ("no flow test, other task's test or other component touched", ("others:", "scope:")),
-         ("the change is within 1.5 times its estimate, or says why", ("lines:",)),
+         ("the change is at most 400 lines, and within 1.5 times its estimate or says why", ("lines:",)),
          ("the standard checks are in and pass on the commit", ("standard:",)))
 
 if len(sys.argv) != 4:

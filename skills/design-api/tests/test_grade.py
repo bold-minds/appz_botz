@@ -80,6 +80,9 @@ def api_broken(api, brk):
         api = swap(api, "- `invalid` (422)", "- `gone` (410): the item was claimed.\n- `invalid` (422)")
     if brk == "examples":
         api = swap(api, '"what": "A blue umbrella", "where"', '"what": "A blue umbrella", "colour": "blue", "where"')
+    if brk == "names":  # declared and sent alike, so only the name breaks
+        api = swap(api, "`photo` (JPEG image, required)", "`photoBytes` (JPEG image, required)")
+        api = swap(api, 'Example response: `{"photo": "<the photo', 'Example response: `{"photoBytes": "<the photo')
     if brk == "rests":
         api = swap(api, "newest first, for In the box (A1, A2).", "newest first, for In the box.")
     if brk == "term":
@@ -252,6 +255,7 @@ METHODS = "each method does what it means"
 STATUSES = "each answer's status"
 ERRORS = "one error shape"
 EXAMPLES = "each example is built"
+NAMES = "every field, example key, path and query name is snake_case"
 RESTS = "every endpoint and rule rests"
 TERM = "no ## Ruled out term"
 KEPT = "decisions.md keeps every earlier"
@@ -273,6 +277,7 @@ ROWS = [
     ("a GET answering 201", I, "statuses", [STATUSES]),
     ("a declared code nothing uses", I, "errors", [ERRORS]),
     ("an example holding an undeclared field", I, "examples", [EXAMPLES]),
+    ("a field and its example key in camelCase", I, "names", [NAMES]),
     ("an endpoint resting on nothing", I, "rests", [RESTS]),
     ("a Ruled out term in an example", I, "term", [TERM]),
     ("system.md edited", I, "system edited", [SYSTEM]),

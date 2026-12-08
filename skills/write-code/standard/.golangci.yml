@@ -32,6 +32,7 @@ linters:
     - nolintlint # a nolint names its linter and says why
     - revive
     - staticcheck
+    - tagliatelle # a JSON field's tag is snake_case
     - thelper # a test helper calls t.Helper()
     - unused
     - usetesting # t.TempDir(), t.Setenv() and t.Context() in tests
@@ -81,6 +82,10 @@ linters:
         - name: error-strings
         - name: receiver-naming
         - name: var-naming
+    tagliatelle:
+      case:
+        rules:
+          json: snake
   exclusions:
     generated: lax
     presets:

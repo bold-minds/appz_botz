@@ -178,6 +178,30 @@ ROWS = [
                                            (API, "    - Example request: none.\n    - Example response: `{\"items\"",
                                             "    - Example request: `{\"q\": \"umbrella\"}`\n    - Example response: "
                                             "`{\"items\"")], None),
+    # names
+    ("a request field not snake_case", ("`what` (string, required): what it is.", "`whatItIs` (string, required): "
+                                                                                  "what it is."),
+     "names: `POST /items`'s request field `whatItIs` isn't snake_case"),
+    ("a response field in a list not snake_case", ("`items[].added` (date", "`items[].addedOn` (date"),
+     "names: `GET /items`'s response field `items[].addedOn` isn't snake_case"),
+    ("an error shape field not snake_case", ("`error.message` (string", "`error.errorMessage` (string"),
+     "names: the error shape's field `error.errorMessage` isn't snake_case"),
+    ("an error shape key not snake_case", ('"message": "No item', '"Message": "No item'),
+     "names: the error shape's key `Message` isn't snake_case"),
+    ("an example key in a list not snake_case", ('"added": "2026-12-07", "photo": false',
+                                                 '"added": "2026-12-07", "hasPhoto": false'),
+     "names: `GET /items`'s example response key `hasPhoto` isn't snake_case"),
+    ("a path parameter not snake_case", ("  - `GET /items/{id}/photo`:", "  - `GET /items/{itemId}/photo`:"),
+     "names: `GET /items/{itemId}/photo`'s path parameter `{itemId}` isn't snake_case"),
+    ("a query name not snake_case", ("  - `GET /items`:", "  - `GET /items?sortBy=`:"),
+     "names: `GET /items?sortBy=`'s query parameter `?sortBy=` isn't snake_case"),
+    ("a snake_case name of two words, right", [(API, "  - `GET /items`:", "  - `GET /items?sort_by=`:"),
+                                              (API, "    - Request: none.\n    - Response (200):\n      - `items` (list",
+                                               "    - Request:\n      - `sort_by` (string, optional): how the box is "
+                                               "ordered.\n    - Response (200):\n      - `items` (list"),
+                                              (API, "    - Example request: none.\n    - Example response: `{\"items\"",
+                                               "    - Example request: `{\"sort_by\": \"where\"}`\n    - Example "
+                                               "response: `{\"items\"")], None),
     # rests
     ("no requirements.md", ("rm", REQS), "rests: no "),
     ("an endpoint not ending with its ids", ("newest first, for In the box (A1, A2).", "newest first, for In the box."),
