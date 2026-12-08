@@ -1,0 +1,273 @@
+"""Unit test: check-tasks.py fails each rule of the contract when, and only when, that rule breaks. One table test on a
+copy of the revise case's folder (Found It's milestone 1, `FAILS: 0`), broken one way at a time; then the inputs gate
+on the chaos case. No model; seconds.
+
+Run: python3 -m unittest discover -s <this folder> -p 'test_*.py'
+"""
+import importlib.util
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SKILLS = os.path.join(HERE, "..", "..")
+CHECK = os.path.join(HERE, "..", "scripts", "check-tasks.py")
+REVISE = os.path.join(HERE, "cases", "revise-found-it")
+CHAOS = os.path.join(HERE, "cases", "chaos-not-approved-not-ready")
+ARGS = ["case/plan", "1", "case/stories", "case/system", "case/requirements", "case/design/round-1"]
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+ct = load("check_tasks", CHECK)
+dec = load("decisions", os.path.join(SKILLS, "write-requirements", "scripts", "decisions.py"))
+
+
+def read(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def write(path, text):
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def swap(text, old, new):
+    assert old in text, old
+    return text.replace(old, new, 1)
+
+
+def edit(root, rel, old, new):
+    p = os.path.join(root, rel)
+    write(p, swap(read(p), old, new))
+
+
+def reopen(root, rel, item):
+    p = os.path.join(root, rel)
+    d = dec.parse(read(p))
+    for i in d["proposals"] + d["questions"]:
+        if i["id"] == item:
+            i["Status"] = "open"
+            i.pop("Decided", None)
+    write(p, dec.render(d))
+
+
+T = "case/tasks/data/tasks.md"
+SVG = "case/tasks/data/tasks.svg"
+FRAME_TEST = "`add-and-see: an item added with its photo is on the board with what it is, where it was found and its photo`"
+T2_TEST = "`screens: In the box shows the newest item first`"
+
+
+def brk(root, how):
+    """Break the copy one way."""
+    e = lambda old, new, rel=T: edit(root, rel, old, new)  # noqa: E731
+    if how == "title":
+        e("# Tasks: Found It, Milestone 1:", "# Tasks for Found It:")
+    if how == "title names another milestone":
+        e("Milestone 1: Add what you find", "Milestone 2: Add what you find")
+    if how == "a section the form lacks":
+        e("## Tasks\n", "## Notes\nKeep it small.\n\n## Tasks\n")
+    if how == "tests blocks out of order":
+        e("Part:\n", "Flow:\n- " + FRAME_TEST + " in `e2e/add-and-see.spec.js`: `add-and-see`; 01-1\nPart:\n")
+        e("Flow:\n- " + FRAME_TEST + " in `e2e/add-and-see.spec.js`: `add-and-see`; 01-1\n\n## Tasks", "\n## Tasks")
+    if how == "map line not in form":
+        e("- `02-1` part `", "- 02-1 part `")
+    if how == "task line missing":
+        e("Tests: `TestRoutesHandListAddAndPhotoToItems`, `TestRoutesAnswerAnItemsErrorAsTheirErrorAnswer`\nLines: "
+          "about 60\nWaits on: T1, T4, T5\nRuns beside: T2, T3, T6, T7, T8",
+          "Tests: `TestRoutesHandListAddAndPhotoToItems`, `TestRoutesAnswerAnItemsErrorAsTheirErrorAnswer`\nWaits on: "
+          "T1, T4, T5\nRuns beside: T2, T3, T6, T7, T8")
+    if how == "lines not a number":
+        e("Lines: about 50", "Lines: about fifty")
+    if how == "lines over 300":
+        e("Lines: about 160", "Lines: about 420")
+    if how == "default with no reason":
+        write(os.path.join(root, T), read(os.path.join(root, T)) + "\n## Defaults taken\n- Nobody gave an order.\n")
+    if how == "default, right":
+        write(os.path.join(root, T), read(os.path.join(root, T)) + "\n## Defaults taken\n- The board's part tests run "
+              "in a headless browser: the tech design says so for its scripts.\n")
+    if how == "plan not approved":
+        os.remove(os.path.join(root, "case/plan/data/approved.md"))
+    if how == "stories open":
+        reopen(root, "case/stories/decisions.md", "P1")
+    if how == "system open":
+        reopen(root, "case/system/data/decisions.md", "Q1")
+    if how == "scenario unmapped":
+        e("- `02-2` part `screens: In the box shows the newest item first`: `screens` in `Board`\n", "")
+    if how == "scenario twice":
+        e("- `02-2` part", "- `02-1` part `TestItemsListsEachItemForEveryLaterList`: `items` in `Items program`\n"
+          "- `02-2` part")
+    if how == "scenario no story holds":
+        e("- `02-2` part", "- `03-1` part `TestItemsListsEachItemForEveryLaterList`: `items` in `Items program`\n"
+          "- `02-2` part")
+    if how == "map place not the list's":
+        e("- `01-3` part `TestItemsListsEachItemForEveryLaterList`: `items` in `Items program`",
+          "- `01-3` part `TestItemsListsEachItemForEveryLaterList`: `routes` in `Items program`")
+    if how == "flow not the milestone's":
+        e(": `add-and-see`\n", ": `claim-an-item`\n")
+        e(" in `e2e/add-and-see.spec.js`: `add-and-see`;", " in `e2e/add-and-see.spec.js`: `claim-an-item`;")
+    if how == "arrow crossing on a part test":
+        e("`screens` in `Board`; 02-2", "`screens` in `Board`; 02-2, what crosses")
+    if how == "test for something else":
+        e("(2) `Items program` -> `Item files`; how it fails", "(2) `Items program` -> `Item files`; the old file")
+    if how == "component not the tech design's":
+        e("### T3: part `items client` in `Board`", "### T3: part `items client` in `Items program`")
+    if how == "frame names no stand-in":
+        e("`routes` and `items` in the items program", "`routes` in the items program")
+    if how == "test written by two tasks":
+        e("Builds: list() and add(item, photo), each answer or the API's error\nTests: none",
+          f"Builds: list() and add(item, photo), each answer or the API's error\nTests: {T2_TEST}")
+    if how == "test written by another task":
+        e(f", {T2_TEST}\n", "\n")
+        e("Builds: list() and add(item, photo), each answer or the API's error\nTests: none",
+          f"Builds: list() and add(item, photo), each answer or the API's error\nTests: {T2_TEST}")
+    if how == "task names a test the list lacks":
+        e("Tests: `TestItemsListsEachItemForEveryLaterList`",
+          "Tests: `TestItemsListsEachItemForEveryLaterList`, `TestItemsKeepsPhotos`")
+    if how == "attach task with no failure test":
+        e("(b) `routes` -> `items`; how it fails", "(b) `routes` -> `items`; what crosses")
+    if how == "part waits on a part":
+        e("Lines: about 50\nWaits on: T1\n", "Lines: about 50\nWaits on: T1, T2\n")
+    if how == "attach doesn't wait on a part it joins":
+        e("Waits on: T1, T4, T5\n", "Waits on: T1, T4\n")
+    if how == "waits on a task that isn't one":
+        e("Waits on: T1, T4, T5\n", "Waits on: T1, T4, T5, T12\n")
+    if how == "cycle":
+        e("Waits on: nothing\n", "Waits on: T2\n")
+    if how == "beside short":
+        e("Runs beside: T3, T4, T5, T6, T7, T9", "Runs beside: T3, T4, T5, T6, T7")
+    if how == "beside a task it waits on":
+        e("Runs beside: T2, T5, T7, T8, T9", "Runs beside: T2, T3, T5, T7, T8, T9")
+    if how == "no graph":
+        os.remove(os.path.join(root, SVG))
+    if how == "graph in mermaid":
+        e("<title>", "<title>mermaid ", SVG)
+    if how == "graph missing a box":
+        e('<text class="box" x="531" y="336.5"', '<text x="531" y="336.5"', SVG)
+    if how == "graph box that is no task":
+        e("</svg>", '<text class="box" x="1" y="1">T12</text></svg>', SVG)
+    if how == "graph missing a wait":
+        e('data-wait="T5 T7"', 'data-x="T5 T7"', SVG)
+    if how == "graph drawing a wait that isn't one":
+        e("</svg>", '<path data-wait="T2 T9" d="M0 0 L1 1"/></svg>', SVG)
+    if how == "graph drawing a frame wait the parts imply":
+        e("</svg>", '<path data-wait="T1 T9" d="M0 0 L1 1"/></svg>', SVG)
+    if how == "ruled out term":
+        e("Builds: List(), Add(item, photo)", "Builds: no need to confirm first: List(), Add(item, photo)")
+    if how == "ruled out term in the graph":
+        e("</svg>", '<text x="1" y="1">confirm first</text></svg>', SVG)
+    if how == "no stands":
+        os.remove(os.path.join(root, "case/design/round-1/stands.md"))
+    if how == "no page":
+        os.remove(os.path.join(root, "case/tasks/data/tasks.html"))
+    if how == "proposal in decisions":
+        write(os.path.join(root, "case/tasks/data/decisions.md"), "# Decisions: Found It\n\n## Proposals\n\n### P1\n"
+              "Proposal: Test photos too.\nWhy: Photos matter.\nPick: accept\nStatus: open\n\n## Questions\n")
+
+
+ROWS = [  # (how, the kinds that must fail and no other)
+    (None, set()),
+    ("title", {"form"}),
+    ("title names another milestone", {"form"}),
+    ("a section the form lacks", {"form"}),
+    ("tests blocks out of order", {"form"}),
+    ("map line not in form", {"form", "map"}),
+    ("task line missing", {"form"}),
+    ("lines not a number", {"lines"}),
+    ("lines over 300", {"lines"}),
+    ("default with no reason", {"form"}),
+    ("default, right", set()),
+    ("plan not approved", {"plan"}),
+    ("stories open", {"stories"}),
+    ("system open", {"system"}),
+    ("scenario unmapped", {"map"}),
+    ("scenario twice", {"map"}),
+    ("scenario no story holds", {"map"}),
+    ("map place not the list's", {"map"}),
+    ("flow not the milestone's", {"level"}),
+    ("arrow crossing on a part test", {"level"}),
+    ("test for something else", {"level", "tests"}),
+    ("component not the tech design's", {"names", "tasks", "waits"}),
+    ("frame names no stand-in", {"tasks"}),
+    ("test written by two tasks", {"tests"}),
+    ("test written by another task", {"tests"}),
+    ("task names a test the list lacks", {"tests"}),
+    ("attach task with no failure test", {"tests"}),
+    ("part waits on a part", {"waits", "beside", "graph"}),
+    ("attach doesn't wait on a part it joins", {"waits", "beside", "graph"}),
+    ("waits on a task that isn't one", {"waits"}),
+    ("cycle", {"waits", "graph"}),
+    ("beside short", {"beside"}),
+    ("beside a task it waits on", {"beside"}),
+    ("no graph", {"graph"}),
+    ("graph in mermaid", {"graph"}),
+    ("graph missing a box", {"graph"}),
+    ("graph box that is no task", {"graph"}),
+    ("graph missing a wait", {"graph"}),
+    ("graph drawing a wait that isn't one", {"graph"}),
+    ("graph drawing a frame wait the parts imply", set()),
+    ("ruled out term", {"term"}),
+    ("ruled out term in the graph", {"term"}),
+    ("no stands", {"stands"}),
+    ("no page", {"term"}),
+    ("proposal in decisions", {"decisions"}),
+]
+
+
+class CheckTasks(unittest.TestCase):
+    def kinds(self, how):
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copytree(os.path.join(REVISE, "case"), os.path.join(tmp, "case"))
+            brk(tmp, how)
+            cwd = os.getcwd()
+            os.chdir(tmp)
+            try:
+                fails = ct.check("case/tasks", ARGS[0], 1, *ARGS[2:5], ARGS[5])
+            finally:
+                os.chdir(cwd)
+        return {f.split(":", 1)[0] for f in fails}, fails
+
+    def test_rows(self):
+        for how, want in ROWS:
+            with self.subTest(how=how):
+                got, fails = self.kinds(how)
+                self.assertEqual(got, want, "\n".join(fails))
+
+    def test_inputs_gate(self):
+        p = subprocess.run([sys.executable, CHECK, "--inputs", *ARGS], cwd=CHAOS, capture_output=True, text=True)
+        self.assertEqual(p.returncode, 1)
+        self.assertEqual(p.stdout.splitlines(), [
+            "Missing: case/plan/data/approved.md: Approved: yes from check-milestones.py --approved; it prints "
+            "Approved: no: no data/approved.md; the owner approves the plan first",
+            "Missing: case/stories/: milestone 1's stories, passing check-story.py and trace.py scenarios; "
+            "check-story.py prints FAILS: 1",
+            "Missing: case/stories/decisions.md: nothing open; open: P1",
+            "Missing: case/system/data/decisions.md: nothing open; open: Q2"])
+        p = subprocess.run([sys.executable, CHECK, "--inputs", *ARGS], cwd=REVISE, capture_output=True, text=True)
+        self.assertEqual((p.returncode, p.stdout), (0, "Inputs: ready\n"))
+
+    def test_inputs_missing_milestone_and_folders(self):
+        args = ["case/plan/", "4", "case/none", "case/nosystem", "case/requirements", "case/design/round-1/"]
+        p = subprocess.run([sys.executable, CHECK, "--inputs", *args], cwd=REVISE, capture_output=True, text=True)
+        self.assertEqual(p.stdout.splitlines(), [
+            "Missing: case/plan/data/milestones.md: a ## Milestone 4: section",
+            "Missing: case/none/: milestone 4's stories, from write-stories",
+            "Missing: case/nosystem/data/system.md: the tech design, from design-system"])
+
+    def test_usage(self):
+        p = subprocess.run([sys.executable, CHECK, "x"], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 2)
+        self.assertIn("Usage:", p.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

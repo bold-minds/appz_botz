@@ -1,0 +1,1 @@
+Plan the tasks of Found It's milestone 1. The plan is in `case/plan/`, the milestone's stories in `case/stories/`, the tech design in `case/system/`, the requirements in `case/requirements/`, and the design in `case/design/`, its approved round `case/design/round-1/`. There is no code yet. The folder to write in is `case/tasks/`.

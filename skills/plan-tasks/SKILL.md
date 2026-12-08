@@ -1,62 +1,115 @@
 ---
 name: plan-tasks
-description: Write the technical design of one milestone before any of its code is built, as one short file with one diagram, kept beside the milestones file for approval: the parts it adds or changes, each with its interface and the rules it owns; what crosses each arrow between them; its flows as scripted end-to-end tests on the installed build, with chaos and perf only as flow variants a requirement asks for; one test per scenario; and the tasks that build it, a frame first, then one per part and one per attachment, each about 300 changed lines at most. Works for any interface: screens, endpoints, commands or library functions. Use once per milestone, after its stories are written and before any of it is built, and when revising a milestone's design from the caller's markup.
+description: Plan one milestone's build, once per milestone after its plan is approved, its stories are ready and the tech design is ready - every scenario of the milestone's stories mapped to the one test that proves it at the lowest level that can (part, one component at its own interface; attach, two real components across one arrow; flow, the app as people use it), named as it will be in the repo; then the tasks that build it, a frame first (a stand-in behind each new interface, the app installing and starting, the flow tests written red), then one task per component and one per arrow the milestone adds or changes, each about 300 lines at most with its tests, waiting only on the frame and the parts it joins - built only from the plan, the stories and the tech design, with no fixed list; written as a tasks file, a hand-drawn task graph and a page the owner reads and comments on, with only a hard-to-undo choice nothing settles put to the owner; revise it from the owner's comments. Use whenever a milestone is cut into build tasks, or its scenarios are mapped to tests.
 ---
 
-# Design milestone
+# Plan tasks
 
 ## In
-- The milestones: the whole app (its parts, the labelled arrows between them, and its outside edges, the things it calls but doesn't own), and this milestone: the parts it adds or changes (`Parts:` lines), the flows it makes work (`Flows:` lines), its requirement ids, and the cross-cutting rows it owns (such as install, start, release).
-- The milestone's stories: each scenario with its id, `<story number>-<scenario number>` (for example `03-2`), and its requirement ids.
-- The requirements: each with its id, written `**A7. <sentence>.**` or `- A7: <sentence>`, and any number it gives (a time, a count, a size).
-- The interface the milestone touches, in whatever form people or code use it (screens, endpoints, commands, library functions), designed or already running.
-- The app's code, and its approved decisions (for example ADRs).
+- `<plan folder>/data/milestones.md`, from `plan-milestones`, approved: `plan-milestones`' `check-milestones.py --approved <plan folder>` prints `Approved: yes`. The milestone to plan: its number, a `## Milestone <N>:` with its `Flows:`, `Parts:` (``- adds|changes `<component>` in `<service>`: <what>``) and `Arrows:` (``- adds|changes (<n or letter>) `<from>` -> `<to>`: <what crosses>``).
+- `<stories folder>/`, from `write-stories`, ready: its `finish.py` prints `Ready: yes` for the milestone (its stories pass `check-story.py` and `trace.py scenarios`, and nothing in its `decisions.md` is open). Scenario `<n>` of story `<NN>` is `<NN>-<n>`; each ends with the requirement ids it shows.
+- `<system folder>/data/system.md` and its `api-<service>.md` files, from `design-system` and `design-api`, ready: its `finish.py` prints `Ready: yes`. Each `## Level 2: <service>` names its components (each with its job, `Owns:` rules ending with their ids, and `Interface:`) and its lettered arrows; each arrow says what crosses it and `Fails:`; a numbered arrow's ends inside a service are its `- (<n>) ...` line there; `## How it's tested` says how part, attach and flow tests run; `## How it runs` how the app installs and starts.
+- `<requirements folder>/` and `<design folder>/round-<k>/`, the approved round: the checks read them, and `stands.md`'s `## Ruled out` terms.
+- The app's code, when there is any.
+- A folder to write in.
 - The `skillz:settle-question` skill.
-- Optional, when revising: the earlier design, and the caller's markup or answers on it.
+- When revising: this skill's folder as it left it, the date, and what came back: `comments.md`, the owner's comments on the tasks page, `### T<n>` (a task) or `### <NN>-<n>` (a scenario's test) then the words as given; and, when `data/decisions.md` has questions, `calls.md` (`Q1: pick` · `Q2: answer: <text>`) and `notes.md` (`Q1: <note>`).
 
 ## Out
-- The design at `<milestone>.design.md` beside the milestones file (for example `milestone-1.design.md`), in the form in step 9: about 800 words at most plus one diagram. Returned to the caller as a draft for approval, with where it is and the questions from `skillz:settle-question`, each with its pick.
-- When revising, the change list: each line added or changed, with the quote from the markup or answers that asks for it.
-- The Think answers, one line per question, each saying what it led the skill to do, kept apart from the work, returned to the caller.
+Written in `<folder>/data/`:
+- `tasks.md`, in this form and no other:
+  ```
+  # Tasks: <app>, Milestone <N>: <the milestone's name>
+
+  ## Scenario → test
+  - `<NN>-<n>` part `<test>`: `<component>` in `<service>`
+  - `<NN>-<n>` attach `<test>`: (<n or letter>) `<from>` -> `<to>`
+  - `<NN>-<n>` flow `<test>`: `<flow-name>`
+
+  ## Tests
+  Part:
+  - `<test>` in `<file>`: `<component>` in `<service>`; <NN>-<n>
+  Attach:
+  - `<test>` in `<file>`: (<n or letter>) `<from>` -> `<to>`; what crosses
+  - `<test>` in `<file>`: (<n or letter>) `<from>` -> `<to>`; how it fails, <NN>-<n>
+  Flow:
+  - `<test>` in `<file>`: `<flow-name>`; <NN>-<n>
+
+  ## Tasks
+
+  ### T1: frame
+  Builds: <a stand-in for each component the milestone adds, by its name in backticks, and how the app installs and starts>
+  Tests: `<test>`, `<test>`
+  Lines: about <n>
+  Waits on: nothing
+  Runs beside: nothing
+
+  ### T2: part `<component>` in `<service>`
+  Builds: <what>
+  Tests: `<test>` | none
+  Lines: about <n>
+  Waits on: T1
+  Runs beside: T3, T4
+
+  ### T<k>: attach (<n or letter>) `<from>` -> `<to>`
+  (the same lines)
+
+  ## Defaults taken
+  - <what was picked>: <why>
+  ```
+  The map holds every scenario of the milestone's stories once: its level, its test's name as it will be in the repo, and where it runs. `## Tests` lists each test once under its level (a block only when it has a test): its file, where it runs, and what it is for: the scenarios it proves, and for an attach test `what crosses` (the arrow's main case) or `how it fails` (its `Fails:`). The tasks: T1 the frame, its `Tests:` every flow test; then one part task per component and one attach task per arrow the milestone adds or changes, and no other, each writing the tests at its component or arrow, an attach task among them one `what crosses` and one `how it fails`. `Lines:` the changed lines, tests included, at most 300. `Waits on:` nothing for the frame; T1 for a part task; T1 and the part tasks of the components at its ends for an attach task. `Runs beside:` every task it is ordered neither before nor after. `## Defaults taken` only when something was picked that nobody stated.
+- `tasks.svg`: the task graph, drawn by hand as SVG, never Mermaid: each task a box with its id as `<text class="box">T<n></text>` and its name beside it; each wait an arrow from the task waited on to the one that waits, carrying `data-wait="T<a> T<b>"`, every wait not implied through another drawn.
+- `tasks.html`: the page the owner reads and comments on, built by `scripts/tasks_page.py` from `tasks.md`, `tasks.svg` and the stories.
+- `decisions.md` and `decide.html`: only when a choice that is hard to undo is left that nothing settles, a `### Q<n>` with a pick, in the form `decisions.py check` passes; otherwise neither is written.
+- When revising: `changes.md`, one line per comment, call and note, `- "<the words, or the call's line, as given>": <what changed>`.
+
+Returned when an input is missing or isn't ready: nothing written, and the `Missing:` lines `check-tasks.py --inputs` prints, as printed.
+
+Otherwise returned: the lines `scripts/finish.py` prints, as printed by its last run, each on its own line: `Files: <folder>/data/`; `Publish: tasks.html; decide.html with the db capability` when a question is open, else `Publish: tasks.html; nothing to decide`; each open question `Q<n>: <Question> Pick: <Pick>`; each task `T<n>: <what it builds> — about <n> lines, <k> tests, waits on <…>`; `Scenarios: <n>: part <n>, attach <n>, flow <n>`; `check-tasks.py: <its last line>`; `Ready: yes` only when every check passes and no question is open, else `Ready: no`.
 
 ## Think
-- Does each part have one job, and does each rule sit in exactly one part?
-- Does it reuse what the repo already has?
-- Does each scenario have exactly one test, at the lowest level that proves it?
-- Does any test assert a behaviour another test already proves, with nothing else of its own to check?
-- Does each chaos or perf variant rest on a requirement, quoting it?
-- Is each task about 300 lines or less, and can the parts and attachments be built side by side once the frame is in?
-- Can the caller approve it from the diagram and the flows?
+- Which component owns the rule this scenario rests on? Then can that component, alone at its own interface, prove all of it?
+- Is this scenario what crosses one arrow, or how that arrow's failure crosses, as its `Fails:` says?
+- Does this scenario need more of the app than one component or one arrow, or something only the running app as people use it shows? Then it is a flow test, in the flow it is part of.
+- Does a lower level prove all of the scenario, or only part of it?
+- Which tool does the tech design name for this level, and where does that package keep its tests at its exported surface?
+- Does this test trace to a scenario or to its arrow's line, or is it here from habit?
+- Did a requirement ask for chaos or performance, in words to quote? If not, there is none.
+- Is each stand-in only what lets the app install and start?
+- Is this estimate honest, tests included? Can the task fit about 300 lines?
+- Does this task wait on anything but the frame and the parts it joins?
+- Does any word here name something `## Ruled out` names?
+- Is this choice hard to undo, and does nothing upstream settle it? Otherwise it is no question.
+- Is this comment a change, or a question back?
 
 ## Act
-1. Check each input against `## In` before anything else. If one other than the optional ones is missing or falls short, return to the caller exactly what's missing and what it must contain.
-2. When revising, apply the caller's markup and answers to the earlier design. Change only the lines they touch and the lines those changes force (for example a task's estimate or the scenario map), keep every other line as it is, and name a replaced part nowhere. Then go to step 10.
-3. Read the repo for what the milestone can reuse, and its decisions. Take approved decisions as they are. Return a decision the repo marks proposed, and any choice that is hard to undo (a store, a protocol, a library the app is built around), as a question via `skillz:settle-question`, with its pick; where a line rests on the pick, say so on it. Settle the other questions the same way: write in what the sources settle, mark each default, and return only what's left.
-4. Parts: take each part the milestone's `Parts:` lines add or change. Give each its interface (functions, types, routes, events, schema, commands) and the rules it owns. Put each rule in one part only, the part that decides it. A part that only passes things along owns only its own job (for example, mapping an error to a status). Each cross-cutting row this milestone owns (such as data upgrades or error states) becomes a rule of the part it falls in, or a frame task.
-5. Arrows: for each arrow the milestone adds or changes, between two parts or to an outside edge, say what crosses it: the call, the data, and how errors cross.
-6. Flows: one per `Flows:` line of the milestone, under its name. Each is a script that runs the installed build from the outside, as people or code use it (a browser for screens, HTTP for an API, the command for a tool, a small calling program for a library), with a stand-in only at an outside edge. Name the script's file, how the app is installed and started for it, and the stand-in. Add variants inside a flow only when a requirement asks:
-   - chaos: the flow with its Given breaking a dependency a requirement names (the CLI down, signed out, a full disk), and what the person or caller gets;
-   - perf: the flow with a time or load bound, only where a requirement gives the number, quoting it.
-   No other chaos or perf test, and no bound the design makes up.
-7. Scenario → test: give every scenario of the milestone's stories exactly one test, at the lowest level that proves it:
-   - part test: a rule a part owns, at that part's interface, the part a black box. A scenario about a rule maps here, the words the rule gives back included, even when the person sees them through other parts: those parts only carry the words, and a flow shows they arrive. Write one only where the part's logic branches; one table test per function is enough.
-   - attach test: two real parts across one arrow: the main case and how an error crosses. Map a scenario here only when it is about the meeting itself (a hand-off, or a failure between the two parts), never to prove a rule one of them owns.
-   - flow (or a flow's variant): what a person or caller does start to end, and what they get when a dependency breaks.
-   Assert a behaviour at a second level only when that test checks something else (a flow that cancels a message on screen proves the screen and the route; the rule that a finished message can't be cancelled stays in the one part that owns it). Name each test as it will appear in the repo.
-8. Tasks: cut the work into tasks, each about 300 changed lines at most, tests included, with its estimate.
-   - Frame, first, when the milestone adds parts or arrows or has flow scripts to write: a stand-in behind each new interface, wired so the app installs and starts; the flow scripts, written red; and the install, start, stop, update and release tasks of the cross-cutting rows this milestone owns.
-   - One task per part, writing that part's tests and replacing its stand-in; one per attachment, writing its attach tests.
-   - A part over about 300 lines becomes smaller parts, each with its own interface, rules and task: change `## Parts`, `## Arrows` and the scenario map to match.
-   - Give each task the tests it writes, by their names in the scenario map, what it waits on, and what it runs beside. Parts and attachments wait only on the frame and on the parts they attach.
-9. Write the design under these headings, in this order:
-   - `## Diagram`: one mermaid diagram of the whole app at this stage, the parts this milestone adds or changes marked, its outside edges, and every arrow labelled with what crosses it.
-   - `## Parts`: one line per part: ``- adds|changes `<part>`. Interface: `<name>`, ... Rules: <each rule it owns, with its scenario ids>.`` (`Rules: none, it passes <what> along.` when it owns none).
-   - `## Arrows`: ``- adds|changes `<from>` → `<to>`. Call: <...>. Data: <...>. Errors: <...>.``
-   - `## Flows`: ``- `<flow>` (`<its test's name in the repo>`): <script file>; installed with <...>, started with <...>; stand-in: <...>. <the steps, in the interface's words>.`` Each variant on its own line, indented under its flow: ``  - chaos `<name>` (`<test name>`, <requirement id>): <...>.`` or ``  - perf `<name>` (`<test name>`, <requirement id>: <its number>): <...>.`` A flow or variant runs as its own test, not a subtest.
-   - `## Scenario → test`: one line per scenario, nothing else: ``- `03-2` part `TestStoreCancel` `` (kind `part`, `attach` or `flow`; for a flow, its test's name from `## Flows`).
-   - `## Tasks`: ``- `T1` frame: <what>. Tests: `<name>`, ... About <n> lines. After: none.``, ``- `T2` part `<part>`: <what>. Tests: `...`. About <n> lines. After: T1. Beside: T3.``, ``- `T4` attach `<from>` → `<to>`: ...``.
-   - `Defaults taken:`, if any, and the questions, each with its pick.
-   Keep the whole within about 800 words, the diagram and the scenario map left out: say each thing once, in the interface's words.
-10. Evaluate the design against each `## Think` question, and change any part that fails one. Answer each question in one line that starts with what it led you to change, or with "Nothing changed", then says why. When revising, evaluate only the lines the markup changed and those it forced.
-11. Write the design to its file and run `python3 <the folder holding this SKILL.md>/scripts/check-design.py <design> <requirements file>` for its form, sizes and variants, and `python3 <the folder holding this SKILL.md>/../../scripts/trace.py tests --map <design> --stories <the milestone's story files>` for one test per scenario. Fix each FAIL and GAP they print, and run both again until they print `FAILS: 0` and `GAPS: 0`.
-12. Return where the design is, as a draft for approval, each question with its pick, the change list when revising, and the Think answers apart from it.
+`scripts/` is this SKILL.md's folder's; `decisions.py` is `<this SKILL.md's folder>/../write-requirements/scripts/decisions.py`.
+
+1. Check each input against `## In`: run `python3 scripts/check-tasks.py --inputs <plan folder> <N> <stories folder> <system folder> <requirements folder> <design folder>/round-<k>/`. Unless it prints `Inputs: ready`, write nothing and return its `Missing:` lines as printed. This holds when revising too.
+2. Read the milestone's flows, parts and arrows; each of those components' job, rules and interface, and each of those arrows' crossing and `Fails:`, in `system.md` and its APIs; `## How it's tested`, `## How it runs` and `## Built with`; every scenario of the milestone's stories; `stands.md`'s `## Ruled out`; and the app's code when there is any. Build only from these. Never use a `## Ruled out` `Terms:` word anywhere you write, not even to say it is left out.
+3. Revising: run `python3 decisions.py apply <folder>/data/decisions.md <folder>/calls.md "<date>"` when calls came back, and write each answer in where its question blocked. A `### <NN>-<n>` comment changes that scenario's test as its words say (its level, place, name or file); a `### T<n>` comment changes that task. A note is a comment on its card. One that asks rather than says changes nothing and is settled as a question (step 8). Keep every task's id, and every task, test and map line no comment or call touches, as it was; change what they force elsewhere. Write `data/changes.md`, one line per comment, call and note, in `## Out`'s form.
+4. Map each scenario to one test, at the lowest level that proves all of it:
+   - part, at one component: the scenario rests on a rule that component owns (its `Owns:` names the scenario's ids), or on what it alone does at its interface, and that component, a black box behind its interface, shows all of it;
+   - attach, at one arrow: the scenario is what crosses that arrow, or how its failure crosses (what its `Fails:` says), between the two real components at its ends;
+   - flow, at one of the milestone's flows: the scenario needs more of the app than one component or one arrow, or what only the app as people use it shows; at the flow whose sentence holds it.
+   A scenario's words that another component only carries (a message a screen shows) don't lift it a level: the owner's test proves the rule, and a flow shows it arrives. A test proves two scenarios only when they are one check. Chaos or performance only as a flow test a requirement asks for, quoting its words in the test's name or line.
+5. Name each test as it will be in the repo, with the tool `## How it's tested` names for its level and service, in the file where that package keeps its tests, testing only what the package offers others. Each arrow's attach tests: one for what crosses it (`what crosses`) and one for its failure (`how it fails`), each a scenario's test too when the map puts the scenario there. No other test: every test is for a scenario or its arrow.
+6. Tasks: T1, the frame: a stand-in behind each new interface, naming each component the milestone adds in backticks, the simplest answer its interface allows; wired so the app installs and starts as `## How it runs` says; every flow test written, red. Then one part task per component in the milestone's `Parts:` order, writing its part tests and replacing its stand-in (changing it, for a component the milestone changes); then one attach task per arrow in its `Arrows:` order, writing its attach tests. Each `Builds:` in the tech design's words. Estimate each task's changed lines, tests included, honestly; one that can't fit about 300 lines is a question (step 8) whose pick splits the component in the tech design.
+7. Waits: the frame on nothing; a part task on T1; an attach task on T1 and the part task of each component at its ends that has one here (a numbered arrow's ends are the components its Level 2 lines carry it from and to). `Runs beside:` every task neither ordered before it nor after it. Write under `## Defaults taken` each thing picked that nobody stated, with its reason (a test level for a component `## How it's tested` doesn't name); never put one to the owner.
+8. Questions: only a choice that is hard to undo and that the plan, the stories, the tech design and the code don't settle, and each comment or note that asks; merge those about one choice. Settle each with `skillz:settle-question`, in its own subagent (sonnet, low effort), given only the question, what it blocks, "the tasks of milestone <N> of <app>", `stands.md`, `system.md` and the milestone's stories. Write in one that comes back `settled` or `default` (a default under `## Defaults taken`). The rest are `### Q<n>` in `data/decisions.md` (`# Decisions: <app>`, `## Proposals`, `## Questions`): `Question:`, `Blocks:`, `Pick:` (one named answer), `Why:`, `Status: open`. With none, write no `decisions.md`. Revising: keep every earlier question with its id and status; new ones take the next ids.
+9. Write `data/tasks.md` in `## Out`'s form. Draw `data/tasks.svg` by hand: the frame at the top, the part tasks below it, each attach task beside or below the parts it joins, each box with room around its words and its id as `<text class="box">T<n></text>`, each wait a clear line with an arrowhead carrying `data-wait="T<a> T<b>"`; a wait the frame's other waits imply needn't be drawn; nothing cut off.
+10. Run `python3 scripts/finish.py <folder> <plan folder> <N> <stories folder> <system folder> <requirements folder> <design folder>/round-<k>/`, adding `--app-colour <#hex>` when the caller gives the app's brand colour: it builds `data/tasks.html` (and `data/decide.html` when there is a `decisions.md`), runs `check-tasks.py`, and prints each FAIL, then the reply's fixed lines. Fix each FAIL and run it again until it exits 0:
+    - `form:` put `tasks.md` in `## Out`'s form;
+    - `plan:`, `stories:`, `system:` the inputs' own: return the `Missing:` lines step 1 gives;
+    - `map:` map each scenario once, its line agreeing with the test's line in `## Tests`;
+    - `level:` move the test to a level and place that fit, the milestone's own; give it what it is for;
+    - `names:` name each component and arrow as the tech design does;
+    - `tasks:` one task per component and arrow of the milestone, the frame first, naming each added component;
+    - `tests:` give each test to the one task its level and place give it; add the arrow's missing `what crosses` or `how it fails` test;
+    - `waits:`, `beside:` set them as step 7 says; the FAIL names the right ones;
+    - `lines:` cut the task to what the milestone needs, or ask (step 8);
+    - `graph:` draw each task and each wait it names;
+    - `term:` take out the `## Ruled out` word;
+    - `decisions:` move a proposal out of `decisions.md`.
+    It is the last thing run: after any change to `tasks.md`, `tasks.svg` or `decisions.md`, run it again, every time.
+11. Return what `## Out` says, not the tasks: its fixed lines copied from finish.py's last run as printed, never written by hand.

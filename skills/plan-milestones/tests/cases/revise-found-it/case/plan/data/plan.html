@@ -177,8 +177,17 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<
 const ctx = document.createElement("canvas").getContext("2d");
 const FAM = getComputedStyle(document.body).fontFamily;
 const tw = (t, size, weight) => { ctx.font = `${weight || 400} ${size}px ${FAM}`; return ctx.measureText(t).width; };
+// a word wider than the line (a file name such as settings.json in a narrow column) breaks after a `.`, `/`, `-` or
+// `_` that leaves its first piece fitting
+function pieces(w, max, size, weight) {
+  if (tw(w, size, weight) <= max) return [w];
+  for (let i = w.length - 1; i > 0; i--) {
+    if ("./-_".includes(w[i - 1]) && tw(w.slice(0, i), size, weight) <= max) return [w.slice(0, i), ...pieces(w.slice(i), max, size, weight)];
+  }
+  return [w];
+}
 function wrap(t, max, size, weight) {
-  const words = String(t).split(/\s+/).filter(Boolean), out = [];
+  const words = String(t).split(/\s+/).filter(Boolean).flatMap((w) => pieces(w, max, size, weight)), out = [];
   let cur = "";
   for (const w of words) {
     const next = cur ? cur + " " + w : w;
@@ -235,13 +244,17 @@ function draw() {
   const E = {pad: 8, title: 12.5, lh: 16};
   function boxSize(item, w, isEdge) {
     const badge = isEdge ? 0 : 46, ip = tight(isEdge) ? E.pad : 16;
-    const tl = wrap(item.name, w - 2 * ip - badge, tight(isEdge) ? E.title : S.title, 650);
+    // a narrow box's name shrinks, down to 10.5px, until its longest word fits
+    let fs = tight(isEdge) ? E.title : S.title;
+    const longest = Math.max(...String(item.name).split(/\s+/).map((x) => tw(x, fs, 650)));
+    if (tight(isEdge) && longest > w - 2 * ip) fs = Math.max(10.5, fs * (w - 2 * ip) / longest);
+    const tl = wrap(item.name, w - 2 * ip - badge, fs, 650);
     const dl = item.what ? wrap(item.what, w - 2 * ip, S.desc) : [];
     const ch = !isEdge && item.changed && item.changed.length;
     const comps = isEdge ? [] : (item.comps || []), lets = isEdge ? [] : (item.letters || []);
     const h = 18 + tl.length * (tight(isEdge) ? E.lh : 22) + 4 + dl.length * S.dlh + (ch ? 34 : 0)
       + (comps.length ? 8 + comps.length * S.row : 0) + (lets.length ? 34 + lets.length * S.lrow : 0) + 14;
-    return {tl, dl, h};
+    return {tl, dl, h, fs};
   }
   // measure an arrow's list of what crosses it, milestone by milestone
   // head: the arrow's number and ends ("(1) cli → store"); without a number, its ends when the list could be read as
@@ -338,7 +351,7 @@ function draw() {
   function drawEdge(ed, b) {
     out.push(`<g id="edge-${esc(ed.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"))}">`);
     out.push(`<path d="${roughRect(b.x, b.y, b.w, b.h, 14, "e" + ed.name)}" fill="var(--bg)" stroke="var(--faint)" stroke-width="1.6" stroke-dasharray="6 5" stroke-linecap="round"/>`);
-    const ip = narrow ? E.pad : 16, lh = narrow ? E.lh : 22, fs = narrow ? E.title : S.title;
+    const ip = narrow ? E.pad : 16, lh = narrow ? E.lh : 22, fs = b.fs;
     b.tl.forEach((t, i) => out.push(`<text x="${f1(b.x + ip)}" y="${f1(b.y + 12 + lh + i * lh)}" font-size="${fs}" font-weight="650" fill="var(--ink)">${esc(t)}</text>`));
     const y = b.y + 18 + b.tl.length * lh + 4;
     b.dl.forEach((t, i) => out.push(`<text x="${f1(b.x + ip)}" y="${f1(y + 14 + i * S.dlh)}" font-size="${S.desc}" fill="var(--soft)">${esc(t)}</text>`));

@@ -1,5 +1,9 @@
 # plan-milestones test results
 
+## December 8th, 2026: a long word in the phone drawing
+
+At 400 px, Feedling's plan drawing put "settings.json too" against the card's right edge: a word wider than its label column was drawn whole. `plan_page.py`'s `wrap` now breaks such a word after a `.`, `/`, `-` or `_` that leaves its first piece fitting ("settings." then "json too"), and a narrow box's name on a phone shrinks, down to 10.5 px, until its longest word fits (it had drawn "Browser" past its box). The revise case's frozen `plan.html` and Feedling run-4's `plan.html` (with its `--app-colour #17785b`) rebuilt; checked headless at 400 and 1280. All suites OK.
+
 ## December 7th, 2026, night: the plan's approval
 
 write-stories gates on the plan's approval: `<plan folder>/data/approved.md` holding `- (<where>, <date>, owner) "Approved: all"`. A revision with `Approved: all` (and the where the owner said it) writes that file and changes nothing else; no other revision writes it. Contract, SKILL.md (In, Out, Act step 1) and `grade.py` (revise: the line in its form, nothing else in `data/` changed; without an approval, `approved.md` as it was). The approval is a test built from the revise case's frozen plan, not a new model case. Feedling run-4's plan already has the file.
