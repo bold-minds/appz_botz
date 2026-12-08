@@ -20,11 +20,5 @@ You said: "When someone picks it up, delete it."
 Phone: screens/item.html
 Computer: screens/item-desktop.html
 
-## How it runs
-
-### 4. System
-Shows: One web page on the office's phones and computers; a small server keeps the items and their photos.
-Diagram: system.svg
-
 ## Decisions
 decide.html

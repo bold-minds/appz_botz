@@ -9,11 +9,13 @@ What a script of the skill's own already checks is checked by running it: `scrip
 `scripts/board.py`'s parser for the board's form, write-requirements' `decisions.py` for the decision page and the
 calls. On top of those, one check per line of the contract a script of the skill's can't see:
   every case   the case's files are as they were (a revision adds only its round and said.md's new lines)
-  designs      said.md holds what people said as given; check-design.py passes; board.md's sections in the
-               contract's order, none empty, the System row last, each row in the form, each screen a
+  designs      said.md holds what people said as given; check-design.py passes (so no System row and no
+               system.svg: how the app is built and runs is design-system's, owner, December 8th, 2026; nothing
+               drawn, ruled out or asked on words `## For the tech design` quotes); board.md's sections in the
+               contract's order, none empty, each row in the form, each screen a
                <stem>.html / <stem>-desktop.html pair, `## Decisions` naming decide.html (or the address given);
                every You accepted quote an accepted proposal; screen files self-contained, nothing cut with "…",
-               each phone with its status bar's time; system.svg at most 760 px wide; decide.html exactly what
+               each phone with its status bar's time; decide.html exactly what
                `decisions.py page` makes of decisions.md; check-design.py ran on the round after its last change
                (transcript.jsonl, read by transcript.py; a `finish.py` run is a run of it, and not a change; a write
                is a redirect, cp, mv, tee, board.py, `decisions.py page|apply`, an edit, or python's open(..., "w"),
@@ -44,7 +46,7 @@ calls. On top of those, one check per line of the contract a script of the skill
                finish.py's on it, and the reply names changes.md
   chaos        with what people said missing, nothing is designed and the reply names what's missing
 And each case's expect.json facts: quotes that must be on the board (`on_board`), what must not be drawn
-(`not_drawn`), screen stems that must exist, be gone or say given words, the fewest questions.
+(`not_drawn`), screen stems that must exist, be gone or say given words.
 INFO lines report the time; they don't fail. Prints PASS or FAIL per check, then `FAILS: <n>` last; exits 1 when
 n > 0.
 """
@@ -230,7 +232,7 @@ def stands_kept(earlier_rnd, later_rnd):
         if bad:
             return [f"{os.path.basename(r)}/stands.md: {bad[0]}"]
         where_of, terms = {}, set()
-        for sec in cd.STANDS_SECTIONS:
+        for sec in cd.STANDS_SECTIONS + (cd.TECH,):
             for e in secs.get(sec, []):
                 for i in cd.match_line(e["quote"], e["where"], said) or []:
                     where_of.setdefault(i, set()).add(sec)
@@ -369,26 +371,20 @@ else:
     nq = [norm(q) for q in quotes]
     if b:
         secs = [s["name"] for s in b["sections"]]
-        pos = [board.SECTIONS.index(s) for s in secs]
+        # an older round's `## How it runs` is check-design.py's to fail (a System row), not this check's
+        pos = [board.SECTIONS.index(s) for s in secs if s in board.SECTIONS]
         check("board.md's sections are in the contract's order, each once", pos == sorted(set(pos)), ", ".join(secs))
         empty = [s["name"] for s in b["sections"] if not s["rows"]]
         if re.search(r"^## Your calls\s*$", board_text, re.M) and not b["calls"]:
             empty.append("Your calls")
         check("no empty section is left on the board", not empty, ", ".join(empty))
-        diagrams = [r for r in rows if r["diagram"]]
-        check("the System row is the board's last row", rows and rows[-1]["diagram"] and len(diagrams) == 1
-              and secs[-1] == "How it runs", f"last row: {rows[-1]['name'] if rows else 'none'}")
         bad = []
         for r in rows:
             if r["extra"]:
                 bad.append(f"row {r['n']} has lines the form doesn't: {r['extra'][0][:40]}")
             if not r["shows"]:
                 bad.append(f"row {r['n']} has no Shows line")
-            if r["diagram"] and (r["phone"] or r["computer"]):
-                bad.append(f"row {r['n']} has a diagram and screens")
-            if r["diagram"] and r["traces"]:
-                bad.append(f"row {r['n']}, the System row, has a trace line")
-            if not r["diagram"] and not r["traces"]:
+            if not r["diagram"] and not r["traces"]:  # a System row is check-design.py's to fail
                 bad.append(f"row {r['n']} has no trace line")
         check("every row is in the board's form", not bad, " | ".join(bad[:3]))
         unpaired = []
@@ -427,19 +423,12 @@ else:
     no_time = [os.path.basename(s) for s in phones if not re.search(r"(?<![\d.])\d{1,2}:\d{2}(?!\d)", read(s))]
     check("every phone screen has a status bar with the time", phones and not no_time, ", ".join(no_time[:5]))
 
-    svg = read(os.path.join(rnd, "system.svg"))
-    w = board.svg_size(svg)[0] if svg else 0
-    check("system.svg is at most 760 px wide", svg and w <= 760, f"{w} px")
-
     with tempfile.TemporaryDirectory() as tmp:
         built = os.path.join(tmp, "decide.html")
         dec.page(decisions, built)
         check("decide.html is what decisions.py page makes of decisions.md",
               readb(built) == readb(os.path.join(rnd, "decide.html")))
 
-    if "questions_min" in expect:
-        check(f"decisions.md asks at least {expect['questions_min']} question(s) about what runs, each with a pick",
-              len(decisions["questions"]) >= expect["questions_min"], str(len(decisions["questions"])))
     for pat in expect.get("on_board", []):
         check(f"a row or call on the board quotes \"{pat}\"", any(re.search(pat, q) for q in nq))
     if "not_drawn" in expect:

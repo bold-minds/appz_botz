@@ -26,11 +26,5 @@ You said: "Some of us will look at it on the big screen at the front desk too."
 Phone: screens/front-desk.html
 Computer: screens/front-desk-desktop.html
 
-## How it runs
-
-### 5. System
-Shows: One web page on phones and the front-desk screen; a small server keeps the items and their photos.
-Diagram: system.svg
-
 ## Decisions
 decide.html

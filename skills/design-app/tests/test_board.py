@@ -52,23 +52,18 @@ Computer: screens/lend-desktop.html
 
 ## You accepted
 
-## How it runs
-
-### 4. System
-Shows: Shelf runs in the browser on one laptop and keeps its books there.
-Diagram: system.svg
-
 ## Decisions
 https://claude.ai/artifact/shelf-decisions
 """
-SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><text x="20" y="40">Shelf</text></svg>\n'
 STEMS = ("books", "book", "lend")
+# an older round drew how the app runs as a System row; it is read so the board parses, and never laid out
+OLD_SYSTEM_ROW = "## How it runs\n\n### 4. System\nShows: Shelf runs in the browser.\nDiagram: system.svg\n\n"
 
 
 def make_round(root, board_md=BOARD_MD):
     rnd = os.path.join(root, "round-1")
     os.makedirs(os.path.join(rnd, "screens"))
-    files = {"board.md": board_md, "system.svg": SVG}
+    files = {"board.md": board_md}
     for s in STEMS:
         files[f"screens/{s}.html"] = f"<!doctype html><title>{s}</title><p>{s} on a phone</p>\n"
         files[f"screens/{s}-desktop.html"] = f"<!doctype html><title>{s}</title><p>{s} on a computer</p>\n"
@@ -106,18 +101,19 @@ def problems(ops, rnd):
     # every row present, its embeds equal to its files
     for sec in b["sections"]:
         for r in sec["rows"]:
-            rid = "system" if r["diagram"] else board.stem(r["phone"])
+            if r["diagram"]:
+                continue
+            rid = board.stem(r["phone"])
             if f"r-{rid}-caption" not in els or not els[f"r-{rid}-caption"]["text"].startswith(f"**{r['n']}. {r['name']}**"):
                 out.add("rows")
-            for kind, f in (("phone", r["phone"]), ("computer", r["computer"]), ("diagram", r["diagram"])):
+            for kind, f in (("phone", r["phone"]), ("computer", r["computer"])):
                 if not f:
                     continue
                 e = els.get(f"r-{rid}-{kind}")
                 if e is None:
                     out.add("rows")
                     continue
-                text = board.read(os.path.join(rnd, f))
-                if e["html"] != (board.system_page(text, e["title"]) if kind == "diagram" else text):
+                if e["html"] != board.read(os.path.join(rnd, f)):
                     out.add("embeds")
     # nothing overlaps: sections apart, everything else apart, each row inside its section
     conts = {k: box(v) for k, v in els.items() if v["type"] == "container"}
@@ -164,7 +160,6 @@ def drop(eid):
 ROWS = [
     ("as board.py writes it", lambda ops: ops, None),
     ("an embed that isn't its file", edit("elements/r-lend-phone", lambda d: d.update(html=d["html"] + " ")), "embeds"),
-    ("the diagram that isn't system.svg", edit("elements/r-system-diagram", lambda d: d.update(html="<svg/>")), "embeds"),
     ("a phone over its caption", edit("elements/r-book-phone", lambda d: d.update(x=100)), "overlap"),
     ("a section too short for its rows", edit("elements/s-what-you-asked-for", lambda d: d.update(h=900)), "overlap"),
     ("two sections on top of each other", edit("elements/s-needed-for-those-to-work", lambda d: d.update(y=200)), "overlap"),
@@ -193,7 +188,16 @@ class TestBoard(unittest.TestCase):
         ids = [o["path"] for o in ops]
         self.assertEqual(sum(p.endswith("-phone") for p in ids), 17)
         self.assertEqual(sum(p.endswith("-computer") for p in ids), 17)
-        self.assertIn("elements/r-system-diagram", ids)
+        # the round, drawn before design-app left how the app runs to design-system, has a System row: never laid out
+        self.assertIn("\nDiagram: system.svg", board.read(os.path.join(FEEDLING, "board.md")))
+        self.assertFalse([p for p in ids if "system" in p or "how-it-runs" in p], ids)
+
+    def test_older_system_row_never_laid_out(self):
+        with tempfile.TemporaryDirectory() as root:
+            ops, _ = board.build(make_round(root))
+        with tempfile.TemporaryDirectory() as root:
+            older = board.build(make_round(root, BOARD_MD.replace("## Decisions", OLD_SYSTEM_ROW + "## Decisions")))[0]
+        self.assertEqual(older, ops)
 
     def test_ids_are_stable(self):
         with tempfile.TemporaryDirectory() as root:
@@ -207,8 +211,7 @@ class TestBoard(unittest.TestCase):
             self.assertEqual(runs[0], runs[1])
             ids = {o["path"] for o in json.loads(runs[0])}
             self.assertEqual(ids, {"board/meta", "elements/title", "elements/intro", "elements/calls", "elements/decisions",
-                                   "elements/s-what-you-asked-for", "elements/s-needed-for-those-to-work", "elements/s-how-it-runs",
-                                   "elements/r-system-caption", "elements/r-system-diagram"}
+                                   "elements/s-what-you-asked-for", "elements/s-needed-for-those-to-work"}
                              | {f"elements/r-{s}-{k}" for s in STEMS for k in ("caption", "phone", "computer")})
         with tempfile.TemporaryDirectory() as root:  # new words, same rows: same ids
             rnd = make_round(root, BOARD_MD.replace("Who has each book you lent.", "Every lent book and who has it."))
@@ -238,9 +241,6 @@ class TestBoard(unittest.TestCase):
             ph, pc = els["r-books-phone"], els["r-books-computer"]
             self.assertEqual((ph["x"], ph["y"], ph["w"], ph["h"], ph["title"]), (340, c1["y"], 390, 870, "1. Your books — phone"))
             self.assertEqual((pc["x"], pc["y"], pc["w"], pc["h"], pc["title"]), (780, c1["y"], 1280, 826, "1. Your books — computer"))
-            dg = els["r-system-diagram"]
-            self.assertEqual((dg["x"], dg["w"], dg["h"]), (340, 400, 200))
-            self.assertIn(SVG, dg["html"])
             last = max(v["y"] + v["h"] for v in els.values() if v["type"] == "container")
             self.assertGreater(els["decisions"]["y"], last)
             self.assertEqual(els["decisions"]["text"], board.DECISIONS_HEAD + "https://claude.ai/artifact/shelf-decisions")

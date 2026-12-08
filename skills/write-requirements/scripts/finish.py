@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """Finish the requirements: run every check in order, build the decision page, and print the reply's fixed lines.
 
-Usage: python3 finish.py <folder> <round>
+Usage: python3 finish.py <folder> <round> [--since <earlier round>]
   folder: holds data/requirements.md, data/decisions.md and data/said.md
   round:  the approved design round, <design folder>/round-<N>/, holding board.md and stands.md
+  --since: the design round the requirements were last written from, when the design has a newer one; passed to
+           check-requirements.py
 
 Runs, in order, each as its own command would:
   trace.py requirements --design <round>/board.md --requirements <folder>/data/requirements.md
   decisions.py check <folder>/data/decisions.md
   decisions.py page <folder>/data/decisions.md <folder>/data/decide.html
-  check-requirements.py <folder> <round>
+  check-requirements.py <folder> <round> [--since <earlier round>]
 Prints what failed first, one `FAIL <script>: <what>` line each, then the reply's fixed lines:
   Files: <folder>/data/
   Publish: decide.html with the db capability      when decisions.md holds any proposal or question;
@@ -69,7 +71,7 @@ def items(path):
     return d["proposals"] + d["questions"]
 
 
-def finish(folder, rnd):
+def finish(folder, rnd, since=None):
     """(the lines to print, whether every step passed)."""
     shown = folder if folder.endswith("/") else folder + "/"
     data = os.path.join(folder, "data")
@@ -80,7 +82,8 @@ def finish(folder, rnd):
              ["requirements", "--design", os.path.join(rnd, "board.md"), "--requirements", req], "GAPS: 0"),
             ("decisions.py check", DECISIONS_PY, ["check", decisions], "FAILS: 0"),
             ("decisions.py page", DECISIONS_PY, ["page", decisions, os.path.join(data, "decide.html")], None),
-            ("check-requirements.py", CHECK_PY, [folder, rnd.rstrip("/") or "/"], "FAILS: 0")):
+            ("check-requirements.py", CHECK_PY, [folder, rnd.rstrip("/") or "/"] + (["--since", since] if since else []),
+             "FAILS: 0")):
         code, lines = run(script, *args)
         last = lines[-1] if lines else "no output"
         if passed is None:
@@ -105,9 +108,12 @@ def finish(folder, rnd):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
+    args, since = sys.argv[1:], None
+    if len(args) == 4 and args[2] == "--since":
+        since, args = args[3], args[:2]
+    if len(args) != 2:
         print(__doc__)
         sys.exit(2)
-    lines, ok = finish(sys.argv[1], sys.argv[2])
+    lines, ok = finish(args[0], args[1], since)
     print("\n".join(lines))
     sys.exit(0 if ok else 1)

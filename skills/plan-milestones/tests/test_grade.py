@@ -390,10 +390,11 @@ ABSENT = ['no line of milestones.md says "release to test"', 'no line of milesto
 ROWS = [
     ("Feedling, written by hand from design-app's round and write-requirements' requirements (the dry run)", F, None, []),
     ("Feedling quoting what a later line replaced", F, "searching quoted", [QUOTE]),
-    # its "Just me" and local-only quotes are wants since a line can be both a want and an exclusion (design-app,
-    # December 7th, 2026): no longer flagged; the sign-in and sign-up words they rule out still are
+    # its "Just me" quote is a want since a line can be both a want and an exclusion (design-app, December 7th, 2026):
+    # not flagged; the sign-in and sign-up words it rules out still are. Its local-only quote is the note on an answer,
+    # a line of its own since December 7th, 2026, which this stands.md has under Ruled out alone: flagged
     ("Feedling as planned by hand before this contract: release to test, N/A rows, old ids, Ruled out terms",
-     F, "before new form", [FORM, NOTYET, SERVES, TERM, TRACE_OK] + ABSENT),
+     F, "before new form", [FORM, NOTYET, SERVES, QUOTE, TERM, TRACE_OK] + ABSENT),
     ("draft, right", I, None, []),
     ("nothing to decide, right", I, "nothing to decide", []),
     ("nothing to decide but the page published", I, "nothing to decide published", [FIXED]),

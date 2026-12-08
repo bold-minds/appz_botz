@@ -30,12 +30,16 @@ the first). A conflict (below) is only looked for where a new, moved or answered
 an earlier stands.md every line is new: the drafts sort everything.
 
 Each line of said.md stands.md sorts (check-design.py's: the owner's, less an approval and an answer to a question on
-what stands) is matched in each draft by an entry's quote and where. The drafts agree on a line when they put it in
-the same place, `## Wants`, `## Replaced` or under `## Ruled out` alone, and rule out the same things on it,
+what stands; a line's `; note: "<note>"` a line of its own, with that line's where, always sorted) is matched in each draft by an entry's quote and where. The drafts agree on a line when they put it in
+the same place, `## Wants`, `## Replaced`, under `## Ruled out` alone or under `## For the tech design` alone (words
+about how or where the app is built or runs, for design-system; a want may have such words there too, kept when either
+sort finds them), and rule out the same things on it,
 compared thing by thing: an entry of one sort is the same thing as one of the other's on that line when they share a
 Term or a word of their names (less a plural s); on a line both read as only saying no, one entry each is one thing.
 --write takes draft a's entry for each thing both rule out and adds the Terms b's entry for that thing gives, never
-another thing's. A thing only one sort rules out is a disagreement (`rule out?`, asked by its line and its name). A
+another thing's. A thing only one sort rules out is a disagreement (`rule out?`, asked by its line and its name),
+unless the other sort rules it out on another line of the same words (one note given on two calls): then both rule it
+out, and it is written once, as draft a's entry on the line a gives it. A
 line no sort must place (someone else's words) is compared when both place it, and kept as placed when one does.
 
 A draft not in stands.md's form, or not placing every new line (check-design.py's rules), is printed as
@@ -46,6 +50,7 @@ the decision page:
   Question: Does "<earlier words>" still stand after "<later words>"?
             | Does "<words>" rule out <thing>?
             | Does "<words>" ask for anything besides ruling out <thing>?
+            | Is "<words>" about how the app is built or runs, for the tech design, rather than about what it does?
   Pick: <the reading the evidence supports best: a suggestion, applied only once the owner answers>
   Why: <the evidence>. Nothing changes until you answer.
   Asked: Q<n>                     when decisions.md already asks it, still open
@@ -55,6 +60,8 @@ Each question's two readings, the approved one first:
   still stand?  "Yes, it still stands": where the sort that kept the line put it | "No, the later words replace it"
   rule out?     "No, it doesn't rule that out": the thing not written | "Yes, it rules that out": its own entry
   besides?      "Yes, it's a want too": a want, and what it rules out | "No, it only rules that out"
+  tech design?  "No, it's about what the app does": the other sort's place | "Yes, it's for the tech design"; while
+                open, under `## For the tech design`, where nothing is drawn or ruled out on it
 The pick: replaced when the later line's where says it replaces the line; else the approved reading when the earlier
 round rests on it (a row traces the line; for rule out?, a Term of the thing is on a row or screen); else still
 stands when the later line is a dropped item (dropping one thing decides nothing about another); else the reading of
@@ -92,16 +99,21 @@ cd = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cd)
 
 ONLY_NO = "Ruled out alone"
-# each question's readings: "found", what one sort found (replaced, ruled out, only no); "kept", the approved one.
-# An answer in other words to a pick neither reading names (an older wording) counts as against "found".
+TECH = cd.TECH
+# each question's readings: "found", what one sort found (replaced, ruled out, only no, for the tech design); "kept",
+# the approved one. An answer in other words to a pick neither reading names (an older wording) counts as against
+# "found".
 PICKS = {"replaced": {"found": "No, the later words replace it", "kept": "Yes, it still stands"},
          "ruled": {"found": "Yes, it rules that out", "kept": "No, it doesn't rule that out"},
          "only no": {"found": "No, it only rules that out", "kept": "Yes, it's a want too"},
+         "tech": {"found": "Yes, it's for the tech design", "kept": "No, it's about what the app does"},
          "conflict": {"found": "Yes, it rules that out", "kept": "No, it doesn't rule that out"}}
 # a question's kind and the words it quotes from the line it asks about (a conflict's: the limit's, then the want's)
 CONFLICT = re.compile(r'Does "(.*?)" rule out (.*), which "(.*)" asks for\?$')
+TECH_ASK = "about how the app is built or runs, for the tech design, rather than about what it does"
 ASKS = [("replaced", re.compile(r'Does "(.*?)" still stand after "(.*)"\?$')),
         ("only no", re.compile(r'Does "(.*?)" ask for anything besides ruling out (.*)\?$')),
+        ("tech", re.compile(r'Is "(.*?)" ' + re.escape(TECH_ASK) + r'\?$')),
         ("ruled", re.compile(r'Does "(.*?)" rule out (.*)\?$'))]
 SAYS_REPLACES = re.compile(r'\breplaces "((?:[^"\\]|\\.)*)"')
 WAIT = cd.WAIT
@@ -117,21 +129,24 @@ def plain(q):
 
 
 def by_line(secs, lines, settled):
-    """Parsed stands.md sections -> {line index: {"place", "entry", "ruled": [entries]}}."""
+    """Parsed stands.md sections -> {line index: {"place", "entry", "ruled": [entries], "tech": [entries]}}. A line
+    under `## For the tech design` alone is in place TECH; a want may also have words there."""
     out = {}
-    for sec in cd.STANDS_SECTIONS:
-        for e in secs[sec]:
+    for sec in cd.STANDS_SECTIONS + (TECH,):
+        for e in secs.get(sec, []):
             for i in cd.match_line(e["quote"], e["where"], lines) or []:
                 if not cd.about_app(lines[i], settled):
                     continue
-                got = out.setdefault(i, {"place": None, "entry": None, "ruled": []})
+                got = out.setdefault(i, {"place": None, "entry": None, "ruled": [], "tech": []})
                 if sec == "Ruled out":
                     got["ruled"].append(e)
+                elif sec == TECH:
+                    got["tech"].append(e)
                 else:
                     got["place"], got["entry"] = sec, e
     for got in out.values():
         if got["place"] is None:
-            got["place"] = ONLY_NO
+            got["place"] = TECH if got["tech"] and not got["ruled"] else ONLY_NO
     return out
 
 
@@ -150,7 +165,7 @@ def sort_draft(path, lines, settled, base=None, lenient=False):
     if lenient:
         fails = []
     else:
-        fails += cd.partition_fails(lines, where_of, settled, only=new)
+        fails += cd.partition_fails(lines, where_of, settled, only=new) + cd.tech_fails(secs, lines, where_of)
     out = by_line(secs, lines, settled)
     for i in [i for i in out if i not in new]:
         d = out[i]
@@ -176,6 +191,8 @@ def kind_of(a, b):
     pa, pb = a["place"], b["place"]
     if pa == pb:
         return None
+    if TECH in (pa, pb):
+        return "tech"
     return "replaced" if "Replaced" in (pa, pb) else "only no"
 
 
@@ -212,6 +229,12 @@ def thing_key(e):
 def readings(kind, a, b):
     """A disagreement's readings, each (place, its draft, its Ruled out entries): "kept" and "found", the answers'
     two, and "open", what stands.md holds until the owner answers."""
+    if kind == "tech":
+        tech, other = (a, b) if a["place"] == TECH else (b, a)
+        found = (TECH, tech, [])
+        # only a new line is sorted, so nothing approved rests on it: until answered its words wait for the tech
+        # design, where nothing is drawn or ruled out on them
+        return {"found": found, "kept": (other["place"], other, other["ruled"]), "open": found}
     if kind == "replaced":
         rep, other = (a, b) if a["place"] == "Replaced" else (b, a)
         found = ("Replaced", rep, [])
@@ -252,6 +275,13 @@ def approved(keep_path, lines):
 def question(kind, i, a, b, lines, rests):
     """(the question, its pick's reading, why) for a disagreement on line i; rests is approved()'s."""
     traced, texts = rests
+    if kind == "tech":
+        words = plain(next(e for e in (a["entry"], b["entry"], *a["tech"], *b["tech"], *a["ruled"], *b["ruled"])
+                           if e)["quote"])
+        text = f'Is "{words}" {TECH_ASK}?'
+        if i in traced:
+            return text, "kept", "The approved design rests on it; one sort read it as about how the app is built or runs."
+        return text, "found", "One sort read it as about how the app is built or runs; the other as about what it does."
     if kind == "replaced":
         rep = a if a["place"] == "Replaced" else b
         e = rep["entry"]
@@ -339,11 +369,13 @@ def stands_file(rnd, lines, settled):
     return None if bad else (title(text), by_line(secs, lines, settled))
 
 
-def written_by_line(wants, rul, replaced):
-    out = {i: {"place": "Wants", "entry": e, "ruled": []} for i, e in wants.items()}
-    out.update({i: {"place": "Replaced", "entry": e, "ruled": []} for i, e in replaced.items()})
+def written_by_line(wants, rul, replaced, tech):
+    out = {i: {"place": "Wants", "entry": e, "ruled": [], "tech": []} for i, e in wants.items()}
+    out.update({i: {"place": "Replaced", "entry": e, "ruled": [], "tech": []} for i, e in replaced.items()})
     for i, e in rul:
-        out.setdefault(i, {"place": ONLY_NO, "entry": None, "ruled": []})["ruled"].append(e)
+        out.setdefault(i, {"place": ONLY_NO, "entry": None, "ruled": [], "tech": []})["ruled"].append(e)
+    for i, es in tech.items():
+        out.setdefault(i, {"place": TECH, "entry": None, "ruled": [], "tech": []})["tech"] = es
     return out
 
 
@@ -358,7 +390,7 @@ def replay(rnd, lines, questions):
     if all(os.path.isfile(d) for d in drafts):
         got = merge(drafts[0], drafts[1], lines, questions, replay(before, lines, questions), before, lenient=True)
         if not got["fails"]:
-            return written_by_line(got["wants"], got["rul"], got["replaced"])
+            return written_by_line(got["wants"], got["rul"], got["replaced"], got["tech"])
     own = stands_file(rnd, lines, questions)
     if own is None:
         return None
@@ -411,7 +443,8 @@ def compare(a_path, b_path, said_path, dec_path=None, keep_path=None):
     got = merge(a_path, b_path, lines, questions, base, keep_round(keep_path), fresh=moved)
     if got["fails"]:
         return got["fails"], None, None
-    return got["out"], got["n"], render(got["app"] or app or "<app>", got["wants"], got["rul"], got["replaced"])
+    return got["out"], got["n"], render(got["app"] or app or "<app>", got["wants"], got["rul"], got["replaced"],
+                                        got["tech"])
 
 
 def merge(a_path, b_path, lines, questions, base, keep_rnd, lenient=False, fresh=()):
@@ -465,8 +498,18 @@ def merge(a_path, b_path, lines, questions, base, keep_rnd, lenient=False, fresh
         if not kind:
             both, only = apart(da, db)
             written = list(both)
-            words = next(e for e in (da["entry"], db["entry"], *da["ruled"], *db["ruled"]) if e)["quote"]
+            words = next(e for e in (da["entry"], db["entry"], *da["ruled"], *db["ruled"], *da.get("tech", []),
+                                     *db.get("tech", [])) if e)["quote"]
+            twins = [j for j in range(len(lines)) if j != i and j in a and j in b
+                     and cd.norm(lines[j]["words"]) == cd.norm(l["words"])]
             for e in only:
+                # the same words on another line (one note on two calls): what one sort rules out here and the other
+                # on that line is one thing both rule out, written once, as draft a's
+                mine = any(e is x for x in da["ruled"])
+                if any(same_thing(e, f) for j in twins for f in (b if mine else a)[j]["ruled"]):
+                    if mine:
+                        written.append(e)
+                    continue
                 q_asked = asks.get(("ruled", i, thing_key(e)))
                 if q_asked and q_asked.get("Status", "").startswith("answered: "):
                     if answered("ruled", q_asked) == "found":
@@ -494,11 +537,11 @@ def merge(a_path, b_path, lines, questions, base, keep_rnd, lenient=False, fresh
                 f"Question: {text}", f"Pick: {PICKS[kind][pick]}", f"Why: {why} {WAIT}"]
         if q_asked:
             out.append(f"Asked: {q_asked['id']}")
-    wants, rul, replaced = gather(lines, final, a, b)
+    wants, rul, replaced, tech = gather(lines, final, a, b)
     owner_keeps(questions, lines, wants, rul, replaced)
     more = conflicts(lines, wants, rul, replaced, asks, rests, None if base is None else fresh)
     return {"fails": [], "out": out + more, "n": n + sum(l.startswith("CONFLICT ") for l in more), "app": app,
-            "wants": wants, "rul": rul, "replaced": replaced}
+            "wants": wants, "rul": rul, "replaced": replaced, "tech": tech}
 
 
 def owner_keeps(questions, lines, wants, rul, replaced):
@@ -579,7 +622,7 @@ def conflicts(lines, wants, rul, replaced, asks, rests, fresh=None):
     return out
 
 
-def render(app, wants, rul, replaced):
+def render(app, wants, rul, replaced, tech=None):
     out = [f"# What stands: {app}", "", "## Wants"]
     out += [f'- {e["what"]}: "{e["quote"]}" ({e["where"]})' for _, e in sorted(wants.items())]
     out += ["", "## Ruled out"]
@@ -587,16 +630,33 @@ def render(app, wants, rul, replaced):
         out += [f'- {e["what"]}: "{e["quote"]}" ({e["where"]})', f"  Terms: {', '.join(e['terms'])}"]
     out += ["", "## Replaced"]
     out += [f'- "{e["quote"]}" ({e["where"]}): by "{e["by"][0]}" ({e["by"][1]})' for _, e in sorted(replaced.items())]
+    if tech:
+        out += ["", f"## {TECH}"]
+        out += [f'- "{e["quote"]}" ({e["where"]})' for _, es in sorted(tech.items()) for e in es]
     return "\n".join(out) + "\n"
 
 
+def tech_of(i, place, src, a, b):
+    """The For the tech design entries of line i: its settled source's; on a line both sorts keep as a want, either
+    sort's (one sort finding words for the tech design on a want keeps them: nothing is drawn or ruled out on them)."""
+    both_want = place == "Wants" and all(d and d["place"] == "Wants" for d in (a.get(i), b.get(i)))
+    for d in (src, a.get(i), b.get(i)) if both_want else (src,):
+        if d and d.get("tech"):
+            return [dict(e) for e in d["tech"]]
+    return []
+
+
 def gather(lines, final, a, b):
-    """Each line where it settled: ({line: want entry}, [(line, Ruled out entry)], {line: Replaced entry}); Ruled out
-    entries with b's Terms added. A line the earlier round settled comes as it stood (its entries are base's, neither
-    sort's)."""
-    wants, rul, replaced = {}, [], {}
+    """Each line where it settled: ({line: want entry}, [(line, Ruled out entry)], {line: Replaced entry},
+    {line: [For the tech design entries]}); Ruled out entries with b's Terms added. A line the earlier round settled
+    comes as it stood (its entries are base's, neither sort's)."""
+    wants, rul, replaced, tech = {}, [], {}, {}
     for i in sorted(final):
         place, src, entries = final[i]
+        if place in ("Wants", TECH) and tech_of(i, place, src, a, b):
+            tech[i] = tech_of(i, place, src, a, b)
+        if place == TECH:
+            continue
         if place == "Wants":
             wants[i] = dict(src["entry"])
         elif place == "Replaced":
@@ -617,10 +677,12 @@ def gather(lines, final, a, b):
             seen = {t.lower() for t in to["terms"]}
             to["terms"] += [t for t in dict.fromkeys(e["terms"]) if t.lower() not in seen]
         rul += [(i, e) for e in entries]
-    return wants, rul, replaced
+    return wants, rul, replaced, tech
 
 
 def place(d):
+    if d["place"] == TECH:
+        return TECH
     if d["place"] == "Replaced":
         return f'Replaced by "{d["entry"]["by"][0]}"'
     if d["place"] == ONLY_NO:

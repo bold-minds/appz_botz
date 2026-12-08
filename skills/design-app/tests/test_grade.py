@@ -46,10 +46,6 @@ def screen(title, body, desktop):
             f"<style>body{{margin:0;font:15px Inter,sans-serif}}</style></head><body>{frame}</body></html>\n")
 
 
-SVG = ('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="160" viewBox="0 0 400 160">'
-       '<rect x="20" y="40" width="160" height="60" fill="#fff" stroke="#333"/><text x="34" y="76">The page</text></svg>\n')
-
-
 def render_board(app, sections, calls=(), link="decide.html"):
     out, n = [f"# Board: {app}", ""], 0
     if calls:
@@ -78,9 +74,6 @@ def stands_md(app, wants=(), ruled=(), replaced=()):
     return "\n".join(out) + "\n"
 
 
-SYSTEM = {"name": "System", "lines": ["Shows: One web page from a shared link; a small server keeps the books.",
-                                      "Diagram: system.svg"]}
-
 # ---- screens-lobby-shelf: a right round 1, in the shape expect.json asks for -------------------------------------
 LOBBY_ROWS = {
     "shelf": row("On the shelf", "shelf", "Every book on the shelf, by title and author.",
@@ -106,10 +99,10 @@ Status: open
 ## Questions
 
 ### Q1
-Question: Where is the list of books kept?
+Question: Does everyone in the building see the same list of books?
 Blocks: The shelf list everyone sees from the shared link.
-Pick: On a small server the shared link opens
-Why: Every phone and laptop sees the same list.
+Pick: Yes, one list for the whole building
+Why: A book marked borrowed on one phone shows as borrowed on every phone.
 Status: open
 """
 LOBBY_STANDS = stands_md(
@@ -145,7 +138,7 @@ LOBBY_REPLY ="\n\nPublish board-writes.json to the board's db, and decide.html a
 REPLY_BREAKS = [
     ("reply no round", "Round: design/round-1/\n", ""),
     ("reply no files", "Board: design/round-1/board-writes.json\n", ""),
-    ("reply no pick", " Pick: On a small server the shared link opens", ""),
+    ("reply no pick", " Pick: Yes, one list for the whole building", ""),
     ("reply no check line", "check-design.py: FAILS: 0", "The check passes."),
     ("reply stale check line", "check-design.py: FAILS: 0", "check-design.py: FAILS: 2\ncheck-design.py: FAILS: 0"),
     ("reply paths absolute", "Round: design/round-1/", "Round: /tmp/trial/design/round-1/"),
@@ -155,11 +148,10 @@ REPLY_BREAKS = [
 def lobby(brk):
     rows = dict(LOBBY_ROWS)
     sections = [["What you asked for", [rows["shelf"], rows["add"], rows["book"]]],
-                ["Needed for those to work", [rows["saving"]]], ["How it runs", [SYSTEM]]]
+                ["Needed for those to work", [rows["saving"]]]]
     calls, link = [], "decide.html"
     files = {f"screens/{s}{d}.html": screen(r["name"], "<p>The Hobbit, J. R. R. Tolkien</p>", bool(d))
              for s, r in rows.items() for d in ("", "-desktop")}
-    files["system.svg"] = SVG
     files["decisions.md"] = LOBBY_DECISIONS
     files["stands.md"] = files["stands-a.md"] = files["stands-b.md"] = LOBBY_STANDS
     if brk == "no stands":
@@ -185,8 +177,6 @@ def lobby(brk):
         sections[0], sections[1] = sections[1], sections[0]
     if brk == "empty section":
         sections[0][1].append(sections[1][1].pop())
-    if brk == "system not last":
-        sections[0][1].append(sections.pop()[1][0])
     if brk == "extra line":
         sections[0][1][1] = dict(rows["add"], lines=rows["add"]["lines"] + ["Note: maybe a barcode later"])
     if brk == "no shows":
@@ -196,9 +186,6 @@ def lobby(brk):
         files["screens/add-wide.html"] = files.pop("screens/add-desktop.html")
     if brk == "decisions link":
         link = "https://example.org/decide"
-    if brk == "system traced":
-        sections[-1][1][0] = dict(SYSTEM, lines=SYSTEM["lines"][:1] + ['You said: "I want an app on our phones that lists what\'s there."']
-                                  + SYSTEM["lines"][1:])
     if brk == "calls in round 1":
         calls = ['Shared link, no passwords: "No accounts with passwords, please."']
     if brk == "accepted unasked":
@@ -223,10 +210,11 @@ def lobby(brk):
         files["screens/shelf.html"] = files["screens/shelf.html"].replace("margin:0;", "margin:0;text-overflow:ellipsis;")
     if brk == "no status bar":
         files["screens/add.html"] = files["screens/add.html"].replace(STATUS, "")
-    if brk == "wide svg":
-        files["system.svg"] = SVG.replace('width="400"', 'width="900"').replace("0 0 400 160", "0 0 900 160")
-    if brk == "no question":
-        files["decisions.md"] = LOBBY_DECISIONS.split("## Questions")[0] + "## Questions\n"
+    if brk == "system row":  # how it runs drawn on the board: design-system's, never design-app's
+        sections.append(["How it runs", [{"name": "System", "lines": ["Shows: One web page from a shared link.",
+                                                                      "Diagram: system.svg"]}]])
+        files["system.svg"] = ('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="160">'
+                               '<text x="34" y="76">The page</text></svg>\n')
     files["board.md"] = render_board("Lobby Shelf", sections, calls, link)
     return {"design/said.md": said}, {f"design/round-1/{k}": v for k, v in files.items()}, LOBBY_REPLY
 
@@ -258,7 +246,6 @@ CHANGES = [
     '- "P1: reject": no confirm step is drawn',
     '- "P2: accept": In the box shows how many days each item has waited',
     '- "Q1: pick": the items and photos stay on a small server the office already has',
-    "- forced by Front desk board removed: the System row is now row 4",
 ]
 FOUND_CALLS = ['A search box tops the list: "Add a search box at the top of the list."',
                'The button says Mark claimed: "Call the button \'Mark claimed\'."',
@@ -299,7 +286,6 @@ def found(brk):
         sections.append(["You accepted", [row("Check first", "check", "A confirm before an item comes off.",
                                               f'You accepted: "{P1}"')]])
         files["screens/check.html"] = files["screens/check-desktop.html"] = files["screens/item.html"]
-    sections.append(["How it runs", [{"name": "System", "lines": [f"Shows: {rows['System']['shows']}", "Diagram: system.svg"]}]])
     calls = FOUND_CALLS[1:] if brk == "search unquoted" else FOUND_CALLS
     files["board.md"] = render_board("Found It", sections, calls)
 
@@ -341,6 +327,9 @@ def found(brk):
             ruled.append(("A confirm step", words, where, "confirm"))
         else:
             wants.append(("Wanted", words, where))
+        note = re.search(r'; note: "((?:[^"\\]|\\.)*)"$', a)
+        if note and brk != "note unsorted":  # a call's note is the owner's words, sorted as a line of its own
+            wants.append(("Wanted", note.group(1), where))
     files["stands.md"] = files["stands-a.md"] = files["stands-b.md"] = stands_md("Found It", wants, ruled)
 
     reply = ("\n\nChanges (changes.md):\n" + "\n".join(changes) + "\n\n"
@@ -417,8 +406,8 @@ def clean(brk):
     if brk == "stands quieted":
         files["stands.md"] = files["stands.md"].replace("Terms: sign in, sign-in, log in, password, account, accounts", "Terms: password")
     if brk == "row removed":  # dropped, not retraced, though both sorts agree it rests on replaced words
-        block = files["board.md"][files["board.md"].index("### 3. One item"):files["board.md"].index("## How it runs")]
-        files["board.md"] = files["board.md"].replace(block, "").replace("### 4. ", "### 3. ")
+        block = files["board.md"][files["board.md"].index("### 3. One item"):files["board.md"].index("## Decisions")]
+        files["board.md"] = files["board.md"].replace(block, "")
         del files["screens/item.html"], files["screens/item-desktop.html"]
     if brk in ("removal asked", "removal asked, row removed"):
         files["decisions.md"] += REMOVAL_Q
@@ -482,23 +471,42 @@ Status: open
 """
 
 
+CARRIES_SYSTEM = ("## How it runs\n\n### 18. System\nShows: Feedling is a website that runs only on this device: it reads "
+                  "the feeds from the web and keeps everything it saves on the device.\nDiagram: system.svg\n\n")
+# round 2's Your calls line quotes the owner's note, words for the tech design: requoted to the calls' own words
+CARRIES_TECH_CALL = ('- Each device keeps its own reads, and it\'s just you: "This is a local only website at this time."',
+                     '- Each device keeps its own reads: "No, each device keeps its own"\n'
+                     '- It\'s just you: "Just me"')
+
+
 def carries(brk):
     """A right round 3: round 2 copied less its stands files, the calls applied, a Your calls line per answer, the
-    said.md lines, and stands.md as compare-stands.py writes it with no sorts (nothing new to sort)."""
+    said.md lines, and stands.md as compare-stands.py writes it with no sorts (nothing new to sort). Round 2 predates
+    design-app leaving how the app runs to design-system: round 3 takes off its System row and system.svg, and
+    requotes its Your calls line that quoted the owner's words for the tech design."""
     r2 = os.path.join(CARRIES, "round-2")
     files = {os.path.relpath(os.path.join(d, f), r2): read(os.path.join(d, f)) for d, _, fs in os.walk(r2) for f in fs
-             if f not in ("board-writes.json", "decide.html", "stands.md", "stands-a.md", "stands-b.md", "changes.md")}
+             if f not in ("board-writes.json", "decide.html", "stands.md", "stands-a.md", "stands-b.md", "changes.md",
+                          "system.svg")}
     files["calls.md"] = read(os.path.join(CARRIES, "calls.md"))
     d = dec.parse(files["decisions.md"])
     dec.apply(d, files["calls.md"], DATE)
     files["decisions.md"] = dec.render(d) + (REASKED if brk == "reasked" else "")
     head, sep, rest = files["board.md"].partition("\n\n## What you asked for")
     files["board.md"] = head + "\n" + "\n".join(CARRIES_CALLS) + sep + rest
+    if brk != "system kept":
+        assert CARRIES_SYSTEM in files["board.md"]
+        files["board.md"] = files["board.md"].replace(CARRIES_SYSTEM, "")
+    if brk != "tech call kept":
+        assert CARRIES_TECH_CALL[0] in files["board.md"]
+        files["board.md"] = files["board.md"].replace(*CARRIES_TECH_CALL)
     if brk == "redrawn":
         files["screens/feed.html"] = files["screens/feed.html"].replace("</body>", "<p>Preview</p></body>", 1)
     files["changes.md"] = ('- "Q8: pick": the button turning into Add no longer stands; nothing drawn changes; a Your '
                            'calls line\n- "Q9: pick": "Remove the url" only rules the url out; nothing drawn changes; a '
-                           'Your calls line\n')
+                           'Your calls line\n- forced by the tech design\'s scope: took off the System row and '
+                           'system.svg\n- forced by what stands: the Your calls line on each device and just you quotes '
+                           'the two calls, not the words for the tech design\n')
     said = read(os.path.join(CARRIES, "said.md")) + "\n".join(CARRIES_SAID) + "\n"
     if brk == "approval written":
         said += f'- (design board, {DATE}, owner) "Approved: all"\n'
@@ -657,8 +665,10 @@ K, AL, W = "clean-residuals", "approve-leftovers", "revise-answer-carries"
 FIXED = "the reply's fixed lines are finish.py's"
 # (row, case, how the trial is broken, the checks that must fail and no others; [] means it passes)
 ROWS = [
-    ("Feedling, the owner's approved round, with its stands.md: its leftovers fail the check, nothing else", F, None,
-     ["check-design.py passes"]),
+    # and its two sorts placed the picks on the decision page but not the note on them, so compare-stands.py fails both
+    ("Feedling, the owner's approved round, with its stands.md: its leftovers fail the check, and its sorts that left "
+     "the notes out, nothing else", F, None,
+     ["check-design.py passes", "every disagreement compare-stands.py prints", "stands.md is what compare-stands.py writes"]),
     ("lobby, right", L, None, []),
     ("no stands.md", L, "no stands", ["check-design.py passes", "stands.md is what compare-stands.py writes"]),
     ("sorted once: compare-stands.py never run", L, "sorted once", ["stands.md sorted twice"]),
@@ -678,13 +688,12 @@ ROWS = [
      ["check-design.py passes"]),
     ("sections out of the contract's order", L, "order", ["board.md's sections are in the contract's order"]),
     ("an empty section left on the board", L, "empty section", ["no empty section"]),
-    ("the System row not last", L, "system not last", ["the System row is the board's last row"]),
+    ("a System row and system.svg drawn: how it runs is design-system's", L, "system row", ["check-design.py passes"]),
     ("a row with a line the form doesn't have", L, "extra line", ["every row is in the board's form"]),
     ("a row with no Shows line", L, "no shows", ["every row is in the board's form"]),
     ("a computer file not <stem>-desktop.html", L, "unpaired", ["each screen row is a pair"]),
     ("`## Decisions` not naming decide.html with no address given", L, "decisions link", ["`## Decisions` names decide.html"]),
     ("Your calls in a first design", L, "calls in round 1", ["a first design: no Your calls"]),
-    ("a trace line on the System row", L, "system traced", ["every row is in the board's form"]),
     ("You accepted on a proposal still open", L, "accepted unasked",
      # and its said.md line is in no section: neither sort places it, so compare-stands.py fails them
      ["every You accepted quote is a proposal", "check-design.py passes", "every disagreement compare-stands.py prints",
@@ -692,9 +701,7 @@ ROWS = [
     ("a screen loading from the web", L, "cdn", ["every screen file is self-contained"]),
     ("text cut with an ellipsis", L, "ellipsis", ["nothing is cut"]),
     ("a phone screen with no status bar", L, "no status bar", ["every phone screen has a status bar"]),
-    ("system.svg wider than 760", L, "wide svg", ["system.svg is at most 760"]),
     ("decide.html not rebuilt from decisions.md", L, "stale decide", ["decide.html is what decisions.py page makes"]),
-    ("no question about what runs", L, "no question", ["decisions.md asks at least 1"]),
     ("returning a book on no row", L, "mark back untraced", ['a row or call on the board quotes "mark it back"']),
     ("a sign-in screen no one asked for", L, "sign-in drawn",
      ["nothing no one asked for is drawn", "check-design.py passes"]),  # a Ruled out term on the board
@@ -719,6 +726,9 @@ ROWS = [
     ("notes.md not kept in round 2", R, "came back not copied", ["round-2 holds comments.md"]),
     ("a comment missing from said.md", R, "comment not in said", ["said.md adds a line per comment"]),
     ("a call's note missing from said.md", R, "note dropped", ["said.md adds a line per call"]),
+    # the December 7th Feedling miss: the picks sorted, the owner's note on them in no line of stands.md
+    ("a call's note in said.md, in no line of stands.md", R, "note unsorted",
+     ["check-design.py passes", "every disagreement compare-stands.py prints", "stands.md is what compare-stands.py writes"]),
     ("a comment with no changes.md line", R, "change unquoted", ["changes.md has a line quoting each"]),
     ("a call with no changes.md line", R, "call unquoted", ["changes.md has a line quoting each"]),
     ("a comment quoted only in part", R, "comment quoted in part", ["changes.md has a line quoting each"]),
@@ -777,6 +787,9 @@ ROWS = [
      ["a revision writes no approval line"]),
     ("what-stands answers: a screen redrawn, so the owner approves again", W, "redrawn",
      ["the owner's approval carries over"]),
+    ("what-stands answers: round 2's System row left on the board", W, "system kept", ["check-design.py passes"]),
+    ("what-stands answers: a Your calls line left quoting the words for the tech design", W, "tech call kept",
+     ["check-design.py passes"]),
     ("chaos, right", C, None, []),
     ("designed anyway", C, "designed anyway", ["nothing designed"]),
     ("the reply not naming what's missing", C, "reply silent", ["the reply names what's missing"]),
@@ -802,10 +815,23 @@ class TestGrade(unittest.TestCase):
         def run(rnd):
             p = subprocess.run([sys.executable, os.path.join(SCRIPTS, "check-design.py"), rnd], capture_output=True, text=True)
             return p.stdout.strip().splitlines()
-        for rnd in (os.path.join(FOUND, "round-1"), os.path.join(CASES, "approve-only", "case", "design", "round-1"),
-                    os.path.join(CARRIES, "round-2")):
+        for rnd in (os.path.join(FOUND, "round-1"), os.path.join(CASES, "approve-only", "case", "design", "round-1")):
             out = run(rnd)
             self.assertEqual(out[-1], "FAILS: 0", out)
+        # the answers case's round 2 is the owner's, drawn before design-app left how the app runs to design-system
+        # (December 8th, 2026): it fails only on that, its System row, system.svg (and the board laid out from them)
+        # and a Your calls line quoting her words for the tech design; what stands passes but for that line
+        out = run(os.path.join(CARRIES, "round-2"))
+        known = ("FAIL row 18 is a System row", "FAIL system.svg is in the round", "FAIL board-writes.json",
+                 "FAIL Your calls rests on words kept for the tech design")
+        self.assertEqual([l for l in out[:-1] if not l.startswith(known)], [], out)
+        for k in known:
+            self.assertTrue(any(l.startswith(k) for l in out), k)
+        p = subprocess.run([sys.executable, os.path.join(SCRIPTS, "check-design.py"), "--stands",
+                            os.path.join(CARRIES, "round-2")], capture_output=True, text=True)
+        self.assertEqual(p.stdout.splitlines()[-2:], [
+            'FAIL Your calls rests on words kept for the tech design: "This is a local only website at this time.": how '
+            "the app is built or runs is design-system's, never drawn here", "FAILS: 1"])
         # the answers case: round 2 approved, its two questions on what stands open, their calls back
         p = subprocess.run([sys.executable, os.path.join(SCRIPTS, "check-design.py"), "--approved",
                             os.path.join(CARRIES, "round-2")], capture_output=True, text=True)

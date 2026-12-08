@@ -120,12 +120,6 @@ You said: "{quote}"
 Phone: screens/books.html
 Computer: screens/books-desktop.html
 
-## How it runs
-
-### 2. System
-Shows: One page on this laptop.
-Diagram: system.svg
-
 ## Decisions
 decide.html
 """, "round-0/screens/books.html": page, "round-0/screens/books-desktop.html": page}
@@ -400,6 +394,12 @@ class TestCompareStands(unittest.TestCase):
         line the approved board traces stays a want, the one rule-out only one sort gave isn't written, and only an
         answer moves a line."""
         src = os.path.join(HERE, "fixtures", "feedling-clean")
+        # as made, with said.md as it is: sort a placed neither note, sort b only the second, so both FAIL
+        p = subprocess.run([sys.executable, COMPARE, os.path.join(src, "round-2", "stands-a.md"),
+                            os.path.join(src, "round-2", "stands-b.md"), "--said", os.path.join(src, "said.md")],
+                           capture_output=True, text=True)
+        self.assertEqual((p.returncode, p.stdout.splitlines()[-1]), (1, "FAILS: 3"), p.stdout)
+        self.assertTrue(all("said.md's note" in l for l in p.stdout.splitlines()[:-1]), p.stdout)
         kept = ["Unread count beside every feed and folder", "List view: headlines only", "Expanded view: whole items",
                 "Starred items", "Mobile version (2006), apps (2008, 2010)",
                 "an option in hamburger menu to default to either opening the article in the reader or in a browswer"]
@@ -410,6 +410,10 @@ class TestCompareStands(unittest.TestCase):
                 for f in ("said.md", "round-1/board.md", "round-2/stands-a.md", "round-2/stands-b.md", "round-2/decisions.md"):
                     with open(os.path.join(src, f), encoding="utf-8") as i, open(os.path.join(root, f), "w", encoding="utf-8") as o:
                         text = i.read()
+                        if f == "said.md":
+                            # these sorts were made when a call's note was read as part of its line (test_notes has
+                            # the rule since): said.md is read here as they read it, the note joined to its call
+                            text = text.replace('; note: "', ' / note: "')
                         if answered and f.endswith("decisions.md"):  # Q10 answered with its stored pick
                             head, _, tail = text.partition("### Q10")
                             text = head + "### Q10" + tail.replace("Status: open", f"Status: answered: {REPLACE}", 1)
@@ -488,6 +492,128 @@ class TestCompareStands(unittest.TestCase):
                     self.assertIn(h, merged)
                 for l in lacks:
                     self.assertNotIn(l, merged)
+
+    def test_notes(self):
+        """A call's `; note: "<note>"` is a line of its own, with the call's where: a sort that leaves it out FAILs,
+        and one note given on two calls is one line twice: what one sort rules out on the first and the other on the
+        second is a thing both rule out, written once."""
+        w1, w2 = "decision page, December 6th, 2026, owner, Q2 picked", "decision page, December 6th, 2026, owner, Q3 picked"
+        note = "Only I will ever use it, here."
+        said = SAID.replace("\n\n## Dropped", f'\n- ({w1}) "Keep it plain"; note: "{note}"\n- ({w2}) "Nothing extra"; note: '
+                                              f'"{note}"\n\n## Dropped')
+        calls = [f'- Plain: "Keep it plain" ({w1})', f'- Nothing extra: "Nothing extra" ({w2})']
+        notes = [f'- Only the owner, here: "{note}" ({w1})', f'- Only the owner, here: "{note}" ({w2})']
+        server = '- A server: "{n}" ({w})\n  Terms: server, servers, hosting'
+        sign_in = '- Sign-in: "{n}" ({w})\n  Terms: sign-in, sign in, accounts'
+        a_calls = stands([NEWEST, LAPTOP_W, BETTER] + calls, [LAPTOP_RULED, LABELS_RULED, STREAKS], [COLOUR_R, LABEL_R])
+        both = a_calls.replace(calls[1], calls[1] + "\n" + "\n".join(notes))
+        a = both.replace(STREAKS, STREAKS + "\n" + server.format(n=note, w=w1) + "\n" + sign_in.format(n=note, w=w2))
+        b = both.replace(STREAKS, STREAKS + "\n" + sign_in.format(n=note, w=w1) + "\n" + server.format(n=note, w=w2))
+        one = both.replace(STREAKS, STREAKS + "\n" + server.format(n=note, w=w1))
+        rows = [
+            ("both sorts place the calls and not their notes", a_calls, a_calls, "FAIL", ["said.md's note"]),
+            ("both place the notes as wants", both, both, [], [notes[0], notes[1]]),
+            ("one note on two calls, each sort ruling out the same two things on different calls", a, b, [],
+             ["- A server: ", "- Sign-in: "]),
+            ("one sort rules out a thing on the note, the other nowhere", one, both,
+             [f'Question: Does "{note}" rule out A server?'], []),
+        ]
+        for row, da, db, printed, has in rows:
+            with self.subTest(row), tempfile.TemporaryDirectory() as root:
+                files = {"said.md": said, "round-1/stands-a.md": da, "round-1/stands-b.md": db}
+                for name, text in files.items():
+                    os.makedirs(os.path.dirname(os.path.join(root, name)), exist_ok=True)
+                    with open(os.path.join(root, name), "w", encoding="utf-8") as f:
+                        f.write(text)
+                rnd = os.path.join(root, "round-1")
+                p = subprocess.run([sys.executable, COMPARE, os.path.join(rnd, "stands-a.md"),
+                                    os.path.join(rnd, "stands-b.md"), "--write", os.path.join(rnd, "stands.md")],
+                                   capture_output=True, text=True)
+                lines = p.stdout.splitlines()
+                if printed == "FAIL":
+                    self.assertEqual(p.returncode, 1, p.stdout)
+                    self.assertEqual(lines[-1], "FAILS: 4", p.stdout)
+                    self.assertTrue(all(has[0] in l for l in lines[:-1]), p.stdout)
+                    continue
+                self.assertEqual([l for l in lines if l.startswith("Question: ")], printed, p.stdout)
+                with open(os.path.join(rnd, "stands.md"), encoding="utf-8") as f:
+                    merged = f.read()
+                for h in has:
+                    self.assertEqual(merged.count(h), 1, (h, merged))
+        # a revision: an earlier stands.md that placed the calls and not their notes leaves the notes new
+        with tempfile.TemporaryDirectory() as root:
+            for name, text in {"said.md": said, "round-1/stands.md": a_calls}.items():
+                os.makedirs(os.path.dirname(os.path.join(root, name)), exist_ok=True)
+                with open(os.path.join(root, name), "w", encoding="utf-8") as f:
+                    f.write(text)
+            os.makedirs(os.path.join(root, "round-2"))
+            p = subprocess.run([sys.executable, COMPARE, "--new", os.path.join(root, "round-2"), "--keep",
+                                os.path.join(root, "round-1", "stands.md")], capture_output=True, text=True)
+            self.assertEqual(p.stdout, f'NEW ({w1}) "{note}"\nNEW ({w2}) "{note}"\nNEW: 2\n')
+
+    def test_tech_design(self):
+        """Words about how or where the app is built or runs (owner, December 8th, 2026) go under a last section,
+        `## For the tech design`, which places their line: never a want, nothing ruled out on them. Two sorts that
+        place them there agree; one that keeps them a want against one that puts them there is asked, held for the
+        tech design until answered, and the answer moves them; a sort that has them under both FAILs."""
+        w = "decision page, December 6th, 2026, owner, Q2 picked"
+        note = "Make it a web page I open from my desktop."
+        said = SAID.replace("\n\n## Dropped", f'\n- ({w}) "Keep it plain"; note: "{note}"\n\n## Dropped')
+        call = f'- Plain: "Keep it plain" ({w})'
+        base = stands([NEWEST, LAPTOP_W, BETTER, call], [LAPTOP_RULED, LABELS_RULED, STREAKS], [COLOUR_R, LABEL_R])
+        tech_line = f'- "{note}" ({w})'
+        tech = base + f"\n## For the tech design\n{tech_line}\n"
+        want_line = f'- A web page: "{note}" ({w})'
+        want = base.replace(call, call + "\n" + want_line)
+        question = f'Question: Is "{note}" about how the app is built or runs, for the tech design, rather than about what it does?'
+        answered = decisions("answered: No, it's about what the app does\nDecided: December 8th, 2026",
+                             "Yes, it's for the tech design", question[len("Question: "):])
+        rows = [  # (row, draft a, draft b, decisions.md, printed Question lines, picks, stands.md has, lacks)
+            ("both sorts place the note for the tech design", tech, tech, None, [], [], [tech_line], [want_line]),
+            ("one sort keeps it a want, the other for the tech design: asked, held for the tech design", tech, want, None,
+             [question], ["Yes, it's for the tech design"], [tech_line], [want_line]),
+            ("answered about what the app does: the other sort's want", tech, want, answered, [], [], [want_line],
+             ["## For the tech design"]),
+        ]
+        for row, da, db, dec_text, printed, picks, has, lacks in rows:
+            with self.subTest(row), tempfile.TemporaryDirectory() as root:
+                files = {"said.md": said, "round-1/stands-a.md": da, "round-1/stands-b.md": db}
+                if dec_text:
+                    files["round-1/decisions.md"] = dec_text
+                for name, text in files.items():
+                    os.makedirs(os.path.dirname(os.path.join(root, name)), exist_ok=True)
+                    with open(os.path.join(root, name), "w", encoding="utf-8") as f:
+                        f.write(text)
+                rnd = os.path.join(root, "round-1")
+                p = subprocess.run([sys.executable, COMPARE, os.path.join(rnd, "stands-a.md"),
+                                    os.path.join(rnd, "stands-b.md"), "--write", os.path.join(rnd, "stands.md")],
+                                   capture_output=True, text=True)
+                lines = p.stdout.splitlines()
+                self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+                self.assertEqual([l for l in lines if l.startswith("Question: ")], printed, p.stdout)
+                self.assertEqual([l[len("Pick: "):] for l in lines if l.startswith("Pick: ")], picks, p.stdout)
+                with open(os.path.join(rnd, "stands.md"), encoding="utf-8") as f:
+                    merged = f.read()
+                for h in has:
+                    self.assertIn(h, merged)
+                for l in lacks:
+                    self.assertNotIn(l, merged)
+                if tech_line in has:  # the section comes last
+                    self.assertTrue(merged.rstrip().endswith(f"## For the tech design\n{tech_line}"), merged)
+        # a sort with the note under Wants and under For the tech design FAILs, and nothing is compared
+        with tempfile.TemporaryDirectory() as root:
+            files = {"said.md": said, "round-1/stands-a.md": tech,
+                     "round-1/stands-b.md": want + f"\n## For the tech design\n{tech_line}\n"}
+            for name, text in files.items():
+                os.makedirs(os.path.dirname(os.path.join(root, name)), exist_ok=True)
+                with open(os.path.join(root, name), "w", encoding="utf-8") as f:
+                    f.write(text)
+            rnd = os.path.join(root, "round-1")
+            p = subprocess.run([sys.executable, COMPARE, os.path.join(rnd, "stands-a.md"), os.path.join(rnd, "stands-b.md"),
+                                "--write", os.path.join(rnd, "stands.md")], capture_output=True, text=True)
+            self.assertEqual(p.returncode, 1, p.stdout)
+            self.assertIn("## Wants quotes words kept for the tech design", p.stdout)
+            self.assertFalse(os.path.exists(os.path.join(rnd, "stands.md")))
 
     def test_usage(self):
         for args in (["one.md"], ["--new", "r", "a.md", "b.md"], ["--write", "s.md"]):

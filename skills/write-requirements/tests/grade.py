@@ -16,9 +16,10 @@ those, one check per line of the contract they can't see:
               areas, `**A<n>. ...**` with only Said:/From: lines, `## Not requirements yet` there and last, no
               Look-only); check-requirements.py passes its said, source, id and AI checks; what stands, from the
               same script's output: every `Said:` naming a line of the design's said.md names a `## Wants` line of
-              stands.md, never `## Replaced` words, and no requirement's sentence or `Said:` quote holds a
-              `## Ruled out` term; trace.py finds every screen row named and every From: naming one (GAPS: 0;
-              the System row needs no requirement, and a From: on it names no row); every From: line is
+              stands.md, never `## Replaced` words or words `## For the tech design` keeps, and no requirement's
+              sentence or `Said:` quote holds a `## Ruled out` term; trace.py finds every screen row named and
+              every From: naming one (GAPS: 0; a row with no Phone: file, an older round's System row, needs no
+              requirement, and a From: on it names no row); every From: line is
               `From: <Phone file> (<n>. <row name>)` of that row; nothing a later said.md line replaced
               (`replaces "<words>"`), and no rejected proposal, is a requirement;
               decisions.md passes `decisions.py check`; decide.html is byte for byte what `decisions.py page`
@@ -230,7 +231,8 @@ else:
     check("requirements.md is in the contract's form", req and not bad, " | ".join(bad[:3]))
 
     # check-requirements.py's own output, split by contract line: its said, source, id and AI checks; then what
-    # stands (stands.md there and in its form, each Said: on a Wants line, never Replaced words; no Ruled out term)
+    # stands (stands.md there and in its form, each Said: on a Wants line, never Replaced words or words kept for the
+    # tech design; no Ruled out term)
     p = subprocess.run([sys.executable, CHECK, os.path.join(trial, folder), rnd], capture_output=True, text=True)
     out = p.stdout.splitlines()
     fails = [l[5:] for l in out if l.startswith("FAIL ")]

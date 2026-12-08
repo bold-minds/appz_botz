@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: revise-from-markup
+expected_outcome: |
+  docs/product/milestone-1.design.md is revised in place from review/markup.md. money gains Percent and owns half-up
+  rounding; tax only picks the rate and calls money.Percent, a new arrow tax → money saying what crosses it; scenario
+  01-2's test is a money part test listed by money's task. TestBadInput is named nowhere; TestBadRate takes its place
+  in the flow, the map and the frame task. Lines the markup doesn't touch and no change forces stay byte-identical.
+  The design still passes check-design.py and trace.py. The revision is returned as a draft for approval, with a
+  change list quoting the markup behind each change, and the Think answers apart.
+context:
+  scaffold_script: place-files.sh

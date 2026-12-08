@@ -22,8 +22,10 @@ DESIGN_SAID = """# What people said about Found It
 - (decision page, December 7th, 2026, owner, accepted P4) "Items are listed by the date they were found."
 - (decision page, December 7th, 2026, owner, Q1 picked) "Just the office, no sign-in"
 - (chat, December 7th, 2026, owner) "List them by room instead."
+- (chat, December 7th, 2026, owner) "Run it from the office laptop."
 - (design board, December 7th, 2026, owner) "Approved: all"
 """
+TECH_WORDS = "Run it from the office laptop."
 
 # data/said.md: the design's, then what came back on this skill's own decision page and comments
 SAID = DESIGN_SAID + """- (requirements decision page, December 8th, 2026, owner, accepted P1) "An item taken off by mistake can be put back."; note: "Yes, it happens."
@@ -47,9 +49,12 @@ STANDS = """# What stands: Found It
 ## Replaced
 - "take it off the board" (msg 3, front desk): by "Call the button \\"Mark claimed\\"." (design board comment on One item, phone, December 7th, 2026, owner)
 - "Items are listed by the date they were found." (decision page, December 7th, 2026, owner, accepted P4): by "List them by room instead." (chat, December 7th, 2026, owner)
+
+## For the tech design
+- "Run it from the office laptop." (chat, December 7th, 2026, owner)
 """
 
-REQS = """# Requirements: Found It
+REQS ="""# Requirements: Found It
 
 ## What's in the box
 
@@ -136,6 +141,14 @@ ROWS = [
      ("design/round-1/stands.md", "- A board on our phones of what's in the box: \"I want a board on our phones that "
       "shows what's in the box.\" (msg 1, office manager)\n", ""),
      "A1's Said: quotes a line that isn't under stands.md's ## Wants"),
+    ("a Said: quoting words stands.md keeps for the tech design",
+     ("**A4. One item shows its photo.**\n", "**A4. One item shows its photo.**\n"
+      f"Said: \"{TECH_WORDS}\" (chat, December 7th, 2026, owner)\n"),
+     "A4's Said: quotes words stands.md keeps for the tech design"),
+    ("a Said: quoting part of the words kept for the tech design",
+     ("**A4. One item shows its photo.**\n", "**A4. One item shows its photo.**\n"
+      "Said: \"the office laptop\" (chat, December 7th, 2026, owner)\n"),
+     "A4's Said: quotes words stands.md keeps for the tech design"),
     ("a line added after the design is not held to stands.md, right",
      ("Said: \"I want a board on our phones that shows what's in the box.\" (msg 1, office manager)",
       "Said: \"I want a board on our phones that shows what's in the box.\" (msg 1, office manager)\n"
@@ -181,6 +194,56 @@ class TestCheckRequirements(unittest.TestCase):
                     self.assertEqual(len(fails), 1, p.stdout)
                     self.assertIn(want, fails[0], p.stdout)
                     self.assertEqual(p.returncode, 1)
+
+    def test_since(self):
+        """--since <earlier round>: each want a newer design round's stands.md has that the earlier one's doesn't is
+        quoted by a requirement's Said:, on its line or on a line of the same words (one note on two calls)."""
+        q1 = "decision page, December 7th, 2026, owner, Q1 picked"
+        note = "It stays in the office for now."
+        said = DESIGN_SAID.replace('"Just the office, no sign-in"', f'"Just the office, no sign-in"; note: "{note}"')
+        r2 = STANDS.replace("\n## Ruled out", f'- It stays in the office for now: "{note}" ({q1})\n\n## Ruled out')
+        quoted = REQS.replace("## Not requirements yet", f'**A7. It stays in the office for now.**\nSaid: "{note}" ({q1})'
+                                                         "\n\n## Not requirements yet")
+        twice = said.replace("\n- (chat, December 7th, 2026, owner) \"List",
+                             f'\n- (decision page, December 7th, 2026, owner, Q2 picked) "Yes"; note: "{note}"'
+                             "\n- (chat, December 7th, 2026, owner) \"List")
+        r2_twice = r2.replace("\n\n## Ruled out", f'\n- Still the office: "{note}" (decision page, December 7th, 2026, '
+                                                  'owner, Q2 picked)\n\n## Ruled out')
+        rows = [  # (row, design said.md, round-2 stands.md, requirements.md, --since, the FAIL; None passes)
+            ("a want new since the earlier round that no requirement says", said, r2, REQS, True,
+             f'new: "{note}" ({q1}) stands under ## Wants since round-1/'),
+            ("the new want quoted by a requirement, right", said, r2, quoted, True, None),
+            ("one note on two calls, quoted once, right", twice, r2_twice, quoted, True, None),
+            ("no --since: not checked", said, r2, REQS, False, None),
+            ("a newer round whose new words are kept for the tech design: no requirement, right", said,
+             STANDS.rstrip("\n") + f'\n- "{note}" ({q1})\n', REQS, True, None),
+            ("the earlier round with no stands.md", said, r2, REQS, "round-0", "new: no stands.md in form in"),
+        ]
+        for name, design_said, stands2, reqs, since, want in rows:
+            with self.subTest(name), tempfile.TemporaryDirectory() as d:
+                files = dict(FILES, **{"design/said.md": design_said, "design/round-2/stands.md": stands2,
+                                       "data/requirements.md": reqs, "data/said.md": SAID.replace(DESIGN_SAID, design_said)})
+                for n, t in files.items():
+                    os.makedirs(os.path.dirname(os.path.join(d, n)), exist_ok=True)
+                    with open(os.path.join(d, n), "w", encoding="utf-8") as f:
+                        f.write(t)
+                earlier = os.path.join(d, "design", since if isinstance(since, str) else "round-1")
+                os.makedirs(earlier, exist_ok=True)
+                p = subprocess.run([sys.executable, SCRIPT, d, os.path.join(d, "design", "round-2")]
+                                   + (["--since", earlier] if since else []), capture_output=True, text=True)
+                fails = [l[5:] for l in p.stdout.splitlines() if l.startswith("FAIL ")]
+                if want is None:
+                    self.assertEqual((fails, p.returncode), ([], 0), p.stdout)
+                else:
+                    self.assertEqual(len(fails), 1, p.stdout)
+                    self.assertTrue(fails[0].startswith(want), p.stdout)
+
+    def test_usage(self):
+        for args in ([], ["a"], ["a", "b", "--since"], ["a", "b", "c"]):
+            with self.subTest(args):
+                p = subprocess.run([sys.executable, SCRIPT] + args, capture_output=True, text=True)
+                self.assertEqual(p.returncode, 2, p.stdout)
+                self.assertIn("Usage:", p.stdout)
 
 
 if __name__ == "__main__":

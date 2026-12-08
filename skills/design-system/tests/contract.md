@@ -1,0 +1,66 @@
+# design-system contract (draft)
+
+What design-system reads and writes, exactly. The skill's `## In` and `## Out` say this; the tests grade it. design-system is the technical design of the whole app, written once, after write-requirements and before plan-milestones (owner, December 7th, 2026: "a tech design for the system as a whole should have come after write-requirements"). It is built like the other rebuilt skills: only from what stands, no fixed lists, every reply item a fixed line printed by `scripts/finish.py`.
+
+## Reads
+
+- `<design folder>/said.md` and its approved round (`check-design.py --approved`): `stands.md`, `board.md`, `screens/`. Not the design's own drawing of how the app runs: since December 8th, 2026 the design draws none (owner: "Design is a UX concern, not a arch concern. ... Its when we get to the tech/system design that we ask these questions."). `stands.md`'s `## For the tech design` holds the owner's words on how or where the app is built or runs, which design-app and write-requirements leave to this skill: every line there is honoured, by a line of `system.md` resting on `said: "<its words>"` or by a question quoting it whose pick follows it (`check-system.py`'s `tech:` check).
+- `<requirements folder>/data/requirements.md`, ready (nothing open in its `decisions.md`).
+- The app's code, when there is any, and its recorded decisions.
+- A folder to write in.
+- The `skillz:settle-question` skill.
+- When revising: its own folder as it left it, and `calls.md` / `notes.md` / `comments.md` (`### <section, box or picture>` then the words as given), or newer requirements: the ids `write-requirements` added or changed since the system was written, as the caller names them (a requirement added after the system was written needs a way in). Each named id rests some line of `system.md` (`check-system.py --ids`, through `finish.py --ids`); a question it bears on is rewritten so its pick follows the requirement's words and its Why names each other way with what it costs.
+
+## Writes, in `<folder>/data/`
+
+- `system.md`, in this form and no other:
+  ```
+  # System: <app>
+
+  ## Level 1: services and infrastructure
+  - `<box>` (service | infrastructure | outside): <what it is, in plain words>.
+  - (<n>) `<box>` -> `<box>`, <how it crosses: a protocol or a file>: <what crosses>. Fails: <what happens when it fails>.
+
+  ## Level 2: <service>
+  - `<component>`: <its one job>. Owns: <each rule it decides, with requirement ids>. Interface: <functions, routes, commands or screens it offers>.
+    - `<endpoint>`: <what it's for> (<requirement ids>).
+      - Request: none.
+      - Response:
+        - `<field>` (<type>, required | optional): <what it is>.
+      - Fails:
+        - <status or error>: <what the caller sees>.
+      - Example request: `<one line of JSON>`
+      - Example response: `<one line of JSON>`
+  - (<letter>) `<component>` -> `<component>`, calls | events: <the calls or events that cross>. Fails: <what happens when it fails>.
+  - (<n>) `<component>` -> `<Level 1 box>`.
+
+  ## Built with
+  - <what>: <the choice> (<A<n>, …> | <Q<n> picked> | said: "<the owner's words>" | default: <why, one line>)
+
+  ## Data
+  - `<what is kept>`: <its fields>, kept in `<component>`, for <requirement ids>.
+
+  ## How it runs
+  - <how people get, open or update it>: <how> (<requirement ids>)
+
+  ## How it's tested
+  - part, attach and flow tests: <how each is run for this app>; flows run the app as people use it (<the tool>)
+  ```
+  The levels are the owner's (December 8th, 2026: "The top level diagram should be at the level of services and infra, the next level should be components in each service. Every level has communication flows at the appropriate level to the diagram."). Level 1 holds every service we build, the infrastructure they run on or keep data in, and each outside thing they use; its arrows are numbered 1, 2, 3, … in turn, each naming how it crosses (a protocol or a file), what crosses and what happens when it fails. Each Level 1 service has exactly one `## Level 2: <service>`, holding its components; its arrows between components are lettered, each letter once in its level, each the calls or events that cross and what happens when it fails. An arrow that leaves a service keeps its Level 1 number in the service's Level 2, from or to the component that carries it, its other end the Level 1 arrow's (`check-system.py`'s `levels:` check). A component has `Owns:` only when it decides a rule.
+  Endpoints (owner, December 8th, 2026, 6:23am, on the system page's Routes: "i actually want to see the routes section to have tabs in it with each tab being a separate endpoint and seeing the request/response structure and example"): a component a Level 1 arrow comes into serves what crosses it, its endpoints: the routes of an HTTP API, the commands of a command-line tool, the functions of a library. Its Interface names each one in backticks, and nothing else in backticks, and the component carries one block per endpoint, two spaces in, in the form above: the endpoint and what it's for with its requirement ids; `Request:`, `Response:` and `Fails:`, each with its lines under it or ` none.`, in that order; then one example request and one example response, each one line of JSON. A field in an object is `<parent>.<field>`, in a list `<list>[].<field>`. `check-system.py`'s `endpoints:` check: a component a Level 1 arrow comes into names at least one endpoint in backticks; every endpoint its Interface names has a block and every block is named there, once; no HTTP route in an Interface outside backticks; each `{<name>}` in an endpoint is a required request field; each example parses as a JSON object, holds only the fields declared, and every required field wherever its parent is; each failure is `<status or error>: <what the caller sees>`, in words. The block's form is the `form:` check, its ids the `rests:` check; an example's JSON is data, never read as a quote, but no Ruled out term may be in it. On the page, the component's card shows its endpoints as tabs, one per endpoint, its method and path on the tab (the ARIA tab pattern: `role=tablist`, `tab`, `tabpanel`, the arrow keys, Home and End), each panel its request and response as tables, each with its example laid out as code, then how it fails; one small script written in the page and nothing fetched; the tabs wrap on a computer and scroll sideways on a phone; light and dark.
+  Every box is named in plain words for what it is to the owner (owner, December 8th, 2026, on a box named for a phone platform's own feature: "what the heck is 'share sheet'????"), the tech it is built with in what it is; the drawings draw exactly the names system.md gives (the `diagram:` check), so a box can't take a name system.md doesn't give it. Whether a name is plain is read by a person.
+  plus one drawing per level, drawn by hand as SVG, never Mermaid: `level-1.svg`, and `level-2-<the service's name in lower case, each run of other characters one hyphen>.svg`. Each draws every box its level names and no other (a Level 2: its components, and each Level 1 box its numbered arrows reach), each box's name as `<text class="box">`, and marks every arrow its level has and no other, its number or letter as `<text class="arrow">`.
+  Every line rests on requirement ids, an answered question, the owner's words kept for the tech design (`said: "<words>"`), or a default with its reason; nothing uses a `## Ruled out` term of stands.md or rests on a `## Replaced` line; no fixed list of concerns (a line exists only when the requirements or the design need it). Each rule sits in exactly one component. Data is kept in a component. A choice that is hard to undo (the language, where data is kept, an outside service, how it is installed) is a question with a pick, never a default.
+- `decisions.md` and `decide.html` (write-requirements' `decisions.py`): only the hard-to-undo choices the requirements and design don't settle, each with a pick.
+- When revising: `changes.md`, `- "<the call's line, the note or the comment's words, as given>": <what changed>`, and `- "A<n>. <its sentence>": <what changed>` per newer requirement.
+
+## Returns
+
+When an input is missing, the design isn't approved or the requirements aren't ready: nothing written, one `Missing: <input>: <what it must contain>` line each.
+
+Otherwise, the lines `scripts/finish.py` prints: `Files: <folder>/data/`; `Publish: …` (what the owner sees, per Q2 below); each open question `Q<n>: <Question> Pick: <Pick>`; each service `<service>: <its components, comma-separated>`; `check-system.py: <its last line>`; `Ready: yes|no`.
+
+## Settled
+
+- The owner sees the system design (December 7th, 2026: "I do want to see the tech design"): `system.html`, built by `scripts/system_page.py` from `system.md` and its drawings in the plan page's look: Level 1, then each Level 2, each picture followed by its flow table (each arrow's number or letter, its ends, how it crosses, what crosses, what happens when it fails), each Level 2's components with what each does and owns, then what it's built with, what data is kept where, how it runs and how it's tested; the drawings shown as `<img>` data URLs, where nothing inside them runs; she comments on it, and comments come back as `comments.md`. The hard-to-undo choices come to her as questions on the decision page. `Publish: system.html; decide.html with the db capability` when a question is open, else `Publish: system.html; nothing to decide`.
+- Mapping each story scenario to its test and cutting a milestone into build tasks is a separate small step, once per milestone, after write-stories and before the build (a default: how the skills hand work to each other is not the owner's call).

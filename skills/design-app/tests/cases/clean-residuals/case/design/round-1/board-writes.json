@@ -14,19 +14,6 @@
  },
  {
   "op": "set",
-  "path": "elements/s-how-it-runs",
-  "data": {
-   "type": "container",
-   "text": "How it runs",
-   "color": "white",
-   "x": -40,
-   "y": 3306,
-   "w": 2140,
-   "h": 236
-  }
- },
- {
-  "op": "set",
   "path": "elements/title",
   "data": {
    "type": "text",
@@ -160,37 +147,13 @@
  },
  {
   "op": "set",
-  "path": "elements/r-system-caption",
-  "data": {
-   "type": "text",
-   "text": "**4. System**\nOne web page on the office's phones and computers; a small server keeps the items and their photos.",
-   "wrap": 300,
-   "x": 0,
-   "y": 3342
-  }
- },
- {
-  "op": "set",
-  "path": "elements/r-system-diagram",
-  "data": {
-   "type": "html",
-   "x": 340,
-   "y": 3342,
-   "w": 560,
-   "h": 160,
-   "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>4. System</title>\n<style>html,body{margin:0;background:#fff}</style>\n</head>\n<body>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"560\" height=\"160\" viewBox=\"0 0 560 160\" font-family=\"Inter, sans-serif\" font-size=\"15\">\n<rect x=\"20\" y=\"40\" width=\"200\" height=\"70\" rx=\"10\" fill=\"#fff\" stroke=\"#333\"/>\n<text x=\"40\" y=\"80\">The board page</text>\n<rect x=\"340\" y=\"40\" width=\"200\" height=\"70\" rx=\"10\" fill=\"#fff\" stroke=\"#333\"/>\n<text x=\"360\" y=\"80\">The server</text>\n<line x1=\"220\" y1=\"75\" x2=\"340\" y2=\"75\" stroke=\"#333\"/>\n<text x=\"236\" y=\"64\" font-size=\"13\">items, photos</text>\n</svg>\n\n</body>\n</html>\n",
-   "title": "4. System"
-  }
- },
- {
-  "op": "set",
   "path": "elements/decisions",
   "data": {
    "type": "text",
    "text": "**Proposed additions and open questions:** on their own page: decide.html",
    "wrap": 1200,
    "x": 0,
-   "y": 3652
+   "y": 3306
   }
  },
  {
@@ -201,7 +164,6 @@
    "title": "Found It design — round 1",
    "order": [
     "s-what-you-asked-for",
-    "s-how-it-runs",
     "title",
     "intro",
     "r-list-caption",
@@ -213,8 +175,6 @@
     "r-item-caption",
     "r-item-phone",
     "r-item-computer",
-    "r-system-caption",
-    "r-system-diagram",
     "decisions"
    ]
   }

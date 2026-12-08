@@ -105,12 +105,6 @@ Computer: screens/lend-desktop.html
 
 ## You accepted
 
-## How it runs
-
-### 3. System
-Shows: Shelf runs in the browser on one laptop and keeps its books there.
-Diagram: system.svg
-
 ## Decisions
 https://claude.ai/artifact/shelf-decisions
 """
@@ -167,7 +161,26 @@ Decided: December 6th, 2026
 """
 
 
-RM_LENDING = 'Remove "Lending"? It rests on "Put the books in colour order.", which "Newest first is better than colour." replaced.'
+# a call with a note on it: the note is the owner's words, a line of its own with the call's where
+NOTED_WHERE = "decision page, December 6th, 2026, owner, rejected P4"
+SAID_NOTED = SAID.replace("\n\n## Dropped", f'\n- ({NOTED_WHERE}) "Books you lend sync to the cloud."; note: "Only I will '
+                                           f'ever use it."\n\n## Dropped')
+SYNC_NO = f'- Syncing lent books: "Books you lend sync to the cloud." ({NOTED_WHERE})\n  Terms: cloud, sync\n'
+STANDS_CALL = STANDS.replace("## Replaced", SYNC_NO + "\n## Replaced")
+NOTE_WANT = f'- Only the owner uses it: "Only I will ever use it." ({NOTED_WHERE})\n'
+NOTE_RULED = f'- Other people\'s accounts: "Only I will ever use it." ({NOTED_WHERE})\n  Terms: account, accounts\n'
+
+# a call's note about how the app is built: the owner's words, placed for the tech design, never designed here
+TECH_NOTE = "Make it a web page I open from my desktop."
+SAID_TECH = SAID.replace("\n\n## Dropped", f'\n- ({NOTED_WHERE}) "Books you lend sync to the cloud."; note: "{TECH_NOTE}"'
+                                           "\n\n## Dropped")
+TECH_PLACED = f'\n## For the tech design\n- "{TECH_NOTE}" ({NOTED_WHERE})\n'
+STANDS_TECH = STANDS_CALL + TECH_PLACED
+TRACED_TECH = BOARD_MD.replace('Needed for: "Lend a book to a friend"', f'Needed for: "Lend a book to a friend", "{TECH_NOTE}"')
+SYSTEM_ROW = "## How it runs\n\n### 3. System\nShows: Shelf runs in the browser on one laptop.\nDiagram: system.svg\n\n"
+
+
+RM_LENDING ='Remove "Lending"? It rests on "Put the books in colour order.", which "Newest first is better than colour." replaced.'
 
 
 def removal(question=RM_LENDING, status="open", pick="No, keep it", why="The owner approved a round after the later words. Nothing changes until you answer."):
@@ -194,7 +207,6 @@ def page(title):
 BASE = {
     "said.md": SAID,
     "round-1/board.md": BOARD_MD,
-    "round-1/system.svg": SVG,
     "round-1/decisions.md": DECISIONS,
     "round-1/stands.md": STANDS,
     "round-1/screens/books.html": page("Books"),
@@ -238,11 +250,9 @@ ROWS = [
      "row 1 has no `Phone:` file"),
     ("a screen file of 14,000 characters", {"round-1/screens/lend.html": "x" * 14000}, {}, "not under 14,000"),
     ("a screen file just under 14,000 characters", {"round-1/screens/lend.html": "x" * 13999}, {}, None),
-    ("no System row", {"round-1/board.md": BOARD_MD.replace("### 3. System\nShows: Shelf runs in the browser on one laptop and keeps its books there.\nDiagram: system.svg\n", "")},
-     {}, "no System row"),
-    ("system.svg missing", {}, {"round-1/system.svg": None}, "diagram system.svg doesn't exist"),
-    ("system.svg that isn't SVG", {"round-1/system.svg": "<html><body><img src=\"system.png\"></body></html>\n"}, {}, "isn't SVG"),
-    ("system.svg holding Mermaid", {"round-1/system.svg": SVG.replace("<rect", '<g class="mermaid"></g><rect')}, {}, "holds Mermaid"),
+    ("a System row: how the app runs is design-system's", {"round-1/board.md": BOARD_MD.replace("## Decisions", SYSTEM_ROW + "## Decisions")},
+     {}, "row 3 is a System row (`Diagram: system.svg`)"),
+    ("a system.svg in the round", {"round-1/system.svg": SVG}, {}, "system.svg is in the round"),
     ("a screen file in no row", {"round-1/screens/extra.html": page("Extra")}, {}, "screens/extra.html is in no row"),
     ("a trace quote nobody said", {"round-1/board.md": BOARD_MD.replace('"Lend a book to a friend"', '"Lend a book to anyone"')}, {},
      "row 2 quotes words not in said.md"),
@@ -256,7 +266,7 @@ ROWS = [
     ("a trace line with no quote", {"round-1/board.md": BOARD_MD.replace('Needed for: "Lend a book to a friend"', 'Needed for: lending')}, {},
      "has a trace line with no quote"),
     ("no said.md", {}, {"said.md": None}, "no said.md"),
-    ("rows with a gap", {"round-1/board.md": BOARD_MD.replace("### 3. System", "### 4. System")}, {}, "not 1 up with no gaps"),
+    ("rows with a gap", {"round-1/board.md": BOARD_MD.replace("### 2. Lending", "### 3. Lending")}, {}, "not 1 up with no gaps"),
     ("rows not starting at 1", {"round-1/board.md": BOARD_MD.replace("### 1. Your", "### 0. Your")}, {}, "not 1 up with no gaps"),
     ("decisions.md that fails decisions.py check", {"round-1/decisions.md": DECISIONS.replace("Pick: On this laptop", "Pick: laptop or cloud")}, {},
      "decisions.md: Q1 Pick isn't one named answer"),
@@ -266,9 +276,6 @@ ROWS = [
     ("an embed whose html isn't its file",
      {}, {"edit": edit_writes(set_data("elements/r-lend-phone", "html", page("Lending, old")))},
      "elements/r-lend-phone's html doesn't match screens/lend.html by hash"),
-    ("the diagram embed not matching system.svg",
-     {}, {"edit": edit_writes(set_data("elements/r-system-diagram", "html", "<svg></svg>"))},
-     "elements/r-system-diagram's html doesn't match system.svg by hash"),
     ("an embed out of place", {}, {"edit": edit_writes(set_data("elements/r-books-computer", "x", 700))},
      "elements/r-books-computer isn't where or as board.md puts it"),
     ("a caption that isn't board.md's", {}, {"edit": edit_writes(set_data("elements/r-books-caption", "text", "**1. Books**"))},
@@ -327,7 +334,48 @@ ROWS = [
      {"said.md": SAID.replace("\n## Dropped", '- (decision page, December 7th, 2026, owner, Q3 picked) "No, the later words replace it"\n\n## Dropped'),
       "round-1/decisions.md": DECISIONS + SETTLED_Q.replace("Blocks: what stands", "Blocks: the list")}, {},
      "\"No, the later words replace it\" is in no section of stands.md"),
-    ("a row traced to a Replaced line", {"round-1/board.md": BOARD_MD.replace('newest first."\nPhone', 'newest first.", "Put the books in colour order."\nPhone')}, {},
+    ("a call's note in no section, the call itself sorted", {"said.md": SAID_NOTED, "round-1/stands.md": STANDS_CALL}, {},
+     f'said.md\'s note ({NOTED_WHERE}) "Only I will ever use it." is in no section of stands.md'),
+    ("a call's note under Wants, quoting the note with the call's where",
+     {"said.md": SAID_NOTED, "round-1/stands.md": STANDS_CALL.replace("\n## Ruled out", NOTE_WANT + "\n## Ruled out")}, {}, None),
+    ("a call's note quoted under Ruled out alone",
+     {"said.md": SAID_NOTED, "round-1/stands.md": STANDS_CALL.replace(SYNC_NO, SYNC_NO + NOTE_RULED)}, {}, None),
+    ("a call's note on a question on what stands, in no section: a note is sorted whatever its call answered",
+     {"said.md": SAID.replace("\n\n## Dropped", '\n- (decision page, December 7th, 2026, owner, Q3 picked) "No, the later '
+                              'words replace it"; note: "Only I will ever use it."\n\n## Dropped'),
+      "round-1/decisions.md": DECISIONS + SETTLED_Q}, {},
+     'said.md\'s note (decision page, December 7th, 2026, owner, Q3 picked) "Only I will ever use it." is in no section'),
+    ("a row traced to a call's note under Wants",
+     {"said.md": SAID_NOTED, "round-1/stands.md": STANDS_CALL.replace("\n## Ruled out", NOTE_WANT + "\n## Ruled out"),
+      "round-1/board.md": BOARD_MD.replace('Needed for: "Lend a book to a friend"', 'Needed for: "Lend a book to a friend", "Only I will ever use it."')}, {}, None),
+    ("a row traced to a call's note that only says no",
+     {"said.md": SAID_NOTED, "round-1/stands.md": STANDS_CALL.replace(SYNC_NO, SYNC_NO + NOTE_RULED),
+      "round-1/board.md": BOARD_MD.replace('Needed for: "Lend a book to a friend"', 'Needed for: "Lend a book to a friend", "Only I will ever use it."')}, {},
+     'row 2 quotes words not under ## Wants: "Only I will ever use it."'),
+    # words about how the app is built or runs: placed for the tech design, never a want, ruled out, drawn or asked
+    ("a call's note on how the app is built, under For the tech design", {"said.md": SAID_TECH, "round-1/stands.md": STANDS_TECH}, {}, None),
+    ("a call's note on how the app is built, in no section", {"said.md": SAID_TECH, "round-1/stands.md": STANDS_CALL}, {},
+     f'said.md\'s note ({NOTED_WHERE}) "{TECH_NOTE}" is in no section of stands.md'),
+    ("For the tech design before Replaced",
+     {"said.md": SAID_TECH, "round-1/stands.md": STANDS_CALL.replace("\n## Replaced", TECH_PLACED + "\n## Replaced")}, {},
+     "not Wants, Ruled out, Replaced (then For the tech design)"),
+    ("words for the tech design also under Wants",
+     {"said.md": SAID_TECH, "round-1/stands.md": STANDS_TECH.replace("\n## Ruled out", f'- A web page: "{TECH_NOTE}" ({NOTED_WHERE})\n\n## Ruled out')}, {},
+     "## Wants quotes words kept for the tech design"),
+    ("words for the tech design ruling something out",
+     {"said.md": SAID_TECH, "round-1/stands.md": STANDS_TECH.replace(SYNC_NO, SYNC_NO + f'- Installing it: "{TECH_NOTE}" ({NOTED_WHERE})\n  Terms: installer\n')}, {},
+     'Ruled out "Installing it" rests on words kept for the tech design'),
+    ("a row traced to words for the tech design", {"said.md": SAID_TECH, "round-1/stands.md": STANDS_TECH, "round-1/board.md": TRACED_TECH}, {},
+     f'row 2 rests on words kept for the tech design: "{TECH_NOTE}"'),
+    ("a Your calls line quoting words for the tech design",
+     {"said.md": SAID_TECH, "round-1/stands.md": STANDS_TECH, "round-1/board.md": BOARD_MD.replace("- It stays", f'- A web page: "{TECH_NOTE}"\n- It stays')}, {},
+     f'Your calls rests on words kept for the tech design: "{TECH_NOTE}"'),
+    ("an open question asking about words for the tech design",
+     {"said.md": SAID_TECH, "round-1/stands.md": STANDS_TECH, "round-1/decisions.md": DECISIONS.replace("Pick: On this laptop", f"Pick: {TECH_NOTE}")}, {},
+     "decisions.md Q1 asks about words kept for the tech design"),
+    ("an answered question holding words for the tech design",
+     {"said.md": SAID_TECH, "round-1/stands.md": STANDS_TECH, "round-1/decisions.md": DECISIONS.replace("Pick: No\n", f"Pick: {TECH_NOTE}\n")}, {}, None),
+    ("a row traced to a Replaced line",{"round-1/board.md": BOARD_MD.replace('newest first."\nPhone', 'newest first.", "Put the books in colour order."\nPhone')}, {},
      "row 1 rests on words listed under ## Replaced: \"Put the books in colour order.\""),
     ("a row traced to an accepted proposal listed under Replaced",
      {"round-1/board.md": BOARD_MD.replace('Needed for: "Lend a book to a friend"', 'Needed for: "Lend a book to a friend"\nYou accepted: "Each book shows its colour on the list."')}, {},
@@ -470,7 +518,13 @@ class TestCheckDesign(unittest.TestCase):
 
         calls_line = redo("board.md", "# Board: Shelf\n", '# Board: Shelf\n\n## Your calls\n- Q8: "No, the later words '
                                                           'replace it"\n')
-        # (row, said.md, the revisions after round 1: [(calls.md, edit)], the round asked about, exit code, line)
+
+        def take_off_system(rnd):
+            redo("board.md", SYSTEM_ROW, "")(rnd)
+            os.remove(os.path.join(rnd, "system.svg"))
+
+        # (row, said.md, the revisions after round 1: [(calls.md, edit)], the round asked about, exit code, line,
+        #  and round 1's files when not BASE's)
         rows = [
             ("no approval line", said(approved=False), [], "round-1", 1,
              'Approved: no: no "Approved: all" line in said.md'),
@@ -488,18 +542,19 @@ class TestCheckDesign(unittest.TestCase):
             ("a call after it, its revision changing a screen", said(call),
              [("Q8: pick\n", redo("screens/books.html", "</body>", "<p>More</p></body>"))], "round-2", 1,
              "Approved: no: round-2/ redraws round-1/ (screens/books.html changed)"),
-            ("a call after it, its revision changing the diagram", said(call),
-             [("Q8: pick\n", redo("system.svg", "</svg>", "<g/></svg>"))], "round-2", 1,
-             "Approved: no: round-2/ redraws round-1/ (system.svg changed)"),
+            ("a call after it, its revision taking off an older round's System row and system.svg", said(call),
+             [("Q8: pick\n", take_off_system)], "round-2", 0,
+             "Approved: yes: carried over from round-1/; nothing drawn changed since",
+             {"round-1/board.md": BOARD_MD.replace("## Decisions", SYSTEM_ROW + "## Decisions"), "round-1/system.svg": SVG}),
             ("a board comment after it", said('- (design board comment on Every book, phone, December 8th, 2026, owner)'
                                               ' "Bigger covers"\n'), [(None, calls_line)], "round-2", 1,
              "Approved: no: a board comment after"),
             ("a call after it that no round's calls.md gave", said(call), [(None, calls_line)], "round-2", 1,
              "Approved: no: a decision-page line after"),
         ]
-        for row, said_text, revisions, asked, code, want in rows:
+        for row, said_text, revisions, asked, code, want, *first in rows:
             with self.subTest(row), tempfile.TemporaryDirectory() as root:
-                build(root, {}, {"said.md": said_text})
+                build(root, first[0] if first else {}, {"said.md": said_text})
                 for k, (calls, edit) in enumerate(revisions, 2):
                     rnd = os.path.join(root, f"round-{k}")
                     shutil.copytree(os.path.join(root, f"round-{k - 1}"), rnd)

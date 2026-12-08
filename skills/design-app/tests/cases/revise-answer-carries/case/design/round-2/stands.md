@@ -84,3 +84,7 @@
 - "Add any website by its address, even one with no feed" (whiteboard, December 5th, 2026, owner, kept): by "feature completely" (decision page, December 7th, 2026, owner, Q6 answered, replaces "Add any website by its address, even one with no feed")
 - "the first screen points to Add a website and Browse feeds" (decision page, December 7th, 2026, owner, accepted P5): by "feature completely" (decision page, December 7th, 2026, owner, Q6 answered, replaces "Add any website by its address, even one with no feed")
 - "shows a message after the wait" (decision page, December 7th, 2026, owner, accepted P7): by "feature completely" (decision page, December 7th, 2026, owner, Q6 answered, replaces "Add any website by its address, even one with no feed")
+
+## For the tech design
+- "This is a local only website at this time." (decision page, December 7th, 2026, owner, Q1 picked)
+- "This is a local only website at this time." (decision page, December 7th, 2026, owner, Q2 picked)

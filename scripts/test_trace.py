@@ -519,7 +519,8 @@ class Trace(unittest.TestCase):
         self.board_gaps(1, "board row 2. One feed (`screens/feed.html`)")
 
     def test_board_system_row_needs_no_requirement(self):
-        # the System row shows how the app runs: no requirement names it, and the board still has no gaps
+        # an older round's System row (from before how the app runs moved to design-system) is no screen row: no
+        # requirement names it, and the board still has no gaps
         self.board_args = self.use_board()
         self.assertNotIn("system.svg", self.files["requirements.md"])
         self.board_gaps(0)
@@ -560,7 +561,7 @@ class Trace(unittest.TestCase):
         self.write()
         args = self.board_args + ["--milestones", os.path.join(self.d, "milestones.md")]
         code, out = self.run_trace("milestones", *args)
-        self.assertIn("GAPS: 0", out, out)  # the System row is no part a milestone must reach
+        self.assertIn("GAPS: 0", out, out)  # an older round's System row is no part a milestone must reach
         self.change("milestones.md", "Requirements: A1, A2", "Requirements: A1")
         code, out = self.run_trace("milestones", *args)
         self.assertIn("board row 2. One feed (`screens/feed.html`) is reached by no requirement placed in a milestone",

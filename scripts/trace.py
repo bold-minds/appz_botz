@@ -12,8 +12,9 @@ Prints one line per gap (`GAP <stage>: ...`), then `GAPS: <n>`. Exits 1 on any g
 
 Input formats:
 - Design board (design-app's `round-<N>/board.md`, `# Board: <app>`): each `### <n>. <name>` row with a
-  `Phone: screens/<stem>.html` line is a design part at `screens/<stem>.html`. The System row (`Diagram: system.svg`)
-  shows how the app runs and is not a part: no requirement is built from it. Every part is named by a `From:` line
+  `Phone: screens/<stem>.html` line is a design part at `screens/<stem>.html`. A row with no `Phone:` line (an
+  older round's System row, `Diagram: system.svg`, from before how the app runs moved to design-system) is not a
+  part: no requirement is built from it. Every part is named by a `From:` line
   and every `From:` line names a part, for example ``From: screens/feed.html (8. One feed)``. A board has no
   Look-only.
 - Design index (the older form): a `## Interface` section, one part per list line or table row: its name and its path or link,
@@ -145,7 +146,7 @@ def is_board(text):
 
 def parse_board(text):
     """design-app's board.md: each `### <n>. <name>` row with `Phone: screens/<stem>.html` is a part at that path.
-    The System row (`Diagram: system.svg`) shows how the app runs: no requirement is built from it, so it is no part."""
+    A row with no `Phone:` line (an older round's System row) is no part: no requirement is built from it."""
     parts, cur = [], None
     for line in text.split("\n"):
         m = BOARD_ROW.match(line)

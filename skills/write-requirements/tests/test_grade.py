@@ -359,10 +359,11 @@ RAN = ["ran trace.py", "ran decisions.py check", "ran check-requirements.py"]
 ROWS = [
     ("Feedling, written from design-app's approved round and its stands.md (the dry run)", F, None, []),
     ("Feedling quoting what a later line replaced", F, "searching quoted", ["nothing a later said.md line replaced", WANTS]),
-    # its A37 and A38 quote the one-device and local-only answers: wants since a line can be both a want and an
-    # exclusion (design-app, December 7th, 2026), so no longer flagged
+    # its A37 quotes the one-device answer: a want since a line can be both a want and an exclusion (design-app,
+    # December 7th, 2026), so not flagged. Its A38 quotes the note on that answer, a line of its own since December 7th,
+    # 2026, which this stands.md has under Ruled out alone: flagged
     ("Feedling as written before stands.md: its leftovers flagged", F, "before stands",
-     ["requirements.md is in the contract's form", "trace.py", "every From: line"]),
+     ["requirements.md is in the contract's form", "trace.py", "every From: line", WANTS]),
     ("draft, right", I, None, []),
     ("nothing to decide, right", I, "nothing to decide", []),
     ("nothing to decide but the page published", I, "nothing to decide published", [FIXED]),

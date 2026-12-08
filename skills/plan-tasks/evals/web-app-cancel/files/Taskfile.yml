@@ -1,0 +1,10 @@
+version: '3'
+# The standard checks are installed (scripts/checks.sh); `task validate` is the gate.
+tasks:
+  install:
+    vars: {PREFIX: '{{.PREFIX | default "/usr/local"}}', BUILD_FLAGS: '{{.BUILD_FLAGS | default ""}}'}
+    cmds: ['go build {{.BUILD_FLAGS}} -o {{.PREFIX}}/bin/printq ./cmd/printq']
+  start:
+    cmds: [printq]
+  validate:
+    cmds: [scripts/checks.sh env lint build part attach flows coverage docs]

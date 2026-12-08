@@ -1,5 +1,4 @@
 {"kind": "screens", "timeout_s": 600, "design": "design", "round": "round-1", "said": "case/said.md",
  "first_design": true,
  "on_board": ["lists what's there", "mark it as borrowed", "mark it back"],
- "not_drawn": "sign.?in|log.?in|password",
- "questions_min": 1}
+ "not_drawn": "sign.?in|log.?in|password"}

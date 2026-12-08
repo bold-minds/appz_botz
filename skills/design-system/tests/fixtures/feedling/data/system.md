@@ -1,0 +1,248 @@
+# System: Feedling
+
+## Level 1: services and infrastructure
+- `Web app` (service): every screen, in your browser on this computer; TypeScript and Svelte.
+- `Feedling program` (service): one Go program on this computer that gives your browser the web app, reads your feeds and keeps your items.
+- `Your data files` (infrastructure): feeds.json, items.json and settings.json, on this computer beside the Feedling program.
+- `Feed sites on the web` (outside): the sites whose RSS and Atom feeds you read, and their articles.
+- `Your email app` (outside): the email app this computer opens for an email link, with a new email holding an item's title and link.
+- `Browser tab` (outside): a new tab in your browser, showing an article on its own site.
+- `Other apps` (outside): the apps your browser's own share menu offers, where the browser has one.
+- (1) `Web app` -> `Feedling program`, HTTP on this computer only: the pages once, then JSON /api calls and their answers. Fails: the web app says it can't reach Feedling and keeps the screen as it was.
+- (2) `Feedling program` -> `Your data files`, files: all three read when Feedling starts; each save writes a whole new file, then swaps it in. Fails: the old file stays whole, and what couldn't be saved isn't shown as done.
+- (3) `Feedling program` -> `Feed sites on the web`, HTTPS GET: each feed when Feedling starts and on a timer, a Preview's 3 items, a whole article. Fails: a feed keeps what it has and is tried again later; the web app shows the offline note.
+- (4) `Web app` -> `Your email app`, a mailto link: an item's title and link, from Email on the Share screen. Fails: with no email app set up nothing opens, and Copy link still works.
+- (5) `Web app` -> `Browser tab`, a new tab: an article's web address, from Read in browser. Fails: if the browser blocks the new tab, the article stays in Feedling.
+- (6) `Web app` -> `Other apps`, the browser's share menu: an item's title and link, from another app on the Share screen, only where the browser has that menu. Fails: closing the menu shares nothing; with no menu, Share offers Copy link and Email.
+
+## Level 2: Web app
+- `Router`: turns the web address in your browser into the screen to show. Interface: an address for each of All items, One feed, Starred, Browse feeds, One topic and Article in Feedling.
+- `Screens`: shows every screen and turns taps and scrolling into actions, in Svelte. Owns: list view shows headlines only (A7); expanded view shows whole items (A8); an opened item shows its summary with Read article (A9); an article opens in Feedling or the browser as Settings says, with a button for the other way (A19); the article screen puts All items on the app name line, the three icons on the feed name line and the time where the web address was (A20, A21, A22); long text wraps, never cut off (A34); rarely changed controls and Settings sit in the hamburger menu, on the logo line at the right (A35, A36, A37, A38); All items sits at the left (A39); the button reads Mark all read (A14); an empty Starred says how to star an item (A17); with no feeds yet, one Browse feeds button (A33); a topic lists its feeds with Preview and Subscribe (A30); a wait shows while a feed is added (A32); double-clicking a feed's name renames it (A28); Share offers Copy link, Email and another app where the browser has a share menu (A18). Interface: the board's screens: the menu, All items, One feed, Opened item, Article in Feedling, Starred, Share, Offline, Browse feeds, One topic, Feed preview, Subscribing, Undo, No feeds yet and Nothing starred yet.
+- `Read tracker`: notices each item as it scrolls past, and in list view as it leaves view, with the browser's IntersectionObserver. Owns: an item is read once scrolled past, and in list view once out of view (A10, A11). Interface: watch(item), unwatch(item).
+- `App state`: holds what the screens show: the lists, the counts, your feeds and your settings, as Svelte stores. Interface: the stores items, counts, feeds and settings, and one action for each thing you do.
+- `API client`: turns each action into a call to the Feedling program's /api routes. Interface: one function per /api route.
+- (a) `Router` -> `Screens`, events: the screen to show, each time the web address changes. Fails: an address it doesn't know shows All items.
+- (b) `Screens` -> `Read tracker`, calls: watch(item) for each item put on screen, unwatch(item) as it goes. Fails: an item never seen leaving view isn't marked read.
+- (c) `Screens` -> `App state`, calls: open a list, star, Mark all read, Undo, Preview, Subscribe, Unsubscribe, rename, Read article, change a setting. Fails: an action that fails leaves the screen as it was, with a short note.
+- (d) `Read tracker` -> `App state`, events: itemsRead(ids), a few at a time as items leave view. Fails: the ids that couldn't be saved go again with the next few.
+- (e) `App state` -> `Screens`, events: the lists, counts, feeds or settings changed. Fails: a screen keeps what it last showed.
+- (f) `App state` -> `API client`, calls: items, counts, read, star, mark all read, undo, settings, topics, preview, subscribe, unsubscribe, rename, article. Fails: a call that fails comes back as an error, and App state keeps what it had.
+- (1) `API client` -> `Feedling program`.
+- (4) `Screens` -> `Your email app`.
+- (5) `Screens` -> `Browser tab`.
+- (6) `Screens` -> `Other apps`.
+
+## Level 2: Feedling program
+- `Routes`: answers the web app: its page files, and each /api route handed to Reading or Subscriptions. Interface: the page files; `GET /api/items`, `GET /api/counts`, `POST /api/read`, `POST /api/star`, `POST /api/mark-all-read`, `POST /api/undo`, `GET /api/settings`, `PUT /api/settings`, `GET /api/topics`, `GET /api/preview`, `POST /api/feeds`, `DELETE /api/feeds/{id}`, `PATCH /api/feeds/{id}`, `GET /api/items/{id}/article`.
+  - `GET /api/items`: the items of one list, All items, one feed or Starred, newest or oldest first (A5, A12, A13, A16).
+    - Request:
+      - `list` (string, required): which list: all, feed or starred.
+      - `feed` (string, optional): the feed's id, when the list is feed.
+      - `sort` (string, optional): newest or oldest; left out, the sort in your settings.
+    - Response:
+      - `items` (list, required): the list's items in its order; All items and a feed hold only unread items, Starred every starred one.
+      - `items[].id` (string, required): the item's id.
+      - `items[].feed` (string, required): its feed's id.
+      - `items[].feedName` (string, required): its feed's name, as you named it.
+      - `items[].title` (string, required): its title.
+      - `items[].summary` (string, required): its summary from the feed, which may be empty.
+      - `items[].content` (string, optional): its whole text, when the feed carries it.
+      - `items[].link` (string, required): the article's web address.
+      - `items[].time` (string, required): when the feed published it, in ISO 8601.
+      - `items[].read` (boolean, required): read or not.
+      - `items[].starred` (boolean, required): starred or not.
+    - Fails:
+      - 400: a list it doesn't know, or the feed list with no feed id; the web app keeps the screen as it was, with a short note.
+      - 404: no feed of that id, as it was unsubscribed; the web app shows All items.
+    - Example request: `{"list": "all", "sort": "newest"}`
+    - Example response: `{"items": [{"id": "i-4102", "feed": "f-1", "feedName": "Marrow Garden Journal", "title": "Saving bean seed for next spring", "summary": "Leave the best few pods on the plant until they rattle when you shake them.", "link": "https://marrowgarden.example/2026/12/saving-bean-seed", "time": "2026-12-08T05:20:00-08:00", "read": false, "starred": false}, {"id": "i-4097", "feed": "f-2", "feedName": "The Slow Rail", "title": "The night train to the coast is back", "summary": "From Friday the sleeper leaves the city at 9:40 pm and pulls in beside the harbor just after seven.", "content": "<p>From Friday the sleeper leaves the city at 9:40 pm and pulls in beside the harbor just after seven, in time for breakfast by the water.</p>", "link": "https://slowrail.example/night-train-to-the-coast", "time": "2026-12-08T04:10:00-08:00", "read": false, "starred": true}]}`
+  - `GET /api/counts`: All items' unread total and each feed's unread count, for the menu (A6, A25).
+    - Request: none.
+    - Response:
+      - `all` (integer, required): the unread items in All items.
+      - `feeds` (list, required): your feeds, in the menu's order.
+      - `feeds[].id` (string, required): the feed's id.
+      - `feeds[].name` (string, required): its name, as you named it.
+      - `feeds[].unread` (integer, required): its unread items.
+    - Fails: none.
+    - Example request: `{}`
+    - Example response: `{"all": 4, "feeds": [{"id": "f-1", "name": "Marrow Garden Journal", "unread": 1}, {"id": "f-2", "name": "The Slow Rail", "unread": 1}, {"id": "f-3", "name": "Kettle & Crumb", "unread": 1}, {"id": "f-4", "name": "Orbit Notes", "unread": 1}]}`
+  - `POST /api/read`: marks items read as they scroll past, and in list view as they leave view (A10, A11, A12).
+    - Request:
+      - `ids` (list of strings, required): the items' ids, a few at a time.
+    - Response:
+      - `marked` (integer, required): how many of them were unread and are read now.
+    - Fails:
+      - 500: the marks couldn't be saved; the web app sends those ids again with the next few.
+    - Example request: `{"ids": ["i-4102", "i-4097"]}`
+    - Example response: `{"marked": 2}`
+  - `POST /api/star`: stars or unstars one item; starring never marks it read (A12, A16).
+    - Request:
+      - `id` (string, required): the item's id.
+      - `starred` (boolean, required): true to star it, false to unstar it.
+    - Response:
+      - `id` (string, required): the item's id.
+      - `starred` (boolean, required): starred or not, as it is now.
+    - Fails:
+      - 404: no item of that id; the star stays as it was, with a short note.
+    - Example request: `{"id": "i-4097", "starred": true}`
+    - Example response: `{"id": "i-4097", "starred": true}`
+  - `POST /api/mark-all-read`: marks every unread item of All items or of one feed read, and keeps them for Undo (A14, A15).
+    - Request:
+      - `feed` (string, optional): the feed's id; left out, All items.
+    - Response:
+      - `marked` (integer, required): how many items it marked read, as the Undo note says.
+    - Fails:
+      - 404: no feed of that id; nothing is marked, with a short note.
+    - Example request: `{"feed": "f-2"}`
+    - Example response: `{"marked": 3}`
+  - `POST /api/undo`: undoes the last Mark all read, so its items are unread again (A15).
+    - Request: none.
+    - Response:
+      - `unread` (integer, required): how many items are unread again.
+    - Fails:
+      - 409: nothing to undo, as it was undone already; the Undo note goes away and nothing changes.
+    - Example request: `{}`
+    - Example response: `{"unread": 4}`
+  - `GET /api/settings`: your settings: the view, the sort and where articles open (A8, A13, A19, A37).
+    - Request: none.
+    - Response:
+      - `view` (string, required): list or expanded.
+      - `sort` (string, required): newest or oldest.
+      - `openIn` (string, required): where an article opens: feedling or browser.
+    - Fails: none.
+    - Example request: `{}`
+    - Example response: `{"view": "list", "sort": "newest", "openIn": "feedling"}`
+  - `PUT /api/settings`: saves your settings (A8, A13, A19, A37).
+    - Request:
+      - `view` (string, required): list or expanded.
+      - `sort` (string, required): newest or oldest.
+      - `openIn` (string, required): where an article opens: feedling or browser.
+    - Response:
+      - `view` (string, required): the view, as saved.
+      - `sort` (string, required): the sort, as saved.
+      - `openIn` (string, required): where an article opens, as saved.
+    - Fails:
+      - 400: a value it doesn't know; the setting stays as it was, with a short note.
+    - Example request: `{"view": "expanded", "sort": "newest", "openIn": "browser"}`
+    - Example response: `{"view": "expanded", "sort": "newest", "openIn": "browser"}`
+  - `GET /api/topics`: the topics and their feeds that come with the app, for Browse feeds and One topic (A29, A30).
+    - Request: none.
+    - Response:
+      - `topics` (list, required): every topic, in Browse feeds' order.
+      - `topics[].id` (string, required): the topic's id, in One topic's web address.
+      - `topics[].name` (string, required): its name.
+      - `topics[].feeds` (list, required): its feeds.
+      - `topics[].feeds[].url` (string, required): the feed's web address.
+      - `topics[].feeds[].name` (string, required): its name.
+      - `topics[].feeds[].about` (string, required): one line on what it is.
+      - `topics[].feeds[].subscribed` (boolean, required): whether you have it already.
+    - Fails: none.
+    - Example request: `{}`
+    - Example response: `{"topics": [{"id": "gardening", "name": "Gardening", "feeds": [{"url": "https://marrowgarden.example/feed.xml", "name": "Marrow Garden Journal", "about": "A vegetable plot through the year.", "subscribed": true}]}, {"id": "trains-and-travel", "name": "Trains & travel", "feeds": [{"url": "https://branchline.example/feed.xml", "name": "Branch Line Weekly", "about": "Small railways, and the lines that are coming back.", "subscribed": false}, {"url": "https://slowrail.example/rss", "name": "The Slow Rail", "about": "Unhurried journeys by train, and where to stop.", "subscribed": true}]}]}`
+  - `GET /api/preview`: a topic feed's latest 3 items, read from its site now and kept nowhere (A31).
+    - Request:
+      - `url` (string, required): the feed's web address, one of the topics' feeds.
+    - Response:
+      - `name` (string, required): the feed's name.
+      - `items` (list, required): its latest 3 items, newest first.
+      - `items[].title` (string, required): the item's title.
+      - `items[].time` (string, required): when the feed published it, in ISO 8601.
+      - `items[].link` (string, required): the article's web address.
+    - Fails:
+      - 400: a web address that isn't one of the topics' feeds; nothing is read.
+      - 502: the feed's site didn't answer or sent no feed; Feed preview says it can't be read now.
+    - Example request: `{"url": "https://branchline.example/feed.xml"}`
+    - Example response: `{"name": "Branch Line Weekly", "items": [{"title": "Steam returns to the valley line this weekend", "time": "2026-12-08T06:05:00-08:00", "link": "https://branchline.example/steam-returns-to-the-valley-line"}, {"title": "Restoring a 1950s signal box", "time": "2026-12-07T10:30:00-08:00", "link": "https://branchline.example/restoring-a-signal-box"}, {"title": "Five branch lines worth a winter ride", "time": "2026-12-04T09:00:00-08:00", "link": "https://branchline.example/five-winter-rides"}]}`
+  - `POST /api/feeds`: subscribes to a feed from a topic, reading it once and keeping its items (A30, A32).
+    - Request:
+      - `url` (string, required): the feed's web address, one of the topics' feeds.
+    - Response:
+      - `id` (string, required): the new feed's id.
+      - `name` (string, required): its name.
+      - `unread` (integer, required): the items it brought, all unread.
+    - Fails:
+      - 400: a web address that isn't one of the topics' feeds; nothing is subscribed.
+      - 409: you have it already; One topic shows it as Subscribed.
+      - 502: the feed's site didn't answer or sent no feed; Subscribing says so, and nothing is subscribed.
+    - Example request: `{"url": "https://branchline.example/feed.xml"}`
+    - Example response: `{"id": "f-5", "name": "Branch Line Weekly", "unread": 12}`
+  - `DELETE /api/feeds/{id}`: unsubscribes from a feed (A26).
+    - Request:
+      - `id` (string, required): the feed's id.
+    - Response:
+      - `id` (string, required): the feed you unsubscribed from.
+    - Fails:
+      - 404: no feed of that id; the menu drops it all the same.
+    - Example request: `{"id": "f-4"}`
+    - Example response: `{"id": "f-4"}`
+  - `PATCH /api/feeds/{id}`: renames a feed (A27, A28).
+    - Request:
+      - `id` (string, required): the feed's id.
+      - `name` (string, required): its new name.
+    - Response:
+      - `id` (string, required): the feed's id.
+      - `name` (string, required): its name, as saved.
+    - Fails:
+      - 400: an empty name; the name stays as it was.
+      - 404: no feed of that id; the name stays as it was, with a short note.
+    - Example request: `{"id": "f-1", "name": "Garden journal"}`
+    - Example response: `{"id": "f-1", "name": "Garden journal"}`
+  - `GET /api/items/{id}/article`: an item's whole article, for Article in Feedling (A9, A19).
+    - Request:
+      - `id` (string, required): the item's id.
+    - Response:
+      - `id` (string, required): the item's id.
+      - `feedName` (string, required): its feed's name, as you named it.
+      - `title` (string, required): the article's title.
+      - `time` (string, required): when the feed published it, in ISO 8601.
+      - `link` (string, required): the article's web address, for Read in browser.
+      - `content` (string, required): the whole article as HTML, its scripts taken out.
+    - Fails:
+      - 404: no item of that id; Article in Feedling says the item is gone.
+      - 502: the article's site didn't answer, as when you're offline; Article in Feedling says it can't load it here, with Read in browser.
+    - Example request: `{"id": "i-4102"}`
+    - Example response: `{"id": "i-4102", "feedName": "Marrow Garden Journal", "title": "Saving bean seed for next spring", "time": "2026-12-08T05:20:00-08:00", "link": "https://marrowgarden.example/2026/12/saving-bean-seed", "content": "<p>Leave the best few pods on the plant until they rattle when you shake them. Pick them on a dry afternoon and spread them on a tray indoors for two weeks.</p><p>Store them in a paper envelope, never plastic, somewhere cool and dark.</p>"}`
+- `Reading`: decides what each list shows, and holds the read and starred marks. Owns: All items is every feed in one stream (A5); All items shows its unread total and every feed its unread count (A6, A25); items sort newest or oldest first (A13); read and starred are two separate marks: a read item leaves All items and its feed but is still in Starred (A12, A16); Mark all read can be undone (A15). Interface: List(view, feed, sort), Counts(), MarkRead(ids), Star(id, on), MarkAllRead(feed) returning its undo, Undo(), Settings(), SaveSettings(settings).
+- `Subscriptions`: knows the topics and your feeds. Owns: the topics and their feeds come with the app (A29); Preview reads a feed's latest 3 items and keeps nothing (A31); subscribe, unsubscribe and rename a feed (A26, A27). Interface: Topics(), Preview(url), Subscribe(url), Unsubscribe(id), Rename(id, name), Article(id), Refresh().
+- `Feed reader`: fetches a feed or an article from the web and reads RSS and Atom, with Go's own XML package. Interface: Fetch(url), Article(url).
+- `Refresher`: reads every feed again when Feedling starts, then on a timer. Interface: Start(), Stop().
+- `Store`: keeps everything Feedling saves, in your data files. Owns: everything is kept on this computer and nowhere else (A4); for reading offline it keeps unread items newest first, then starred, up to 2,000 (A23, A24). Interface: Feeds(), SaveFeeds(feeds), Items(), SaveItems(items), Settings(), SaveSettings(settings), Trim(2000).
+- (1) `Web app` -> `Routes`.
+- (g) `Routes` -> `Reading`, calls: List(view, feed, sort), Counts(), MarkRead(ids), Star(id, on), MarkAllRead(feed), Undo(), Settings(), SaveSettings(settings). Fails: an error goes back as the route's error answer, and the web app keeps the screen as it was.
+- (h) `Routes` -> `Subscriptions`, calls: Topics(), Preview(url), Subscribe(url), Unsubscribe(id), Rename(id, name), Article(id). Fails: a feed or article that won't load goes back as an error the web app shows where it was asked for; nothing is subscribed.
+- (i) `Refresher` -> `Subscriptions`, calls: Refresh(), when Feedling starts and every 30 minutes after. Fails: a refresh that fails waits for the next one.
+- (j) `Subscriptions` -> `Feed reader`, calls: Fetch(url), Article(url). Fails: an error for that feed alone; the other feeds go on.
+- (k) `Reading` -> `Store`, calls: read marks, stars, the undo of Mark all read and your settings; back the items and counts. Fails: a mark that can't be written isn't shown as done.
+- (l) `Subscriptions` -> `Store`, calls: your feeds, their names and their new items. Fails: a feed's new items are saved all together or not at all.
+- (2) `Store` -> `Your data files`.
+- (3) `Feed reader` -> `Feed sites on the web`.
+
+## Built with
+- how it runs: at this time, a local only website: your browser on this computer opens the web app from the Feedling program on this computer, which reads the feeds and keeps your items (said: "This is a local only website at this time.", Q1 picked)
+- language: Go for the Feedling program; TypeScript for the web app, its screens in Svelte (Q2 picked)
+- the Feedling program: one Go program on this computer, giving your browser the web app's pages at an address only this computer opens (said: "This is a local only website at this time.", Q2 picked)
+- where your feeds and items are kept: three JSON files on this computer, feeds.json, items.json and settings.json, kept by Store; each is written whole to a new file that then takes the old one's place, so a save never leaves half a file (A4, Q3 picked)
+- reading feeds and articles: the Feedling program's own web requests, so any feed can be read (said: "This is a local only website at this time.", Q1 picked)
+- reading RSS and Atom: a small reader of our own over Go's own XML package (default: a feed is a short XML file; Go's XML package comes with the language, nothing to add)
+- knowing an item has left view: the browser's IntersectionObserver (default: built into every browser, nothing to add)
+- reading your feeds again: when Feedling starts, then every 30 minutes while it runs (Q6 picked)
+- sharing: Copy link in every browser; Email through your email app; another app through the browser's own share menu, offered only where the browser has one (A18, Q5 picked)
+- a phone: nothing on the phone at this time; the screens already fit one (A2, said: "This is a local only website at this time.", Q4 picked)
+
+## Data
+- `feed`: its web address, its topic, the name you gave it, when it was last read, kept in `Store`, for A26, A27, A29.
+- `item`: its feed, title, summary, whole text when the feed has it, link, time, read, starred, kept in `Store`, for A5, A10, A12, A16, A23, A24.
+- `settings`: view (list or expanded), sort (newest or oldest first), open articles in (Feedling or the browser), kept in `Store`, for A8, A13, A19, A37.
+- `undo`: the items the last Mark all read marked, kept in `Reading`, for A15.
+- `topics`: each topic's name and its feeds, shipped with the app, kept in `Subscriptions`, for A29, A30.
+
+## How it runs
+- get it: put the Feedling program, one Go program with the web app inside it, on this computer once and start it (said: "This is a local only website at this time.", Q1 picked, Q2 picked)
+- open it: open Feedling's address in your browser on this computer; it opens to All items, or to No feeds yet the first time, with nothing to set up (A3, A33, said: "This is a local only website at this time.")
+- open it with no connection: it opens as usual and shows what this computer kept, with the offline note (A23, A24)
+- update it: a new Feedling program replaces the old one; your data files stay (A4, Q1 picked, Q3 picked)
+- on your phone: not at this time (A2, said: "This is a local only website at this time.", Q4 picked)
+
+## How it's tested
+- part, attach and flow tests: part tests run Reading, Subscriptions, Feed reader and Store on their own with go test, Store on throwaway JSON files and Feed reader on saved feed files, and the web app's Router, App state and Read tracker with Vitest; attach tests join the two components at each lettered arrow, and the web app to the Feedling program through its /api routes with a local copy of feed sites; flows run the app as people use it (Playwright driving a headless browser against the Feedling program on throwaway JSON files)

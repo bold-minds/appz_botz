@@ -2,17 +2,18 @@
 """Turn a round's board.md into the whiteboard's documents.
 
 Usage: python3 board.py <round folder> [--decisions-link <url>] [--title <board title>]
-  Reads <round>/board.md, the screen files it names and system.svg; writes <round>/board-writes.json,
+  Reads <round>/board.md and the screen files it names; writes <round>/board-writes.json,
   a JSON list of whiteboard db ops: {"op": "set", "path": "elements/<id>", "data": {...}} for each element,
   then {"op": "set", "path": "board/meta", "data": {"v": 1, "title": ..., "order": [every id]}}.
   --decisions-link: the decision page's address, in place of the line under board.md's `## Decisions`.
   --title: the board's title; by default "<app> design — round <N>".
 
 Layout: the title at 0,0; the intro line under it; Your calls; one white section per `##` of rows, each
-row 1000 apart (caption at x 0, wrap 300; phone at x 340, 390×870; computer at x 780, 1280×826; the
-System row's diagram as one embed at x 340); the decisions link last. Each embed's html is its file
-byte for byte; the System row's is system.svg inside a minimal page. Ids come from the section, the
-row's file stem and the kind, so running it again gives the same ids.
+row 1000 apart (caption at x 0, wrap 300; phone at x 340, 390×870; computer at x 780, 1280×826); the
+decisions link last. Each embed's html is its file byte for byte. Ids come from the section, the row's
+file stem and the kind, so running it again gives the same ids. How the app is built and runs is
+design-system's: a System row (`Diagram:`), which older rounds drew under `## How it runs`, is read so
+an older board parses, and never laid out.
 """
 import json
 import os
@@ -23,7 +24,8 @@ INTRO = ("Every screen you kept, plus the ones those can't work without, on a ph
          "Comment on anything — agree, disagree, or ask for something else.")
 CALLS_HEAD = "**Your calls on this board**"
 DECISIONS_HEAD = "**Proposed additions and open questions:** on their own page: "
-SECTIONS = ("What you asked for", "Needed for those to work", "You accepted", "How it runs")
+SECTIONS = ("What you asked for", "Needed for those to work", "You accepted")
+OLD_SECTIONS = ("How it runs",)  # an older round's System row: parsed, never laid out
 TRACES = ("You kept", "You said", "You accepted", "Needed for")
 
 LINE_H, CHAR_W, TITLE_H = 32, 10, 64        # how tall a text line is, and how wide a character, on the board
@@ -33,7 +35,6 @@ SECTION_GAP, SECTION_X, SECTION_W = 110, -40, 2140
 ROW_TOP, ROW_PITCH, ROW_BOTTOM = 36, 1000, 40
 PHONE = (340, 390, 870)
 COMPUTER = (780, 1280, 826)
-DIAGRAM_X, DIAGRAM_MAX_W = 340, 760
 
 
 class BoardError(ValueError):
@@ -60,7 +61,7 @@ def parse(text):
                 part = "calls"
             elif name == "Decisions":
                 part = "decisions"
-            elif name in SECTIONS:
+            elif name in SECTIONS + OLD_SECTIONS:
                 part = "rows"
                 out["sections"].append({"name": name, "rows": []})
             else:
@@ -119,26 +120,6 @@ def text_height(data):
     return lines_in(data["text"], data.get("wrap", 10 ** 6)) * LINE_H
 
 
-def svg_size(svg):
-    m = re.search(r"<svg\b[^>]*>", svg)
-    tag = m.group(0) if m else ""
-    w = re.search(r'\bwidth="([\d.]+)', tag)
-    h = re.search(r'\bheight="([\d.]+)', tag)
-    if w and h:
-        return int(float(w.group(1))), int(float(h.group(1)))
-    vb = re.search(r'\bviewBox="[\d.\-]+[ ,]+[\d.\-]+[ ,]+([\d.]+)[ ,]+([\d.]+)"', tag)
-    if vb:
-        return int(float(vb.group(1))), int(float(vb.group(2)))
-    return DIAGRAM_MAX_W, 480
-
-
-def system_page(svg, title):
-    """The System row's embed: system.svg, byte for byte, inside a minimal page."""
-    return ("<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
-            f"<title>{title}</title>\n<style>html,body{{margin:0;background:#fff}}</style>\n"
-            f"</head>\n<body>\n{svg}\n</body>\n</html>\n")
-
-
 def slug(s):
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-") or "x"
 
@@ -189,14 +170,15 @@ def build(round_dir, decisions_link=None, title=None):
 
     containers = []
     for sec in b["sections"]:
-        if not sec["rows"]:
+        rows = [r for r in sec["rows"] if not r["diagram"]]
+        if not rows:
             continue
         top, last_h, sid = y, 0, slug(sec["name"])
         cont = {"type": "container", "text": sec["name"], "color": "white", "x": SECTION_X, "y": top, "w": SECTION_W, "h": 0}
         containers.append((f"s-{sid}", cont))
-        for i, row in enumerate(sec["rows"]):
+        for i, row in enumerate(rows):
             ry = top + ROW_TOP + i * ROW_PITCH
-            rid = "system" if row["diagram"] else stem(row["phone"] or row["computer"] or row["name"])
+            rid = stem(row["phone"] or row["computer"] or row["name"])
             cap_text = "\n".join([f"**{row['n']}. {row['name']}**"] + ([row["shows"]] if row["shows"] else [])
                                  + [unescape(t) for t in row["traces"]])
             cap = {"type": "text", "text": cap_text, "wrap": CAPTION_WRAP, "x": 0, "y": ry}
@@ -205,14 +187,6 @@ def build(round_dir, decisions_link=None, title=None):
                 raise BoardError(f"row {row['n']}'s caption is too long for its row")
             put(f"r-{rid}-caption", cap)
             row_h = cap_h
-            if row["diagram"]:
-                svg = read(os.path.join(round_dir, row["diagram"]))
-                w, h = svg_size(svg)
-                w = min(w, DIAGRAM_MAX_W)
-                put(f"r-{rid}-diagram", {"type": "html", "x": DIAGRAM_X, "y": ry, "w": w, "h": h,
-                                         "html": system_page(svg, f"{row['n']}. {row['name']}"),
-                                         "title": f"{row['n']}. {row['name']}"}, row["diagram"])
-                row_h = max(row_h, h)
             for kind, f, (x, w, h) in (("phone", row["phone"], PHONE), ("computer", row["computer"], COMPUTER)):
                 if f:
                     put(f"r-{rid}-{kind}", {"type": "html", "x": x, "y": ry, "w": w, "h": h,
@@ -220,7 +194,7 @@ def build(round_dir, decisions_link=None, title=None):
                                             "title": f"{row['n']}. {row['name']} — {kind}"}, f)
                     row_h = max(row_h, h)
             last_h = row_h
-        cont["h"] = ROW_TOP + (len(sec["rows"]) - 1) * ROW_PITCH + last_h + ROW_BOTTOM
+        cont["h"] = ROW_TOP + (len(rows) - 1) * ROW_PITCH + last_h + ROW_BOTTOM
         y = top + cont["h"] + SECTION_GAP
 
     put("decisions", {"type": "text", "text": DECISIONS_HEAD + link, "wrap": DECISIONS_WRAP, "x": 0, "y": y})

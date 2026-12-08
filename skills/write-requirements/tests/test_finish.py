@@ -120,8 +120,21 @@ class TestFinish(unittest.TestCase):
             self.assertEqual(p.returncode, 1, p.stdout)
             self.assertTrue(any(l.startswith("FAIL decisions.py check: ") for l in p.stdout.splitlines()), p.stdout)
 
+    def test_since(self):
+        """--since <earlier round> goes to check-requirements.py: a round with the same stands.md passes, one with no
+        stands.md fails it."""
+        for since, code, last in (("case/design/round-1", 0, CHECK), ("case/design/round-0", 1,
+                                                                        "check-requirements.py: FAILS: 1")):
+            with self.subTest(since), tempfile.TemporaryDirectory() as root:
+                shutil.copytree(CASE, os.path.join(root, "case"))
+                os.makedirs(os.path.join(root, since), exist_ok=True)
+                p = subprocess.run([sys.executable, FINISH, "case", RND, "--since", since], cwd=root,
+                                   capture_output=True, text=True)
+                self.assertEqual(p.returncode, code, p.stdout + p.stderr)
+                self.assertIn(last, p.stdout.splitlines())
+
     def test_usage(self):
-        for args in ([], ["case"], ["a", "b", "c"]):
+        for args in ([], ["case"], ["a", "b", "c"], ["a", "b", "--since"]):
             with self.subTest(args):
                 p = subprocess.run([sys.executable, FINISH] + args, capture_output=True, text=True)
                 self.assertEqual(p.returncode, 2)
