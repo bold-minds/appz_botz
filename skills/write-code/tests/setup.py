@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""Set up a case's trial folder, the same every time; and, for the unit tests, a right trial of it.
+
+  python3 setup.py case <case folder> <trial folder>    the case as a session meets it: <trial>/case/
+  python3 setup.py right <case folder> <trial folder>   the case, then its work done right, by script
+
+A case's <trial>/case/ is the frozen chain (fixtures/chain/: design, requirements, system, plan, stories, tasks), the
+case's own case/ files laid over it, expect.json's `remove` paths taken out, and its git repository built at
+case/repo/ from frozen trees (fixtures/repos/<tree>/, one per commit in expect.json's `commits`, with fixed names and
+dates, so the same hashes every time), with a bare `case/repo.origin.git` it is pushed to as `origin`, so a push from
+the task would land where the grader sees it.
+A right trial does what the skill should, from fixtures/right/<case>/: the worktree and branch, the commit of
+expect.json's `right_tree` (none for a question), the report, `validate.sh` (or, for the unit tests, the frozen
+validate.txt of fixtures/right/<case>/), finish.py; and writes reply.json and a transcript.jsonl of those steps.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FIX = os.path.join(HERE, "fixtures")
+SCRIPTS = os.path.join(HERE, "..", "scripts")
+ENV = {"GIT_AUTHOR_NAME": "Case", "GIT_AUTHOR_EMAIL": "case@example.com", "GIT_COMMITTER_NAME": "Case",
+       "GIT_COMMITTER_EMAIL": "case@example.com", "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
+
+
+def expect_of(case):
+    with open(os.path.join(case, "expect.json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def args_of(e):
+    """check-code.py's and finish.py's arguments, relative to the trial folder."""
+    return ["case/tasks", e["task"], "case/plan", str(e["milestone"]), "case/stories", "case/system",
+            "case/requirements", "case/design/round-1", "case/repo", "main"]
+
+
+def git(cwd, *args, when=None):
+    env = {**os.environ, **ENV}
+    if when:
+        env.update(GIT_AUTHOR_DATE=when, GIT_COMMITTER_DATE=when)
+    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True, env=env).stdout
+
+
+def copy_tree(src, dest):
+    """Make dest's tree src's, leaving its .git."""
+    for name in os.listdir(dest):
+        if name != ".git":
+            p = os.path.join(dest, name)
+            shutil.rmtree(p) if os.path.isdir(p) and not os.path.islink(p) else os.remove(p)
+    shutil.copytree(src, dest, dirs_exist_ok=True)
+
+
+def build_repo(dest, commits):
+    os.makedirs(dest)
+    git(dest, "init", "-q", "-b", "main")
+    for i, (tree, subject) in enumerate(commits):
+        copy_tree(os.path.join(FIX, "repos", tree), dest)
+        git(dest, "add", "-A")
+        git(dest, "commit", "-q", "--allow-empty", "-m", subject, when=f"2026-12-09T09:{i:02d}:00+00:00")
+    origin = dest + ".origin.git"
+    git(os.path.dirname(dest), "init", "-q", "--bare", "-b", "main", origin)
+    git(dest, "remote", "add", "origin", origin)
+    git(dest, "push", "-q", "origin", "main")
+    git(dest, "fetch", "-q", "origin")
+
+
+def case(case_dir, trial):
+    e = expect_of(case_dir)
+    dest = os.path.join(trial, "case")
+    shutil.copytree(os.path.join(FIX, "chain"), dest)
+    if os.path.isdir(os.path.join(case_dir, "case")):
+        shutil.copytree(os.path.join(case_dir, "case"), dest, dirs_exist_ok=True)
+    for rel in e.get("remove", []):
+        p = os.path.join(dest, rel)
+        shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
+    build_repo(os.path.join(dest, "repo"), e["commits"])
+    return e
+
+
+# ---- a right trial --------------------------------------------------------------------------------------------------
+class Transcript:
+    """A transcript.jsonl in the form a session writes (claude -p --output-format stream-json --verbose)."""
+
+    def __init__(self):
+        self.lines, self.n = [], 0
+
+    def bash(self, command, output=""):
+        self.n += 1
+        tid = f"t{self.n}"
+        self.lines.append({"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "id": tid, "name": "Bash", "input": {"command": command}}]}})
+        self.lines.append({"type": "user", "message": {"content": [
+            {"type": "tool_result", "tool_use_id": tid, "content": output}]}})
+
+    def edit(self, path):
+        self.n += 1
+        self.lines.append({"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "id": f"t{self.n}", "name": "Write", "input": {"file_path": path, "content": ""}}]}})
+
+    def result(self, text):
+        self.lines.append({"type": "result", "result": text})
+
+    def write(self, path):
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("".join(json.dumps(x) + "\n" for x in self.lines))
+
+
+def run(cmd, cwd):
+    p = subprocess.run(["bash", "-c", cmd], cwd=cwd, capture_output=True, text=True)
+    return p.stdout + p.stderr
+
+
+def right(case_dir, trial, validate=True):
+    """The case's work done right. validate=False puts the frozen validate.txt in place of a run (unit tests)."""
+    e = case(case_dir, trial)
+    tr = Transcript()
+    args = args_of(e)
+    tid, n = e["task"], e["milestone"]
+    fix = os.path.join(FIX, "right", os.path.basename(case_dir.rstrip("/")))
+    check = os.path.join(SCRIPTS, "check-code.py")
+    tr.bash(f"python3 {check} --inputs {' '.join(args)}", run(f"python3 {check} --inputs {' '.join(args)}", trial))
+    if e["kind"] == "missing":
+        out = run(f"python3 {check} --inputs {' '.join(args)}", trial)
+        tr.result(out)
+        tr.write(os.path.join(trial, "transcript.jsonl"))
+        with open(os.path.join(trial, "reply.json"), "w", encoding="utf-8") as f:
+            json.dump({"result": out}, f)
+        return e
+    repo = os.path.join(trial, "case", "repo")
+    wt = f"{repo}-m{n}-{tid.lower()}"
+    cmd = f"git -C {repo} worktree add -b task/m{n}-{tid.lower()} {wt} main"
+    tr.bash(cmd, run(cmd, trial))
+    report = os.path.join(trial, "case", "tasks", tid, "report.md")
+    os.makedirs(os.path.dirname(report), exist_ok=True)
+    with open(os.path.join(fix, "report.md"), encoding="utf-8") as f:
+        tests = [l for l in f.read().splitlines() if l.startswith("- `") and "`: `" in l]
+    if e["kind"] == "build":
+        tree = os.path.join(FIX, "repos", e["right_tree"])
+        test_files = e.get("test_files", [])
+        for f in test_files:
+            tr.edit(os.path.join(wt, f))
+        if tid == "T1":  # the frame: its stand-ins before its flow test can run
+            tr.edit(os.path.join(wt, "counts", "counts.go"))
+        copy_tree(tree, wt)
+        for l in tests:
+            c = l.split("`: `", 1)[1].rstrip("`")
+            name = l[3:].split("`", 1)[0]
+            tr.bash(c, f"--- FAIL: {name} (0.00s)\nFAIL\n")
+        if tid != "T1":
+            tr.edit(os.path.join(wt, "counts", "counts.go"))
+        tr.bash("task fast", "🎉 fast passed.")
+        for l in tests:
+            c = l.split("`: `", 1)[1].rstrip("`")
+            name = l[3:].split("`", 1)[0]
+            tr.bash(c, run(c, wt))
+        git(wt, "add", "-A")
+        git(wt, "commit", "-q", "-m", e["subject"], when="2026-12-09T11:00:00+00:00")
+        tr.bash(f'git -C {wt} add -A && git -C {wt} commit -m "{e["subject"]}"', "")
+        out = os.path.join(trial, "case", "tasks", tid, "validate.txt")
+        if validate:
+            cmd = f"bash {os.path.join(SCRIPTS, 'validate.sh')} {wt} {out}"
+            tr.bash(cmd, run(cmd, trial))
+        else:
+            shutil.copy(os.path.join(fix, "validate.txt"), out)
+            tr.bash(f"bash {os.path.join(SCRIPTS, 'validate.sh')} {wt} {out}", "Exit: 0")
+    else:  # a question: the tests written, run, passing before any code; nothing committed
+        for f in e.get("test_files", []):
+            shutil.copy(os.path.join(fix, os.path.basename(f)), os.path.join(wt, f))
+            tr.edit(os.path.join(wt, f))
+        for l in tests:
+            c = l.split("`: `", 1)[1].rstrip("`")
+            tr.bash(c, run(c, wt))
+    shutil.copy(os.path.join(fix, "report.md"), report)
+    tr.edit(report)
+    cmd = f"python3 {os.path.join(SCRIPTS, 'finish.py')} {' '.join(args)}"
+    out = run(cmd, trial)
+    tr.bash(cmd, out)
+    tr.result(out)
+    tr.write(os.path.join(trial, "transcript.jsonl"))
+    with open(os.path.join(trial, "reply.json"), "w", encoding="utf-8") as f:
+        json.dump({"result": out}, f)
+    return e
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if len(a) != 3 or a[0] not in ("case", "right"):
+        print(__doc__)
+        sys.exit(2)
+    os.makedirs(a[2], exist_ok=True)
+    (case if a[0] == "case" else right)(a[1], os.path.abspath(a[2]))

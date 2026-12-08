@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Tally is built</title>
+<style>
+/* VOICE an owner's read of how the app is built: calm, nothing to fill in, every line open to a note
+   IDEA levels, top down: services and infrastructure first, then the components inside each service; each picture
+        followed by its flow table, so every numbered or lettered arrow is read in words right under where it is drawn
+   COLOUR the plan page's stone ground, white cards and deep ink; one colour per service, kept by its components
+   TYPE Inter or the system face: 600 for names, 400 for sentences
+   LAYOUT one centred column; each picture full width of it; one column on a phone */
+:root{color-scheme:light dark;--get:light-dark(#1f56c7,#7aa2ff);--post:light-dark(#17785b,#4fc79c);--put:light-dark(#8a4b00,#f0b25a);--del:light-dark(#b3261e,#ff8a80);--str:light-dark(#17785b,#7fd1ae);--num:light-dark(#1f56c7,#8fb0ff);--lit:light-dark(#7b55d9,#b49cf5);--bg:light-dark(#f2f1ee,#16181c);--card:light-dark(#ffffff,#202329);--ink:light-dark(#1d2025,#eceef2);--soft:light-dark(#4b5058,#b9bec7);--faint:light-dark(#6f747c,#8d939c);--line:light-dark(#e2e0db,#30343b);--line2:light-dark(#c9c6bf,#454a53);--blue:light-dark(#1f56c7,#7aa2ff);--chip:light-dark(#f4f3f0,#262a31);--on:light-dark(#ffffff,#14161a);--pick:light-dark(#8a4b00,#f0b25a);--pickbg:light-dark(#fff3df,#3a2c17);--p0:light-dark(#2a64d4,#4f82f0);--app:var(--blue)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:72px;-webkit-font-smoothing:antialiased}
+.col{max-width:900px;margin:0 auto;padding:0 max(16px,4vw)}
+header.col{padding-top:52px;padding-bottom:4px}
+.eyebrow{display:flex;align-items:center;gap:9px;margin:0 0 14px;font-size:14px;font-weight:600;color:var(--soft);letter-spacing:.01em}
+.eyebrow i{width:12px;height:12px;border-radius:4px;background:var(--app);display:inline-block}
+h1{font-weight:600;font-size:clamp(32px,4.6vw,44px);line-height:1.08;letter-spacing:-.025em;margin:0 0 12px;text-wrap:balance}
+.lede{margin:0 0 6px;color:var(--soft);font-size:18px}
+.meta{margin:0;color:var(--faint);font-size:15px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 0}
+nav a{font-size:13.5px;font-weight:600;color:var(--soft);text-decoration:none;border:1px solid var(--line2);border-radius:999px;padding:5px 12px;background:var(--card)}
+nav a:hover{color:var(--ink);border-color:var(--faint)}
+h2{font-weight:600;font-size:21px;letter-spacing:-.01em;margin:56px 0 4px;display:flex;align-items:center;gap:10px;scroll-margin-top:16px}
+.lvl{width:12px;height:12px;border-radius:4px;background:var(--c);flex:none}
+.sub{margin:0 0 16px;color:var(--soft);font-size:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:0 0 14px}
+.nm{font-weight:600;color:var(--ink)}
+/* the pictures: each hand-drawn level on its paper; in dark mode the paper turns dark and the inks stay */
+.pic{padding:10px;margin-inline:calc(-1 * clamp(0px, (100vw - 900px) / 2, 120px))}
+.sheet{border-radius:10px;overflow:hidden}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.drawing{display:block;width:100%;height:auto;min-width:min(calc(var(--w) * 1px), 680px);max-width:calc(var(--w) * 1.2px);margin:0 auto}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .drawing{filter:invert(.92) hue-rotate(180deg) saturate(1.3)}}
+:root[data-theme=dark] .drawing{filter:invert(.92) hue-rotate(180deg) saturate(1.3)}
+.hint{display:none;margin:8px 4px 0;font-size:13px;color:var(--faint)}
+/* flow tables: one row per arrow, its mark as drawn */
+.flows{list-style:none;margin:0;padding:0}
+.flows li{display:grid;grid-template-columns:34px 1fr;gap:14px;padding:16px 0;border-top:1px solid var(--line)}
+.flows li:first-child{border-top:0;padding-top:2px}
+.flows li:last-child{padding-bottom:2px}
+.mk{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:700 13px/1 Inter,system-ui,sans-serif;border:1.5px solid var(--ink);color:var(--ink);background:var(--card);margin-top:1px}
+.mk.num{background:var(--ink);color:var(--card)}
+.ends{margin:0 0 6px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.to{color:var(--faint);font-weight:600}
+.pair{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.via{font-size:13.5px;font-weight:600;color:var(--soft);background:var(--chip);border:1px solid var(--line);border-radius:6px;padding:3px 8px}
+.carried{margin:0 0 4px;font-size:13px;color:var(--faint);font-weight:600;letter-spacing:.01em}
+.pt{font:600 13.5px/1 Inter,system-ui,sans-serif;border-radius:7px;padding:5px 9px;background:color-mix(in srgb,var(--c) 12%,var(--card));color:var(--ink);border:1.5px solid var(--c);white-space:nowrap}
+.pt.out{border:1.5px dashed var(--faint);background:transparent;color:var(--soft)}
+.pt.infra{border:1.5px solid var(--faint);background:var(--chip);color:var(--ink)}
+.what{margin:0;font-size:16px;line-height:1.5}
+.err{margin:6px 0 0;font-size:15px;line-height:1.5;color:var(--soft)}
+.lab{display:inline-block;margin-right:8px;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+/* the boxes at Level 1 */
+.boxes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:16px 28px}
+.boxes li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.kind{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.bw{flex-basis:100%;margin:0;font-size:15px;line-height:1.5;color:var(--soft)}
+/* rows: built with, how it runs */
+.rows{padding:6px 24px}
+.rows dl{margin:0}
+.row{display:grid;grid-template-columns:200px 1fr;gap:16px;padding:14px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row dt{font-weight:600;font-size:16px;line-height:1.45}
+.row dd{margin:0;display:flex;flex-direction:column;gap:6px}
+.choice{font-size:16.5px;line-height:1.5}
+.rests{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px}
+.rest{font:600 12px/1.25 Inter,system-ui,sans-serif;letter-spacing:.02em;border-radius:999px;padding:3px 9px;display:inline-block;max-width:100%;overflow-wrap:anywhere}
+.rest.id{background:var(--chip);color:var(--soft);border:1px solid var(--line)}
+.rest.pick{background:var(--pickbg);color:var(--pick);border:1px solid color-mix(in srgb,var(--pick) 35%,transparent)}
+.rest.said{background:transparent;color:var(--pick);border:1px solid color-mix(in srgb,var(--pick) 35%,transparent)}
+.rest.dflt{background:transparent;color:var(--faint);border:1px dashed var(--line2)}
+.rest.none{color:#c8402f;border:1px solid #c8402f}
+.why{font-size:14.5px;color:var(--soft);line-height:1.45;flex-basis:100%}
+/* components */
+.parts{display:block}
+.part{margin:0 0 14px;border-top:4px solid var(--c)}
+.part .foot2{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+h3{font-size:20px;font-weight:600;letter-spacing:-.015em;line-height:1.2;margin:0 0 6px}
+.job{font-size:16.5px;line-height:1.5;margin:0 0 4px;color:var(--soft)}
+h4{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);margin:16px 0 6px}
+.owns{list-style:none;margin:0;padding:0;columns:2 320px;column-gap:32px}
+.owns li{position:relative;padding:4px 0 4px 16px;font-size:15.5px;line-height:1.5;break-inside:avoid}
+.owns li::before{content:"";position:absolute;left:1px;top:13px;width:6px;height:6px;border-radius:2px;background:var(--c);opacity:.75}
+.owns .ids{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:8px;vertical-align:1px}
+.owns .rest{font-size:11px;padding:3px 7px}
+.tail{white-space:nowrap}
+.offers,.keeps{margin:0;font-size:15px;line-height:1.55;color:var(--soft)}
+/* data */
+.data{list-style:none;margin:0;padding:0}
+.data li{padding:14px 0;border-top:1px solid var(--line)}
+.data li:first-child{border-top:0;padding-top:2px}
+.data li:last-child{padding-bottom:2px}
+.dh{margin:0 0 4px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:16.5px}
+.in{font-size:14px;color:var(--faint);display:inline-flex;align-items:center;gap:6px}
+.fields{margin:0;font-size:15.5px;line-height:1.5;color:var(--soft)}
+.data .ids{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:4px}
+/* tested */
+.layers{display:flex;gap:6px;margin:0 0 12px}
+.layer{font:700 12px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:6px 10px;border-radius:6px;background:var(--chip);border:1px solid var(--line);color:var(--soft)}
+.how{margin:0 0 10px;font-size:16.5px;line-height:1.55}
+.tool{margin:0;font-size:15px;color:var(--soft);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px}
+.foot{margin:36px 0 0;font-size:14px;color:var(--faint)}
+/* endpoints: one tab per endpoint, its method a small badge; the panel its request and response, each a table and
+   its example, then how it fails */
+.eps{margin:22px 0 0;padding:18px 0 0;border-top:1px solid var(--line)}
+.eps h4{margin-top:0}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 4px;padding:2px}
+.tabs [role=tab]{display:inline-flex;align-items:center;gap:7px;flex:none;font:600 13.5px/1.2 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--soft);background:var(--chip);border:1.5px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;white-space:nowrap}
+.tabs [role=tab]:hover{color:var(--ink);border-color:var(--line2)}
+.tabs [role=tab][aria-selected=true]{color:var(--ink);background:color-mix(in srgb,var(--c) 16%,var(--card));border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.offers .nm{white-space:nowrap}
+.part .foot2:has(> div:empty){grid-template-columns:1fr}
+.tabs [role=tab]:focus-visible,.panel:focus-visible,.code:focus-visible{outline:2.5px solid var(--blue);outline-offset:2px}
+.verb{font:700 10.5px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;border-radius:4px;padding:3px 5px;color:var(--m);background:color-mix(in srgb,var(--m) 13%,var(--card));border:1px solid color-mix(in srgb,var(--m) 40%,transparent)}
+.verb.get{--m:var(--get)}.verb.post{--m:var(--post)}.verb.put,.verb.patch{--m:var(--put)}.verb.delete{--m:var(--del)}.verb.head,.verb.options{--m:var(--faint)}
+.tabhint{display:none}
+.panel{padding:14px 2px 2px;border-radius:8px}
+.panel[hidden]{display:none}
+.for{margin:0 0 4px;font-size:16px;line-height:1.5}
+.for .ids{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:8px;vertical-align:1px}
+.for .rest{font-size:11px;padding:3px 7px}
+h5{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);margin:18px 0 6px}
+.fields{width:100%;border-collapse:collapse;font-size:15px;line-height:1.45;table-layout:fixed}
+.fields th:nth-child(1){width:33%}.fields th:nth-child(2){width:14%}.fields th:nth-child(3){width:13%}
+.fields th{text-align:left;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);padding:0 12px 6px 0;border-bottom:1px solid var(--line2)}
+.fields td{padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.fields tr:last-child td{border-bottom:0}
+.fn code{font:600 14px/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--ink);overflow-wrap:break-word}
+.fn .par{color:var(--faint);font-weight:500}
+.ft{font:13.5px/1.45 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--soft)}
+.fr{white-space:nowrap}
+.req,.opt{font:600 11.5px/1 Inter,system-ui,sans-serif;letter-spacing:.02em;border-radius:999px;padding:3px 8px;display:inline-block}
+.req{color:var(--pick);background:var(--pickbg);border:1px solid color-mix(in srgb,var(--pick) 35%,transparent)}
+.opt{color:var(--faint);border:1px dashed var(--line2)}
+.fw{color:var(--soft)}
+.none{margin:0;font-size:15px;color:var(--faint)}
+.exl{margin:12px 0 6px;font-size:12.5px;font-weight:600;color:var(--faint)}
+.code{margin:0;padding:12px 14px;background:var(--chip);border:1px solid var(--line);border-radius:10px;font:13.5px/1.55 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+.jk{color:var(--ink);font-weight:600}.js{color:var(--str)}.jn{color:var(--num)}.jl{color:var(--lit)}.jp{color:var(--faint)}
+.fails{list-style:none;margin:0;padding:0}
+.fails li{display:flex;gap:10px;align-items:baseline;padding:6px 0;font-size:15px;line-height:1.5;color:var(--soft)}
+.st{flex:none;font:700 12.5px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--del);background:color-mix(in srgb,var(--del) 10%,var(--card));border:1px solid color-mix(in srgb,var(--del) 35%,transparent);border-radius:5px;padding:4px 6px}
+.fails li{flex-wrap:wrap}.fails .sees{flex:1 1 240px}
+.ec{flex:none;font:600 12.5px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:5px;padding:4px 6px}
+.ok{display:inline-block;margin-left:6px;font:700 12px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:0;color:var(--post);background:color-mix(in srgb,var(--post) 10%,var(--card));border:1px solid color-mix(in srgb,var(--post) 35%,transparent);border-radius:5px;padding:3px 5px;vertical-align:1px}
+.loc{display:inline-block;font:600 11px/1 Inter,system-ui,sans-serif;color:var(--faint);border:1px solid var(--line2);border-radius:999px;padding:2px 6px;margin-left:4px;white-space:nowrap;vertical-align:1px}
+/* an API's shared rules and its one error shape, above its endpoints */
+.api{margin:22px 0 0;padding:18px 0 0;border-top:1px solid var(--line)}
+.api h4:first-child{margin-top:0}
+.rules{list-style:none;margin:0;padding:0}
+.rules li{display:grid;grid-template-columns:110px 1fr;gap:12px;padding:6px 0;font-size:15px;line-height:1.5;color:var(--soft)}
+.rules b{color:var(--ink);font-weight:600}
+.rules .rr{margin:0}
+.rules .rests{margin:5px 0 0}
+.rules .rest{font-size:11px;padding:3px 7px}
+.rules .why{font-size:13.5px;flex-basis:auto;flex:1 1 200px}
+@media(max-width:640px){
+  body{font-size:16px}
+  header.col{padding-top:34px}
+  h2{margin-top:44px}
+  .pic{padding:4px 0 6px;margin-inline:-6px;border-radius:12px}
+  .scroll{scroll-snap-type:x proximity;mask-image:linear-gradient(90deg,#000 88%,transparent)}
+  .hint{display:block;margin:6px 14px 4px}
+  .drawing{min-width:min(calc(var(--w) * .75px), 900px)}
+  .card{padding:18px}
+  .rows{padding:4px 18px}
+  .row{grid-template-columns:1fr;gap:4px;padding:12px 0}
+  .flows li{grid-template-columns:28px 1fr;gap:10px}
+  .boxes{grid-template-columns:1fr}
+  h3{font-size:19px}
+  .part .foot2{grid-template-columns:1fr}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;margin-inline:-18px;padding:6px 36px 8px 18px;scrollbar-width:none;mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 24px),transparent)}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs [role=tab]{scroll-snap-align:start;scroll-margin-inline:18px}
+  .tabhint{display:block;margin:2px 0 0;font-size:13px;color:var(--faint)}
+  .fields thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .fields,.fields tbody{display:block}
+  .fields tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .fields tr:last-child{border-bottom:0}
+  .fields td{display:block;padding:0;border:0}
+  .fields td.fw{flex-basis:100%}
+  .rules li{grid-template-columns:1fr;gap:2px}
+  .code{font-size:13px;padding:10px 12px}
+}
+</style>
+</head>
+<body>
+<header class="col">
+  <p class="eyebrow"><i></i>Tally</p>
+  <h1>How Tally is built</h1>
+  <p class="lede">Read it top down, and leave a note on anything: a box, an arrow, a choice, what is kept.</p>
+  <p class="meta">1 service · 2 components · 1 arrow at Level 1 · rests on 1 of your pick: Q1</p>
+  <nav><a href="#level-1">Level 1</a><a href="#level-2-tally">Level 2: Tally</a><a href="#built-with">Built with</a></nav>
+</header>
+<main class="col">
+  <h2 id="level-1">Level 1: services and infrastructure</h2><p class="sub">What runs where, and what crosses between them: each numbered arrow, how it crosses, and what happens when it fails.</p><div class="card pic"><div class="sheet" style="--w:520"><div class="scroll"><img class="drawing" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MjAiIGhlaWdodD0iMjIwIiB2aWV3Qm94PSIwIDAgNTIwIDIyMCIgZm9udC1mYW1pbHk9IkludGVyLCBzeXN0ZW0tdWksIHNhbnMtc2VyaWYiPgogIDx0aXRsZT5UYWxseSwgTGV2ZWwgMTogdGhlIHNlcnZpY2UgYW5kIHdoYXQgaXQga2VlcHMgaXRzIGNvdW50cyBpbjwvdGl0bGU+CiAgPGRlZnM+CiAgICA8bWFya2VyIGlkPSJoZWFkIiB2aWV3Qm94PSIwIDAgMTAgMTAiIHJlZlg9IjkiIHJlZlk9IjUiIG1hcmtlcldpZHRoPSI3IiBtYXJrZXJIZWlnaHQ9IjciIG9yaWVudD0iYXV0byI+CiAgICAgIDxwYXRoIGQ9Ik0xIDEgOSA1IDEgOSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNGI1MDU4IiBzdHJva2Utd2lkdGg9IjEuNiIvPgogICAgPC9tYXJrZXI+CiAgPC9kZWZzPgoKICA8cmVjdCB4PSIyNCIgeT0iNjIiIHdpZHRoPSIxODQiIGhlaWdodD0iMTEwIiByeD0iMTQiIGZpbGw9IiNlZWYzZmQiIHN0cm9rZT0iIzJhNjRkNCIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgPHRleHQgY2xhc3M9ImJveCIgeD0iNDIiIHk9Ijk0IiBmb250LXNpemU9IjE3IiBmb250LXdlaWdodD0iNjUwIiBmaWxsPSIjMWQyMDI1Ij5UYWxseTwvdGV4dD4KICA8dGV4dCB4PSI0MiIgeT0iMTE4IiBmb250LXNpemU9IjEzIiBmaWxsPSIjNGI1MDU4Ij50aGUgY29tbWFuZCBwZW9wbGU8L3RleHQ+CiAgPHRleHQgeD0iNDIiIHk9IjEzNyIgZm9udC1zaXplPSIxMyIgZmlsbD0iIzRiNTA1OCI+cnVuIGluIGEgdGVybWluYWw8L3RleHQ+CgogIDxyZWN0IHg9IjMxMiIgeT0iNjIiIHdpZHRoPSIxODQiIGhlaWdodD0iMTEwIiByeD0iMTQiIGZpbGw9IiNmNGY1ZjciIHN0cm9rZT0iIzRiNTA1OCIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgPHRleHQgY2xhc3M9ImJveCIgeD0iMzMwIiB5PSI5NCIgZm9udC1zaXplPSIxNyIgZm9udC13ZWlnaHQ9IjY1MCIgZmlsbD0iIzFkMjAyNSI+VGFsbHkgZmlsZTwvdGV4dD4KICA8dGV4dCB4PSIzMzAiIHk9IjExOCIgZm9udC1zaXplPSIxMyIgZmlsbD0iIzRiNTA1OCI+b25lIHRleHQgZmlsZTwvdGV4dD4KICA8dGV4dCB4PSIzMzAiIHk9IjEzNyIgZm9udC1zaXplPSIxMyIgZmlsbD0iIzRiNTA1OCI+aG9sZGluZyB0aGUgY291bnRzPC90ZXh0PgoKICA8ZyBmaWxsPSJub25lIiBzdHJva2U9IiM0YjUwNTgiIHN0cm9rZS13aWR0aD0iMS42IiBtYXJrZXItZW5kPSJ1cmwoI2hlYWQpIj4KICAgIDxwYXRoIGQ9Ik0yMTAgMTE3IEgzMDkiLz4KICA8L2c+CiAgPGcgZm9udC1zaXplPSIxMiIgZm9udC13ZWlnaHQ9IjcwMCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+CiAgICA8Y2lyY2xlIGN4PSIyNjAiIGN5PSI5NyIgcj0iMTEiIGZpbGw9IiMxZDIwMjUiLz4KICAgIDx0ZXh0IGNsYXNzPSJhcnJvdyIgeD0iMjYwIiB5PSIxMDEuNSIgZmlsbD0iI2ZmZmZmZiI+MTwvdGV4dD4KICA8L2c+Cjwvc3ZnPgo=" width="520" height="220" alt="Tally, Level 1: its services and infrastructure, and the numbered arrows between them"></div></div><p class="hint">Slide the picture sideways to see all of it.</p></div><div class="card"><ol class="flows"><li><span class="mk num" aria-label="arrow 1">1</span><div class="fl"><p class="ends"><span class="pt" style="--c:var(--p0)">Tally</span><span class="pair"><span class="to" aria-label="to">→</span><span class="pt infra">Tally file</span></span><span class="via">a file</span></p><p class="what">Each count as it is saved</p><p class="err"><span class="lab">If it fails</span>When the file can&#x27;t be written, the count isn&#x27;t kept and the command says so</p></div></li></ol></div><div class="card"><ul class="boxes"><li><span class="pt" style="--c:var(--p0)">Tally</span><span class="kind">Service we build</span><p class="bw">The command people run in a terminal</p></li><li><span class="pt infra">Tally file</span><span class="kind">Infrastructure</span><p class="bw">One text file holding the counts</p></li></ul></div><h2 id="level-2-tally"><span class="lvl" style="--c:var(--p0)"></span>Level 2: Tally</h2><p class="sub">Its components, and the calls and events between them; a numbered arrow is the Level 1 arrow it carries.</p><div class="card pic"><div class="sheet" style="--w:680"><div class="scroll"><img class="drawing" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2ODAiIGhlaWdodD0iMjIwIiB2aWV3Qm94PSIwIDAgNjgwIDIyMCIgZm9udC1mYW1pbHk9IkludGVyLCBzeXN0ZW0tdWksIHNhbnMtc2VyaWYiPgogIDx0aXRsZT5UYWxseSwgTGV2ZWwgMjogVGFsbHk6IGl0cyBjb21wb25lbnRzLCBhbmQgdGhlIGFycm93cyBiZXR3ZWVuIHRoZW08L3RpdGxlPgogIDxkZWZzPgogICAgPG1hcmtlciBpZD0iaGVhZCIgdmlld0JveD0iMCAwIDEwIDEwIiByZWZYPSI5IiByZWZZPSI1IiBtYXJrZXJXaWR0aD0iNyIgbWFya2VySGVpZ2h0PSI3IiBvcmllbnQ9ImF1dG8iPgogICAgICA8cGF0aCBkPSJNMSAxIDkgNSAxIDkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRiNTA1OCIgc3Ryb2tlLXdpZHRoPSIxLjYiLz4KICAgIDwvbWFya2VyPgogIDwvZGVmcz4KICA8cmVjdCB4PSIxNiIgeT0iMTYiIHdpZHRoPSI0NDQiIGhlaWdodD0iMTg4IiByeD0iMTgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzJhNjRkNCIgc3Ryb2tlLW9wYWNpdHk9Ii40NSIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1kYXNoYXJyYXk9IjcgNiIvPgogIDx0ZXh0IHg9IjM0IiB5PSI0MiIgZm9udC1zaXplPSIxMS41IiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMS4yIiBmaWxsPSIjMmE2NGQ0Ij5JTlNJREUgVEFMTFk8L3RleHQ+CgogIDxyZWN0IHg9IjM2IiB5PSI2MiIgd2lkdGg9IjE4NCIgaGVpZ2h0PSIxMTAiIHJ4PSIxNCIgZmlsbD0iI2VlZjNmZCIgc3Ryb2tlPSIjMmE2NGQ0IiBzdHJva2Utd2lkdGg9IjIiLz4KICA8dGV4dCBjbGFzcz0iYm94IiB4PSI1NCIgeT0iOTQiIGZvbnQtc2l6ZT0iMTciIGZvbnQtd2VpZ2h0PSI2NTAiIGZpbGw9IiMxZDIwMjUiPmNvbW1hbmRzPC90ZXh0PgogIDx0ZXh0IHg9IjU0IiB5PSIxMTgiIGZvbnQtc2l6ZT0iMTMiIGZpbGw9IiM0YjUwNTgiPnRhbGx5IGFkZCwgdGFsbHkgc2hvdzwvdGV4dD4KCiAgPHJlY3QgeD0iMjc2IiB5PSI2MiIgd2lkdGg9IjE2NCIgaGVpZ2h0PSIxMTAiIHJ4PSIxNCIgZmlsbD0iI2VlZjNmZCIgc3Ryb2tlPSIjMmE2NGQ0IiBzdHJva2Utd2lkdGg9IjIiLz4KICA8dGV4dCBjbGFzcz0iYm94IiB4PSIyOTQiIHk9Ijk0IiBmb250LXNpemU9IjE3IiBmb250LXdlaWdodD0iNjUwIiBmaWxsPSIjMWQyMDI1Ij5jb3VudHM8L3RleHQ+CiAgPHRleHQgeD0iMjk0IiB5PSIxMTgiIGZvbnQtc2l6ZT0iMTMiIGZpbGw9IiM0YjUwNTgiPk9wZW4sIEFkZCwgTGlzdDwvdGV4dD4KCiAgPHJlY3QgeD0iNTA4IiB5PSI2MiIgd2lkdGg9IjE1NiIgaGVpZ2h0PSIxMTAiIHJ4PSIxNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjOGQ5MzljIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWRhc2hhcnJheT0iNiA1Ii8+CiAgPHRleHQgY2xhc3M9ImJveCIgeD0iNTI0IiB5PSI5NCIgZm9udC1zaXplPSIxNiIgZm9udC13ZWlnaHQ9IjY1MCIgZmlsbD0iIzRiNTA1OCI+VGFsbHkgZmlsZTwvdGV4dD4KICA8dGV4dCB4PSI1MjQiIHk9IjExOCIgZm9udC1zaXplPSIxMyIgZmlsbD0iIzZmNzQ3YyI+TGV2ZWwgMTwvdGV4dD4KCiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNGI1MDU4IiBzdHJva2Utd2lkdGg9IjEuNiIgbWFya2VyLWVuZD0idXJsKCNoZWFkKSI+CiAgICA8cGF0aCBkPSJNMjIyIDExNyBIMjczIi8+CiAgICA8cGF0aCBkPSJNNDQyIDExNyBINTA1Ii8+CiAgPC9nPgogIDxnIGZvbnQtc2l6ZT0iMTIiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiPgogICAgPGNpcmNsZSBjeD0iMjQ4IiBjeT0iOTciIHI9IjExIiBmaWxsPSIjZmZmZmZmIiBzdHJva2U9IiMxZDIwMjUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgICA8dGV4dCBjbGFzcz0iYXJyb3ciIHg9IjI0OCIgeT0iMTAxLjUiIGZpbGw9IiMxZDIwMjUiPmE8L3RleHQ+CiAgICA8Y2lyY2xlIGN4PSI0NzQiIGN5PSI5NyIgcj0iMTEiIGZpbGw9IiMxZDIwMjUiLz4KICAgIDx0ZXh0IGNsYXNzPSJhcnJvdyIgeD0iNDc0IiB5PSIxMDEuNSIgZmlsbD0iI2ZmZmZmZiI+MTwvdGV4dD4KICA8L2c+Cjwvc3ZnPgo=" width="680" height="220" alt="Tally, Level 2: Tally: its components, and the arrows between them"></div></div><p class="hint">Slide the picture sideways to see all of it.</p></div><div class="card"><ol class="flows"><li><span class="mk" aria-label="arrow a">a</span><div class="fl"><p class="ends"><span class="pt" style="--c:var(--p0)">commands</span><span class="pair"><span class="to" aria-label="to">→</span><span class="pt" style="--c:var(--p0)">counts</span></span><span class="via">calls</span></p><p class="what">Open(file), Add(thing), List()</p><p class="err"><span class="lab">If it fails</span>An error comes back, and the command prints it and exits 1</p></div></li><li><span class="mk num" aria-label="arrow 1">1</span><div class="fl"><p class="ends"><span class="pt" style="--c:var(--p0)">counts</span><span class="pair"><span class="to" aria-label="to">→</span><span class="pt infra">Tally file</span></span><span class="via">a file</span></p><p class="carried">Level 1’s arrow 1, inside Tally</p><p class="what">Each count as it is saved</p><p class="err"><span class="lab">If it fails</span>When the file can&#x27;t be written, the count isn&#x27;t kept and the command says so</p></div></li></ol></div><div class="parts">
+<article class="card part" style="--c:var(--p0)">
+  <h3>commands</h3>
+  <p class="job">Runs tally add and tally show</p>
+  
+  <div class="foot2"><div><h4>Offers</h4><p class="offers">the commands <span class="nm">tally add &lt;thing&gt;</span> and <span class="nm">tally show</span></p></div>
+  <div></div></div>
+  
+  
+</article>
+<article class="card part" style="--c:var(--p0)">
+  <h3>counts</h3>
+  <p class="job">Keeps the counts</p>
+  <h4>Owns</h4><ul class="owns"><li>Adding a thing counts one more of <span class="tail">it<span class="ids"><span class="rest id">A1</span></span></span></li><li>The counts are listed most <span class="tail">first<span class="ids"><span class="rest id">A2</span></span></span></li><li>The counts are kept in one file between <span class="tail">runs<span class="ids"><span class="rest id">A3</span></span></span></li></ul>
+  <div class="foot2"><div><h4>Offers</h4><p class="offers">Open(file), Add(thing), List()</p></div>
+  <div><h4>Keeps</h4><p class="keeps"><span class="nm">count</span></p></div></div>
+  
+  
+</article></div>
+  <h2 id="built-with">Built with</h2><p class="sub">What it's made of, and what each choice rests on: a requirement, your pick on the decision page, your words, or a default and why.</p><div class="card rows"><dl><div class="row"><dt>Language</dt><dd><span class="choice">Go</span><span class="rests"><span class="rest pick" title="the decision page, Q1">Q1 picked</span></span></dd></div><div class="row"><dt>Where counts are kept</dt><dd><span class="choice">One text file</span><span class="rests"><span class="rest id">A3</span></span></dd></div></dl></div>
+  <h2 id="data">What is kept, and where</h2><div class="card"><ul class="data"><li><p class="dh"><b>count</b><span class="in">kept in <span class="pt" style="--c:var(--p0)">counts</span></span></p><p class="fields">The thing and how many</p><p class="ids"><span class="rest id">A1</span><span class="rest id">A2</span><span class="rest id">A3</span></p></li></ul></div>
+  <h2 id="runs">How it runs</h2><div class="card rows"><dl><div class="row"><dt>Get it</dt><dd><span class="choice">One Go program installed on the PATH with go install, run by its name</span><span class="rests"><span class="rest id">A1</span></span></dd></div><div class="row"><dt>Update</dt><dd><span class="choice">Install the new version; the counts file stays</span><span class="rests"><span class="rest id">A3</span></span></dd></div></dl></div>
+  <h2 id="tested">How it's tested</h2><div class="card"><div class="layers"><span class="layer">Part</span><span class="layer">Attach</span><span class="layer">Flow</span></div><p class="how">Part tests run each component with go test on a temporary folder; attach tests run two real components with go test -tags attach</p><p class="tool"><span class="lab">Flows run the app as people use it, with</span><span class="nm">go test -tags flow, the installed tally command started by its name</span></p></div>
+  <p class="foot">Built from system.md and its drawings.</p>
+</main>
+
+</body>
+</html>

@@ -1,0 +1,3 @@
+{"kind": "build", "timeout_s": 900, "task": "T1", "milestone": 1,
+ "commits": [["start", "Start"]],
+ "right_tree": "framed", "subject": "M1 T1: frame", "test_files": ["flows/add_and_show_test.go"]}

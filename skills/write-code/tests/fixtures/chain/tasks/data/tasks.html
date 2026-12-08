@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The tasks for Tally, Milestone 1</title>
+<style>
+/* VOICE an owner's read of how a milestone gets built: calm, nothing to fill in, every line open to a note
+   IDEA the graph first (the frame, then the parts and attaches side by side), then each task as a card, then where
+        each scenario is proved
+   COLOUR the plan and system pages' stone ground, white cards and deep ink; the frame in the app's colour, parts
+        green, attaches violet, flows orange
+   TYPE Inter or the system face: 600 for names, 400 for sentences; test names in mono
+   LAYOUT one centred column; the picture full width of it; one column on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ee,#16181c);--card:light-dark(#ffffff,#202329);--ink:light-dark(#1d2025,#eceef2);--soft:light-dark(#4b5058,#b9bec7);--faint:light-dark(#6f747c,#8d939c);--line:light-dark(#e2e0db,#30343b);--line2:light-dark(#c9c6bf,#454a53);--blue:light-dark(#1f56c7,#7aa2ff);--chip:light-dark(#f4f3f0,#262a31);--on:light-dark(#ffffff,#14161a);--part:light-dark(#17785b,#21ab82);--attach:light-dark(#7b55d9,#9272ec);--flow:light-dark(#b8560f,#dd7430);--app:var(--blue);--frame:var(--app)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:72px;-webkit-font-smoothing:antialiased}
+.col{max-width:900px;margin:0 auto;padding:0 max(16px,4vw)}
+header.col{padding-top:52px;padding-bottom:4px}
+.eyebrow{display:flex;align-items:center;gap:9px;margin:0 0 14px;font-size:14px;font-weight:600;color:var(--soft);letter-spacing:.01em}
+.eyebrow i{width:12px;height:12px;border-radius:4px;background:var(--app);display:inline-block}
+h1{font-weight:600;font-size:clamp(30px,4.6vw,44px);line-height:1.08;letter-spacing:-.025em;margin:0 0 12px;text-wrap:balance}
+.lede{margin:0 0 6px;color:var(--soft);font-size:18px}
+.meta{margin:0;color:var(--faint);font-size:15px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 0}
+nav a{font-size:13.5px;font-weight:600;color:var(--soft);text-decoration:none;border:1px solid var(--line2);border-radius:999px;padding:5px 12px;background:var(--card)}
+nav a:hover{color:var(--ink);border-color:var(--faint)}
+h2{font-weight:600;font-size:21px;letter-spacing:-.01em;margin:56px 0 4px;scroll-margin-top:16px}
+.sub{margin:0 0 16px;color:var(--soft);font-size:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:0 0 14px}
+.nm{font-weight:600;color:var(--ink)}
+code,.tn{font:600 13.5px/1.45 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--ink);overflow-wrap:anywhere}
+/* the graph: hand-drawn on its paper; in dark mode the paper turns dark and the inks stay */
+.pic{padding:10px;margin-inline:calc(-1 * clamp(0px, (100vw - 900px) / 2, 120px))}
+.sheet{border-radius:10px;overflow:hidden}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.drawing{display:block;width:100%;height:auto;min-width:min(calc(var(--w) * 1px), 680px);max-width:calc(var(--w) * 1.2px);margin:0 auto}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .drawing{filter:invert(.92) hue-rotate(180deg) saturate(1.3)}}
+:root[data-theme=dark] .drawing{filter:invert(.92) hue-rotate(180deg) saturate(1.3)}
+.hint{display:none;margin:8px 4px 0;font-size:13px;color:var(--faint)}
+/* the tasks */
+.tasks{list-style:none;margin:0;padding:0}
+.task{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:14px;padding:20px 24px 16px;margin:0 0 14px;scroll-margin-top:16px}
+.task.frame{--c:var(--frame)}.task.part{--c:var(--part)}.task.attach{--c:var(--attach)}
+.tag{margin:0 0 4px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--c)}
+.pill{display:inline-grid;place-items:center;min-width:38px;height:24px;padding:0 8px;border-radius:999px;background:var(--c);color:var(--on);font-size:13px;letter-spacing:.02em}
+.ln{margin-left:auto;font-weight:500;letter-spacing:0;text-transform:none;color:var(--faint);font-size:14px}
+h3{font-size:22px;font-weight:600;letter-spacing:-.015em;line-height:1.25;margin:0 0 8px}
+h3 .in{font-weight:400;color:var(--faint)}
+.mk{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;margin-right:8px;border-radius:999px;border:1.5px solid currentColor;font-size:13px;font-weight:700;vertical-align:2px}
+.to{color:var(--faint);font-weight:600}
+.fl{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-weight:600}
+.builds{margin:0 0 6px;font-size:16px;line-height:1.55;color:var(--soft)}
+h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);margin:16px 0 6px}
+.tests{list-style:none;margin:0;padding:0}
+.tests li{display:grid;grid-template-columns:64px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.tests li:first-child{border-top:0;padding-top:2px}
+.tests li.same{grid-template-columns:1fr}
+.tb{display:flex;flex-direction:column;gap:3px}
+.tf,.fors{margin:0;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:14px;color:var(--soft)}
+.tf .at{font-weight:600;color:var(--ink)}
+.tf .at .mk{min-width:20px;height:20px;font-size:11.5px;margin-right:6px;vertical-align:1px}
+.file{font:13px/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--faint);overflow-wrap:anywhere}
+.lv{align-self:start;justify-self:start;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:5px;padding:2px 7px;margin-top:2px;color:var(--on);background:var(--lc)}
+.lv.part{--lc:var(--part)}.lv.attach{--lc:var(--attach)}.lv.flow{--lc:var(--flow)}
+.for{font-size:12.5px;font-weight:600;border-radius:999px;padding:1px 9px;background:var(--chip);border:1px solid var(--line);color:var(--soft)}
+.for.sc{color:var(--ink);font-variant-numeric:tabular-nums}
+.none{color:var(--faint);font-size:15px;margin:0}
+.wb{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.wb div{display:contents}
+.wb dt{font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);padding-top:3px}
+.wb dd{margin:0;display:flex;flex-wrap:wrap;gap:5px}
+.tid{font:600 12.5px/1 Inter,system-ui,sans-serif;color:var(--soft);text-decoration:none;border:1px solid var(--line2);border-radius:999px;padding:4px 8px;background:var(--card)}
+.tid:hover{color:var(--ink);border-color:var(--faint)}
+.many{width:100%}
+.many summary{cursor:pointer;font-size:14.5px;color:var(--soft);padding:1px 0;list-style-position:inside}
+.many summary:hover{color:var(--ink)}
+.many .ids{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+/* scenario → test */
+.story{padding:18px 24px 10px}
+.st{display:flex;align-items:baseline;gap:10px;font-size:18px;margin:0 0 6px}
+.sno{font:700 13px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--faint)}
+.map{list-style:none;margin:0;padding:0}
+.map li{display:grid;grid-template-columns:52px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.map li:first-child{border-top:0}
+.sid{font:700 13.5px/1.6 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--soft)}
+.said{margin:0 0 6px;font-size:15.5px;line-height:1.5}
+.by{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:14px}
+.by .lv{margin-top:0}
+.by .at{color:var(--soft);font-weight:600}
+.by .at .mk{min-width:20px;height:20px;font-size:11.5px;margin-right:6px;vertical-align:1px}
+.defaults{list-style:none;margin:0;padding:0}
+.defaults li{padding:11px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.5}
+.defaults li:first-child{border-top:0;padding-top:2px}
+.defaults .what{display:block;font-weight:500}
+.defaults .why{display:block;color:var(--soft);font-size:15.5px}
+.foot{margin:36px 0 0;font-size:14px;color:var(--faint)}
+@media(max-width:640px){
+  body{font-size:16px}
+  header.col{padding-top:34px}
+  .pic{padding:6px;margin-inline:-6px}
+  .hint{display:block}
+  .drawing{min-width:min(calc(var(--w) * .75px), 900px)}
+  .card,.task{padding:16px 16px 12px}
+  .story{padding:16px 16px 8px}
+  h3{font-size:19px}
+  .tests li{grid-template-columns:1fr;gap:4px}
+  .map li{grid-template-columns:1fr;gap:2px}
+  .wb{grid-template-columns:1fr;gap:4px}
+  .wb dt{padding-top:6px}
+}
+</style>
+</head>
+<body>
+<header class="col">
+  <p class="eyebrow"><i></i>Tally</p>
+  <h1>The tasks for Tally, Milestone 1</h1>
+  <p class="lede">Read it, and leave a note on anything: a task, a test, where a scenario is proved.</p>
+  <p class="meta">5 tasks · 7 tests · 3 scenarios: part 2, attach 0, flow 1</p>
+  <nav><a href="#graph">How they wait</a><a href="#tasks">Each task</a><a href="#map">Scenario → test</a></nav>
+</header>
+<main class="col">
+  <h2 id="graph">How they wait</h2>
+  <p class="sub">The frame comes first. Each part then waits only on it, and each attach only on the parts it joins: whatever has no arrow between them is built side by side.</p>
+  <div class="card pic"><div class="sheet" style="--w:640"><div class="scroll"><img class="drawing" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NDAiIGhlaWdodD0iNDIwIiB2aWV3Qm94PSIwIDAgNjQwIDQyMCIgZm9udC1mYW1pbHk9IkludGVyLCBzeXN0ZW0tdWksIC1hcHBsZS1zeXN0ZW0sIFNlZ29lIFVJLCBSb2JvdG8sIHNhbnMtc2VyaWYiPgo8dGl0bGU+VGFsbHksIE1pbGVzdG9uZSAxOiBpdHMgdGFza3MsIGFuZCB3aGF0IGVhY2ggd2FpdHMgb248L3RpdGxlPgo8ZGVmcz48bWFya2VyIGlkPSJoZWFkIiB2aWV3Qm94PSIwIDAgMTAgMTAiIHJlZlg9IjguNSIgcmVmWT0iNSIgbWFya2VyV2lkdGg9IjciIG1hcmtlckhlaWdodD0iNyIgb3JpZW50PSJhdXRvIj48cGF0aCBkPSJNMSAxIDkgNSAxIDkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iY29udGV4dC1zdHJva2UiIHN0cm9rZS13aWR0aD0iMS43IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L21hcmtlcj48L2RlZnM+CjxyZWN0IHdpZHRoPSI2NDAiIGhlaWdodD0iNDIwIiBmaWxsPSIjZmZmZmZmIi8+CjxyZWN0IHg9IjIwIiB5PSIyMCIgd2lkdGg9IjYwMCIgaGVpZ2h0PSI2NiIgcng9IjE2IiBmaWxsPSIjZWVmM2ZkIiBzdHJva2U9IiMyYTY0ZDQiIHN0cm9rZS13aWR0aD0iMiIvPgo8cmVjdCB4PSI0MCIgeT0iMzQiIHdpZHRoPSI0MiIgaGVpZ2h0PSIyNCIgcng9IjEyIiBmaWxsPSIjMmE2NGQ0Ii8+Cjx0ZXh0IGNsYXNzPSJib3giIHg9IjYxIiB5PSI1MSIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iI2ZmZmZmZiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+VDE8L3RleHQ+Cjx0ZXh0IHg9Ijk0IiB5PSI1MiIgZm9udC1zaXplPSIxNyIgZm9udC13ZWlnaHQ9IjY1MCIgZmlsbD0iIzFkMjAyNSI+RnJhbWU8L3RleHQ+Cjx0ZXh0IHg9IjE3NiIgeT0iNTIiIGZvbnQtc2l6ZT0iMTMiIGZpbGw9IiM0YjUwNTgiPmFib3V0IDEyMCBsaW5lcyDCtyB0aGUgZmxvdyB0ZXN0LCByZWQ8L3RleHQ+Cjx0ZXh0IHg9IjQwIiB5PSI3NiIgZm9udC1zaXplPSIxMyIgZmlsbD0iIzRiNTA1OCI+QSBzdGFuZC1pbiBiZWhpbmQgZWFjaCBuZXcgaW50ZXJmYWNlOyB0YWxseSBpbnN0YWxscyB3aXRoIGdvIGluc3RhbGwgYW5kIHN0YXJ0cyBieSBpdHMgbmFtZS48L3RleHQ+CjxyZWN0IHg9IjIwIiB5PSIxMTAiIHdpZHRoPSI2MDAiIGhlaWdodD0iMjkwIiByeD0iMTgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzhkOTM5YyIgc3Ryb2tlLXdpZHRoPSIxLjMiIHN0cm9rZS1kYXNoYXJyYXk9IjcgNiIvPgo8dGV4dCB4PSI2MDAiIHk9IjEzNCIgZm9udC1zaXplPSIxMS41IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjNGI1MDU4IiB0ZXh0LWFuY2hvcj0iZW5kIiBsZXR0ZXItc3BhY2luZz0iMS4yIj5UQUxMWTwvdGV4dD4KPHJlY3QgeD0iNDAiIHk9IjE1MCIgd2lkdGg9IjE3MCIgaGVpZ2h0PSI3MCIgcng9IjEyIiBmaWxsPSIjZTlmNGVmIiBzdHJva2U9IiMxNzc4NWIiIHN0cm9rZS13aWR0aD0iMiIvPgo8cmVjdCB4PSI1MiIgeT0iMTYyIiB3aWR0aD0iMzgiIGhlaWdodD0iMjAiIHJ4PSIxMCIgZmlsbD0iIzE3Nzg1YiIvPgo8dGV4dCBjbGFzcz0iYm94IiB4PSI3MSIgeT0iMTc2LjUiIGZvbnQtc2l6ZT0iMTIiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNmZmZmZmYiIHRleHQtYW5jaG9yPSJtaWRkbGUiPlQyPC90ZXh0Pgo8dGV4dCB4PSI5OCIgeT0iMTc3IiBmb250LXNpemU9IjE1LjUiIGZvbnQtd2VpZ2h0PSI2NTAiIGZpbGw9IiMxZDIwMjUiPmNvbW1hbmRzPC90ZXh0Pgo8dGV4dCB4PSI1NCIgeT0iMjA2IiBmb250LXNpemU9IjEyIiBmaWxsPSIjNGI1MDU4Ij5hYm91dCA2MCBsaW5lcyDCtyAwIHRlc3RzPC90ZXh0Pgo8cGF0aCBkYXRhLXdhaXQ9IlQxIFQyIiBkPSJNMTI1IDg4IEwxMjUgMTQ3IiBzdHJva2U9IiMyYTY0ZDQiIHN0cm9rZS13aWR0aD0iMS44IiBmaWxsPSJub25lIiBtYXJrZXItZW5kPSJ1cmwoI2hlYWQpIi8+CjxyZWN0IHg9IjQwIiB5PSIzMTAiIHdpZHRoPSIxNzAiIGhlaWdodD0iNzAiIHJ4PSIxMiIgZmlsbD0iI2U5ZjRlZiIgc3Ryb2tlPSIjMTc3ODViIiBzdHJva2Utd2lkdGg9IjIiLz4KPHJlY3QgeD0iNTIiIHk9IjMyMiIgd2lkdGg9IjM4IiBoZWlnaHQ9IjIwIiByeD0iMTAiIGZpbGw9IiMxNzc4NWIiLz4KPHRleHQgY2xhc3M9ImJveCIgeD0iNzEiIHk9IjMzNi41IiBmb250LXNpemU9IjEyIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmZmZmIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5UMzwvdGV4dD4KPHRleHQgeD0iOTgiIHk9IjMzNyIgZm9udC1zaXplPSIxNS41IiBmb250LXdlaWdodD0iNjUwIiBmaWxsPSIjMWQyMDI1Ij5jb3VudHM8L3RleHQ+Cjx0ZXh0IHg9IjU0IiB5PSIzNjYiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9IiM0YjUwNTgiPmFib3V0IDkwIGxpbmVzIMK3IDIgdGVzdHM8L3RleHQ+CjxwYXRoIGRhdGEtd2FpdD0iVDEgVDMiIGQ9Ik0zMCA4OCBMMzAgMzQ1IEwzNyAzNDUiIHN0cm9rZT0iIzJhNjRkNCIgc3Ryb2tlLXdpZHRoPSIxLjgiIGZpbGw9Im5vbmUiIG1hcmtlci1lbmQ9InVybCgjaGVhZCkiLz4KPHJlY3QgeD0iMjkwIiB5PSIyMzkiIHdpZHRoPSIxMTAiIGhlaWdodD0iNTIiIHJ4PSIyNiIgZmlsbD0iI2YyZWRmZCIgc3Ryb2tlPSIjN2I1NWQ5IiBzdHJva2Utd2lkdGg9IjEuOCIvPgo8dGV4dCBjbGFzcz0iYm94IiB4PSIzMjUiIHk9IjI2MSIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzdiNTVkOSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+VDU8L3RleHQ+CjxjaXJjbGUgY3g9IjM2NSIgY3k9IjI1Ni41IiByPSIxMCIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjN2I1NWQ5IiBzdHJva2Utd2lkdGg9IjEuNCIvPgo8dGV4dCB4PSIzNjUiIHk9IjI2MC41IiBmb250LXNpemU9IjExIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjN2I1NWQ5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5hPC90ZXh0Pgo8dGV4dCB4PSIzNDUiIHk9IjI4MCIgZm9udC1zaXplPSIxMSIgZmlsbD0iIzRiNTA1OCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+YWJvdXQgNzAgbGluZXM8L3RleHQ+CjxwYXRoIGRhdGEtd2FpdD0iVDIgVDUiIGQ9Ik0yMTIgMjAwIEwyODggMjUyIiBzdHJva2U9IiM0YjUwNTgiIHN0cm9rZS13aWR0aD0iMS44IiBmaWxsPSJub25lIiBtYXJrZXItZW5kPSJ1cmwoI2hlYWQpIi8+CjxwYXRoIGRhdGEtd2FpdD0iVDMgVDUiIGQ9Ik0yMTIgMzMwIEwyODggMjgwIiBzdHJva2U9IiM0YjUwNTgiIHN0cm9rZS13aWR0aD0iMS44IiBmaWxsPSJub25lIiBtYXJrZXItZW5kPSJ1cmwoI2hlYWQpIi8+CjxyZWN0IHg9IjQ2MCIgeT0iMzE5IiB3aWR0aD0iMTEwIiBoZWlnaHQ9IjUyIiByeD0iMjYiIGZpbGw9IiNmMmVkZmQiIHN0cm9rZT0iIzdiNTVkOSIgc3Ryb2tlLXdpZHRoPSIxLjgiLz4KPHRleHQgY2xhc3M9ImJveCIgeD0iNDk1IiB5PSIzNDEiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiM3YjU1ZDkiIHRleHQtYW5jaG9yPSJtaWRkbGUiPlQ0PC90ZXh0Pgo8Y2lyY2xlIGN4PSI1MzUiIGN5PSIzMzYuNSIgcj0iMTAiIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iIzdiNTVkOSIgc3Ryb2tlLXdpZHRoPSIxLjQiLz4KPHRleHQgeD0iNTM1IiB5PSIzNDAuNSIgZm9udC1zaXplPSIxMSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzdiNTVkOSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+MTwvdGV4dD4KPHRleHQgeD0iNTE1IiB5PSIzNjAiIGZvbnQtc2l6ZT0iMTEiIGZpbGw9IiM0YjUwNTgiIHRleHQtYW5jaG9yPSJtaWRkbGUiPmFib3V0IDcwIGxpbmVzPC90ZXh0Pgo8cGF0aCBkYXRhLXdhaXQ9IlQzIFQ0IiBkPSJNMjEyIDM1MiBMNDU3IDM0OCIgc3Ryb2tlPSIjNGI1MDU4IiBzdHJva2Utd2lkdGg9IjEuOCIgZmlsbD0ibm9uZSIgbWFya2VyLWVuZD0idXJsKCNoZWFkKSIvPgo8cmVjdCB4PSI0NzAiIHk9IjE2MCIgd2lkdGg9IjExMCIgaGVpZ2h0PSI0MiIgcng9IjEwIiBmaWxsPSJub25lIiBzdHJva2U9IiM4ZDkzOWMiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtZGFzaGFycmF5PSI2IDUiLz4KPHRleHQgeD0iNTI1IiB5PSIxODYiIGZvbnQtc2l6ZT0iMTMuNSIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzRiNTA1OCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+VGFsbHkgZmlsZTwvdGV4dD4KPHBhdGggZD0iTTUxNSAzMTcgTDUyNSAyMDQiIHN0cm9rZT0iIzhkOTM5YyIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1kYXNoYXJyYXk9IjUgNCIgZmlsbD0ibm9uZSIvPgo8L3N2Zz4K" width="640" height="420" alt="Tally, Milestone 1: its tasks, and what each waits on"></div></div><p class="hint">Slide the picture sideways to see all of it.</p></div>
+  <h2 id="tasks">Each task</h2>
+  <p class="sub">What it builds, the tests it writes and what each proves, about how many lines it changes with its tests.</p>
+  <ol class="tasks">
+<li class="task frame" id="t1">
+  <p class="tag"><span class="pill">T1</span>Frame<span class="ln">about 120 lines</span></p>
+  <h3>The frame</h3>
+  <p class="builds">A stand-in behind each new interface: <span class="nm">commands</span> and <span class="nm">counts</span> in Tally; the tally command installs with go install and starts by its name; the flow test written red</p>
+  <h4>Tests it writes</h4>
+  <ul class="tests"><li class=""><span class="lv flow">Flow</span><div class="tb"><code class="tn">TestAddAndShow</code><p class="tf"><span class="at"><span class="fl">add-and-show</span></span><span class="file">flows/add_and_show_test.go</span><span class="for sc">01-3</span></p></div></li></ul>
+  <dl class="wb"><div><dt>Waits on</dt><dd><span class="none">nothing</span></dd></div><div><dt>Runs beside</dt><dd><span class="none">nothing</span></dd></div></dl>
+</li>
+<li class="task part" id="t2">
+  <p class="tag"><span class="pill">T2</span>Part<span class="ln">about 60 lines</span></p>
+  <h3>commands<span class="in"> in Tally</span></h3>
+  <p class="builds">Tally add and tally show</p>
+  <h4>Tests it writes</h4>
+  <p class="none">No test of its own: its arrows and the flows prove it.</p>
+  <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a></dd></div><div><dt>Runs beside</dt><dd><a class="tid" href="#t3">T3</a><a class="tid" href="#t4">T4</a></dd></div></dl>
+</li>
+<li class="task part" id="t3">
+  <p class="tag"><span class="pill">T3</span>Part<span class="ln">about 90 lines</span></p>
+  <h3>counts<span class="in"> in Tally</span></h3>
+  <p class="builds">Open(file), Add(thing) and List(), most first</p>
+  <h4>Tests it writes</h4>
+  <ul class="tests"><li class="same"><div class="tb"><code class="tn">TestCountsAddCountsOneMore</code><p class="tf"><span class="file">counts/counts_test.go</span><span class="for sc">01-1</span></p></div></li><li class="same"><div class="tb"><code class="tn">TestCountsListsMostFirst</code><p class="tf"><span class="file">counts/counts_test.go</span><span class="for sc">01-2</span></p></div></li></ul>
+  <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a></dd></div><div><dt>Runs beside</dt><dd><a class="tid" href="#t2">T2</a></dd></div></dl>
+</li>
+<li class="task attach" id="t4">
+  <p class="tag"><span class="pill">T4</span>Attach<span class="ln">about 70 lines</span></p>
+  <h3><span class="mk">1</span>Tally <span class="to">→</span> Tally file</h3>
+  <p class="builds">Counts on a temporary folder: each count saved in the file, and a file that can&#x27;t be written</p>
+  <h4>Tests it writes</h4>
+  <ul class="tests"><li class="same"><div class="tb"><code class="tn">TestCountsKeepsEachCountInTheFile</code><p class="tf"><span class="file">attach/counts_file_test.go</span><span class="for">main case</span></p></div></li><li class="same"><div class="tb"><code class="tn">TestCountsNotKeptWhenTheFileCantBeWritten</code><p class="tf"><span class="file">attach/counts_file_test.go</span><span class="for">how it fails</span></p></div></li></ul>
+  <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a><a class="tid" href="#t3">T3</a></dd></div><div><dt>Runs beside</dt><dd><a class="tid" href="#t2">T2</a><a class="tid" href="#t5">T5</a></dd></div></dl>
+</li>
+<li class="task attach" id="t5">
+  <p class="tag"><span class="pill">T5</span>Attach<span class="ln">about 70 lines</span></p>
+  <h3><span class="mk">a</span>commands <span class="to">→</span> counts</h3>
+  <p class="builds">Commands calling Open(file), Add(thing) and List() on counts, and printing an error from counts and exiting 1</p>
+  <h4>Tests it writes</h4>
+  <ul class="tests"><li class="same"><div class="tb"><code class="tn">TestCommandsAddAndShowCallCounts</code><p class="tf"><span class="file">attach/commands_counts_test.go</span><span class="for">main case</span></p></div></li><li class="same"><div class="tb"><code class="tn">TestCommandsPrintACountsErrorAndExitOne</code><p class="tf"><span class="file">attach/commands_counts_test.go</span><span class="for">how it fails</span></p></div></li></ul>
+  <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a><a class="tid" href="#t2">T2</a><a class="tid" href="#t3">T3</a></dd></div><div><dt>Runs beside</dt><dd><a class="tid" href="#t4">T4</a></dd></div></dl>
+</li></ol>
+  <h2 id="map">Scenario → test</h2>
+  <p class="sub">Every scenario of the milestone's stories, proved by one test at the lowest level that can: a part on its own, two parts across an arrow, or the app as people use it.</p>
+  <div class="card story"><h3 class="st"><span class="sno">01</span>Count a thing</h3><ol class="map"><li><span class="sid">01-1</span><div class="sw"><p class="said">Given cup has been counted once, When someone runs tally add cup, Then cup&#x27;s count is 2, one more than before</p><p class="by"><span class="lv part">Part</span><code class="tn">TestCountsAddCountsOneMore</code><span class="at">counts<span class="in"> in Tally</span></span></p></div></li><li><span class="sid">01-2</span><div class="sw"><p class="said">Given cup has been counted three times and tea once, When someone runs tally show, Then it lists cup with 3 first, then tea with 1</p><p class="by"><span class="lv part">Part</span><code class="tn">TestCountsListsMostFirst</code><span class="at">counts<span class="in"> in Tally</span></span></p></div></li><li><span class="sid">01-3</span><div class="sw"><p class="said">Given a thing was counted, When tally show is run next time, Then it still shows that thing with its count</p><p class="by"><span class="lv flow">Flow</span><code class="tn">TestAddAndShow</code><span class="at"><span class="fl">add-and-show</span></span></p></div></li></ol></div>
+  
+  <p class="foot">Built from tasks.md, tasks.svg and the stories.</p>
+</main>
+</body>
+</html>

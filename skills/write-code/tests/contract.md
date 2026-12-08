@@ -1,0 +1,84 @@
+# write-code contract
+
+What write-code reads and writes, exactly. The skill's `## In` and `## Out` say this; the tests grade it. write-code builds one task of a milestone, once per task, after plan-tasks and before build-app opens its pull request. It reads what plan-tasks, write-stories, design-system and design-api write under their contracts of December 8th, 2026, and is rebuilt the same way: built only from what stands, no fixed lists, every reply item a fixed line printed by `scripts/finish.py`. It replaces build-task and the coding plugin's write-code (owner, December 8th, 2026: "we are going to call the new one `write-code` because then it won't be confusing"); what it keeps of their standards is in `standard/` and `references/code.md`.
+
+The owner's standing rulings this step keeps (December 5th to 7th, 2026): tests are code, never an AI walking the app; levels part, attach and flow, each a black box at its package's exported surface; one test per scenario, at the lowest level that proves it (plan-tasks names each); tasks are frame, part and attach, about 300 changed lines each, one pull request each; tests first, each seen failing on its own check before the code; a task never edits a flow test or another task's tests; the standard checks run in every repo (linters per repo gate; Taskfile, never Makefile); nothing pushed or merged by the task (build-app does that later); browsers headless only.
+
+## Reads
+
+- `<tasks folder>/data/tasks.md`, from plan-tasks, ready and approved: plan-tasks' `check-tasks.py` passes on it (`FAILS: 0`, which holds the plan approved, the stories and the tech design ready), nothing is open in its `decisions.md`, and `<tasks folder>/data/approved.md` holds a line `- (<where>, <date>, owner) "Approved: all"` with `<tasks folder>/data/approved-tasks.md` byte for byte `tasks.md` as it is now. The task: `### T<n>:` of the file, with its `Builds:`, `Tests:`, `Lines:` and `Waits on:`, and each of its tests' lines in `## Tests` (its file, where it runs, the scenarios it proves).
+- `<stories folder>/`, the milestone's stories: each scenario the task's tests prove, `<NN>-<n>`.
+- `<system folder>/data/system.md` and its `api-<service>.md` files: the task's component (its job, `Owns:`, `Interface:`) or arrow (what crosses, `Fails:`), for the frame every component the milestone adds; `## Built with`, `## How it runs`, `## How it's tested`.
+- `<plan folder>`, `<requirements folder>`, `<design folder>/round-<k>/`: as plan-tasks' check reads them.
+- `<repo>`, a git repository, and `<base>`, the branch to build on: every task this one waits on merged in (a commit whose subject starts `M<N> T<k>: ` in its history); for a task other than the frame, `components.md` at its root (the frame's map).
+- The standard checks, `standard/` beside this skill: `install.sh`, the `Taskfile.yml`, `scripts/checks.sh`, the lint configs and the CI workflow; and `references/code.md`.
+
+## Writes
+
+In the repo, nothing on `<base>` and nothing pushed:
+- one branch, `task/m<N>-t<n>`, from `<base>`, in its own git worktree, `<repo>-m<N>-t<n>` beside the repo;
+- one commit on it, subject `M<N> T<n>: <the task's heading as tasks.md gives it>`, holding:
+  - the task's tests, each named exactly as tasks.md names it, in the file it names;
+  - the frame: the standard checks (`standard/install.sh`, each spot it lists filled), a stand-in behind each new interface (its real names and types, the simplest answer), the app installing and starting as `## How it runs` says, the flow tests, each named in the pending file (`flows-pending.txt`, the Taskfile's `FLOWS_PENDING`), and `components.md`:
+    ```
+    # Components: <app>
+
+    - `<component>` in `<service>`: `<path>`, `<path>`
+    - shared: `<path>`, `<path>`
+    ```
+    one line per component the milestone adds, its folders or files; `shared:`, when there are any, the paths every task may change (a module file, its sums);
+  - a part: its component's code behind the same interface, replacing its stand-in; an attach: the two real components at its ends joined;
+  - nothing else: a part or attach task changes only its components' paths (an attach task's are the components at its ends, as plan-tasks reads them), its own tests' files and `shared:` paths, and may take a line off the pending file, never add one; no task changes a flow test's file or another task's tests' file; only the frame writes `components.md`.
+
+In `<tasks folder>/T<n>/`:
+- `validate.txt`, written by `scripts/validate.sh <worktree> <file>`, the standard checks run once on the commit: `HEAD: <sha>`, `Clean: yes|no`, what `task validate` printed, `Took: <n>s`, `Exit: <code>`.
+- `report.md`, in this form and no other:
+  ```
+  # Code: <app>, Milestone <N>, T<n>: <the task's heading>
+
+  ## Tests
+  - `<test>`: `<command>`
+    Red: <a line of its output, as printed, showing it fail>
+    Green: <a line of its output, as printed, showing it pass> | pending
+
+  ## Note
+  <why the change is past 1.5 times its estimate>
+
+  ## Questions
+  - Q<n>: <question> Pick: <pick>
+
+  ## Built
+  ...
+  ```
+  `## Tests`: each test the task names, once, with the one command that runs it alone from the repo's root (it prints the test's name and its result), the line it printed before any of the task's code (Red) and after (Green); for a flow test the frame writes, `Green: pending`; the line `none` when the task names no test. `## Note` only when the changed lines are past 1.5 times the estimate. `## Questions` only when the design can't serve the task (an interface the task needs that the tech design doesn't give) or a test passed before any of its code: each with one named answer as its pick; nothing is then committed. `## Built` and below are `finish.py`'s, from git and `validate.txt`: the branch and its base, the worktree, the commit or `none`, whether it is pushed, each changed file with its lines added and removed, the changed lines less the standard's own files against the estimate, and the standard checks' result.
+
+## Returns
+
+When an input is missing or isn't ready: nothing written, and the lines `check-code.py --inputs` prints, each path as the caller gave it:
+- plan-tasks' own `Missing:` lines, as its `check-tasks.py --inputs` prints them; `Missing: <tasks folder>/data/tasks.md: plan-tasks' check passing; check-tasks.py prints FAILS: <n>`; `Missing: <tasks folder>/data/decisions.md: nothing open; open: <Q<n>, …>`;
+- `Missing: <tasks folder>/data/approved.md: "Approved: all" for tasks.md as it is now; <why>; the owner approves the tasks first`;
+- `Missing: <tasks folder>/data/tasks.md: a ### T<n>: task`;
+- `Missing: <repo>: a git repository with the branch <base>`;
+- `Missing: <repo> <base>: T<k> merged in, a commit "M<N> T<k>: …"; T<k> is built first`;
+- `Missing: <repo> <base>: components.md, the frame's map of each component to its paths`.
+
+Otherwise, each on its own line, the lines `scripts/finish.py` prints, copied as printed from its last run: `Report: <tasks folder>/T<n>/report.md`; `Branch: task/m<N>-t<n> in <worktree>, from <base> at <short sha>` (or `Branch: none`); `Commit: <short sha> <subject>` (or `Commit: none`); `Pushed: no` (or `yes`); `Tests: <k>: <test>, <test>` (or `Tests: none`); `Lines: <n> changed, estimate about <e>` with `; noted` when the report has a note; `Standard checks: passed on <short sha>` (or `failed on <short sha>`, or `not run`); each question `Q<n>: <question> Pick: <pick>`; `check-code.py: <its last line>`; `Ready: yes` only when every check passes and no question is asked, else `Ready: no`.
+
+## Checks
+
+- `scripts/check-code.py <tasks folder> T<n> <plan folder> <N> <stories folder> <system folder> <requirements folder> <round> <repo> <base>`, one check per rule, each FAIL starting with its kind:
+  - `inputs:` each `Missing:` line `--inputs` gives;
+  - `form:` report.md in the form above, its title the task's;
+  - `branch:` the branch there, one commit past `<base>`'s tip at most, its worktree at `<repo>-m<N>-t<n>` on it, clean;
+  - `commit:` exactly one commit, its subject `M<N> T<n>: <heading>`; none when a question is asked;
+  - `pushed:` the branch with no upstream, and no remote branch holding its commit;
+  - `tests:` each test the task names in the report once and no other, and in its file at the commit by its exact name (a Go test as `func <name>(`, any other as a quoted string);
+  - `red:` each test seen failing on its own check: its Red line holds its name and a failure; run again by its command in a fresh checkout of `<base>` with the task's test files from the commit added (the frame's: of the commit), it exits non-zero with a line holding its name and a failure;
+  - `green:` each test of a part or attach task: its Green line holds its name and a pass; run again in a fresh checkout of the commit, it exits 0 with a line holding its name and a pass and none holding it and a failure;
+  - `others:` no file changed that holds a flow test or another task's tests (tasks.md's files, less the task's own), and the pending file's lines only taken off by a task other than the frame;
+  - `scope:` a part or attach task changes only its components' paths (`components.md` on `<base>`), its tests' files, `shared:` paths and the pending file; the frame writes `components.md` in its form, mapping each component the milestone adds to paths at the commit, and the pending file names each flow test;
+  - `lines:` the changed lines (`git diff --numstat`, added and removed, less the standard's own files and what `install.sh` writes) at most 1.5 times the estimate, else a `## Note`;
+  - `standard:` the standard's Taskfile and `scripts/checks.sh` at the commit, no `FILL-ME` left, no Makefile; `validate.txt` run on the commit (`HEAD:`), clean, and passing (`Exit: 0`, nothing failed).
+  With a question asked, only `inputs:`, `form:`, `commit:` (none) and `pushed:` run.
+- `check-code.py --inputs <tasks folder> T<n> <plan folder> <N> <stories folder> <system folder> <requirements folder> <round> <repo> <base>`: the `Missing:` lines, or `Inputs: ready`; exits 1 while anything is missing.
+- `scripts/finish.py` with the same arguments: the `Missing:` lines when an input is, and nothing written; else it writes report.md's `## Built`, runs `check-code.py`, and prints each FAIL, then the reply's fixed lines; the reply's lines are its output, so they can only come from a run after the last change.

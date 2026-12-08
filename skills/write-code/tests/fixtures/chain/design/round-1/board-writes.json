@@ -1,0 +1,142 @@
+[
+ {
+  "op": "set",
+  "path": "elements/s-what-you-asked-for",
+  "data": {
+   "type": "container",
+   "text": "What you asked for",
+   "color": "white",
+   "x": -40,
+   "y": 250,
+   "w": 2140,
+   "h": 1946
+  }
+ },
+ {
+  "op": "set",
+  "path": "elements/title",
+  "data": {
+   "type": "text",
+   "text": "Tally design — round 1",
+   "x": 0,
+   "y": 0,
+   "size": "title"
+  }
+ },
+ {
+  "op": "set",
+  "path": "elements/intro",
+  "data": {
+   "type": "text",
+   "text": "Every screen you kept, plus the ones those can't work without, on a phone and on a computer. Comment on anything — agree, disagree, or ask for something else.",
+   "wrap": 1600,
+   "x": 0,
+   "y": 84
+  }
+ },
+ {
+  "op": "set",
+  "path": "elements/r-add-caption",
+  "data": {
+   "type": "text",
+   "text": "**1. Add a count**\ntally add with a thing's name, and that thing's count, one more than before.\nYou said: \"I want to count things from my terminal: tally add cup, and it counts one more cup.\"",
+   "wrap": 300,
+   "x": 0,
+   "y": 286
+  }
+ },
+ {
+  "op": "set",
+  "path": "elements/r-add-phone",
+  "data": {
+   "type": "html",
+   "x": 340,
+   "y": 286,
+   "w": 390,
+   "h": 870,
+   "html": "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Tally: Add a count</title><style>body{margin:0;font:16px/1.4 system-ui,sans-serif;color:#1F1B18;background:#F3F1EE}.sb{display:flex;justify-content:space-between;align-items:center;padding:10px 20px;font-size:14px;font-weight:600}.sb svg{vertical-align:middle;margin-left:6px}.term{margin:12px;border-radius:12px;overflow:hidden;background:#1C1E22;color:#E6E6E6;box-shadow:0 2px 10px rgba(0,0,0,.18)}.bar{display:flex;gap:7px;align-items:center;padding:10px 14px;background:#2A2D33;color:#A9ADB4;font-size:13px}.dot{width:11px;height:11px;border-radius:50%;background:#5A5E66}pre{margin:0;padding:16px 18px;font:15px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}.p{color:#7FC8A9}.c{color:#FFFFFF;font-weight:600}.desk{display:flex;align-items:flex-start;justify-content:center;min-height:800px;padding-top:60px;box-sizing:border-box}.desk .term{width:880px;margin:0}.desk pre{font-size:16px;min-height:420px}</style></head><body><div class=\"sb\"><span>9:41</span><span aria-label=\"signal, wifi, battery\"><svg width=\"18\" height=\"12\" viewBox=\"0 0 18 12\"><rect x=\"0\" y=\"8\" width=\"3\" height=\"4\" fill=\"#1F1B18\"/><rect x=\"5\" y=\"5\" width=\"3\" height=\"7\" fill=\"#1F1B18\"/><rect x=\"10\" y=\"2\" width=\"3\" height=\"10\" fill=\"#1F1B18\"/><rect x=\"15\" y=\"0\" width=\"3\" height=\"12\" fill=\"#1F1B18\"/></svg><svg width=\"16\" height=\"12\" viewBox=\"0 0 16 12\"><path d=\"M8 11 1 4a10 10 0 0 1 14 0z\" fill=\"#1F1B18\"/></svg><svg width=\"26\" height=\"12\" viewBox=\"0 0 26 12\"><rect x=\"0.5\" y=\"0.5\" width=\"22\" height=\"11\" rx=\"3\" fill=\"none\" stroke=\"#1F1B18\"/><rect x=\"2\" y=\"2\" width=\"16\" height=\"8\" rx=\"1.5\" fill=\"#1F1B18\"/><rect x=\"23.5\" y=\"4\" width=\"2\" height=\"4\" rx=\"1\" fill=\"#1F1B18\"/></svg></span></div><div class=\"term\"><div class=\"bar\"><span class=\"dot\"></span><span class=\"dot\"></span><span class=\"dot\"></span><span>Terminal</span></div><pre><span class=\"p\">~ $</span> <span class=\"c\">tally add cup</span>\ncup: 3\n<span class=\"p\">~ $</span> <span class=\"c\">tally add tea</span>\ntea: 2\n<span class=\"p\">~ $</span> </pre></div></body></html>\n",
+   "title": "1. Add a count — phone"
+  }
+ },
+ {
+  "op": "set",
+  "path": "elements/r-add-computer",
+  "data": {
+   "type": "html",
+   "x": 780,
+   "y": 286,
+   "w": 1280,
+   "h": 826,
+   "html": "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Tally: Add a count</title><style>body{margin:0;font:16px/1.4 system-ui,sans-serif;color:#1F1B18;background:#F3F1EE}.sb{display:flex;justify-content:space-between;align-items:center;padding:10px 20px;font-size:14px;font-weight:600}.sb svg{vertical-align:middle;margin-left:6px}.term{margin:12px;border-radius:12px;overflow:hidden;background:#1C1E22;color:#E6E6E6;box-shadow:0 2px 10px rgba(0,0,0,.18)}.bar{display:flex;gap:7px;align-items:center;padding:10px 14px;background:#2A2D33;color:#A9ADB4;font-size:13px}.dot{width:11px;height:11px;border-radius:50%;background:#5A5E66}pre{margin:0;padding:16px 18px;font:15px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}.p{color:#7FC8A9}.c{color:#FFFFFF;font-weight:600}.desk{display:flex;align-items:flex-start;justify-content:center;min-height:800px;padding-top:60px;box-sizing:border-box}.desk .term{width:880px;margin:0}.desk pre{font-size:16px;min-height:420px}</style></head><body><div class=\"desk\"><div class=\"term\"><div class=\"bar\"><span class=\"dot\"></span><span class=\"dot\"></span><span class=\"dot\"></span><span>Terminal</span></div><pre><span class=\"p\">~ $</span> <span class=\"c\">tally add cup</span>\ncup: 3\n<span class=\"p\">~ $</span> <span class=\"c\">tally add tea</span>\ntea: 2\n<span class=\"p\">~ $</span> </pre></div></div></body></html>\n",
+   "title": "1. Add a count — computer"
+  }
+ },
+ {
+  "op": "set",
+  "path": "elements/r-show-caption",
+  "data": {
+   "type": "text",
+   "text": "**2. Show the counts**\ntally show: each thing counted with its count, the most counted first, still there the next time.\nYou said: \"tally show lists what I've counted, the most first.\", \"The counts must still be there next time I run it.\"",
+   "wrap": 300,
+   "x": 0,
+   "y": 1286
+  }
+ },
+ {
+  "op": "set",
+  "path": "elements/r-show-phone",
+  "data": {
+   "type": "html",
+   "x": 340,
+   "y": 1286,
+   "w": 390,
+   "h": 870,
+   "html": "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Tally: Show the counts</title><style>body{margin:0;font:16px/1.4 system-ui,sans-serif;color:#1F1B18;background:#F3F1EE}.sb{display:flex;justify-content:space-between;align-items:center;padding:10px 20px;font-size:14px;font-weight:600}.sb svg{vertical-align:middle;margin-left:6px}.term{margin:12px;border-radius:12px;overflow:hidden;background:#1C1E22;color:#E6E6E6;box-shadow:0 2px 10px rgba(0,0,0,.18)}.bar{display:flex;gap:7px;align-items:center;padding:10px 14px;background:#2A2D33;color:#A9ADB4;font-size:13px}.dot{width:11px;height:11px;border-radius:50%;background:#5A5E66}pre{margin:0;padding:16px 18px;font:15px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}.p{color:#7FC8A9}.c{color:#FFFFFF;font-weight:600}.desk{display:flex;align-items:flex-start;justify-content:center;min-height:800px;padding-top:60px;box-sizing:border-box}.desk .term{width:880px;margin:0}.desk pre{font-size:16px;min-height:420px}</style></head><body><div class=\"sb\"><span>9:41</span><span aria-label=\"signal, wifi, battery\"><svg width=\"18\" height=\"12\" viewBox=\"0 0 18 12\"><rect x=\"0\" y=\"8\" width=\"3\" height=\"4\" fill=\"#1F1B18\"/><rect x=\"5\" y=\"5\" width=\"3\" height=\"7\" fill=\"#1F1B18\"/><rect x=\"10\" y=\"2\" width=\"3\" height=\"10\" fill=\"#1F1B18\"/><rect x=\"15\" y=\"0\" width=\"3\" height=\"12\" fill=\"#1F1B18\"/></svg><svg width=\"16\" height=\"12\" viewBox=\"0 0 16 12\"><path d=\"M8 11 1 4a10 10 0 0 1 14 0z\" fill=\"#1F1B18\"/></svg><svg width=\"26\" height=\"12\" viewBox=\"0 0 26 12\"><rect x=\"0.5\" y=\"0.5\" width=\"22\" height=\"11\" rx=\"3\" fill=\"none\" stroke=\"#1F1B18\"/><rect x=\"2\" y=\"2\" width=\"16\" height=\"8\" rx=\"1.5\" fill=\"#1F1B18\"/><rect x=\"23.5\" y=\"4\" width=\"2\" height=\"4\" rx=\"1\" fill=\"#1F1B18\"/></svg></span></div><div class=\"term\"><div class=\"bar\"><span class=\"dot\"></span><span class=\"dot\"></span><span class=\"dot\"></span><span>Terminal</span></div><pre><span class=\"p\">~ $</span> <span class=\"c\">tally show</span>\ncup  3\ntea  2\npen  1\n<span class=\"p\">~ $</span> </pre></div></body></html>\n",
+   "title": "2. Show the counts — phone"
+  }
+ },
+ {
+  "op": "set",
+  "path": "elements/r-show-computer",
+  "data": {
+   "type": "html",
+   "x": 780,
+   "y": 1286,
+   "w": 1280,
+   "h": 826,
+   "html": "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Tally: Show the counts</title><style>body{margin:0;font:16px/1.4 system-ui,sans-serif;color:#1F1B18;background:#F3F1EE}.sb{display:flex;justify-content:space-between;align-items:center;padding:10px 20px;font-size:14px;font-weight:600}.sb svg{vertical-align:middle;margin-left:6px}.term{margin:12px;border-radius:12px;overflow:hidden;background:#1C1E22;color:#E6E6E6;box-shadow:0 2px 10px rgba(0,0,0,.18)}.bar{display:flex;gap:7px;align-items:center;padding:10px 14px;background:#2A2D33;color:#A9ADB4;font-size:13px}.dot{width:11px;height:11px;border-radius:50%;background:#5A5E66}pre{margin:0;padding:16px 18px;font:15px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}.p{color:#7FC8A9}.c{color:#FFFFFF;font-weight:600}.desk{display:flex;align-items:flex-start;justify-content:center;min-height:800px;padding-top:60px;box-sizing:border-box}.desk .term{width:880px;margin:0}.desk pre{font-size:16px;min-height:420px}</style></head><body><div class=\"desk\"><div class=\"term\"><div class=\"bar\"><span class=\"dot\"></span><span class=\"dot\"></span><span class=\"dot\"></span><span>Terminal</span></div><pre><span class=\"p\">~ $</span> <span class=\"c\">tally show</span>\ncup  3\ntea  2\npen  1\n<span class=\"p\">~ $</span> </pre></div></div></body></html>\n",
+   "title": "2. Show the counts — computer"
+  }
+ },
+ {
+  "op": "set",
+  "path": "elements/decisions",
+  "data": {
+   "type": "text",
+   "text": "**Proposed additions and open questions:** on their own page: decide.html",
+   "wrap": 1200,
+   "x": 0,
+   "y": 2306
+  }
+ },
+ {
+  "op": "set",
+  "path": "board/meta",
+  "data": {
+   "v": 1,
+   "title": "Tally design — round 1",
+   "order": [
+    "s-what-you-asked-for",
+    "title",
+    "intro",
+    "r-add-caption",
+    "r-add-phone",
+    "r-add-computer",
+    "r-show-caption",
+    "r-show-phone",
+    "r-show-computer",
+    "decisions"
+   ]
+  }
+ }
+]
