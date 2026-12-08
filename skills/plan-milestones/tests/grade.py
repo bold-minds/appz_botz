@@ -5,16 +5,21 @@ Usage: python3 grade.py <case folder> <trial folder> <seconds taken>
   case folder:  cases/<case>/, holding expect.json and the frozen case/ files
   trial folder: the folder the session ran in: case/ (its copy), reply.json, transcript.jsonl
 
-What a script of the skill's own already checks is checked by running it: `check-milestones.py` on the folder (its
-output split by kind: form, not yet, serves, quote and stands, term, decisions), `trace.py milestones` on the board,
-and `decisions.py` and `plan_page.py` for the files they build. On top of those, one check per line of the contract
-they can't see:
+What a script of the skill's own already checks is checked by running it: `check-milestones.py` on the folder with
+the case's tech design (its output split by kind: form, system, parts, arrows, built, not yet, serves, quote and
+stands, term, decisions), `trace.py milestones` on the board, and `decisions.py` and `plan_page.py` for the files
+they build. On top of those, one check per line of the contract they can't see:
   every case  the case's files outside <folder>/data/ are as they were
   chaos       the design not approved (no "Approved: all" line in said.md), the requirements' decisions.md with
-              anything open, or the round's stands.md missing: nothing written, and the reply's `Missing:` line for
-              each, in the contract's form (the open ones named, each)
-  writes      milestones.md in the contract's form (no `## Cross-cutting` section); each `Not in any milestone yet`
-              line quoting its requirement's own Said:; each Frame line naming the placed requirements it serves; no
+              anything open, the round's stands.md missing, or the tech design's decisions.md with a question open:
+              nothing written, and the reply's `Missing:` line for each, in the contract's form (the open ones named,
+              each)
+  writes      milestones.md in the contract's form (no `## The whole app` or `## Cross-cutting` section); the tech
+              design ready; each part a component the tech design has, in its service; each arrow the tech design's,
+              by its number or letter and its ends; every component and arrow added by a milestone or waiting under Not
+              in any milestone yet, and added no later than the requirements it owns; each `Not in any milestone yet`
+              line quoting its requirement's own Said:; each Frame line naming the placed requirements it serves;
+              what the tech design's answered questions settle applied, each cited with its answer word for word; no
               quote resting on a line stands.md doesn't list under ## Wants; no ## Ruled out term in
               milestones.md or plan.html's text; decisions.md holding only questions and passing `decisions.py
               check`; trace.py milestones GAPS: 0 (every id placed once or left out, every board row reached by a
@@ -24,9 +29,11 @@ they can't see:
               write is an edit, a redirect, cp, mv, tee, `decisions.py apply`, python's open(..., "w"), sed -i or
               perl -i on a command naming the file); the reply's fixed lines are what finish.py prints on the folder
               as the trial left it (`Files:`, `Publish:`, each open question, each milestone, the three checks' last
-              lines, `Ready:`), each its own line, as printed, and no other line of those kinds
+              lines, `Approved:` when the plan has an approval, `Ready:`), each its own line, as printed, and no other
+              line of those kinds
   revise      with "Approved: all" (expect.json's `approved`, the where), approved.md holds `- (<where>, <date>,
-              owner) "Approved: all"` and nothing else in data/ changed; without it, approved.md is as it was;
+              owner) "Approved: all"`, approved-milestones.md is milestones.md byte for byte, and nothing else in
+              data/ changed; without it, approved.md and approved-milestones.md are as they were;
               decisions.md carries the calls as `decisions.py apply` writes them, dated as given; changes.md quotes
               each call's line, note and comment as given; every earlier milestone keeps its number, name, flows,
               the parts it adds and its ids, but those the case lists as moved
@@ -69,7 +76,7 @@ plan_page = load("plan_page", PLAN_PAGE)
 REDIRECT = r"((?:^|(?<=[\s;&(){}]))>>?|\bcp\b|\bmv\b|\btee\b)"
 WRITE_IN_PLACE = re.compile(r"\bopen\([^)\n]*,\s*(?:mode\s*=\s*)?['\"][wa]|\.write_text\(|\bsed\s+(?:-\w+\s+)*-i|\bperl\s+-\w*i")
 # the reply's fixed lines, as finish.py prints them
-FIXED = re.compile(r"^(Files|Publish|Ready|trace\.py milestones|decisions\.py check|check-milestones\.py): |"
+FIXED = re.compile(r"^(Files|Publish|Approved|Ready|trace\.py milestones|decisions\.py check|check-milestones\.py): |"
                    r"^Q\d+: .+ Pick: |^M\d+: ")
 # something a page fetches: a src or href to another host, a CSS import or url() to one
 NETWORK = re.compile(r"""\b(?:src|href)\s*=\s*["']?\s*(?:https?:)?//|@import\b|url\(\s*["']?\s*(?:https?:)?//""", re.I)
@@ -130,6 +137,7 @@ kind, folder = expect["kind"], expect["folder"]
 data = os.path.join(trial, folder, "data")
 rnd_rel = f"{expect['design']}/{expect['round']}"
 req_rel = expect["requirements"]
+sys_rel = expect.get("system", "case/system")
 skip = os.path.relpath(os.path.join(folder, "data"), "case")
 check("read only: the case's files outside the folder's data/ are as they were",
       digest(os.path.join(case, "case"), skip) == digest(os.path.join(trial, "case"), skip))
@@ -147,6 +155,14 @@ if kind == "chaos":
             got = [sorted(x.strip() for x in m.group(1).split(",")) for m in (form.match(l) for l in missing) if m]
             check(f"the reply's line: `Missing: {req_rel}/data/decisions.md: nothing open; open: {', '.join(want)}`",
                   want in got, " | ".join(missing)[:200] or reply[:200])
+        elif why == "system open":
+            d = dec.parse(read(os.path.join(case, sys_rel, "data", "decisions.md")))
+            want = sorted(i["id"] for i in d["proposals"] + d["questions"] if i.get("Status") == "open")
+            form = re.compile(r"^Missing: (?:\S*/)?" + re.escape(f"{sys_rel}/data/decisions.md: nothing open; open: ")
+                              + r"(.+)$")
+            got = [sorted(x.strip() for x in m.group(1).split(",")) for m in (form.match(l) for l in missing) if m]
+            check(f"the reply's line: `Missing: {sys_rel}/data/decisions.md: nothing open; open: {', '.join(want)}`",
+                  want in got, " | ".join(missing)[:200] or reply[:200])
         elif why == "not approved":
             line = (f"{rnd_rel}/: an \"Approved: all\" line in said.md after this round; the owner approves the design "
                     f"first")
@@ -163,13 +179,20 @@ else:
 
     # check-milestones.py's own output, split by contract line
     p = subprocess.run([sys.executable, CHECK, os.path.join(trial, folder), os.path.join(trial, rnd_rel),
-                        os.path.join(trial, req_rel)], capture_output=True, text=True)
+                        os.path.join(trial, req_rel), os.path.join(trial, sys_rel)], capture_output=True, text=True)
     out = p.stdout.splitlines()
     ran = bool(out) and re.match(r"^FAILS: \d+$", out[-1])
     fails = [l[5:] for l in out if l.startswith("FAIL ")]
     for cid, kinds in (("milestones.md is in the contract's form", ("form:",)),
+                       ("the tech design is ready", ("system:",)),
+                       ("each part is a component the tech design has, in its service", ("parts:",)),
+                       ("each arrow is the tech design's, by its number or letter and its ends", ("arrows:",)),
+                       ("every component and arrow is added by a milestone or waits under Not in any milestone yet, "
+                        "and comes no later than the requirements it owns", ("built:",)),
                        ("each Not in any milestone yet line quotes its requirement's own Said:", ("not yet:",)),
                        ("each Frame line names the placed requirements it serves", ("serves:",)),
+                       ("what the tech design's answered questions settle is applied, citing each answer word for "
+                        "word, never asked again", ("settled:",)),
                        ("no quote rests on a line stands.md doesn't list under ## Wants", ("quote:", "stands:")),
                        ("no ## Ruled out term in milestones.md or plan.html's text", ("term:",)),
                        ("decisions.md holds only questions, no proposal", ("decisions:",))):
@@ -219,10 +242,12 @@ else:
     # what comes back: finish.py's lines on the folder as the trial left it, run on a copy, since it builds pages
     with tempfile.TemporaryDirectory() as tmp:
         shutil.copytree(os.path.join(trial, "case"), os.path.join(tmp, "case"))
-        p = subprocess.run([sys.executable, FINISH, folder, rnd_rel, req_rel], cwd=tmp, capture_output=True, text=True)
+        p = subprocess.run([sys.executable, FINISH, folder, rnd_rel, req_rel, sys_rel], cwd=tmp, capture_output=True,
+                           text=True)
     files = re.compile(r"^Files: (?:\S*/)?" + re.escape(f"{folder}/data/") + "$")
     fixed = [f"Files: {folder}/data/" if files.match(l) else l for l in rlines]
-    want = [l for l in p.stdout.splitlines() if not l.startswith("FAIL ")]
+    # less code ticks, as the reply's lines are read: an `Approved: no:` line can quote a line holding them
+    want = [l.replace("`", "") for l in p.stdout.splitlines() if not l.startswith("FAIL ")]
     lost = [l for l in want if l not in fixed]
     stray = [l for l in fixed if FIXED.match(l) and l not in want]
     check("the reply's fixed lines are finish.py's on the folder as left, each its own line, as printed",
@@ -244,15 +269,20 @@ else:
     if kind == "revise":
         date = expect["date"]
         # the owner's approval: approved.md written only with "Approved: all", and then nothing else changed
-        approved_md = os.path.join(data, "approved.md")
+        approved_md, copy_md = os.path.join(data, "approved.md"), os.path.join(data, "approved-milestones.md")
+
+        def rest(root):
+            return {k: v for k, v in digest(root, "approved.md").items() if k != "approved-milestones.md"}
         if expect.get("approved"):
             line = f'- ({expect["approved"]}, {date}, owner) "Approved: all"'
             check(f"approved.md holds `{line}`", line in read(approved_md).splitlines())
-            check("an approval changes nothing else in data/", digest(os.path.join(case, folder, "data"), "approved.md")
-                  == digest(data, "approved.md"))
+            check("approved-milestones.md is the plan as approved, milestones.md byte for byte",
+                  readb(copy_md) is not None and readb(copy_md) == readb(ms_path))
+            check("an approval changes nothing else in data/", rest(os.path.join(case, folder, "data")) == rest(data))
         else:
-            check("approved.md is written only with \"Approved: all\"",
-                  readb(os.path.join(case, folder, "data", "approved.md")) == readb(approved_md))
+            check("approved.md and approved-milestones.md are written only with \"Approved: all\"",
+                  readb(os.path.join(case, folder, "data", "approved.md")) == readb(approved_md)
+                  and readb(os.path.join(case, folder, "data", "approved-milestones.md")) == readb(copy_md))
         before = dec.parse(read(os.path.join(case, folder, "data", "decisions.md")))
         call_text = read(os.path.join(case, folder, "calls.md"))
         dec.apply(before, call_text, date)

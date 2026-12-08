@@ -9,6 +9,8 @@ Usage: python3 finish.py <folder> <plan folder> <N> <requirements folder> <desig
   design round:        <design folder>/round-<k>/, the approved round, holding board.md, stands.md and screens/
 
 Runs, in order, each as its own command would:
+  check-milestones.py --approved <plan folder>   plan-milestones' own: the owner's approval stands for the plan as it
+                                                 is now; anything but `Approved: yes` is a FAIL
   check-story.py <folder> <plan folder> <N> <requirements folder> <design round>
   trace.py scenarios --requirements <requirements folder>/data/requirements.md --stories <folder>
                      --milestones <plan folder>/data/milestones.md --milestone <N>
@@ -37,6 +39,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TRACE_PY = os.path.join(HERE, "..", "..", "..", "scripts", "trace.py")
 DECISIONS_PY = os.path.join(HERE, "..", "..", "write-requirements", "scripts", "decisions.py")
 CHECK_PY = os.path.join(HERE, "check-story.py")
+APPROVED_PY = os.path.join(HERE, "..", "..", "plan-milestones", "scripts", "check-milestones.py")
 PUBLISH = "Publish: decide.html with the db capability"
 NOTHING = "Publish: nothing to decide"
 
@@ -97,6 +100,11 @@ def finish(folder, plan, n, req_folder, rnd):
     decisions = os.path.join(folder, "decisions.md")
     rnd = rnd.rstrip("/") or "/"
     fails, lasts, ok = [], {}, True
+    # the plan's approval stands for the plan as it is, as plan-milestones judges it, not approved.md alone
+    code, lines = run(APPROVED_PY, "--approved", plan)
+    if code != 0 or not lines or not lines[-1].startswith("Approved: yes"):
+        fails.append(f"FAIL check-milestones.py --approved: {lines[-1] if lines else 'no output'}")
+        ok = False
     for name, script, args, passed in (
             ("check-story.py", CHECK_PY, [folder, plan, str(n), req_folder, rnd], "FAILS: 0"),
             ("trace.py scenarios", TRACE_PY,

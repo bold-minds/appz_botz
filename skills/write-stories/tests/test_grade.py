@@ -402,13 +402,11 @@ ROWS = [
 
 
 def approved(plan):
-    """The plan's approval, as the contract reads it: data/approved.md holds `- (<where>, <date>, owner) "Approved:
-    all"`."""
-    try:
-        text = read(os.path.join(plan, "data", "approved.md"))
-    except OSError:
-        return False
-    return bool(re.search(r'^- \([^)]*, owner\) "Approved: all"\s*$', text, re.M))
+    """The plan's approval, as the contract reads it: plan-milestones' `check-milestones.py --approved` prints
+    `Approved: yes` (the owner's `"Approved: all"` line, standing for the plan as it is)."""
+    p = subprocess.run([sys.executable, os.path.join(SKILLS, "plan-milestones", "scripts", "check-milestones.py"),
+                        "--approved", plan], capture_output=True, text=True)
+    return p.returncode == 0 and p.stdout.startswith("Approved: yes")
 
 
 class TestGrade(unittest.TestCase):

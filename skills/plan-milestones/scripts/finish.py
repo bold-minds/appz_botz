@@ -2,10 +2,11 @@
 """Finish the plan: run every check in order, build the plan page and the decision page, and print the reply's fixed
 lines.
 
-Usage: python3 finish.py <folder> <round> <requirements folder> [--app-colour <#hex>]
+Usage: python3 finish.py <folder> <round> <requirements folder> <system folder> [--app-colour <#hex>]
   folder:              holds data/milestones.md and data/decisions.md
   round:               the approved design round, <design folder>/round-<N>/, holding board.md and stands.md
   requirements folder: holds data/requirements.md, from write-requirements
+  system folder:       holds data/system.md, the tech design, from design-system
 
 Runs, in order, each as its own command would:
   trace.py milestones --design <round>/board.md --requirements <requirements folder>/data/requirements.md
@@ -13,7 +14,8 @@ Runs, in order, each as its own command would:
   decisions.py check <folder>/data/decisions.md
   decisions.py page <folder>/data/decisions.md <folder>/data/decide.html
   plan_page.py <folder>/data/milestones.md <folder>/data/plan.html
-  check-milestones.py <folder> <round> <requirements folder>
+  check-milestones.py <folder> <round> <requirements folder> <system folder>
+  check-milestones.py --approved <folder>       only when data/approved.md is there
 Prints what failed first, one `FAIL <script>: <what>` line each, then the reply's fixed lines:
   Files: <folder>/data/
   Publish: plan.html; decide.html with the db capability    when decisions.md holds an open question;
@@ -23,6 +25,8 @@ Prints what failed first, one `FAIL <script>: <what>` line each, then the reply'
   trace.py milestones: <its last line>
   decisions.py check: <its last line>
   check-milestones.py: <its last line>
+  Approved: yes: … | Approved: no: …  the line `check-milestones.py --approved` prints, only when data/approved.md
+                                      is there: whether the owner's approval stands for the plan as it is now
   Ready: yes | no                     yes only when every check passes and no question in decisions.md is open
 The folder is printed as given. Exits 1 when a check's last line isn't `GAPS: 0` or `FAILS: 0`, or a step fails.
 It is the last thing run: after any change to data/milestones.md or data/decisions.md, run it again.
@@ -89,7 +93,7 @@ def milestones(path):
             for m in plan["milestones"]]
 
 
-def finish(folder, rnd, req_folder, colour=None):
+def finish(folder, rnd, req_folder, sys_folder, colour=None):
     """(the lines to print, whether every step passed)."""
     # the folder as the caller gave it; run from inside it (`.`, `..`), it says nothing to the caller, so its full path
     shown = folder if os.path.normpath(folder) not in (".", "..") and not folder.startswith(("./", "../")) \
@@ -107,7 +111,7 @@ def finish(folder, rnd, req_folder, colour=None):
             ("decisions.py page", DECISIONS_PY, ["page", decisions, os.path.join(data, "decide.html")], None),
             ("plan_page.py", PLAN_PAGE, [ms, os.path.join(data, "plan.html")] + (["--app-colour", colour] if colour else []),
              None),
-            ("check-milestones.py", CHECK_PY, [folder, rnd, req_folder], "FAILS: 0")):
+            ("check-milestones.py", CHECK_PY, [folder, rnd, req_folder, sys_folder], "FAILS: 0")):
         code, lines = run(script, *args)
         last = lines[-1] if lines else "no output"
         if passed is None:
@@ -127,7 +131,12 @@ def finish(folder, rnd, req_folder, colour=None):
     opened = [q for q in questions(decisions) if q.get("Status") == "open"]
     out = fails + [f"Files: {shown}data/", PUBLISH if opened else NOTHING]
     out += [f"{q['id']}: {q.get('Question', '')} Pick: {q.get('Pick', '')}" for q in opened]
-    out += milestones(ms) + lasts + ["Ready: yes" if ok and not opened else "Ready: no"]
+    out += milestones(ms) + lasts
+    if os.path.isfile(os.path.join(data, "approved.md")):  # whether the owner's approval stands for the plan as it is
+        code, lines = run(CHECK_PY, "--approved", folder)
+        out.append(lines[-1] if lines and lines[-1].startswith("Approved: ")
+                   else f"Approved: no: check-milestones.py --approved: {lines[-1] if lines else 'no output'}")
+    out.append("Ready: yes" if ok and not opened else "Ready: no")
     return out, ok
 
 
@@ -138,7 +147,7 @@ if __name__ == "__main__":
         i = args.index("--app-colour")
         colour = args[i + 1] if i + 1 < len(args) else None
         args = args[:i] + args[i + 2:]
-    if len(args) != 3 or (colour is None and "--app-colour" in sys.argv):
+    if len(args) != 4 or (colour is None and "--app-colour" in sys.argv):
         print(__doc__)
         sys.exit(2)
     lines, ok = finish(*args, colour=colour)

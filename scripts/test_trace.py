@@ -590,6 +590,30 @@ class Trace(unittest.TestCase):
         self.write()
         self.assertGaps("milestones", 1, "no `## Cross-cutting` table")
 
+    def test_board_milestones_name_the_tech_designs_parts(self):
+        # on a board the whole app is design-system's system.md (owner, December 8th, 2026: the plan cuts milestones
+        # against the tech design's real parts): no `## The whole app` is read or required here, each part sits in its
+        # service and each arrow carries its number or letter; a part is still added once, and changed only after
+        self.board_args = self.use_board()
+        text = MILESTONES.replace("; the About page shows", "")
+        text = text[:text.index("## The whole app")] + text[text.index("## Milestone 1"):]
+        text = text[:text.index("## Cross-cutting")] + text[text.index("## Not in any"):]
+        for old, new in (("adds `server`:", "adds `routes` in `server`:"), ("changes `server`:", "changes `routes` in `server`:"),
+                         ("adds `store`:", "adds `store` in `server`:"), ("adds `web`:", "adds `pages` in `web`:")):
+            text = text.replace(old, new)
+        text = text.replace("- adds `web` -> `server`:", "- adds (1) `web` -> `server`:")
+        self.assertIn("in `server`", text)
+        self.files["milestones.md"] = text
+        self.write()
+        args = self.board_args + ["--milestones", os.path.join(self.d, "milestones.md")]
+        code, out = self.run_trace("milestones", *args)
+        self.assertIn("GAPS: 0", out, out)
+        self.assertEqual(code, 0, out)
+        self.change("milestones.md", "- changes `routes` in `server`:", "- changes `routes` in `web`:")
+        code, out = self.run_trace("milestones", *args)
+        self.assertIn("Milestone 2 changes `routes` in `web`, which no milestone up to it adds", out, out)
+        self.assertIn("GAPS: 1", out, out)
+
     def test_board_row_reached_only_by_a_requirement_placed(self):
         # on a board, a flow naming the row doesn't reach it, nor does its one requirement waiting under Not yet
         self.board_args = self.use_board()

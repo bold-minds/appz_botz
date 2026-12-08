@@ -1,3 +1,3 @@
 {"kind": "revise", "timeout_s": 600, "design": "case/design", "round": "round-1", "requirements": "case/requirements",
- "folder": "case/plan", "date": "December 8th, 2026", "absent": ["release to test", "test copy"],
+ "system": "case/system", "folder": "case/plan", "date": "December 8th, 2026", "absent": ["release to test", "test copy"],
  "placed": {"A2": 1}, "contains": ["QR code"]}

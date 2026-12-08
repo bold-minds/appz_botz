@@ -4,7 +4,7 @@ What write-stories reads and writes, exactly. The skill's `## In` and `## Out` s
 
 ## Reads
 
-- `<plan folder>/data/milestones.md`, approved: `<plan folder>/data/approved.md` holds a line `- (<where>, <date>, owner) "Approved: all"`. Without it nothing is written.
+- `<plan folder>/data/milestones.md`, approved: `<plan folder>/data/approved.md` holds a line `- (<where>, <date>, owner) "Approved: all"`, and the approval stands for the plan as it is now: plan-milestones' `check-milestones.py --approved <plan folder>` prints `Approved: yes` (it carries over only renamed parts and arrows and the tech design's answered questions applied). Without it nothing is written; `finish.py` fails while it doesn't.
 - The milestone to write: its number.
 - `<requirements folder>/data/requirements.md` (Ready: yes from write-requirements).
 - `<design folder>/said.md` and its approved round: `stands.md`, `board.md` and `screens/`.
@@ -45,4 +45,5 @@ Otherwise, the lines `scripts/finish.py` prints, each on its own line: `Files: <
 - `scripts/check-story.py` on every story: the form; every scenario names ids that are the milestone's; every `Design:` names a screen row of the board; no Ruled out term, no quote on a Replaced line; no ` *`, no `Defaults taken`.
 - `trace.py scenarios --requirements <requirements.md> --stories <folder> --milestones <milestones.md> --milestone <N>`: every id of the milestone named by a scenario.
 - `decisions.py check`.
+- plan-milestones' `check-milestones.py --approved <plan folder>`: `Approved: yes`, else a FAIL.
 - `scripts/finish.py <folder> <plan folder> <N> <requirements folder> <design round>` runs them all and prints the reply's fixed lines.

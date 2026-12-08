@@ -6,7 +6,7 @@ description: Write a milestone's stories, once per milestone after its plan is a
 # Write stories
 
 ## In
-- `<plan folder>/data/milestones.md`, from `plan-milestones`, approved: `<plan folder>/data/approved.md` holds a line `- (<where>, <date>, owner) "Approved: all"`. Each milestone is `## Milestone <N>: <name>` with its `Requirements: A<n>, …` line and its `Flows:`.
+- `<plan folder>/data/milestones.md`, from `plan-milestones`, approved: `<plan folder>/data/approved.md` holds a line `- (<where>, <date>, owner) "Approved: all"`, and the approval stands for the plan as it is now, as `plan-milestones`' `check-milestones.py --approved <plan folder>` prints `Approved: yes`. Each milestone is `## Milestone <N>: <name>` with its `Requirements: A<n>, …` line and its `Flows:`.
 - The milestone to write: its number.
 - `<requirements folder>/data/requirements.md`, from `write-requirements`, ready (`Ready: yes`): nothing in `<requirements folder>/data/decisions.md` has `Status: open`. Each requirement `**A<n>. <sentence>.**` with its `Said:` and `From: screens/<stem>.html (<n>. <row name>)` lines.
 - `<design folder>/said.md` and its approved round, `<design folder>/round-<k>/`, from `design-app`:
@@ -46,7 +46,7 @@ Written in `<folder>/`:
 
 Returned when an input is missing, the plan isn't approved, or the requirements aren't ready: nothing written, and one line each, each path written exactly as the caller gave it:
 - `Missing: <the input as ## In names it>: <what it must contain>`;
-- the plan not approved: `Missing: <plan folder>/data/approved.md: a line - (<where>, <date>, owner) "Approved: all"; the owner approves the plan first`;
+- the plan not approved: `Missing: <plan folder>/data/approved.md: a line - (<where>, <date>, owner) "Approved: all"; the owner approves the plan first`; approved, but not for the plan as it is now: `Missing: <plan folder>/data/approved.md: Approved: yes from check-milestones.py --approved; it prints <its line>; the owner approves the plan again`;
 - the requirements not ready: `Missing: <requirements folder>/data/requirements.md: Ready: yes from write-requirements; open in its decisions.md: <P<n>, Q<n>, …>`.
 
 Otherwise returned: the lines `scripts/finish.py` prints, as printed by its last run, each on its own line: `Files: <folder>/`; `Publish: decide.html with the db capability` when `decisions.md` holds anything open, else `Publish: nothing to decide`; each story of the milestone, `<NN>: <title> — <n> scenarios`; each open proposal and question, `<P<n>|Q<n>>: <Proposal or Question> Pick: <Pick>`; `trace.py scenarios: <its last line>`; `check-story.py: <its last line>`; `Ready: yes` only when every check passes and nothing is open, else `Ready: no`.
@@ -62,9 +62,9 @@ Otherwise returned: the lines `scripts/finish.py` prints, as printed by its last
 - Does some scenario name each of the milestone's requirement ids?
 
 ## Act
-`scripts/` is this SKILL.md's folder's; `decisions.py` is `<this SKILL.md's folder>/../write-requirements/scripts/decisions.py`.
+`scripts/` is this SKILL.md's folder's; `decisions.py` is `<this SKILL.md's folder>/../write-requirements/scripts/decisions.py`; `check-milestones.py` is `<this SKILL.md's folder>/../plan-milestones/scripts/check-milestones.py`.
 
-1. Check each input against `## In`; if one is missing, write nothing and return its `Missing:` line, naming `plan-milestones`, `write-requirements` or `design-app` as its maker. The plan is approved only when `data/approved.md` holds the approval line; else return the not-approved line. The requirements are ready only when their `decisions.md` has no `Status: open`; else return the not-ready line naming each open id. The milestone's number must be a `## Milestone <N>:` of `milestones.md`. Write nothing while any of these holds, and return every line that applies. They hold when revising too.
+1. Check each input against `## In`; if one is missing, write nothing and return its `Missing:` line, naming `plan-milestones`, `write-requirements` or `design-app` as its maker. The plan is approved only when `python3 check-milestones.py --approved <plan folder>` prints `Approved: yes`; else return the not-approved line that fits: no approval line, or the line it prints. The requirements are ready only when their `decisions.md` has no `Status: open`; else return the not-ready line naming each open id. The milestone's number must be a `## Milestone <N>:` of `milestones.md`. Write nothing while any of these holds, and return every line that applies. They hold when revising too.
 2. Read the milestone: its `Requirements:` ids and its `Flows:`; each of those requirements' sentence and `From:` rows; those rows' `Shows:` and screens; `stands.md`.
 3. Revising, calls: run `python3 decisions.py apply <folder>/decisions.md <folder>/calls.md "<date>"`. Then:
    - Each accepted or changed proposal: a scenario in the story it fails, saying what the proposal says (as changed), ending `(accepted P<n>, <its Decided date>)`. A rejected one changes nothing.
@@ -78,7 +78,8 @@ Otherwise returned: the lines `scripts/finish.py` prints, as printed by its last
    - Questions: each choice a story can't be written without that the requirements and screens don't settle, and each comment or note that asks; merge those about the same choice. Settle them all at once with `skillz:settle-question`, each in its own subagent (sonnet, low effort), given only the question and what it blocks, "stories for milestone <N> of <app>", `stands.md`, `board.md` and `requirements.md`. Write in a choice that comes back `settled`. One that comes back `default` becomes a `### P<n>`, its answer as the sentence, `Pick: accept`. The rest are `### Q<n>`: `Question:`, `Blocks:`, `Pick:` (one named answer), `Why:`, `Status: open`.
    - Revising: keep every earlier P and Q with its id and status; new ones take the next ids.
 8. Write each story in `## Out`'s form, named `<NN>-<action>.md`.
-9. Run `python3 scripts/finish.py <folder> <plan folder> <N> <requirements folder> <design folder>/round-<k>/`: it runs `check-story.py`, `trace.py scenarios` and `decisions.py check`, builds `decide.html`, and prints each FAIL, then the reply's fixed lines. Fix each FAIL and run it again until it exits 0:
+9. Run `python3 scripts/finish.py <folder> <plan folder> <N> <requirements folder> <design folder>/round-<k>/`: it runs `check-milestones.py --approved`, `check-story.py`, `trace.py scenarios` and `decisions.py check`, builds `decide.html`, and prints each FAIL, then the reply's fixed lines. Fix each FAIL and run it again until it exits 0:
+   - `check-milestones.py --approved`: the plan's, not this skill's: return the not-approved line, as step 1 says.
    - `check-story.py`: put the story in `## Out`'s form; trace a scenario only with the milestone's ids, or with a proposal the owner accepted and its `Decided:` date; point `Design:` at a board row by its `Phone:` file, number and name; take out a number no requirement or screen gives, a `## Ruled out` term, a quote resting on `## Replaced` words, a ` *` or `Defaults taken`.
    - `trace.py scenarios`: name each id in the scenario that shows it, or write the scenario it needs.
    - `decisions.py check`: put `decisions.md` in its form.

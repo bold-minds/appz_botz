@@ -25,9 +25,14 @@ Input formats:
   `From: <path>` lines under it name the design parts it comes from. A part is named when its path appears whole;
   when several parts share one path, the part's name must appear too.
 - Milestones: `## Milestone N: <name>` sections, each with `Requirements: <ids>`, a `Flows:` block
-  (``- `send-and-reply`: <sentence>``), a `Parts:` block (``- adds `store`: <what>`` or ``- changes `server`: <what>``)
-  and an optional `Arrows:` block (``- adds `cli` -> `server`: <label>``). `## The whole app` has `Parts:`,
-  `Arrows:` and `Outside edges:` blocks in the same forms without adds/changes. Milestone 1's `Frame:` lines are
+  (``- `send-and-reply`: <sentence>``), a `Parts:` block (``- adds `store`: <what>`` or ``- changes `server`: <what>``;
+  a part the tech design names sits in its service, ``- adds `store` in `server`: <what>``, and is that service's)
+  and an optional `Arrows:` block (``- adds `cli` -> `server`: <label>``, or with the tech design's number or letter,
+  ``- adds (1) `cli` -> `server`: <label>``). Each part is added once, and changed only by a milestone at or after
+  the one adding it. On the older design index `## The whole app` has `Parts:`, `Arrows:` and `Outside edges:`
+  blocks in the same forms without adds/changes, and is required; on a board it isn't read or required: the whole
+  app is design-system's system.md, which plan-milestones' check-milestones.py holds each milestone's parts and
+  arrows to. Milestone 1's `Frame:` lines are
   the app's own: none is required here (plan-milestones' check-milestones.py checks their form, each naming the ids
   it serves). `## Not in any milestone yet` lists ids. On a board, every row is reached by a requirement placed in a
   milestone, and no `## Cross-cutting` table is read or required (owner, December 7th, 2026: "remove it";
@@ -283,8 +288,11 @@ def parse_milestones(text):
 
 
 FLOW_LINE = re.compile(r"^\s*[-*]\s+`([^`]+)`\s*:\s*(\S.*)$")
-PART_LINE = re.compile(r"^\s*[-*]\s+(adds|changes)\s+`([^`]+)`\s*:\s*(\S.*)$")
-ARROW_LINE = re.compile(r"^\s*[-*]\s+(adds|changes)\s+`([^`]+)`\s*(?:→|->)\s*`([^`]+)`\s*:\s*(\S.*)$")
+# a part, with the service it sits in when the tech design gives one: ``- adds `store` in `server`: <what>``
+PART_LINE = re.compile(r"^\s*[-*]\s+(adds|changes)\s+`([^`]+)`(?:\s+in\s+`([^`]+)`)?\s*:\s*(\S.*)$")
+# an arrow, with the tech design's number or letter when it gives one: ``- adds (1) `cli` -> `server`: <label>``
+ARROW_LINE = re.compile(r"^\s*[-*]\s+(adds|changes)\s+(?:\(([0-9a-z]+)\)\s+)?`([^`]+)`\s*(?:→|->)\s*`([^`]+)`\s*:\s*"
+                        r"(\S.*)$")
 WHOLE_PART = re.compile(r"^\s*[-*]\s+`([^`]+)`\s*:\s*(\S.*)$")
 WHOLE_ARROW = re.compile(r"^\s*[-*]\s+`([^`]+)`\s*(?:→|->)\s*`([^`]+)`\s*:\s*(\S.*)$")
 
@@ -490,20 +498,24 @@ def stage_milestones(design_text, req_text, ms_text, gap):
             if not p:
                 g(f"Milestone {m['n']}: part line not in the form - adds `part`: <what> (or changes): {l.strip()[:100]}")
                 continue
+            key = p.group(2) if not p.group(3) else f"{p.group(2)}` in `{p.group(3)}"  # a part is its service's
             if p.group(1) == "adds":
-                if p.group(2) in added:
-                    g(f"part `{p.group(2)}` is added in Milestone {added[p.group(2)]} and again in Milestone {m['n']}")
+                if key in added:
+                    g(f"part `{key}` is added in Milestone {added[key]} and again in Milestone {m['n']}")
                 else:
-                    added[p.group(2)] = m["n"]
-            elif p.group(2) not in added:
-                g(f"Milestone {m['n']} changes `{p.group(2)}`, which no milestone up to it adds")
+                    added[key] = m["n"]
+            elif key not in added:
+                g(f"Milestone {m['n']} changes `{key}`, which no milestone up to it adds")
         for l in m["arrows"]:
             a = ARROW_LINE.match(l)
             if not a:
                 g(f"Milestone {m['n']}: arrow line not in the form - adds `a` -> `b`: <what crosses>: {l.strip()[:100]}")
             elif a.group(1) == "adds":
-                arrows_added.add((a.group(2), a.group(3)))
-    if whole is None:
+                arrows_added.add((a.group(3), a.group(4)))
+    if board:
+        pass  # on a board the whole app is the tech design's (design-system's system.md): plan-milestones'
+        # check-milestones.py holds each milestone's parts and arrows to it, and fails a `## The whole app` left in
+    elif whole is None:
         g("no `## The whole app` section with its parts, arrows and outside edges")
     else:
         wparts, edges = set(), set()

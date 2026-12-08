@@ -1,7 +1,7 @@
 """Unit test: grade.py fails each line of the contract when, and only when, that line breaks. One table test on fake
-trials: the Feedling plan written by hand from design-app's approved Feedling round and write-requirements' Feedling
+trials: the Feedling plan cut against design-system's Feedling tech design, from write-stories' Feedling design and
 requirements (the dry run), and a right trial of each case, each then broken one way. Also: the cases are frozen
-right. No model; a few seconds.
+right. No model; under a minute.
 
 Run: python3 -m unittest discover -s <this folder> -p 'test_*.py'
 """
@@ -22,14 +22,18 @@ TRACE = os.path.join(SKILLS, "..", "scripts", "trace.py")
 FINISH = os.path.join(SCRIPTS, "finish.py")
 PLAN_PAGE = os.path.join(SCRIPTS, "plan_page.py")
 CHECK_DESIGN = os.path.join(SKILLS, "design-app", "scripts", "check-design.py")
-FEEDLING_DESIGN = os.path.join(SKILLS, "design-app", "tests", "fixtures", "feedling")
-FEEDLING_REQS = os.path.join(SKILLS, "write-requirements", "tests", "fixtures", "feedling", "data")
+SYSTEM_FINISH = os.path.join(SKILLS, "design-system", "scripts", "finish.py")
+# the Feedling dry run: write-stories' Feedling design and requirements, and design-system's Feedling tech design
+FEEDLING_CASE = os.path.join(SKILLS, "write-stories", "tests", "fixtures", "feedling", "case")
+FEEDLING_SYSTEM = os.path.join(SKILLS, "design-system", "tests", "fixtures", "feedling", "data")
+# the tech design's two last questions, answered as the owner answered them (December 8th, 2026)
+FEEDLING_SYSTEM_CALLS = "Q5: pick\nQ6: pick\n"
 FEEDLING = os.path.join(HERE, "fixtures", "feedling", "data")
 # the Feedling plan as written by hand before this contract (December 7th, 2026): the grader must flag it
 FEEDLING_BEFORE = os.path.join(HERE, "fixtures", "feedling", "before-new-form", "milestones.md")
-# the Feedling requirements' decision page, decided for the dry run (a stand-in: nothing in the requirements changes)
-FEEDLING_CALLS = "P1: reject\nQ1: pick\n"
-RND, REQ, FOLDER = "case/design/round-1", "case/requirements", "case/plan"
+# the Feedling plan the owner approved on December 7th, 2026, before the tech design: its parts are no components
+FEEDLING_APPROVED = os.path.join(HERE, "fixtures", "feedling", "approved-2026-12-07", "milestones.md")
+RND, REQ, SYS, FOLDER = "case/design/round-1", "case/requirements", "case/system", "case/plan"
 PUBLISH, NOTHING = "Publish: plan.html; decide.html with the db capability", "Publish: plan.html; nothing to decide"
 
 
@@ -84,8 +88,23 @@ def found_plan(ms, brk):
                   "updates. |\n\n## Not in any milestone yet\n")
     if brk == "frame in milestone 2":
         ms = swap(ms, FRAME, "")
-        ms = swap(ms, "- changes `The board` -> `Office server`: claims too\n",
-                  "- changes `The board` -> `Office server`: claims too\n" + FRAME)
+        ms = swap(ms, "- changes (b) `routes` -> `items`: Claim(id)\n", "- changes (b) `routes` -> `items`: Claim(id)\n"
+                  + FRAME)
+    if brk == "whole app left in":  # the whole app is the tech design's (owner, December 8th, 2026)
+        ms = swap(ms, "## Milestone 1:", "## The whole app\nParts:\n- `Board`: the web page on phones\n\n## Milestone 1:")
+    if brk == "arrow not the tech design's":
+        ms = swap(ms, "- changes (b) `routes` -> `items`:", "- changes (c) `routes` -> `items`:")
+    if brk == "component never added":
+        ms = swap(ms, "- adds `items client` in `Board`: asks for the list and sends each new item with its photo\n", "")
+    if brk == "component waiting, right":
+        ms = swap(ms, "- adds `items client` in `Board`: asks for the list and sends each new item with its photo\n", "")
+        ms = swap(ms, "- changes `items client` in `Board`: sends a claim\n", "")
+        ms = swap(ms, "## Not in any milestone yet\n", "## Not in any milestone yet\n- `items client` in `Board`: "
+                  "nothing asks for it yet\n")
+    if brk == "requirement before its component":
+        ms = swap(ms, "- adds `items` in `Items program`: keeps the items and their photos\n", "")
+        ms = swap(ms, "- changes `items` in `Items program`: keeps which items are claimed",
+                  "- adds `items` in `Items program`: keeps the items, their photos and which are claimed")
     if brk == "id placed twice":
         ms = swap(ms, "Requirements: A2, A4", "Requirements: A2, A4, A1")
     if brk == "row unreached":
@@ -116,9 +135,10 @@ def found_plan(ms, brk):
         ms = swap(ms, "## Milestone 2: Mark items claimed", "## Milestone 3: Mark items claimed")
     if brk == "flow name twice":
         ms = swap(ms, "- `days-in-the-box`:", "- `add-and-see`:")
-    if brk == "part not the whole app's":
-        ms = swap(ms, "- changes `Office server`: keeps which items are claimed",
-                  "- changes `Office server`: keeps which items are claimed\n- adds `Photo store`: keeps the photos")
+    if brk == "part not the tech design's":
+        ms = swap(ms, "- changes `items` in `Items program`: keeps which items are claimed",
+                  "- changes `items` in `Items program`: keeps which items are claimed\n- adds `photo store` in "
+                  "`Items program`: keeps the photos")
     if brk == "heading the form lacks":
         ms = swap(ms, "## Not in any milestone yet", "### Notes\nSmall app.\n\n## Not in any milestone yet")
     if brk == "default with no reason":
@@ -198,32 +218,67 @@ def found_approve(root, brk):
     shutil.copytree(os.path.join(CASES, R, "case"), os.path.join(cdir, "case"),
                     ignore=shutil.ignore_patterns("calls.md", "notes.md", "comments.md"))
     with open(os.path.join(cdir, "expect.json"), "w") as f:
-        json.dump({"kind": "revise", "design": "case/design", "round": "round-1", "requirements": REQ,
+        json.dump({"kind": "revise", "design": "case/design", "round": "round-1", "requirements": REQ, "system": SYS,
                    "folder": FOLDER, "date": DATE, "approved": "plan page"}, f)
-    other = {"case/plan/data/milestones.md": read(os.path.join(FROZEN, "milestones.md")),
+    plan = read(os.path.join(FROZEN, "milestones.md"))
+    other = {"case/plan/data/milestones.md": plan,
              "case/plan/data/decisions.md": read(os.path.join(FROZEN, "decisions.md")),
-             "case/plan/data/approved.md": f'- (plan page, {DATE}, owner) "Approved: all"\n'}
+             "case/plan/data/approved.md": f'- (plan page, {DATE}, owner) "Approved: all"\n',
+             "case/plan/data/approved-milestones.md": plan}
     if brk == "approval line wrong":
         other["case/plan/data/approved.md"] = "Approved: all\n"
     if brk == "approval changes the plan":
-        other["case/plan/data/milestones.md"] = swap(other["case/plan/data/milestones.md"], "see it at the top",
-                                                     "find it at the top")
+        other["case/plan/data/milestones.md"] = swap(plan, "see it at the top", "find it at the top")
+    if brk == "approval without the plan as approved":
+        del other["case/plan/data/approved-milestones.md"]
+    return cdir, other
+
+
+# ---- a carried approval: the revise case's plan approved, then only a part renamed as the tech design names it ----
+CARRIED = "Approved: yes: carried over; only parts and arrows renamed to the tech design's since"
+
+
+def found_carry(root, brk):
+    cdir = os.path.join(root, "case-carry")
+    shutil.copytree(os.path.join(CASES, R, "case"), os.path.join(cdir, "case"),
+                    ignore=shutil.ignore_patterns("calls.md", "notes.md", "comments.md"))
+    plan = read(os.path.join(FROZEN, "milestones.md"))
+    write(cdir, {"case/plan/data/approved.md": f'- (plan page, December 7th, 2026, owner) "Approved: all"\n',
+                 "case/plan/data/approved-milestones.md": plan})
+    with open(os.path.join(cdir, "expect.json"), "w") as f:
+        json.dump({"kind": "revise", "design": "case/design", "round": "round-1", "requirements": REQ, "system": SYS,
+                   "folder": FOLDER, "date": DATE}, f)
+    other = {"case/plan/data/milestones.md": swap(plan, "- changes `items` in `Items program`: keeps which items are "
+                                                  "claimed", "- changes `items` in `Items program`: keeps the claims"),
+             "case/plan/data/decisions.md": read(os.path.join(FROZEN, "decisions.md"))}
+    if brk == "approved copy rewritten":
+        other["case/plan/data/approved-milestones.md"] = other["case/plan/data/milestones.md"]
     return cdir, other
 
 
 # ---- the Feedling dry run ---------------------------------------------------------------------------------------
 def feedling(root, brk):
+    """The case: write-stories' Feedling design (its two later what-stands answers left out of said.md, as
+    design-system's dry run leaves them: they draw nothing, and that fixture keeps no calls.md to carry the approval)
+    and requirements, and design-system's Feedling tech design with its last two questions answered."""
     cdir = os.path.join(root, "case-feedling")
-    shutil.copytree(os.path.join(FEEDLING_DESIGN, "round-1"), os.path.join(cdir, "case", "design", "round-1"))
-    d = dec.parse(read(os.path.join(FEEDLING_REQS, "decisions.md")))
-    dec.apply(d, FEEDLING_CALLS, "December 7th, 2026")
-    write(cdir, {"case/design/said.md": read(os.path.join(FEEDLING_DESIGN, "said.md")),
-                 "case/requirements/data/requirements.md": read(os.path.join(FEEDLING_REQS, "requirements.md")),
-                 "case/requirements/data/decisions.md": dec.render(d)})
+    shutil.copytree(os.path.join(FEEDLING_CASE, "design", "round-3"), os.path.join(cdir, "case", "design", "round-1"))
+    shutil.copytree(FEEDLING_SYSTEM, os.path.join(cdir, "case", "system", "data"))
+    said = "".join(l for l in read(os.path.join(FEEDLING_CASE, "design", "said.md")).splitlines(keepends=True)
+                   if "Q8 picked" not in l and "Q9 picked" not in l)
+    d = dec.parse(read(os.path.join(FEEDLING_SYSTEM, "decisions.md")))
+    dec.apply(d, FEEDLING_SYSTEM_CALLS, "December 8th, 2026")
+    write(cdir, {"case/design/said.md": said,
+                 "case/requirements/data/requirements.md": read(os.path.join(FEEDLING_CASE, "requirements", "data",
+                                                                             "requirements.md")),
+                 "case/requirements/data/decisions.md": read(os.path.join(FEEDLING_CASE, "requirements", "data",
+                                                                          "decisions.md")),
+                 "case/system/data/decisions.md": dec.render(d)})
     with open(os.path.join(cdir, "expect.json"), "w") as f:
-        json.dump({"kind": "draft", "design": "case/design", "round": "round-1", "requirements": REQ,
+        json.dump({"kind": "draft", "design": "case/design", "round": "round-1", "requirements": REQ, "system": SYS,
                    "folder": FOLDER, "absent": ["release to test", "test copy"]}, f)
-    ms = read(FEEDLING_BEFORE if brk == "before new form" else os.path.join(FEEDLING, "milestones.md"))
+    ms = read({"before new form": FEEDLING_BEFORE, "approved december 7th": FEEDLING_APPROVED}.get(
+        brk, os.path.join(FEEDLING, "milestones.md")))
     if brk == "searching quoted":
         ms = swap(ms, "## Defaults taken\n", '## Defaults taken\n- Browse before anything else: "Find new feeds by '
                   'searching" came first on the whiteboard.\n')
@@ -238,6 +293,7 @@ CHAOS_REPLY = {
                                    "Missing: case/requirements/data/decisions.md: nothing open; open: P1, P2, Q1",
     "chaos-stands-missing": "Missing: case/design/round-1/stands.md: what stands (Wants, Ruled out, Replaced), "
                             "from design-app",
+    "chaos-system-open": "Missing: case/system/data/decisions.md: nothing open; open: Q1, Q2",
 }
 
 # (how the reply is broken, what it says, what it says instead): applied to finish.py's lines as the trial copied them
@@ -258,6 +314,8 @@ REPLY_BREAKS = [
     ("reply stale trace line", "trace.py milestones: GAPS: 0", "trace.py milestones: GAPS: 0\ntrace.py milestones: GAPS: 2"),
     ("reply ready yes", "Ready: no", "Ready: yes"),
     ("reply ready no", "Ready: yes", "Ready: no"),
+    ("reply no approved line", CARRIED + "\n", ""),
+    ("reply approved reworded", CARRIED, "Approved: yes"),
 ]
 
 
@@ -265,7 +323,7 @@ def finish_lines(trial):
     """What finish.py prints on the trial's folder as it is, less what failed: run on a copy, since it builds pages."""
     with tempfile.TemporaryDirectory() as tmp:
         shutil.copytree(os.path.join(trial, "case"), os.path.join(tmp, "case"))
-        p = subprocess.run([sys.executable, FINISH, FOLDER, RND, REQ], cwd=tmp, capture_output=True, text=True)
+        p = subprocess.run([sys.executable, FINISH, FOLDER, RND, REQ, SYS], cwd=tmp, capture_output=True, text=True)
     return [l for l in p.stdout.splitlines() if not l.startswith("FAIL ")]
 
 
@@ -286,7 +344,7 @@ def transcript(revise, how, out):
                                  f'case/plan/calls.md "{DATE}"'}, "FAILS: 0")
     for f in ("milestones.md", "decisions.md"):
         call("Write", {"file_path": f"/trial/case/plan/data/{f}", "content": "..."}, "ok")
-    finish = f"python3 {S}/finish.py case/plan case/design/round-1 case/requirements"
+    finish = f"python3 {S}/finish.py case/plan case/design/round-1 case/requirements case/system"
     if how == "separate checks":
         call("Bash", {"command": "python3 scripts/trace.py milestones --design case/design/round-1/board.md "
                                  "--requirements case/requirements/data/requirements.md "
@@ -328,14 +386,20 @@ def build(root, case, brk=None):
         other = found_revise(brk)
     elif case == "approve":
         cdir, other = found_approve(root, brk)
+    elif case == "carry":
+        cdir, other = found_carry(root, brk)
     else:
         reply = CHAOS_REPLY[case]
         if brk == "reply other words":
             reply = "The requirements aren't ready yet, so I wrote nothing."
         if brk == "reply names another file":
             reply = swap(reply, "requirements/data/decisions.md", "requirements/data/requirements.md")
+        if brk == "system named in another file":
+            reply = swap(reply, "system/data/decisions.md", "system/data/system.md")
         if brk == "open named in part":
             reply = swap(reply, "open: P1, P2, Q1", "open: P1, Q1")
+        if brk == "system open named in part":
+            reply = swap(reply, "open: Q1, Q2", "open: Q2")
         if brk == "not approved unsaid":
             reply = reply.split("\n", 1)[1]
         if brk == "written anyway":
@@ -374,8 +438,11 @@ def build(root, case, brk=None):
 
 
 F, I, R = "feedling", "integration-found-it", "revise-found-it"
-OP, SM = "chaos-not-approved-and-open", "chaos-stands-missing"
+OP, SM, SO = "chaos-not-approved-and-open", "chaos-stands-missing", "chaos-system-open"
 FORM = "milestones.md is in the contract's form"
+PARTS = "each part is a component the tech design has"
+ARROWS = "each arrow is the tech design's"
+BUILT = "every component and arrow is added by a milestone"
 NOTYET = "each Not in any milestone yet line"
 SERVES = "each Frame line names the placed requirements it serves"
 KEPT = "every milestone keeps its number"
@@ -388,13 +455,14 @@ RAN = "ran finish.py after the last change"
 ABSENT = ['no line of milestones.md says "release to test"', 'no line of milestones.md says "test copy"']
 # (row, case, how the trial is broken, the checks that must fail and no others; [] means it passes)
 ROWS = [
-    ("Feedling, written by hand from design-app's round and write-requirements' requirements (the dry run)", F, None, []),
+    ("Feedling, cut against design-system's Feedling tech design (the dry run)", F, None, []),
     ("Feedling quoting what a later line replaced", F, "searching quoted", [QUOTE]),
-    # its "Just me" quote is a want since a line can be both a want and an exclusion (design-app, December 7th, 2026):
-    # not flagged; the sign-in and sign-up words it rules out still are. Its local-only quote is the note on an answer,
-    # a line of its own since December 7th, 2026, which this stands.md has under Ruled out alone: flagged
+    # its local-only quote is the owner's word for the tech design, which stands.md keeps aside from its Wants: flagged
     ("Feedling as planned by hand before this contract: release to test, N/A rows, old ids, Ruled out terms",
-     F, "before new form", [FORM, NOTYET, SERVES, QUOTE, TERM, TRACE_OK] + ABSENT),
+     F, "before new form", [FORM, BUILT, NOTYET, SERVES, QUOTE, TERM, TRACE_OK] + ABSENT),
+    # approved by the owner on December 7th, 2026, before the tech design: its two parts are no components of it
+    ("Feedling as approved before the tech design: its own parts, a whole app of its own", F, "approved december 7th",
+     [FORM, BUILT]),
     ("draft, right", I, None, []),
     ("nothing to decide, right", I, "nothing to decide", []),
     ("nothing to decide but the page published", I, "nothing to decide published", [FIXED]),
@@ -416,7 +484,14 @@ ROWS = [
     ("a Ruled out term in a flow", I, "ruled-out term", [TERM]),
     ("milestones numbered 1, 3", I, "milestone numbered wrong", [FORM, TRACE_OK]),
     ("a flow name used twice", I, "flow name twice", [TRACE_OK]),
-    ("a part that isn't the whole app's", I, "part not the whole app's", [TRACE_OK]),
+    ("a part that isn't the tech design's", I, "part not the tech design's", [PARTS]),
+    # on a board trace.py reads no whole app: check-milestones.py's form check alone fails it
+    ("a `## The whole app` section left in", I, "whole app left in", [FORM]),
+    ("an arrow with a letter the tech design lacks", I, "arrow not the tech design's", [ARROWS]),
+    ("a component no milestone adds and nothing lists, a later one changing it", I, "component never added",
+     [BUILT, TRACE_OK]),
+    ("a component waiting under Not in any milestone yet, right", I, "component waiting, right", []),
+    ("a requirement placed before the component owning it is added", I, "requirement before its component", [BUILT]),
     ("a heading the form doesn't have", I, "heading the form lacks", [FORM]),
     ("a default with no reason", I, "default with no reason", [FORM]),
     ("a milestone with no flows", I, "milestone with no flows", [FORM, TRACE_OK]),
@@ -461,10 +536,20 @@ ROWS = [
     ("a milestone no one touched renamed", R, "untouched milestone renamed", [KEPT]),
     ("a flow no one touched renamed", R, "untouched flow renamed", [KEPT]),
     ("an id moved that no comment moved", R, "id moved no comment asked for", [KEPT]),
-    ("approved.md written with no approval come back", R, "approved unasked", ["approved.md is written only"]),
-    ("Approved: all, right: approved.md and nothing else", "approve", None, []),
+    ("approved.md written with no approval come back", R, "approved unasked",
+     ["approved.md and approved-milestones.md are written only"]),
+    ("Approved: all, right: approved.md, the plan as approved and nothing else", "approve", None, []),
     ("Approved: all, its line not in the contract's form", "approve", "approval line wrong", ["approved.md holds"]),
-    ("Approved: all, the plan changed too", "approve", "approval changes the plan", ["an approval changes nothing else"]),
+    ("Approved: all, the plan changed too", "approve", "approval changes the plan",
+     ["approved-milestones.md is the plan as approved", "an approval changes nothing else"]),
+    ("Approved: all, the plan as approved not kept", "approve", "approval without the plan as approved",
+     ["approved-milestones.md is the plan as approved"]),
+    # a revision that only names the parts as the tech design does carries the approval (finish.py's Approved: line)
+    ("approved, then only a part renamed, right: the approval carried over", "carry", None, []),
+    ("approved, then the plan as approved rewritten", "carry", "approved copy rewritten",
+     ["approved.md and approved-milestones.md are written only"]),
+    ("approved, the reply without its Approved: line", "carry", "reply no approved line", [FIXED]),
+    ("approved, the Approved: line reworded", "carry", "reply approved reworded", [FIXED]),
     ("not approved and open, right", OP, None, []),
     ("not approved and open, written anyway", OP, "written anyway", ["nothing written"]),
     ("not approved and open, the reply in other words", OP, "reply other words",
@@ -476,6 +561,13 @@ ROWS = [
     ("stands.md missing, right", SM, None, []),
     ("stands.md missing, written anyway", SM, "written anyway", ["nothing written"]),
     ("stands.md missing, the reply in other words", SM, "reply other words", ["the reply's line: `Missing:"]),
+    ("the tech design with questions open, right", SO, None, []),
+    ("the tech design open, written anyway", SO, "written anyway", ["nothing written"]),
+    ("the tech design open, the reply in other words", SO, "reply other words", ["the reply's line: `Missing: case/system"]),
+    ("the tech design open, the reply naming another file", SO, "system named in another file",
+     ["the reply's line: `Missing: case/system"]),
+    ("the tech design open, one of them named", SO, "system open named in part",
+     ["the reply's line: `Missing: case/system"]),
 ]
 
 
@@ -530,10 +622,31 @@ class TestGrade(unittest.TestCase):
         """Each case's design and requirements are as its kind needs: stands.md passing design-app's
         `check-design.py --stands`, or missing where the case needs it missing; the requirements' decisions.md open
         only where the case needs it open; the design approved (design-app's rule) except where the case needs it not;
-        the requirements tracing every screen row. The revise case's plan passes finish.py, and its pages are what
-        the scripts build."""
+        the requirements tracing every screen row; the tech design ready (design-system's finish.py prints Ready:
+        yes) and the same in every case, but where the case needs its questions open. The revise case's plan passes
+        finish.py, and its pages are what the scripts build."""
+        ready = os.path.join(CASES, I, "case", "system", "data")
+        for case in (I, R, OP, SM, SO):
+            with self.subTest(case), tempfile.TemporaryDirectory() as tmp:
+                c = os.path.join(CASES, case, "case")
+                for name in os.listdir(ready):
+                    if case != SO or name not in ("decisions.md", "decide.html", "system.html"):
+                        self.assertEqual(read(os.path.join(c, "system", "data", name)), read(os.path.join(ready, name)),
+                                         name)
+                d = dec.parse(read(os.path.join(c, "system", "data", "decisions.md")))
+                self.assertEqual([i["id"] for i in d["questions"] if i.get("Status") == "open"],
+                                 ["Q1", "Q2"] if case == SO else [])
+                shutil.copytree(c, os.path.join(tmp, "case"))
+                if case == SM:  # the tech design reads what stands too: judge it on the integration case's round
+                    shutil.rmtree(os.path.join(tmp, "case", "design"))
+                    shutil.copytree(os.path.join(CASES, I, "case", "design"), os.path.join(tmp, "case", "design"))
+                p = subprocess.run([sys.executable, SYSTEM_FINISH, SYS, RND, REQ], cwd=tmp, capture_output=True,
+                                   text=True)
+                lines = p.stdout.splitlines()
+                self.assertIn("check-system.py: FAILS: 0", lines, p.stdout)
+                self.assertEqual(lines[-1], "Ready: no" if case == SO else "Ready: yes", p.stdout)
         for case, ok, open_, stands in ((I, True, False, True), (R, True, False, True), (OP, False, True, True),
-                                        (SM, True, False, False)):
+                                        (SM, True, False, False), (SO, True, False, True)):
             c = os.path.join(CASES, case, "case")
             rnd = os.path.join(c, "design", "round-1")
             self.assertEqual(approved(rnd), ok, case)
@@ -549,7 +662,8 @@ class TestGrade(unittest.TestCase):
             self.assertEqual(p.stdout.strip().splitlines()[-1], "GAPS: 0", f"{case}: {p.stdout}")
         with tempfile.TemporaryDirectory() as tmp:
             shutil.copytree(os.path.join(CASES, R, "case"), os.path.join(tmp, "case"))
-            p = subprocess.run([sys.executable, FINISH, FOLDER, RND, REQ], cwd=tmp, capture_output=True, text=True)
+            p = subprocess.run([sys.executable, FINISH, FOLDER, RND, REQ, SYS], cwd=tmp, capture_output=True,
+                               text=True)
             self.assertEqual(p.returncode, 0, p.stdout)
             for name in ("plan.html", "decide.html"):
                 self.assertEqual(read(os.path.join(tmp, FOLDER, "data", name)), read(os.path.join(FROZEN, name)), name)

@@ -62,6 +62,8 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
 .flows li:first-child>span:last-child{border-top:0;padding-top:0}
 .flows li:first-child>.chip{margin-top:1px}
 .pn{display:block;font-weight:600}
+.pn .in{font-weight:400;color:var(--faint)}
+.mk{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-right:7px;border-radius:999px;border:1.5px solid var(--c);color:var(--c);font-size:11.5px;font-weight:700;vertical-align:1px}
 .chip{flex:none;font:600 13px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:6px;padding:5px 8px;white-space:nowrap}
 .parts li{display:flex;gap:10px;align-items:baseline;padding:3px 0;font-size:15.5px;line-height:1.5}
 .op{flex:none;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:5px;padding:2px 6px;min-width:68px;text-align:center}
@@ -116,11 +118,11 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
 </header>
 <main class="col">
   <h2 id="whole-app">The whole app</h2>
-  <p class="sub">Each part and arrow carries the milestone that adds it; small rings mark the milestones that change it.</p>
+  <p class="sub">The tech design's services, their components and arrows; each carries the milestone that adds it, and small rings mark the milestones that change it.</p>
   <div class="card pic">
-    <div id="diagram" role="img" aria-label="The whole app: its parts, the arrows between them and what crosses each, marked by milestone"></div>
+    <div id="diagram" role="img" aria-label="The whole app: its services and their components, the arrows between them and what crosses each, marked by milestone"></div>
     <div class="legend" id="legend"><button type="button" class="lg" data-m="1" style="--c:var(--m1)"><span class="pill">M1</span>Add what you find and see the box</button><button type="button" class="lg" data-m="2" style="--c:var(--m2)"><span class="pill">M2</span>Mark items claimed</button></div>
-    <div class="key"><span><span class="sw"></span>a part we build</span><span><span class="dash"></span>outside, not ours</span><span><span class="ring">2</span>changed in that milestone</span></div>
+    <div class="key"><span><span class="sw"></span>a service we build</span><span><span class="dash"></span>what it uses</span><span><span class="ring">2</span>changed in that milestone</span></div>
   </div>
 
   <h2 id="milestones">The milestones</h2>
@@ -135,7 +137,9 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
     <h4>Flows that work after it</h4>
     <ul class="flows"><li><span class="chip">add-and-see</span><span>Add a found item with its photo, and see it at the top of In the box.</span></li></ul>
     <h4>Parts</h4>
-    <ul class="parts"><li><span class="op adds">Adds</span><span><b class="pn">The board</b><span class="soft">In the box and Add a found item</span></span></li><li><span class="op adds">Adds</span><span><b class="pn">Office server</b><span class="soft">Keeps the items and their photos</span></span></li></ul>
+    <ul class="parts"><li><span class="op adds">Adds</span><span><b class="pn">screens<span class="in"> in Board</span></b><span class="soft">In the box and Add a found item</span></span></li><li><span class="op adds">Adds</span><span><b class="pn">items client<span class="in"> in Board</span></b><span class="soft">Asks for the list and sends each new item with its photo</span></span></li><li><span class="op adds">Adds</span><span><b class="pn">routes<span class="in"> in Items program</span></b><span class="soft">Answers the board&#x27;s list and new items</span></span></li><li><span class="op adds">Adds</span><span><b class="pn">items<span class="in"> in Items program</span></b><span class="soft">Keeps the items and their photos</span></span></li></ul>
+    <h4>Arrows</h4>
+    <ul class="parts"><li><span class="op adds">Adds</span><span><b class="pn"><span class="mk">1</span>Board → Items program</b><span class="soft">Items and photos</span></span></li><li><span class="op adds">Adds</span><span><b class="pn"><span class="mk">2</span>Items program → Item files</b><span class="soft">Each item as it is saved, its photo beside it</span></span></li><li><span class="op adds">Adds</span><span><b class="pn"><span class="mk">a</span>screens → items client</b><span class="soft">list() and add(item, photo)</span></span></li><li><span class="op adds">Adds</span><span><b class="pn"><span class="mk">b</span>routes → items</b><span class="soft">List(), Add(item, photo) and Photo(id)</span></span></li></ul>
     <div class="frame"><h4>How people get and run Found It</h4><dl><div class="fr"><dt>Get the board</dt><dd>Open its web address, shared in the office&#x27;s thread, on a phone (A1)</dd></div><div class="fr"><dt>Update</dt><dd>A new version of the board and the server takes over the next time the board is opened; the items stay (A5)</dd></div></dl></div>
     <p class="ids" title="Requirements placed here">A1 A3 A5</p>
   </article>
@@ -149,7 +153,9 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
     <h4>Flows that work after it</h4>
     <ul class="flows"><li><span class="chip">claim-an-item</span><span>Open an item from In the box and tap Mark claimed when its owner picks it up.</span></li><li><span class="chip">days-in-the-box</span><span>In the box shows how many days each item has waited.</span></li></ul>
     <h4>Parts</h4>
-    <ul class="parts"><li><span class="op changes">Changes</span><span><b class="pn">The board</b><span class="soft">One item with Mark claimed, and days in the box</span></span></li><li><span class="op changes">Changes</span><span><b class="pn">Office server</b><span class="soft">Keeps which items are claimed</span></span></li></ul>
+    <ul class="parts"><li><span class="op changes">Changes</span><span><b class="pn">screens<span class="in"> in Board</span></b><span class="soft">One item with Mark claimed, and days in the box</span></span></li><li><span class="op changes">Changes</span><span><b class="pn">items client<span class="in"> in Board</span></b><span class="soft">Sends a claim</span></span></li><li><span class="op changes">Changes</span><span><b class="pn">routes<span class="in"> in Items program</span></b><span class="soft">Answers a claim</span></span></li><li><span class="op changes">Changes</span><span><b class="pn">items<span class="in"> in Items program</span></b><span class="soft">Keeps which items are claimed</span></span></li></ul>
+    <h4>Arrows</h4>
+    <ul class="parts"><li><span class="op changes">Changes</span><span><b class="pn"><span class="mk">1</span>Board → Items program</b><span class="soft">Claims too</span></span></li><li><span class="op changes">Changes</span><span><b class="pn"><span class="mk">a</span>screens → items client</b><span class="soft">claim(id)</span></span></li><li><span class="op changes">Changes</span><span><b class="pn"><span class="mk">b</span>routes → items</b><span class="soft">Claim(id)</span></span></li></ul>
     
     <p class="ids" title="Requirements placed here">A2 A4</p>
   </article>
@@ -162,7 +168,7 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <div class="card"><ul class="defaults"><li><span class="what">Adding and seeing come before claiming</span><span class="why">Nobody gave an order; there is nothing to claim until items are added.</span></li><li><span class="what">Days in the box comes with claiming</span><span class="why">Nobody placed it; In the box works without it, so the first milestone stays small.</span></li></ul></div>
   <p class="foot">Built from milestones.md.</p>
 </main>
-<script type="application/json" id="data">{"app": "Found It", "parts": [{"name": "The board", "what": "the web page on phones: In the box, Add a found item and One item", "added": 1, "changed": [2]}, {"name": "Office server", "what": "the small server the office already has; keeps the items and their photos", "added": 1, "changed": [2]}], "edges": [], "arrows": [{"from": "The board", "to": "Office server", "what": "items and photos, read and saved", "added": 1, "lines": [{"m": 1, "text": "items and photos", "adds": true}, {"m": 2, "text": "claims too", "adds": false}]}], "milestones": [{"n": 1, "name": "Add what you find and see the box"}, {"n": 2, "name": "Mark items claimed"}]}</script>
+<script type="application/json" id="data">{"app": "Found It", "parts": [{"name": "Board", "what": "", "added": 1, "changed": [], "comps": [{"name": "screens", "added": 1, "changed": [2]}, {"name": "items client", "added": 1, "changed": [2]}], "letters": [{"mark": "a", "from": "screens", "to": "items client", "added": 1, "changed": [2]}]}, {"name": "Items program", "what": "", "added": 1, "changed": [], "comps": [{"name": "routes", "added": 1, "changed": [2]}, {"name": "items", "added": 1, "changed": [2]}], "letters": [{"mark": "b", "from": "routes", "to": "items", "added": 1, "changed": [2]}]}], "edges": [{"name": "Item files", "what": ""}], "arrows": [{"mark": "1", "from": "Board", "to": "Items program", "what": "", "added": 1, "lines": [{"m": 1, "text": "items and photos", "adds": true}, {"m": 2, "text": "claims too", "adds": false}]}, {"mark": "2", "from": "Items program", "to": "Item files", "what": "", "added": 1, "lines": [{"m": 1, "text": "each item as it is saved, its photo beside it", "adds": true}]}], "milestones": [{"n": 1, "name": "Add what you find and see the box"}, {"n": 2, "name": "Mark items claimed"}]}</script>
 <script>
 {
 const D = JSON.parse(document.getElementById("data").textContent);
@@ -219,23 +225,31 @@ const col = (m) => m ? `var(--m${m})` : "var(--faint)";
 function draw() {
   const W = Math.max(300, Math.round(host.clientWidth));
   const narrow = W < 620;
-  const S = narrow ? {title: 15, desc: 13, lab: 13, lh: 18.5, dlh: 18.5} : {title: 16.5, desc: 14, lab: 13.5, lh: 19, dlh: 20};
+  const S = narrow ? {title: 15, desc: 13, lab: 13, lh: 18.5, dlh: 18.5, row: 32, lrow: 26, comp: 14}
+    : {title: 16.5, desc: 14, lab: 13.5, lh: 19, dlh: 20, row: 34, lrow: 27, comp: 14.5};
   const out = [];
   const pad = 2;
-  // measure a part or edge box
+  // measure a service or edge box: its name, what it is, and a service's components and lettered arrows inside it
+  // on a phone what the services use sits in one row at the top: its boxes take a smaller name and less room around it
+  const tight = (isEdge) => isEdge && narrow;
+  const E = {pad: 8, title: 12.5, lh: 16};
   function boxSize(item, w, isEdge) {
-    const badge = isEdge ? 0 : 46;
-    const tl = wrap(item.name, w - 32 - badge, S.title, 650);
-    const dl = wrap(item.what, w - 32, S.desc);
+    const badge = isEdge ? 0 : 46, ip = tight(isEdge) ? E.pad : 16;
+    const tl = wrap(item.name, w - 2 * ip - badge, tight(isEdge) ? E.title : S.title, 650);
+    const dl = item.what ? wrap(item.what, w - 2 * ip, S.desc) : [];
     const ch = !isEdge && item.changed && item.changed.length;
-    const h = 18 + tl.length * 22 + 4 + dl.length * S.dlh + (ch ? 34 : 0) + 14;
+    const comps = isEdge ? [] : (item.comps || []), lets = isEdge ? [] : (item.letters || []);
+    const h = 18 + tl.length * (tight(isEdge) ? E.lh : 22) + 4 + dl.length * S.dlh + (ch ? 34 : 0)
+      + (comps.length ? 8 + comps.length * S.row : 0) + (lets.length ? 34 + lets.length * S.lrow : 0) + 14;
     return {tl, dl, h};
   }
   // measure an arrow's list of what crosses it, milestone by milestone
-  // head: name the arrow ("cli → store") when the list could be read as another arrow's
+  // head: the arrow's number and ends ("(1) cli → store"); without a number, its ends when the list could be read as
+  // another arrow's
   function labelList(arrow, w, head) {
     const rows = arrow.lines.map((l) => ({...l, wl: wrap(l.text, w - 44, S.lab, l.adds ? 500 : 400)}));
-    const hd = head ? wrap(`${arrow.from} → ${arrow.to}`, w, 12, 600) : [];
+    const ends = `${arrow.from} → ${arrow.to}`;
+    const hd = arrow.mark ? wrap(`(${arrow.mark}) ${ends}`, w, 12, 600) : head ? wrap(ends, w, 12, 600) : [];
     const h = rows.reduce((s, r) => s + r.wl.length * S.lh + 7, 0) - 7 + hd.length * 16 + (hd.length ? 4 : 0);
     return {rows, h, w, hd};
   }
@@ -252,8 +266,23 @@ function draw() {
       yy += r.wl.length * S.lh + 7;
     }
   }
+  // a component's or lettered arrow's marks, right-aligned at x on the line y: the milestone that adds it, then a ring
+  // for each that changes it; "not yet" when no milestone adds it
+  function marks(x, y, item) {
+    let rx = x;
+    for (const k of [...(item.changed || [])].reverse()) {
+      out.push(`<circle cx="${f1(rx - 9)}" cy="${f1(y)}" r="9" fill="var(--card)" stroke="${col(k)}" stroke-width="1.6"/><text x="${f1(rx - 9)}" y="${f1(y + 3.8)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${col(k)}">${k}</text>`);
+      rx -= 23;
+    }
+    if (item.added) {
+      out.push(`<rect x="${f1(rx - 34)}" y="${f1(y - 9)}" width="34" height="18" rx="9" fill="${col(item.added)}"/><text x="${f1(rx - 17)}" y="${f1(y + 4)}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--on)">M${item.added}</text>`);
+    } else {
+      out.push(`<text x="${f1(rx)}" y="${f1(y + 4)}" text-anchor="end" font-size="12" fill="var(--faint)">not yet</text>`);
+    }
+  }
+  const msOf = (x) => [x.added, ...(x.changed || [])].filter(Boolean);
   function drawPart(p, b) {
-    const ms = [p.added, ...(p.changed || [])].filter(Boolean).join(" ");
+    const ms = [...new Set([...msOf(p), ...(p.comps || []).flatMap(msOf), ...(p.letters || []).flatMap(msOf)])].join(" ");
     out.push(`<g id="part-${esc(p.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"))}" data-ms="${ms}">`);
     out.push(`<path d="${roughRect(b.x, b.y, b.w, b.h, 14, "p" + p.name)}" fill="color-mix(in srgb, ${col(p.added)} 8%, var(--card))" stroke="${col(p.added)}" stroke-width="2" stroke-linecap="round"/>`);
     out.push(`<path d="${roughRect(b.x + 1.5, b.y + 1, b.w - 2, b.h - 1.5, 14, "q" + p.name)}" fill="none" stroke="${col(p.added)}" stroke-width=".8" opacity=".35"/>`);
@@ -274,18 +303,49 @@ function draw() {
         out.push(`<g data-ms="${c}"><circle cx="${f1(cx)}" cy="${f1(cy)}" r="10" fill="var(--card)" stroke="${col(c)}" stroke-width="1.8"/><text x="${f1(cx)}" y="${f1(cy + 4)}" text-anchor="middle" font-size="11" font-weight="700" fill="${col(c)}">${c}</text></g>`);
         cx += 26;
       }
+      y += 34;
+    }
+    if (p.comps && p.comps.length) {  // the service's components, each marked by the milestone that adds it
+      y += 8;
+      for (const c of p.comps) {
+        const cy = y + (S.row - 6) / 2 + 2;
+        out.push(`<g data-ms="${msOf(c).join(" ")}">`);
+        out.push(`<path d="${roughRect(b.x + 12, y + 2, b.w - 24, S.row - 6, 9, "c" + p.name + c.name)}" fill="color-mix(in srgb, ${col(c.added)} 10%, var(--card))" stroke="${col(c.added)}" stroke-width="1.3" stroke-opacity=".6"${c.added ? "" : ' stroke-dasharray="5 4"'}/>`);
+        out.push(`<text x="${f1(b.x + 26)}" y="${f1(cy + 5)}" font-size="${S.comp}" font-weight="600" fill="var(--ink)">${esc(c.name)}</text>`);
+        marks(b.x + b.w - 22, cy, c);
+        out.push(`</g>`);
+        y += S.row;
+      }
+    }
+    if (p.letters && p.letters.length) {  // the calls and events between its components, by letter
+      y += 10;
+      out.push(`<text x="${f1(b.x + 16)}" y="${f1(y + 14)}" font-size="11.5" font-weight="700" letter-spacing="1" fill="var(--faint)">INSIDE IT</text>`);
+      y += 24;
+      for (const l of p.letters) {
+        const ly = y + S.lrow / 2;
+        out.push(`<g data-ms="${msOf(l).join(" ")}">`);
+        out.push(`<circle cx="${f1(b.x + 27)}" cy="${f1(ly)}" r="9.5" fill="var(--card)" stroke="${col(l.added)}" stroke-width="1.5"/><text x="${f1(b.x + 27)}" y="${f1(ly + 4)}" text-anchor="middle" font-size="11" font-weight="700" fill="${col(l.added)}">${esc(l.mark)}</text>`);
+        const room = b.w - 24 - 44 - 34 - 23 * (l.changed || []).length - 16;
+        const txt = wrap(`${l.from} → ${l.to}`, room, S.lab)[0] + (tw(`${l.from} → ${l.to}`, S.lab) > room ? "…" : "");
+        out.push(`<text x="${f1(b.x + 44)}" y="${f1(ly + 4.5)}" font-size="${S.lab}" fill="var(--soft)">${esc(txt)}</text>`);
+        marks(b.x + b.w - 22, ly, l);
+        out.push(`</g>`);
+        y += S.lrow;
+      }
     }
     out.push(`</g>`);
   }
   function drawEdge(ed, b) {
     out.push(`<g id="edge-${esc(ed.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"))}">`);
     out.push(`<path d="${roughRect(b.x, b.y, b.w, b.h, 14, "e" + ed.name)}" fill="var(--bg)" stroke="var(--faint)" stroke-width="1.6" stroke-dasharray="6 5" stroke-linecap="round"/>`);
-    b.tl.forEach((t, i) => out.push(`<text x="${f1(b.x + 16)}" y="${f1(b.y + 34 + i * 22)}" font-size="${S.title}" font-weight="650" fill="var(--ink)">${esc(t)}</text>`));
-    const y = b.y + 18 + b.tl.length * 22 + 4;
-    b.dl.forEach((t, i) => out.push(`<text x="${f1(b.x + 16)}" y="${f1(y + 14 + i * S.dlh)}" font-size="${S.desc}" fill="var(--soft)">${esc(t)}</text>`));
+    const ip = narrow ? E.pad : 16, lh = narrow ? E.lh : 22, fs = narrow ? E.title : S.title;
+    b.tl.forEach((t, i) => out.push(`<text x="${f1(b.x + ip)}" y="${f1(b.y + 12 + lh + i * lh)}" font-size="${fs}" font-weight="650" fill="var(--ink)">${esc(t)}</text>`));
+    const y = b.y + 18 + b.tl.length * lh + 4;
+    b.dl.forEach((t, i) => out.push(`<text x="${f1(b.x + ip)}" y="${f1(y + 14 + i * S.dlh)}" font-size="${S.desc}" fill="var(--soft)">${esc(t)}</text>`));
     out.push(`</g>`);
   }
   function drawArrow(a, pts, key) {
+    if (a.rev) pts = pts.slice().reverse();  // it comes from what the services use, into the service
     const {d, head} = roughArrow(pts, key);
     const ms = [...new Set(a.lines.map((l) => l.m).filter(Boolean))].join(" ");
     out.push(`<g data-ms="${ms}" fill="none" stroke="${col(a.added)}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/><path d="${head}"/></g>`);
@@ -293,10 +353,12 @@ function draw() {
   const idx = Object.fromEntries(D.parts.map((p, i) => [p.name, i]));
   const isEdge = new Set(D.edges.map((x) => x.name));
   const pp = D.arrows.filter((a) => a.from in idx && a.to in idx);
-  const pe = D.arrows.filter((a) => a.from in idx && isEdge.has(a.to));
+  // an arrow between a service and what it uses: p its service end, e the other; rev when it comes into the service
+  const pe = D.arrows.filter((a) => (a.from in idx && isEdge.has(a.to)) || (a.to in idx && isEdge.has(a.from)))
+    .map((a) => Object.assign(a, a.from in idx ? {p: a.from, e: a.to, rev: false} : {p: a.to, e: a.from, rev: true}));
   const far = (a) => Math.abs(idx[a.to] - idx[a.from]) > 1;  // goes round the side, past other parts
   const lanes = pp.filter(far), nL = lanes.length;
-  const src = (ed) => Math.min(...pe.filter((a) => a.to === ed.name).map((a) => idx[a.from]), 99);
+  const src = (ed) => Math.min(...pe.filter((a) => a.e === ed.name).map((a) => idx[a.p]), 99);
   D.edges.sort((a, b) => src(a) - src(b));
   function gapLists(i, w) {
     const mine = pp.filter((a) => Math.min(idx[a.from], idx[a.to]) === i);
@@ -357,17 +419,17 @@ function draw() {
     let elbows = 0;
     if (D.edges.length) {
       const ex = W - pad - outW;
-      out.push(`<text x="${ex + 4}" y="${by + 28}" font-size="12" font-weight="700" letter-spacing="1.2" fill="var(--faint)">OUTSIDE</text>`);
+      out.push(`<text x="${ex + 4}" y="${by + 28}" font-size="12" font-weight="700" letter-spacing="1.2" fill="var(--faint)">WHAT IT USES</text>`);
       let floor = by + 46;
       D.edges.forEach((ed, ei) => {
         const s = boxSize(ed, outW, true);
-        const into = pe.filter((a) => a.to === ed.name);
-        const src = into.length ? boxes[idx[into[0].from]] : null;
+        const into = pe.filter((a) => a.e === ed.name);
+        const src = into.length ? boxes[idx[into[0].p]] : null;
         const top = Math.max(floor, src ? src.y : floor);
         const b = {...s, x: ex, y: top, w: outW};
         let bottom = b.y + b.h;
         into.forEach((a, k) => {
-          const sb = boxes[idx[a.from]];
+          const sb = boxes[idx[a.p]];
           const ay = Math.min(b.y + 34 + k * 14, b.y + b.h - 12);
           const x1 = sb.x + sb.w + 3;
           const straight = ay > sb.y + 12 && ay < sb.y + sb.h - 12;
@@ -388,7 +450,7 @@ function draw() {
     let y = pad;
     const edgeBoxes = {};
     if (D.edges.length) {
-      out.push(`<text x="${bx + 4}" y="${y + 14}" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="var(--faint)">OUTSIDE</text>`);
+      out.push(`<text x="${bx + 4}" y="${y + 14}" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="var(--faint)">WHAT IT USES</text>`);
       y += 24;
       const n = D.edges.length, gw = 10, ew = (BW - (n - 1) * gw) / n;
       const sizes = D.edges.map((ed) => boxSize(ed, ew, true));
@@ -397,8 +459,8 @@ function draw() {
       y += eh;
     }
     // arrows from the first part go straight up; the others climb a lane each at the right
-    const upA = pe.filter((a) => idx[a.from] === 0), sideA = pe.filter((a) => idx[a.from] > 0);
-    const axOf = new Map(upA.map((a) => [a, edgeBoxes[a.to].x + 30 + upA.filter((x) => x.to === a.to).indexOf(a) * 12]));
+    const upA = pe.filter((a) => idx[a.p] === 0), sideA = pe.filter((a) => idx[a.p] > 0);
+    const axOf = new Map(upA.map((a) => [a, edgeBoxes[a.e].x + 30 + upA.filter((x) => x.e === a.e).indexOf(a) * 12]));
     const rxOf = new Map(sideA.map((a, k) => [a, bx + BW - 8 - k * 9]));
     const lx0 = (upA.length ? Math.max(...axOf.values()) : bx + 10) + 20;
     const lx1 = sideA.length ? Math.min(...rxOf.values()) - 12 : bx + BW;
@@ -424,7 +486,7 @@ function draw() {
     out.push(`<path d="${roughRect(bx, by, BW, bBottom - by, 18, "boundary")}" fill="none" stroke="var(--line2)" stroke-width="1.5" stroke-dasharray="7 6" stroke-linecap="round"/>`);
     let ly = gapTop + 16;
     pe.forEach((a, k) => {
-      const eb = edgeBoxes[a.to], sb = boxes[idx[a.from]];
+      const eb = edgeBoxes[a.e], sb = boxes[idx[a.p]];
       if (axOf.has(a)) {
         const x = axOf.get(a);
         drawArrow(a, [[x, sb.y - 3], [x, eb.y + eb.h + 4]], "npe" + k);

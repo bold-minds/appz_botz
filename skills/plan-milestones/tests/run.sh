@@ -32,13 +32,17 @@ trial() { # <arm> <case> <trial folder>
   local arm="$1" cdir="$HERE/cases/$2" dir="$3"
   local limit; limit="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["timeout_s"])' "$cdir/expect.json")"
   rm -rf "$dir"; mkdir -p "$dir/skills/plan-milestones" "$dir/skills/settle-question" "$dir/scripts" \
-    "$dir/skills/design-app/scripts" "$dir/skills/write-requirements"
+    "$dir/skills/design-app/scripts" "$dir/skills/write-requirements" "$dir/skills/design-system/scripts" \
+    "$dir/skills/design-api/scripts"
   cp -r "$cdir/case" "$dir/"
   cp "$SETTLE/SKILL.md" "$dir/skills/settle-question/"; cp -r "$SETTLE/scripts" "$dir/skills/settle-question/"
   cp "$TRACE" "$dir/scripts/"
   # the scripts plan-milestones' own read, beside it as in the plugin: what stands with design-app's check-design.py,
-  # the decision page with write-requirements' decisions.py and its template
+  # the decision page with write-requirements' decisions.py and its template, the tech design with design-system's
+  # check-system.py and the APIs it checks with design-api's check-api.py
   cp "$SKILLS/design-app/scripts/check-design.py" "$SKILLS/design-app/scripts/board.py" "$dir/skills/design-app/scripts/"
+  cp "$SKILLS/design-system/scripts/check-system.py" "$dir/skills/design-system/scripts/"
+  cp "$SKILLS/design-api/scripts/check-api.py" "$dir/skills/design-api/scripts/"
   cp -r "$SKILLS/write-requirements/scripts" "$SKILLS/write-requirements/templates" "$dir/skills/write-requirements/"
   rm -rf "$dir/skills/write-requirements/scripts/__pycache__"
   if [[ "$arm" == baseline ]]; then

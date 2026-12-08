@@ -1,0 +1,2 @@
+{"kind": "chaos", "timeout_s": 300, "design": "case/design", "round": "round-1", "requirements": "case/requirements",
+ "system": "case/system", "folder": "case/plan", "why": ["system open"]}

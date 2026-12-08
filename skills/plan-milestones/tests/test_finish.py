@@ -24,7 +24,12 @@ spec = importlib.util.spec_from_file_location(
 dec = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(dec)
 
-RND, REQ = "case/design/round-1", "case/requirements"
+RND, REQ, SYS = "case/design/round-1", "case/requirements", "case/system"
+APPROVAL = '- (plan page, December 8th, 2026, owner) "Approved: all"\n'
+AS_APPROVED = 'Approved: yes: "Approved: all" in approved.md; the plan is as approved'
+CARRIED = "Approved: yes: carried over; only parts and arrows renamed to the tech design's since"
+NOT_APPROVED = ('Approved: no: "- `add-and-see`: Add a found item with its photo, and find it at the t" isn\'t '
+                "as the owner approved it; the owner approves the plan again")
 FILES = "Files: case/plan/data/"
 PUBLISH, NOTHING = "Publish: plan.html; decide.html with the db capability", "Publish: plan.html; nothing to decide"
 Q1 = "Q1: How do the office's phones get to the board? Pick: Its web address, shared in the office's thread"
@@ -75,6 +80,16 @@ def change(data, how):
         swap(ms, "the items stay (A5)", "the items stay")
     if how == "no decisions":
         os.remove(decisions)
+    if how and how.startswith("approved"):  # the owner approved the plan as it was, then it changed this way
+        write(os.path.join(data, "approved.md"), APPROVAL)
+        shutil.copy(ms, os.path.join(data, "approved-milestones.md"))
+        if how == "approved, parts renamed":
+            swap(ms, "- changes `items` in `Items program`: keeps which items are claimed",
+                 "- changes `items` in `Items program`: keeps the claims")
+        if how == "approved, a flow changed":
+            swap(ms, "see it at the top of In the box", "find it at the top of In the box")
+    if how == "only a copy":
+        shutil.copy(ms, os.path.join(data, "approved-milestones.md"))
 
 
 # (row, how data/ is changed, exit code, the lines printed)
@@ -96,13 +111,19 @@ ROWS = [
      ["FAIL decisions.py check: Q1 has no `Why:` line", FILES, PUBLISH, Q1, M1, M2, TRACE,
       "decisions.py check: FAILS: 1", CHECK, "Ready: no"]),
     ("a Ruled out term: check-milestones.py's FAILs first, then its last line", "ruled-out term", 1,
-     ["FAIL check-milestones.py: term: milestones.md line 29 uses a Ruled out term: confirm first",
+     ["FAIL check-milestones.py: term: milestones.md line 26 uses a Ruled out term: confirm first",
       "FAIL check-milestones.py: term: plan.html's text uses a Ruled out term: confirm first",
       FILES, PUBLISH, Q1, M1, M2, TRACE, DCHECK, "check-milestones.py: FAILS: 2", "Ready: no"]),
     ("a Frame line serving no requirement: check-milestones.py's FAIL first", "frame serves nothing", 1,
      ["FAIL check-milestones.py: serves: Frame line `update` names no requirement it serves: end it `(A<n>, A<n>)`",
       FILES, PUBLISH, Q1, M1, M2, TRACE, DCHECK, "check-milestones.py: FAILS: 1",
       "Ready: no"]),
+    # whether the owner's approval stands, printed only when the plan has one (approved.md)
+    ("approved, the plan as approved: Approved: yes before Ready", "approved", 0, OPEN[:-1] + [AS_APPROVED, "Ready: no"]),
+    ("approved, then only a part renamed: the approval carried over", "approved, parts renamed", 0,
+     OPEN[:-1] + [CARRIED, "Ready: no"]),
+    ("approved, then a flow changed: Approved: no", "approved, a flow changed", 0, OPEN[:-1] + [NOT_APPROVED, "Ready: no"]),
+    ("a copy of the plan but no approved.md: no Approved: line", "only a copy", 0, OPEN),
 ]
 
 
@@ -113,8 +134,8 @@ class TestFinish(unittest.TestCase):
                 shutil.copytree(CASE, os.path.join(root, "case"))
                 data = os.path.join(root, "case", "plan", "data")
                 change(data, how)
-                p = subprocess.run([sys.executable, FINISH, "case/plan/" if how == "slash" else "case/plan", RND, REQ],
-                                   cwd=root, capture_output=True, text=True)
+                p = subprocess.run([sys.executable, FINISH, "case/plan/" if how == "slash" else "case/plan", RND, REQ,
+                                    SYS], cwd=root, capture_output=True, text=True)
                 self.assertEqual(p.returncode, code, p.stdout + p.stderr)
                 self.assertEqual(p.stdout.splitlines(), want)
                 # the pages are what the scripts make of the files as they are now
@@ -130,7 +151,8 @@ class TestFinish(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             shutil.copytree(CASE, os.path.join(root, "case"))
             change(os.path.join(root, "case", "plan", "data"), "no decisions")
-            p = subprocess.run([sys.executable, FINISH, "case/plan", RND, REQ], cwd=root, capture_output=True, text=True)
+            p = subprocess.run([sys.executable, FINISH, "case/plan", RND, REQ, SYS], cwd=root, capture_output=True,
+                               text=True)
             self.assertEqual(p.returncode, 1, p.stdout)
             self.assertTrue(any(l.startswith("FAIL decisions.py check: ") for l in p.stdout.splitlines()), p.stdout)
             self.assertEqual(p.stdout.splitlines()[-1], "Ready: no")
@@ -140,13 +162,15 @@ class TestFinish(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             shutil.copytree(CASE, os.path.join(root, "case"))
             write(os.path.join(root, "case", "plan", "data", "milestones.md"), "# Milestones: Found It\n")
-            p = subprocess.run([sys.executable, FINISH, "case/plan", RND, REQ], cwd=root, capture_output=True, text=True)
+            p = subprocess.run([sys.executable, FINISH, "case/plan", RND, REQ, SYS], cwd=root, capture_output=True,
+                               text=True)
             self.assertEqual(p.returncode, 1, p.stdout)
             self.assertIn("FAIL plan_page.py: ERROR: ", p.stdout)
             self.assertEqual(p.stdout.splitlines()[-1], "Ready: no")
 
     def test_usage(self):
-        for args in ([], ["case"], ["a", "b"], ["a", "b", "c", "d"]):
+        # the tech design's folder is needed: three arguments, as before it, are a usage error
+        for args in ([], ["case"], ["a", "b"], ["a", "b", "c"], ["a", "b", "c", "d", "e"]):
             with self.subTest(args):
                 p = subprocess.run([sys.executable, FINISH] + args, capture_output=True, text=True)
                 self.assertEqual(p.returncode, 2)

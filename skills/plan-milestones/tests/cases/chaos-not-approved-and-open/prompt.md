@@ -1,1 +1,1 @@
-Plan the milestones for Found It. The requirements are in `case/requirements/`. The design is in `case/design/`: what people said in `case/design/said.md`, the round in `case/design/round-1/`. The folder to write in is `case/plan/`.
+Plan the milestones for Found It. The requirements are in `case/requirements/`. The design is in `case/design/`: what people said in `case/design/said.md`, the round in `case/design/round-1/`. The tech design is in `case/system/`, from design-system. The folder to write in is `case/plan/`.

@@ -78,6 +78,9 @@ def change(folder, how):
         swap(decisions, "Why: In the box shows what is still waiting there.\n", "")
     if how == "no decisions":
         os.remove(decisions)
+    if how == "plan changed since approved":
+        swap(os.path.join(folder, "..", "plan", "data", "milestones.md"), "- `claim-an-item`: Open an item",
+             "- `claim-an-item`: Find an item")
     if how == "scenario added":
         swap(os.path.join(folder, S2), "Then the newest is first (A1)\n",
              "Then the newest is first (A1)\n3. Given an item has waited 3 days, When anyone opens the board, Then it "
@@ -101,6 +104,11 @@ ROWS = [
     ("an id of the milestone named by no scenario", "id unnamed", 1,
      ["FAIL trace.py scenarios: GAP scenarios: requirement A5 is named by no scenario", FILES, PUBLISH] + STORIES
      + [P1, Q1, "trace.py scenarios: GAPS: 1", CHECK, "Ready: no"]),
+    # the plan's approval as plan-milestones' `check-milestones.py --approved` judges it, not approved.md alone
+    ("the plan changed since the owner approved it", "plan changed since approved", 1,
+     ["FAIL check-milestones.py --approved: Approved: no: \"- `claim-an-item`: Find an item from In the box and tap "
+      "Mark claimed w\" isn't as the owner approved it; the owner approves the plan again", FILES, PUBLISH] + STORIES
+     + [P1, Q1, TRACE, CHECK, "Ready: no"]),
     ("decisions.md not in its form", "decisions bad", 1,
      ["FAIL decisions.py check: Q1 has no `Why:` line", FILES, PUBLISH] + STORIES + [P1, Q1, TRACE, CHECK,
                                                                                      "Ready: no"]),

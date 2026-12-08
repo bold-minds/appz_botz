@@ -4,9 +4,12 @@
     python3 plan_page.py <milestones.md> <out.html> [--app-colour #hex]
 
 Reads milestones.md in the plan-milestones contract's form and writes one self-contained page (inline CSS, SVG drawn
-in the page, no network): the whole app as a hand-drawn picture with each part and arrow marked by the milestone
-that adds or changes it, one card per milestone, what is not in any milestone yet and the defaults taken. Light and
-dark. A `## Cross-cutting` section in an older file is not shown: check-milestones.py fails it.
+in the page, no network): the whole app as a hand-drawn picture, from the parts and arrows the milestones name as the
+tech design does: each service with its components and the lettered arrows between them inside it, what the services
+use, and the numbered arrows between them, each marked by the milestone that adds it and ringed by those that change
+it; then one card per milestone (its flows, the components and arrows it adds or changes, and Milestone 1's Frame),
+what is not in any milestone yet and the defaults taken. Light and dark. An older file's `## The whole app` is drawn
+as it was, and a `## Cross-cutting` section is not shown: check-milestones.py fails both.
 --app-colour colours Milestone 1 and the app's mark; the other milestones take a fixed, colour-blind-checked order.
 """
 import argparse
@@ -25,8 +28,12 @@ TICK = re.compile(r"`([^`]+)`")
 WHOLE_PART = re.compile(r"^\s*[-*]\s+`([^`]+)`\s*:\s*(\S.*)$")
 WHOLE_ARROW = re.compile(r"^\s*[-*]\s+`([^`]+)`\s*(?:→|->)\s*`([^`]+)`\s*:\s*(\S.*)$")
 FLOW = re.compile(r"^\s*[-*]\s+`([^`]+)`\s*:\s*(\S.*)$")
-PART = re.compile(r"^\s*[-*]\s+(adds|changes)\s+`([^`]+)`\s*:\s*(\S.*)$")
-ARROW = re.compile(r"^\s*[-*]\s+(adds|changes)\s+`([^`]+)`\s*(?:→|->)\s*`([^`]+)`\s*:\s*(\S.*)$")
+# a part is a component of the tech design, in its service: ``- adds `store` in `server`: <what>``
+PART = re.compile(r"^\s*[-*]\s+(adds|changes)\s+`([^`]+)`(?:\s+in\s+`([^`]+)`)?\s*:\s*(\S.*)$")
+# an arrow carries the tech design's number (between services) or letter (inside one): ``- adds (1) `a` -> `b`: …``
+ARROW = re.compile(r"^\s*[-*]\s+(adds|changes)\s+(?:\(([0-9a-z]+)\)\s+)?`([^`]+)`\s*(?:→|->)\s*`([^`]+)`\s*:\s*(\S.*)$")
+LATER_PART = re.compile(r"^\s*[-*]\s+`([^`]+)`\s+in\s+`([^`]+)`\s*:")
+LATER_ARROW = re.compile(r"^\s*[-*]\s+\(([0-9a-z]+)\)\s+`([^`]+)`\s*(?:→|->)\s*`([^`]+)`\s*:")
 ID = re.compile(r"\b([A-Z][A-Z0-9]*-\d+|[A-Z]{1,3}\d+)\b")
 
 
@@ -60,7 +67,8 @@ def blocks(lines):
 def parse(text):
     first = re.search(r"^#\s+Milestones:\s*(.+)$", text, re.M)
     app = first.group(1).strip() if first else "the app"
-    plan = {"app": app, "parts": [], "arrows": [], "edges": [], "milestones": [], "notyet": [], "defaults": []}
+    plan = {"app": app, "parts": [], "arrows": [], "edges": [], "milestones": [], "notyet": [], "defaults": [],
+            "later_parts": [], "later_arrows": []}
     for head, lines in sections(text):
         low = head.lower()
         m = re.match(r"^Milestone\s+(\d+)\b[:.]?\s*(.*)", head)
@@ -82,12 +90,13 @@ def parse(text):
             for line in b.get("parts", []):
                 p = PART.match(line)
                 if p:
-                    ms["parts"].append({"op": p.group(1), "name": p.group(2), "text": p.group(3).strip()})
+                    ms["parts"].append({"op": p.group(1), "name": p.group(2), "service": p.group(3) or "",
+                                        "text": p.group(4).strip()})
             for line in b.get("arrows", []):
                 a = ARROW.match(line)
                 if a:
-                    ms["arrows"].append({"op": a.group(1), "from": a.group(2), "to": a.group(3),
-                                         "text": a.group(4).strip()})
+                    ms["arrows"].append({"op": a.group(1), "mark": a.group(2) or "", "from": a.group(3),
+                                         "to": a.group(4), "text": a.group(5).strip()})
             for line in b.get("frame", []):
                 f = re.match(r"^\s*[-*]\s+([^:]+):\s*(\S.*)$", line)
                 if f:
@@ -112,6 +121,11 @@ def parse(text):
                 t = re.sub(r"^\s*[-*]\s+", "", line).strip()
                 if re.match(r"^\s*[-*]\s+", line) and t.lower().strip(".") not in ("none", "nothing"):
                     plan["notyet"].append(t)
+                lp, la = LATER_PART.match(line), LATER_ARROW.match(line)
+                if lp:
+                    plan["later_parts"].append({"name": lp.group(1), "service": lp.group(2)})
+                if la:
+                    plan["later_arrows"].append({"mark": la.group(1), "from": la.group(2), "to": la.group(3)})
         elif low.startswith("defaults taken"):
             for line in lines:
                 if re.match(r"^\s*[-*]\s+", line):
@@ -146,29 +160,91 @@ def colours(n, app):
 
 
 def diagram_data(plan):
-    added, changed = {}, {}
+    """The picture's data, from the milestones alone: each service the parts sit in, holding its components and the
+    lettered arrows between them; each box a numbered arrow reaches that is no service (what the services use); and
+    the numbered arrows. Each is marked by the milestone that adds it and the milestones that change it; what waits
+    under Not in any milestone yet is drawn unmarked. An older plan's parts, with no service named, are boxes of their
+    own, and its `## The whole app` is read as it was."""
+    boxes, comps, letters = {}, {}, {}
+
+    def box(name, what=""):
+        if name not in boxes:
+            boxes[name] = {"name": name, "what": what, "added": None, "changed": [], "comps": [], "letters": []}
+        return boxes[name]
+
+    def mark(item, n, op):
+        if op == "adds" and item["added"] is None:
+            item["added"] = n
+        elif op != "adds" and n not in item["changed"]:
+            item["changed"].append(n)
+
+    def comp(service, name):
+        if (service, name) not in comps:
+            comps[(service, name)] = {"name": name, "added": None, "changed": []}
+            box(service)["comps"].append(comps[(service, name)])
+        return comps[(service, name)]
+
+    for p in plan["parts"]:
+        box(p["name"], p["what"])
     for ms in plan["milestones"]:
         for p in ms["parts"]:
-            if p["op"] == "adds":
-                added.setdefault(p["name"], ms["n"])
+            if p["service"]:
+                mark(comp(p["service"], p["name"]), ms["n"], p["op"])
             else:
-                changed.setdefault(p["name"], [])
-                if ms["n"] not in changed[p["name"]]:
-                    changed[p["name"]].append(ms["n"])
-    parts = [{"name": p["name"], "what": p["what"], "added": added.get(p["name"]),
-              "changed": [n for n in changed.get(p["name"], []) if n != added.get(p["name"])]} for p in plan["parts"]]
-    arrows = []
+                mark(box(p["name"], p["text"] if p["op"] == "adds" else ""), ms["n"], p["op"])
+    for p in plan["later_parts"]:
+        comp(p["service"], p["name"])
+    home = {name: service for service, name in comps}
+
+    def letter(mk, frm, to):
+        service = home.get(frm) or home.get(to)
+        if not service:
+            return None
+        if (service, mk) not in letters:
+            letters[(service, mk)] = {"mark": mk, "from": frm, "to": to, "added": None, "changed": []}
+            boxes[service]["letters"].append(letters[(service, mk)])
+        return letters[(service, mk)]
+
+    arrows = {}
+
+    def arrow(mk, frm, to, what=""):
+        if (mk, frm, to) not in arrows:
+            arrows[(mk, frm, to)] = {"mark": mk, "from": frm, "to": to, "what": what, "lines": []}
+        return arrows[(mk, frm, to)]
+
     for a in plan["arrows"]:
-        lines = []
-        for ms in plan["milestones"]:
-            for x in ms["arrows"]:
-                if x["from"] == a["from"] and x["to"] == a["to"]:
-                    lines.append({"m": ms["n"], "text": x["text"], "adds": x["op"] == "adds"})
-        if not lines:
-            lines = [{"m": None, "text": a["what"], "adds": True}]
+        arrow("", a["from"], a["to"], a["what"])
+    for ms in plan["milestones"]:
+        for a in ms["arrows"]:
+            if a["mark"] and not a["mark"].isdigit():
+                x = letter(a["mark"], a["from"], a["to"])
+                if x:
+                    mark(x, ms["n"], a["op"])
+                    continue
+            arrow(a["mark"], a["from"], a["to"])["lines"].append({"m": ms["n"], "text": a["text"],
+                                                                  "adds": a["op"] == "adds"})
+    for a in plan["later_arrows"]:
+        if a["mark"].isdigit() or not letter(a["mark"], a["from"], a["to"]):
+            arrow(a["mark"], a["from"], a["to"], "not in any milestone yet")
+    for b in boxes.values():
+        if b["comps"]:  # a service comes with its first component; its components carry the changes
+            got = [c["added"] for c in b["comps"] if c["added"]]
+            b["added"], b["changed"] = (min(got) if got else None), []
+        for x in b["comps"] + b["letters"]:
+            x["changed"] = [n for n in x["changed"] if n != x["added"]]
+        b["changed"] = [n for n in b["changed"] if n != b["added"]]
+    out = []
+    for a in arrows.values():
+        lines = a["lines"] or [{"m": None, "text": a["what"], "adds": True}]
         added_by = next((l["m"] for l in lines if l["adds"]), lines[0]["m"])
-        arrows.append({"from": a["from"], "to": a["to"], "what": a["what"], "added": added_by, "lines": lines})
-    return {"app": plan["app"], "parts": parts, "edges": plan["edges"], "arrows": arrows,
+        out.append({"mark": a["mark"], "from": a["from"], "to": a["to"], "what": a["what"], "added": added_by,
+                    "lines": lines})
+    edges = [dict(x) for x in plan["edges"]]
+    for a in out:  # each end that is no service: what the services use
+        for end in (a["from"], a["to"]):
+            if end not in boxes and all(x["name"] != end for x in edges):
+                edges.append({"name": end, "what": ""})
+    return {"app": plan["app"], "parts": list(boxes.values()), "edges": edges, "arrows": out,
             "milestones": [{"n": m["n"], "name": m["name"]} for m in plan["milestones"]]}
 
 
@@ -199,7 +275,10 @@ def split_reason(s):
 
 
 def cap(s):
-    return s[:1].upper() + s[1:] if s else s
+    """Start a line with a capital, unless it starts with a name written as code (`feeds.json`, `items.list`)."""
+    if not s or not re.fullmatch(r"[a-z][a-z'’]*[,;:]?", s.split(" ", 1)[0]):
+        return s
+    return s[:1].upper() + s[1:]
 
 
 def render(plan, app_colour):
@@ -218,8 +297,16 @@ def render(plan, app_colour):
                         for f in m["flows"])
         parts = "".join(
             f'<li><span class="op {p["op"]}">{"Adds" if p["op"] == "adds" else "Changes"}</span>'
-            f'<span><b class="pn">{e(p["name"])}</b><span class="soft">{inline(cap(p["text"]))}</span></span></li>'
+            f'<span><b class="pn">{e(p["name"])}'
+            + (f'<span class="in"> in {e(p["service"])}</span>' if p["service"] else "")
+            + f'</b><span class="soft">{inline(cap(p["text"]))}</span></span></li>'
             for p in m["parts"])
+        arrows = "".join(
+            f'<li><span class="op {a["op"]}">{"Adds" if a["op"] == "adds" else "Changes"}</span>'
+            f'<span><b class="pn">' + (f'<span class="mk">{e(a["mark"])}</span>' if a["mark"] else "")
+            + f'{e(a["from"])} → {e(a["to"])}</b><span class="soft">{inline(cap(a["text"]))}</span></span></li>'
+            for a in m["arrows"])
+        arrows = f'<h4>Arrows</h4>\n    <ul class="parts">{arrows}</ul>' if arrows else ""
         frame = ""
         if m["frame"]:
             rows = "".join(f'<div class="fr"><dt>{e(cap(f["key"]))}</dt><dd>{inline(cap(f["text"]))}</dd></div>'
@@ -242,6 +329,7 @@ def render(plan, app_colour):
     <ul class="flows">{flows}</ul>
     <h4>Parts</h4>
     <ul class="parts">{parts}</ul>
+    {arrows}
     {frame}
     <p class="ids" title="Requirements placed here">{ids}</p>
   </article>
@@ -255,7 +343,7 @@ def render(plan, app_colour):
 
     notyet = ""
     if plan["notyet"]:
-        notyet = ('<h2 id="not-yet">Not in any milestone yet</h2><p class="sub">Said to come later, or only a thought.'
+        notyet = ('<h2 id="not-yet">Not in any milestone yet</h2><p class="sub">Said to come later, only a thought, or not built at this time.'
                   '</p><div class="card"><ul class="defaults">'
                   + "".join(f"<li>{inline(x)}</li>" for x in plan["notyet"]) + "</ul></div>")
 
@@ -342,6 +430,8 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
 .flows li:first-child>span:last-child{border-top:0;padding-top:0}
 .flows li:first-child>.chip{margin-top:1px}
 .pn{display:block;font-weight:600}
+.pn .in{font-weight:400;color:var(--faint)}
+.mk{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-right:7px;border-radius:999px;border:1.5px solid var(--c);color:var(--c);font-size:11.5px;font-weight:700;vertical-align:1px}
 .chip{flex:none;font:600 13px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:6px;padding:5px 8px;white-space:nowrap}
 .parts li{display:flex;gap:10px;align-items:baseline;padding:3px 0;font-size:15.5px;line-height:1.5}
 .op{flex:none;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:5px;padding:2px 6px;min-width:68px;text-align:center}
@@ -396,11 +486,11 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
 </header>
 <main class="col">
   <h2 id="whole-app">The whole app</h2>
-  <p class="sub">Each part and arrow carries the milestone that adds it; small rings mark the milestones that change it.</p>
+  <p class="sub">The tech design's services, their components and arrows; each carries the milestone that adds it, and small rings mark the milestones that change it.</p>
   <div class="card pic">
-    <div id="diagram" role="img" aria-label="The whole app: its parts, the arrows between them and what crosses each, marked by milestone"></div>
+    <div id="diagram" role="img" aria-label="The whole app: its services and their components, the arrows between them and what crosses each, marked by milestone"></div>
     <div class="legend" id="legend">{{LEGEND}}</div>
-    <div class="key"><span><span class="sw"></span>a part we build</span><span><span class="dash"></span>outside, not ours</span><span><span class="ring">2</span>changed in that milestone</span></div>
+    <div class="key"><span><span class="sw"></span>a service we build</span><span><span class="dash"></span>what it uses</span><span><span class="ring">2</span>changed in that milestone</span></div>
   </div>
 
   <h2 id="milestones">The milestones</h2>
@@ -471,23 +561,31 @@ const col = (m) => m ? `var(--m${m})` : "var(--faint)";
 function draw() {
   const W = Math.max(300, Math.round(host.clientWidth));
   const narrow = W < 620;
-  const S = narrow ? {title: 15, desc: 13, lab: 13, lh: 18.5, dlh: 18.5} : {title: 16.5, desc: 14, lab: 13.5, lh: 19, dlh: 20};
+  const S = narrow ? {title: 15, desc: 13, lab: 13, lh: 18.5, dlh: 18.5, row: 32, lrow: 26, comp: 14}
+    : {title: 16.5, desc: 14, lab: 13.5, lh: 19, dlh: 20, row: 34, lrow: 27, comp: 14.5};
   const out = [];
   const pad = 2;
-  // measure a part or edge box
+  // measure a service or edge box: its name, what it is, and a service's components and lettered arrows inside it
+  // on a phone what the services use sits in one row at the top: its boxes take a smaller name and less room around it
+  const tight = (isEdge) => isEdge && narrow;
+  const E = {pad: 8, title: 12.5, lh: 16};
   function boxSize(item, w, isEdge) {
-    const badge = isEdge ? 0 : 46;
-    const tl = wrap(item.name, w - 32 - badge, S.title, 650);
-    const dl = wrap(item.what, w - 32, S.desc);
+    const badge = isEdge ? 0 : 46, ip = tight(isEdge) ? E.pad : 16;
+    const tl = wrap(item.name, w - 2 * ip - badge, tight(isEdge) ? E.title : S.title, 650);
+    const dl = item.what ? wrap(item.what, w - 2 * ip, S.desc) : [];
     const ch = !isEdge && item.changed && item.changed.length;
-    const h = 18 + tl.length * 22 + 4 + dl.length * S.dlh + (ch ? 34 : 0) + 14;
+    const comps = isEdge ? [] : (item.comps || []), lets = isEdge ? [] : (item.letters || []);
+    const h = 18 + tl.length * (tight(isEdge) ? E.lh : 22) + 4 + dl.length * S.dlh + (ch ? 34 : 0)
+      + (comps.length ? 8 + comps.length * S.row : 0) + (lets.length ? 34 + lets.length * S.lrow : 0) + 14;
     return {tl, dl, h};
   }
   // measure an arrow's list of what crosses it, milestone by milestone
-  // head: name the arrow ("cli → store") when the list could be read as another arrow's
+  // head: the arrow's number and ends ("(1) cli → store"); without a number, its ends when the list could be read as
+  // another arrow's
   function labelList(arrow, w, head) {
     const rows = arrow.lines.map((l) => ({...l, wl: wrap(l.text, w - 44, S.lab, l.adds ? 500 : 400)}));
-    const hd = head ? wrap(`${arrow.from} → ${arrow.to}`, w, 12, 600) : [];
+    const ends = `${arrow.from} → ${arrow.to}`;
+    const hd = arrow.mark ? wrap(`(${arrow.mark}) ${ends}`, w, 12, 600) : head ? wrap(ends, w, 12, 600) : [];
     const h = rows.reduce((s, r) => s + r.wl.length * S.lh + 7, 0) - 7 + hd.length * 16 + (hd.length ? 4 : 0);
     return {rows, h, w, hd};
   }
@@ -504,8 +602,23 @@ function draw() {
       yy += r.wl.length * S.lh + 7;
     }
   }
+  // a component's or lettered arrow's marks, right-aligned at x on the line y: the milestone that adds it, then a ring
+  // for each that changes it; "not yet" when no milestone adds it
+  function marks(x, y, item) {
+    let rx = x;
+    for (const k of [...(item.changed || [])].reverse()) {
+      out.push(`<circle cx="${f1(rx - 9)}" cy="${f1(y)}" r="9" fill="var(--card)" stroke="${col(k)}" stroke-width="1.6"/><text x="${f1(rx - 9)}" y="${f1(y + 3.8)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${col(k)}">${k}</text>`);
+      rx -= 23;
+    }
+    if (item.added) {
+      out.push(`<rect x="${f1(rx - 34)}" y="${f1(y - 9)}" width="34" height="18" rx="9" fill="${col(item.added)}"/><text x="${f1(rx - 17)}" y="${f1(y + 4)}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--on)">M${item.added}</text>`);
+    } else {
+      out.push(`<text x="${f1(rx)}" y="${f1(y + 4)}" text-anchor="end" font-size="12" fill="var(--faint)">not yet</text>`);
+    }
+  }
+  const msOf = (x) => [x.added, ...(x.changed || [])].filter(Boolean);
   function drawPart(p, b) {
-    const ms = [p.added, ...(p.changed || [])].filter(Boolean).join(" ");
+    const ms = [...new Set([...msOf(p), ...(p.comps || []).flatMap(msOf), ...(p.letters || []).flatMap(msOf)])].join(" ");
     out.push(`<g id="part-${esc(p.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"))}" data-ms="${ms}">`);
     out.push(`<path d="${roughRect(b.x, b.y, b.w, b.h, 14, "p" + p.name)}" fill="color-mix(in srgb, ${col(p.added)} 8%, var(--card))" stroke="${col(p.added)}" stroke-width="2" stroke-linecap="round"/>`);
     out.push(`<path d="${roughRect(b.x + 1.5, b.y + 1, b.w - 2, b.h - 1.5, 14, "q" + p.name)}" fill="none" stroke="${col(p.added)}" stroke-width=".8" opacity=".35"/>`);
@@ -526,18 +639,49 @@ function draw() {
         out.push(`<g data-ms="${c}"><circle cx="${f1(cx)}" cy="${f1(cy)}" r="10" fill="var(--card)" stroke="${col(c)}" stroke-width="1.8"/><text x="${f1(cx)}" y="${f1(cy + 4)}" text-anchor="middle" font-size="11" font-weight="700" fill="${col(c)}">${c}</text></g>`);
         cx += 26;
       }
+      y += 34;
+    }
+    if (p.comps && p.comps.length) {  // the service's components, each marked by the milestone that adds it
+      y += 8;
+      for (const c of p.comps) {
+        const cy = y + (S.row - 6) / 2 + 2;
+        out.push(`<g data-ms="${msOf(c).join(" ")}">`);
+        out.push(`<path d="${roughRect(b.x + 12, y + 2, b.w - 24, S.row - 6, 9, "c" + p.name + c.name)}" fill="color-mix(in srgb, ${col(c.added)} 10%, var(--card))" stroke="${col(c.added)}" stroke-width="1.3" stroke-opacity=".6"${c.added ? "" : ' stroke-dasharray="5 4"'}/>`);
+        out.push(`<text x="${f1(b.x + 26)}" y="${f1(cy + 5)}" font-size="${S.comp}" font-weight="600" fill="var(--ink)">${esc(c.name)}</text>`);
+        marks(b.x + b.w - 22, cy, c);
+        out.push(`</g>`);
+        y += S.row;
+      }
+    }
+    if (p.letters && p.letters.length) {  // the calls and events between its components, by letter
+      y += 10;
+      out.push(`<text x="${f1(b.x + 16)}" y="${f1(y + 14)}" font-size="11.5" font-weight="700" letter-spacing="1" fill="var(--faint)">INSIDE IT</text>`);
+      y += 24;
+      for (const l of p.letters) {
+        const ly = y + S.lrow / 2;
+        out.push(`<g data-ms="${msOf(l).join(" ")}">`);
+        out.push(`<circle cx="${f1(b.x + 27)}" cy="${f1(ly)}" r="9.5" fill="var(--card)" stroke="${col(l.added)}" stroke-width="1.5"/><text x="${f1(b.x + 27)}" y="${f1(ly + 4)}" text-anchor="middle" font-size="11" font-weight="700" fill="${col(l.added)}">${esc(l.mark)}</text>`);
+        const room = b.w - 24 - 44 - 34 - 23 * (l.changed || []).length - 16;
+        const txt = wrap(`${l.from} → ${l.to}`, room, S.lab)[0] + (tw(`${l.from} → ${l.to}`, S.lab) > room ? "…" : "");
+        out.push(`<text x="${f1(b.x + 44)}" y="${f1(ly + 4.5)}" font-size="${S.lab}" fill="var(--soft)">${esc(txt)}</text>`);
+        marks(b.x + b.w - 22, ly, l);
+        out.push(`</g>`);
+        y += S.lrow;
+      }
     }
     out.push(`</g>`);
   }
   function drawEdge(ed, b) {
     out.push(`<g id="edge-${esc(ed.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"))}">`);
     out.push(`<path d="${roughRect(b.x, b.y, b.w, b.h, 14, "e" + ed.name)}" fill="var(--bg)" stroke="var(--faint)" stroke-width="1.6" stroke-dasharray="6 5" stroke-linecap="round"/>`);
-    b.tl.forEach((t, i) => out.push(`<text x="${f1(b.x + 16)}" y="${f1(b.y + 34 + i * 22)}" font-size="${S.title}" font-weight="650" fill="var(--ink)">${esc(t)}</text>`));
-    const y = b.y + 18 + b.tl.length * 22 + 4;
-    b.dl.forEach((t, i) => out.push(`<text x="${f1(b.x + 16)}" y="${f1(y + 14 + i * S.dlh)}" font-size="${S.desc}" fill="var(--soft)">${esc(t)}</text>`));
+    const ip = narrow ? E.pad : 16, lh = narrow ? E.lh : 22, fs = narrow ? E.title : S.title;
+    b.tl.forEach((t, i) => out.push(`<text x="${f1(b.x + ip)}" y="${f1(b.y + 12 + lh + i * lh)}" font-size="${fs}" font-weight="650" fill="var(--ink)">${esc(t)}</text>`));
+    const y = b.y + 18 + b.tl.length * lh + 4;
+    b.dl.forEach((t, i) => out.push(`<text x="${f1(b.x + ip)}" y="${f1(y + 14 + i * S.dlh)}" font-size="${S.desc}" fill="var(--soft)">${esc(t)}</text>`));
     out.push(`</g>`);
   }
   function drawArrow(a, pts, key) {
+    if (a.rev) pts = pts.slice().reverse();  // it comes from what the services use, into the service
     const {d, head} = roughArrow(pts, key);
     const ms = [...new Set(a.lines.map((l) => l.m).filter(Boolean))].join(" ");
     out.push(`<g data-ms="${ms}" fill="none" stroke="${col(a.added)}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/><path d="${head}"/></g>`);
@@ -545,10 +689,12 @@ function draw() {
   const idx = Object.fromEntries(D.parts.map((p, i) => [p.name, i]));
   const isEdge = new Set(D.edges.map((x) => x.name));
   const pp = D.arrows.filter((a) => a.from in idx && a.to in idx);
-  const pe = D.arrows.filter((a) => a.from in idx && isEdge.has(a.to));
+  // an arrow between a service and what it uses: p its service end, e the other; rev when it comes into the service
+  const pe = D.arrows.filter((a) => (a.from in idx && isEdge.has(a.to)) || (a.to in idx && isEdge.has(a.from)))
+    .map((a) => Object.assign(a, a.from in idx ? {p: a.from, e: a.to, rev: false} : {p: a.to, e: a.from, rev: true}));
   const far = (a) => Math.abs(idx[a.to] - idx[a.from]) > 1;  // goes round the side, past other parts
   const lanes = pp.filter(far), nL = lanes.length;
-  const src = (ed) => Math.min(...pe.filter((a) => a.to === ed.name).map((a) => idx[a.from]), 99);
+  const src = (ed) => Math.min(...pe.filter((a) => a.e === ed.name).map((a) => idx[a.p]), 99);
   D.edges.sort((a, b) => src(a) - src(b));
   function gapLists(i, w) {
     const mine = pp.filter((a) => Math.min(idx[a.from], idx[a.to]) === i);
@@ -609,17 +755,17 @@ function draw() {
     let elbows = 0;
     if (D.edges.length) {
       const ex = W - pad - outW;
-      out.push(`<text x="${ex + 4}" y="${by + 28}" font-size="12" font-weight="700" letter-spacing="1.2" fill="var(--faint)">OUTSIDE</text>`);
+      out.push(`<text x="${ex + 4}" y="${by + 28}" font-size="12" font-weight="700" letter-spacing="1.2" fill="var(--faint)">WHAT IT USES</text>`);
       let floor = by + 46;
       D.edges.forEach((ed, ei) => {
         const s = boxSize(ed, outW, true);
-        const into = pe.filter((a) => a.to === ed.name);
-        const src = into.length ? boxes[idx[into[0].from]] : null;
+        const into = pe.filter((a) => a.e === ed.name);
+        const src = into.length ? boxes[idx[into[0].p]] : null;
         const top = Math.max(floor, src ? src.y : floor);
         const b = {...s, x: ex, y: top, w: outW};
         let bottom = b.y + b.h;
         into.forEach((a, k) => {
-          const sb = boxes[idx[a.from]];
+          const sb = boxes[idx[a.p]];
           const ay = Math.min(b.y + 34 + k * 14, b.y + b.h - 12);
           const x1 = sb.x + sb.w + 3;
           const straight = ay > sb.y + 12 && ay < sb.y + sb.h - 12;
@@ -640,7 +786,7 @@ function draw() {
     let y = pad;
     const edgeBoxes = {};
     if (D.edges.length) {
-      out.push(`<text x="${bx + 4}" y="${y + 14}" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="var(--faint)">OUTSIDE</text>`);
+      out.push(`<text x="${bx + 4}" y="${y + 14}" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="var(--faint)">WHAT IT USES</text>`);
       y += 24;
       const n = D.edges.length, gw = 10, ew = (BW - (n - 1) * gw) / n;
       const sizes = D.edges.map((ed) => boxSize(ed, ew, true));
@@ -649,8 +795,8 @@ function draw() {
       y += eh;
     }
     // arrows from the first part go straight up; the others climb a lane each at the right
-    const upA = pe.filter((a) => idx[a.from] === 0), sideA = pe.filter((a) => idx[a.from] > 0);
-    const axOf = new Map(upA.map((a) => [a, edgeBoxes[a.to].x + 30 + upA.filter((x) => x.to === a.to).indexOf(a) * 12]));
+    const upA = pe.filter((a) => idx[a.p] === 0), sideA = pe.filter((a) => idx[a.p] > 0);
+    const axOf = new Map(upA.map((a) => [a, edgeBoxes[a.e].x + 30 + upA.filter((x) => x.e === a.e).indexOf(a) * 12]));
     const rxOf = new Map(sideA.map((a, k) => [a, bx + BW - 8 - k * 9]));
     const lx0 = (upA.length ? Math.max(...axOf.values()) : bx + 10) + 20;
     const lx1 = sideA.length ? Math.min(...rxOf.values()) - 12 : bx + BW;
@@ -676,7 +822,7 @@ function draw() {
     out.push(`<path d="${roughRect(bx, by, BW, bBottom - by, 18, "boundary")}" fill="none" stroke="var(--line2)" stroke-width="1.5" stroke-dasharray="7 6" stroke-linecap="round"/>`);
     let ly = gapTop + 16;
     pe.forEach((a, k) => {
-      const eb = edgeBoxes[a.to], sb = boxes[idx[a.from]];
+      const eb = edgeBoxes[a.e], sb = boxes[idx[a.p]];
       if (axOf.has(a)) {
         const x = axOf.get(a);
         drawArrow(a, [[x, sb.y - 3], [x, eb.y + eb.h + 4]], "npe" + k);
@@ -762,8 +908,10 @@ def main():
     page = render(plan, a.app_colour)
     with open(a.out, "w", encoding="utf-8") as f:
         f.write(page)
-    print(f"Wrote {a.out}: {len(plan['milestones'])} milestones, {len(plan['parts'])} parts, "
-          f"{len(plan['arrows'])} arrows, {len(plan['edges'])} outside edges")
+    d = diagram_data(plan)
+    print(f"Wrote {a.out}: {len(plan['milestones'])} milestones, {len(d['parts'])} services, "
+          f"{sum(len(p['comps']) for p in d['parts'])} components, "
+          f"{len(d['arrows']) + sum(len(p['letters']) for p in d['parts'])} arrows, {len(d['edges'])} used")
     return 0
 
 
