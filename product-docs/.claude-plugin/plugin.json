@@ -1,0 +1,15 @@
+{
+  "name": "product-docs",
+  "version": "0.1.0",
+  "description": "One keeper for a product's small set of documents. Every other agent hands it what it found or decided; it decides what is worth keeping, writes it in the file's shape, and holds each file to its length. It never creates a file and never edits the owner's requirements.",
+  "author": {
+    "name": "Bold Minds"
+  },
+  "license": "MIT",
+  "keywords": [
+    "documentation",
+    "requirements",
+    "decision-log",
+    "single-source-of-truth"
+  ]
+}
