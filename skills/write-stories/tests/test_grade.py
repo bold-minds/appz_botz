@@ -94,6 +94,8 @@ def found_draft(brk):
                             'opens the board, ' + UNTRACED,
                      '2. Given the box holds "Blue umbrella" for 3 days and "Car keys on a red ring" for 1 day, When '
                      'anyone opens the board, Then "Blue umbrella" is first')
+    if brk == "a later milestone's control":
+        f[S3] = swap(f[S3], CLAIMED, "Then the board keeps it as claimed and shows Print label (A4, A5)")
     if brk == "goal not listed":
         del f["whole.md"]
     if brk == "goal and a behaviour listed":
@@ -370,6 +372,7 @@ ACTION = "every When is something"
 CONCRETE = "every Given carries"
 DUPLICATE = "no two scenarios share"
 LAYOUT = "no Then is only where things sit"
+LATER = "no scenario names a thing only a later milestone's plan lines name"
 WHOLE_FORM = "whole.md lists each requirement"
 WHOLE_EXACT = "whole.md lists exactly"
 SCREEN_DATA = 'some story shows "Blue umbrella"'
@@ -388,6 +391,8 @@ ROWS = [
     ("a Ruled out term", I, "ruled-out term", [TERM, CONFIRM]),
     ("a quote of words a later line replaced", I, "replaced quoted", [QUOTE, OFF]),
     ("words a later line replaced, unquoted: only the case's words catch it", I, "replaced words unquoted", [OFF]),
+    ("a control only a later milestone builds, from a requirement's words", I, "a later milestone's control",
+     [LATER, 'no story says "Print label"']),
     ("an id that is no requirement", I, "id no requirement", [IDS]),
     ("an id of the milestone named by no scenario", I, "id unnamed", [TRACE_OK, "a scenario shows A5"]),
     ("Design: naming another row", I, "design row wrong", [DESIGN]),

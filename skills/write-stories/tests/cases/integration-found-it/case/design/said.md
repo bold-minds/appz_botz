@@ -8,6 +8,7 @@ Source: the office team's planning thread, by message number, then the design bo
 - (msg 3, front desk) "When the owner picks it up, take it off the board."
 - (msg 4, office manager) "Maybe one day it could text people when something of theirs turns up."
 - (msg 5, office manager) "It's only for us in the office."
+- (msg 6, front desk) "Later, a Print label button on an item for its shelf."
 - (design board comment on One item, phone, December 7th, 2026, owner, replaces "take it off the board") "It isn't removed, it's claimed. Call the button 'Mark claimed'."
 - (decision page, December 7th, 2026, owner, rejected P1) "Taking an item off the board asks you to confirm first."
 - (decision page, December 7th, 2026, owner, accepted P2) "Each item shows how many days it has been in the box."

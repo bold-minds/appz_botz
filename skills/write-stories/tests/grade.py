@@ -174,6 +174,7 @@ else:
                        ("no ## Ruled out term in a story", ("term:",)),
                        ("every When is something someone or something does, never only looking", ("action:",)),
                        ("no Then is only where things sit or how they look", ("layout:",)),
+                       ("no scenario names a thing only a later milestone's plan lines name", ("later:",)),
                        ("every Given carries a number, a quoted text or a name from the design", ("concrete:",)),
                        ("no two scenarios share a Given and a When", ("duplicate:",)),
                        ("whole.md lists each requirement no behaviour shows with its id and a reason", ("whole:",))):

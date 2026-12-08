@@ -23,6 +23,16 @@ Frame:
 - get the board: open its web address, shared in the office's thread, on a phone (A1)
 - update: a new version of the board and the server takes over the next time the board is opened; the items stay (A5)
 
+## Milestone 2: Print shelf labels
+After it, the office can: print an item's shelf label.
+Requirements: A7
+Flows:
+- `print-a-label`: Open an item and tap Print label to print its shelf label.
+Parts:
+- changes `The board`: Print label on One item
+Arrows:
+- changes `The board` -> `Office server`: the label's items
+
 ## Not in any milestone yet
 
 ## Defaults taken

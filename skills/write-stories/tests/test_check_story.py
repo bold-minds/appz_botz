@@ -36,6 +36,22 @@ A7 = ("## Where it's kept", "## Where it's found\n\n**A7. Each item says who fou
 M2 = ("## Not in any milestone yet", "## Milestone 2: Who found it\nAfter it, the office can: see who found an item.\n"
                                     "Requirements: A7\nFlows:\n- `who-found-it`: One item says who found it.\nParts:\n"
                                     "- changes `The board`: who found it\n\n## Not in any milestone yet")
+# a second milestone that builds a control the first doesn't: its plan lines name Print label (and a part, Label printer)
+M2_PRINT = ("## Not in any milestone yet", "## Milestone 2: Print a label\nAfter it, the office can: print an item's "
+            "label.\nRequirements: A7\nFlows:\n- `print-a-label`: Tap Print label on One item.\nParts:\n- adds `Label "
+            "printer`: Print label on One item\nArrows:\n- changes `The board` -> `Office server`: nothing\n\n## Not in "
+            "any milestone yet")
+M2_ARROW = ("## Not in any milestone yet", "## Milestone 2: Print a label\nAfter it, the office can: print an item's "
+            "label.\nRequirements: A7\nFlows:\n- `print-a-label`: Tap it on One item.\nParts:\n- changes `The board`: "
+            "its one item\nArrows:\n- changes `The board` -> `Office server`: Print label's text\n\n## Not in any "
+            "milestone yet")
+CLAIMED = "Then the board keeps it as claimed (A4, A5)"
+WITH_PRINT = "Then the board keeps it as claimed and shows Print label (A4, A5)"
+M1_PRINT = ("picks it up.", "picks it up, then Print label.")
+STORY_4_PRINT = ("stories/04-print-a-label.md", "# Print a label\n\nShows: One item prints its label.\nDesign: "
+                 "screens/item.html (3. One item)\n\n## Journey\nGiven \"Blue umbrella\" is in the box\nWhen someone taps "
+                 "Print label\nThen its label prints\n\n## Scenarios\n1. Given \"Blue umbrella\" is in the box, When "
+                 "someone taps Print label, Then its label prints (A7)\n\n## Changelog\n")
 STORY_4 = ("stories/04-see-who-found-it.md", "# See who found it\n\nShows: One item says who found it.\nDesign: "
            "screens/item.html (3. One item)\n\n## Journey\nGiven \"Blue umbrella\" is in the box\nWhen someone opens it\n"
            "Then it says who found it\n\n## Scenarios\n1. Given \"Blue umbrella\" is in the box, When someone opens it, "
@@ -225,6 +241,28 @@ ROWS = [
                                                                          '## Changelog')], 1,
      ["duplicate: 03-mark-an-item-claimed.md scenario 3 has the Given and the When of 02-see-whats-in-the-box.md "
       "scenario 1"]),
+    # later: a scenario shows only what this milestone builds, whatever a requirement's sentence mentions
+    ("a scenario naming a control only a later milestone's lines name",
+     [(REQ,) + A7, (MS,) + M2_PRINT, (S3, CLAIMED, WITH_PRINT)], 1,
+     ["later: 03-mark-an-item-claimed.md: \"Print label\" in"]),
+    ("a Journey naming a control only a later milestone's lines name",
+     [(REQ,) + A7, (MS,) + M2_PRINT, (S3, 'Then the board keeps "Blue umbrella" as claimed\n',
+                                      'Then the board keeps "Blue umbrella" as claimed and shows Print label\n')], 1,
+     ["later: 03-mark-an-item-claimed.md: \"Print label\" in"]),
+    ("a scenario naming a part only a later milestone's lines name",
+     [(REQ,) + A7, (MS,) + M2_PRINT, (S3, CLAIMED, "Then the board keeps it as claimed, sending nothing to Label "
+                                                   "printer (A4, A5)")], 1,
+     ["later: 03-mark-an-item-claimed.md: \"Label printer\" in"]),
+    ("a control the first milestone's lines name too, right",
+     [(REQ,) + A7, (MS,) + M2_PRINT, (MS,) + M1_PRINT, (S3, CLAIMED, WITH_PRINT)], 1, []),
+    ("a control only a later milestone's Arrows line names, right",
+     [(REQ,) + A7, (MS,) + M2_ARROW, (S3, CLAIMED, WITH_PRINT)], 1, []),
+    ("the later milestone's own story naming its control, right",
+     [(REQ,) + A7, (MS,) + M2_PRINT, ("write",) + STORY_4_PRINT], 2, []),
+    ("a milestone's story naming a control of one still later",
+     [(REQ,) + A7, (MS,) + M2_PRINT, ("write",) + STORY_4_PRINT], 1,
+     ["ids: 04-print-a-label.md scenario 1: A7 isn't one of Milestone 1's requirements",
+      "later: 04-print-a-label.md: \"Print label\" in", "later: 04-print-a-label.md: \"Print label\" in"]),
     # whole: a requirement no behaviour shows, listed with an id and a reason
     ("whole.md, right", [("write", WHOLE, WHOLE_OK)], 1, []),
     ("a whole line with no reason", [("write", WHOLE, WHOLE_OK.replace(WH, "- A6:"))], 1,

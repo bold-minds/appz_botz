@@ -8,6 +8,7 @@
 - Each item shows its days in the box: "Each item shows how many days it has been in the box." (decision page, December 7th, 2026, owner, accepted P2)
 - Kept on a small server the office already has: "On a small server the office already has" (decision page, December 7th, 2026, owner, Q1 picked)
 - Only the office uses it: "It's only for us in the office." (msg 5, office manager)
+- A Print label button for an item's shelf: "Later, a Print label button on an item for its shelf." (msg 6, front desk)
 
 ## Ruled out
 - Asking to confirm before an item comes off the board: "Taking an item off the board asks you to confirm first." (decision page, December 7th, 2026, owner, rejected P1)

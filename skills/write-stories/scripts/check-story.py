@@ -34,6 +34,10 @@ Fails, each FAIL line starting with its kind:
   - concrete: a Given with nothing concrete in it: no digit, no quoted text, no name in the design's words (a board
             row's name, or a capitalised word a screen shows that isn't the app's name);
   - duplicate: two scenarios, in one story or two, with the same Given and the same When: one moment is one scenario;
+  - later:  a Shows, Journey or scenario naming a thing (a part's name in backticks, or a run of capitalised words, such
+            as a control or screen) that a later milestone's `After it`, `Flows` or `Parts` lines name and none of
+            this milestone's or an earlier one's does: a scenario shows only what its milestone builds, even when a
+            requirement's sentence mentions what a later milestone adds;
   - whole:  the file `whole.md`, beside the stories, holds a requirement no behaviour can show, in the form `# <title>`,
             `## Shown by the whole milestone`, then `- A<n>: <why, in a few words>` lines: a line with no id or no
             reason, an id that is no requirement or sits in a later milestone, an id twice, any other line.
@@ -77,7 +81,14 @@ NOT_A_VERB_AFTER = {"to", "of", "in", "at", "on", "into", "by", "for", "from", "
 LOOKING = {"look", "looks", "looked", "looking", "see", "sees", "saw", "view", "views", "viewed", "watch", "watches",
            "watched", "notice", "notices", "noticed", "glance", "glances", "glanced", "peek", "peeks", "observe",
            "observes", "observed"}
-CLAUSE_BREAK = re.compile(r",|;|\band\b|\bor\b|\bthen\b", re.I)
+# Words of grammar that end a control's or screen's name in a plan line (`tap Print label to print`, `Mark all read just
+# below`): the name is the capitalised words and the lowercase ones that go on with them, up to one of these.
+NOT_PART_OF_A_NAME = {"to", "of", "in", "at", "on", "into", "by", "for", "from", "with", "without", "the", "a", "an",
+                      "its", "their", "your", "my", "our", "his", "her", "this", "that", "and", "or", "then", "before",
+                      "after", "beside", "just", "when", "while", "once", "as", "it", "is", "are", "so", "you", "can",
+                      "each", "every", "only", "next", "than", "if", "where", "which", "till", "until", "below",
+                      "above", "under", "over", "too", "but", "not", "no"}
+CLAUSE_BREAK =re.compile(r",|;|\band\b|\bor\b|\bthen\b", re.I)
 # Words that say where something sits or how it looks; a Then every clause of which is built on one of these shows no
 # behaviour, only the design's placement (`above` and `below` alone are left out: an order is behaviour).
 PLACEMENT = re.compile(r"\b(?:sits?|sitting|placed|positioned|aligned|wraps?|wrapped|truncated|cut off|bold|italic|"
@@ -276,6 +287,62 @@ def check_whole(name, text, ms_of, reqs, n):
     return fails
 
 
+def plan_text(m):
+    """(the text of a milestone's `After it`, `Flows` and `Parts` lines, the names it puts in backticks): the milestone's
+    own words for what it builds. A flow's id and a part's verb are left out; Requirements, Arrows and Frame aren't read."""
+    texts, names = [], set()
+    for line in m["lines"]:
+        if line.startswith("After it"):
+            texts.append(line.partition(":")[2])
+    for line in m["flows"]:
+        f = re.match(r"^\s*[-*]\s+`[^`]+`\s*:\s*(.*)$", line)
+        if f:
+            texts.append(f.group(1))
+    for line in m["parts"]:
+        p = re.match(r"^\s*[-*]\s+(?:adds|changes)\s+(.*?)\s*:\s+(\S.*)$", line)
+        if p:
+            names.update(x for x in re.findall(r"`([^`]+)`", p.group(1)) if x[:1].isupper())
+            texts.append(p.group(2))
+    return texts, names
+
+
+def plan_terms(m):
+    """The things a milestone's plan lines name: a part's name in backticks, and each run of capitalised words (with the
+    lowercase words that go on with it, up to a word of grammar) that doesn't merely begin a sentence."""
+    texts, terms = plan_text(m)
+    for text in texts:
+        toks = re.findall(r"[A-Za-z0-9][A-Za-z0-9'&-]*|[.;:,()]", re.sub(r"`[^`]*`", " ", text))
+        word = lambda k: k < len(toks) and toks[k][0].isalnum() and "'" not in toks[k]
+        i, start = 0, True  # start: the word begins a sentence, so its capital says nothing
+        while i < len(toks):
+            if not (word(i) and toks[i][0].isupper()):
+                start, i = toks[i] in ".;:", i + 1
+                continue
+            first, j = i + start, i + 1
+            while word(j) and toks[j][0].isupper():
+                j += 1
+            caps = j - first
+            while word(j) and toks[j][0].islower() and toks[j] not in NOT_PART_OF_A_NAME and j - first < caps + 2:
+                j += 1
+            if caps >= 1:
+                terms.add(" ".join(toks[first:j]))
+            start, i = False, j
+    return terms
+
+
+def later_only(ms, mine):
+    """{term: the first later milestone naming it} for each thing the plan lines of a milestone after `mine` name that
+    no plan line of milestones up to `mine` holds."""
+    have = " ".join(" ".join(plan_text(m)[0]) + " " + " ".join(plan_text(m)[1]) for m in ms if m["n"] <= mine)
+    out = {}
+    for m in sorted(ms, key=lambda x: x["n"]):
+        if m["n"] > mine:
+            for t in sorted(plan_terms(m)):
+                if t not in out and not re.search(r"(?<![A-Za-z0-9'])" + re.escape(t) + r"(?![A-Za-z0-9'])", have):
+                    out[t] = m["n"]
+    return out
+
+
 def digits(s):
     return s.replace(",", "")
 
@@ -423,6 +490,14 @@ def check(folder, plan, n, req_folder, rnd):
             if loose:
                 fails.append(f"number: {name}: {', '.join(loose)} in \"{line[:60]}\": no requirement, screen or "
                              f"accepted proposal gives it")
+        later = later_only(ms, mine)
+        for line in said[1:]:
+            for t in sorted(later, key=len, reverse=True):
+                if re.search(r"(?<![A-Za-z0-9'])" + re.escape(t) + r"(?![A-Za-z0-9'])", line):
+                    fails.append(f"later: {name}: \"{t}\" in \"{line[:60]}\": only Milestone {later[t]}'s plan lines "
+                                 f"name it, none of Milestone {mine}'s or an earlier one's: a scenario shows only what "
+                                 f"this milestone builds")
+                    break
         parts = [("the Journey", " ".join(s["journey"]))] + [(f"scenario {k}", t) for k, t, _, _ in s["scenarios"]]
         for label, t in parts:
             g = gwt(t)

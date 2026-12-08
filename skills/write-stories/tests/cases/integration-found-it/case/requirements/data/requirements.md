@@ -18,7 +18,7 @@ From: screens/report.html (2. Add a found item)
 
 ## When the owner picks it up
 
-**A4. One item shows its photo and a Mark claimed button for when its owner picks it up.**
+**A4. One item shows its photo and a Mark claimed button for when its owner picks it up, and a Print label button for its shelf label.**
 Said: "When the owner picks it up" (msg 3, front desk)
 Said: "Call the button 'Mark claimed'." (design board comment on One item, phone, December 7th, 2026, owner, replaces "take it off the board")
 From: screens/item.html (3. One item)
@@ -32,6 +32,12 @@ Said: "On a small server the office already has" (decision page, December 7th, 2
 
 **A6. The board is for the office team.**
 Said: "It's only for us in the office." (msg 5, office manager)
+
+## Shelf labels
+
+**A7. A Print label button on One item prints its shelf label.**
+Said: "Later, a Print label button on an item for its shelf." (msg 6, front desk)
+From: screens/item.html (3. One item)
 
 ## Not requirements yet
 - Texting people when their thing turns up: Said: "Maybe one day it could text people when something of theirs turns up." (msg 4, office manager)
