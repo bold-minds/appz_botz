@@ -61,7 +61,8 @@ ca = load("check_api", CHECK)
 REDIRECT = r"((?:^|(?<=[\s;&(){}]))>>?|\bcp\b|\bmv\b|\btee\b)"
 WRITE_IN_PLACE = re.compile(r"\bopen\([^)\n]*,\s*(?:mode\s*=\s*)?['\"][wa]|\.write_text\(|\bsed\s+(?:-\w+\s+)*-i|\bperl\s+-\w*i")
 # the reply's fixed lines, as finish.py prints them; a component's line is matched against finish.py's own
-FIXED = re.compile(r"^(File|Ready|check-api\.py): |^Q\d+: .+ Pick: ")
+# a line written as one of finish.py's (prose that mentions one, such as "`Ready: no` is because …", isn't)
+FIXED = re.compile(r"^File: \S+$|^Ready: (?:yes|no)$|^check-api\.py: |^Q\d+: .+ Pick: ")
 KINDS = (("the API is in the contract's form", "form"),
          ("the API joins system.md: its service, called over a Level 1 arrow, each component that takes the calls",
           "service"),
@@ -208,7 +209,10 @@ else:
         p = subprocess.run([sys.executable, FINISH, folder, service, rnd_rel + "/", req_rel], cwd=tmp,
                            capture_output=True, text=True)
     file_line = f"File: {folder}/data/{name}"
-    files = re.compile(r"^File: (?:\S*/)?" + re.escape(f"{folder}/data/{name}") + "$")
+    # the path as finish.py printed it from wherever the trial ran it: the folder, or its tail from inside the case
+    parts = folder.split("/")
+    tails = "|".join(re.escape("/".join(parts[i:])) for i in range(len(parts)))
+    files = re.compile(r"^File: (?:\S*/)?(?:" + tails + ")" + re.escape(f"/data/{name}") + "$")
     fixed = [file_line if files.match(l) else l for l in rlines]
     want = [l for l in p.stdout.splitlines() if not l.startswith("FAIL ")]
     lost = [l for l in want if l not in fixed]

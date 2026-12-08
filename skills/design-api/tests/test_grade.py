@@ -146,6 +146,8 @@ CHAOS_REPLY = ("Missing: case/requirements/data/requirements.md: each requiremen
 REPLY_BREAKS = [
     ("reply no file", "File: case/system/data/api-items-program.md\n", ""),
     ("reply file absolute", "File: case/system/", "File: /tmp/trial-1/case/system/"),
+    ("reply file from inside the case", "File: case/system/", "File: system/"),
+    ("reply prose naming Ready", "Ready: yes", "Ready: yes\n\n`Ready: yes` is because nothing is open."),
     ("reply component missing", "routes: GET /items", "GET /items"),
     ("reply component as a list item", "routes: GET", "- routes: GET"),
     ("reply no check line", "check-api.py: FAILS: 0\n", ""),
@@ -294,6 +296,8 @@ ROWS = [
     ("only read after finish.py", I, "read after", []),
     ("no File: line", I, "reply no file", [FIXED]),
     ("File: with the trial's folder before it", I, "reply file absolute", []),
+    ("File: as printed from inside the case", I, "reply file from inside the case", []),
+    ("prose that names Ready: isn't a fixed line", I, "reply prose naming Ready", []),
     ("a component's line missing", I, "reply component missing", [FIXED]),
     ("a component's line as a list item", I, "reply component as a list item", []),
     ("no check line", I, "reply no check line", [FIXED]),

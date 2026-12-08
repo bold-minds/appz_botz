@@ -11,3 +11,5 @@ One try per case, new arm, is estimated at about $0.35: plan-milestones' four ca
 ## 2026-12-08: first trial run
 
 `2026-12-08-v1`, new arm, 1 try per case: 2 of 3 ($0.50). revise-items-program failed `decisions.py check`: its pick "No version number: the addresses stay /items" was read as two answers because of the `/` in the path. decisions.py now reads a path or an address as one thing (write-requirements' test rows added). Regraded on the saved trial: FAILS: 0.
+
+`2026-12-08-v2`, after snake_case for every JSON name, new arm, 1 try per case: 1 of 3 ($0.47). Both misses were the grader's: integration ran finish.py from inside `case/` and copied its `File: system/data/…` line as printed, which the grader didn't match; revise added prose under its fixed lines ("`Ready: no` is only because Q3 is still open."), which the grader took for a fixed line once it stripped the backticks. The grader now matches the path from wherever finish.py ran, and counts a line as fixed only when it is written as one (two test rows, each failing on the old grader). Regraded on the saved trials: 3 of 3.
