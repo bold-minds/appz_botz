@@ -5,6 +5,7 @@ waiting only on what it joins; the task graph drawn; nothing resting on what no 
 
 Usage: python3 check-tasks.py <folder> <plan folder> <N> <stories folder> <system folder> <requirements folder> <round>
        python3 check-tasks.py --inputs <plan folder> <N> <stories folder> <system folder> <requirements folder> <round>
+       python3 check-tasks.py --approved <folder>
   folder:              holds data/tasks.md, data/tasks.svg, data/tasks.html and, when there are questions,
                        data/decisions.md
   plan folder:         holds data/milestones.md, from plan-milestones, approved
@@ -15,6 +16,11 @@ Usage: python3 check-tasks.py <folder> <plan folder> <N> <stories folder> <syste
   round:               the approved design round, <design folder>/round-<k>/, holding stands.md; said.md beside it
   --inputs:            only whether the inputs are there and ready: one `Missing: <path>: <what>` line for each that
                        isn't, each path as given, or `Inputs: ready`; exits 1 while anything is missing
+  --approved:          only whether the owner's approval stands for tasks.md as it is now, one line, exit 0 when it
+                       does: `Approved: yes: the owner's "<her words>" in approved.md; tasks.md is as approved` or
+                       `Approved: no: <why>`. It stands when data/approved.md holds a line
+                       `- (<where>, <date>, owner) "<her words, as given>"` (she approves in her own words) and
+                       data/approved-tasks.md is data/tasks.md byte for byte.
 
 Fails, each FAIL line starting with its kind:
   - form:      tasks.md not in the contract's form: `# Tasks: <app>, Milestone <N>: <name>`; `## Scenario → test`
@@ -89,6 +95,7 @@ ARROW_FOR = ("what crosses", "how it fails")
 MAX_LINES = 300
 BOX = re.compile(r"<text\b([^>]*)>(.*?)</text>", re.S)
 WAIT = re.compile(r"""\bdata-wait\s*=\s*["']\s*(T\d+)\s+(T\d+)\s*["']""")
+OWNER_LINE = re.compile(r'^- \((.+), owner\) "(.+)"\s*$')
 
 
 def load(name, path):
@@ -266,6 +273,32 @@ def given(folder, *rest):
 def story_paths(stories, ms_text, n):
     cs = load("check_story", CHECK_STORY)
     return [os.path.join(stories, name) for name, _, _ in cs.milestone_stories(stories, ms_text, n)]
+
+
+def approval(folder):
+    """Whether the owner's approval stands for tasks.md as it is now: (True|False, the line to print). It stands when
+    data/approved.md holds a line `- (<where>, <date>, owner) "<her words>"` (the last such line counts) and
+    data/approved-tasks.md is tasks.md byte for byte."""
+    data = os.path.join(folder, "data")
+    try:
+        lines = read(os.path.join(data, "approved.md")).splitlines()
+    except OSError:
+        return False, "Approved: no: no data/approved.md"
+    said = [m.group(2) for m in map(OWNER_LINE.match, lines) if m]
+    if not said:
+        return False, 'Approved: no: no `- (<where>, <date>, owner) "<her words>"` line in data/approved.md'
+    try:
+        then = read(os.path.join(data, "approved-tasks.md"))
+    except OSError:
+        return False, "Approved: no: no data/approved-tasks.md, tasks.md as the owner approved it"
+    try:
+        now = read(os.path.join(data, "tasks.md"))
+    except OSError:
+        return False, "Approved: no: no data/tasks.md"
+    if then != now:
+        return False, ("Approved: no: tasks.md isn't approved-tasks.md, as the owner approved it; the owner approves "
+                       "the tasks again")
+    return True, f'Approved: yes: the owner\'s "{said[-1]}" in approved.md; tasks.md is as approved'
 
 
 def opened(path):
@@ -689,6 +722,13 @@ def check(folder, plan, n, stories, sys_folder, req_folder, rnd):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
+    if a[:1] == ["--approved"]:
+        if len(a) != 2:
+            print(__doc__)
+            sys.exit(2)
+        ok, line = approval(a[1])
+        print(line)
+        sys.exit(0 if ok else 1)
     if a[:1] == ["--inputs"]:
         if len(a) != 7 or not a[2].isdigit():
             print(__doc__)

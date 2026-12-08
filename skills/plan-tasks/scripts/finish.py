@@ -16,6 +16,7 @@ Runs, in order, each as its own command would:
   decisions.py page <folder>/data/decisions.md <folder>/data/decide.html
   tasks_page.py <folder>/data/tasks.md <folder>/data/tasks.html --stories <stories folder>
   check-tasks.py <folder> <plan folder> <N> <stories folder> <system folder> <requirements folder> <round>
+  check-tasks.py --approved <folder>                       only when data/approved.md is there
 Prints what failed first, one `FAIL <script>: <what>` line each, then the reply's fixed lines:
   Files: <folder>/data/
   Publish: tasks.html; decide.html with the db capability   when decisions.md holds an open question;
@@ -25,6 +26,8 @@ Prints what failed first, one `FAIL <script>: <what>` line each, then the reply'
                                                              one per task, in order
   Scenarios: <n>: part <n>, attach <n>, flow <n>             the scenario → test map's lines, by level
   check-tasks.py: <its last line>
+  Approved: yes: … | Approved: no: …  the line `check-tasks.py --approved` prints, only when data/approved.md is
+                                     there: whether the owner's approval stands for tasks.md as it is now
   Ready: yes | no                    yes only when every check passes and no question is open
 The folder is printed as given. Exits 1 when a check's last line isn't `FAILS: 0`, or a step fails.
 It is the last thing run: after any change to tasks.md, tasks.svg or decisions.md, run it again.
@@ -120,8 +123,12 @@ def finish(folder, plan, n, stories, sys_folder, req_folder, rnd, colour=None):
     tasks, scen = task_lines(os.path.join(data, "tasks.md"))
     out = fails + [f"Files: {shown}", PUBLISH if opened else NOTHING]
     out += [f"{i['id']}: {i.get('Question') or i.get('Proposal', '')} Pick: {i.get('Pick', '')}" for i in opened]
-    out += tasks + ([scen] if scen else []) + [f"check-tasks.py: {last}",
-                                               "Ready: yes" if ok and not opened else "Ready: no"]
+    out += tasks + ([scen] if scen else []) + [f"check-tasks.py: {last}"]
+    if os.path.isfile(os.path.join(data, "approved.md")):  # whether the owner's approval stands for tasks.md as it is
+        code, lines = run(CHECK_PY, "--approved", folder)
+        out.append(lines[-1] if lines and lines[-1].startswith("Approved: ")
+                   else f"Approved: no: check-tasks.py --approved: {lines[-1] if lines else 'no output'}")
+    out.append("Ready: yes" if ok and not opened else "Ready: no")
     return out, ok
 
 

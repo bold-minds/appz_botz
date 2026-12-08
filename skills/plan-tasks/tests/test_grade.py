@@ -376,14 +376,15 @@ class Grade(unittest.TestCase):
                     dec.page(dec.parse(read(os.path.join(folder, "decisions.md"))), os.path.join(tmp, "d.html"))
                     self.assertEqual(read(os.path.join(tmp, "d.html")), read(os.path.join(folder, "decide.html")),
                                      f"{case} {rel}")
-        # each case's design approved, and what stands in its form
+        # each case's design approved, in design-app's current form (check-design.py passing), what stands in its form
         cd = os.path.join(SKILLS, "design-app", "scripts", "check-design.py")
         for case in (I, R, C):
             rnd = os.path.join(CASES, case, "case", "design", "round-1")
             p = subprocess.run([sys.executable, cd, "--approved", rnd], capture_output=True, text=True)
             self.assertTrue(p.stdout.startswith("Approved: yes"), p.stdout)
-            p = subprocess.run([sys.executable, cd, "--stands", rnd], capture_output=True, text=True)
-            self.assertEqual(p.stdout.splitlines()[-1], "FAILS: 0", p.stdout)
+            for how in ([rnd], ["--stands", rnd]):
+                p = subprocess.run([sys.executable, cd, *how], capture_output=True, text=True)
+                self.assertEqual(p.stdout.splitlines()[-1], "FAILS: 0", f"{case}: {p.stdout}")
 
 
 if __name__ == "__main__":

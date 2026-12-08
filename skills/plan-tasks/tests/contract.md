@@ -13,7 +13,7 @@ The owner's standing rulings this step keeps (December 5th to 7th, 2026): tests 
 - The app's code, when there is any.
 - A folder to write in.
 - The `skillz:settle-question` skill.
-- When revising: its own folder as it left it, the date, and what came back: `comments.md`, the owner's comments on the tasks page, `### T<n>` (a task) or `### <NN>-<n>` (a scenario's test) then the words as given; and, when `decisions.md` has questions, `calls.md` / `notes.md` from its decision page.
+- When revising: its own folder as it left it, the date, and what came back: `comments.md`, the owner's comments on the tasks page, `### T<n>` (a task) or `### <NN>-<n>` (a scenario's test) then the words as given; when `decisions.md` has questions, `calls.md` / `notes.md` from its decision page; or the owner's approval of the tasks, in her own words as given (December 8th, 2026: "milestone 1 lgtm"), with where and when.
 
 ## Writes, in `<folder>/data/`
 
@@ -64,6 +64,7 @@ The owner's standing rulings this step keeps (December 5th to 7th, 2026): tests 
 - `tasks.html`: the page the owner reads and comments on, built from `tasks.md`, `tasks.svg` and the stories by `scripts/tasks_page.py`, in the plan and system pages' look: the graph as an `<img>` data URL (nothing in it runs), then each task's card (what it builds, its tests with what each is for, its lines, what it waits on and runs beside), then the scenario → test map with each scenario's words, then the defaults taken. Self-contained, no network. Comments come back as `comments.md`.
 - `decisions.md` and `decide.html` (write-requirements' `decisions.py`): only when there is a hard-to-undo choice nothing settles (a test tool none of the tech design's lines names, a stand-in at an outside edge that people would have to keep), a `### Q<n>` with a pick; no proposal. Most milestones have none, and then neither file is written.
 - When revising: the comments and calls written in; every task, test and map line no comment or call touches kept as it was, each task its id; and `changes.md`, one line per comment, call and note, `- "<the words, or the call's line, as given>": <what changed>`.
+- When revising with the owner's approval: `approved.md`, holding `- (<where>, <date>, owner) "<her words, as given>"`, and `approved-tasks.md`, `tasks.md` as it stands, byte for byte; nothing else changed. write-code reads the approval only through `check-tasks.py --approved`.
 
 ## Returns
 
@@ -73,7 +74,7 @@ When an input is missing or isn't ready: nothing written, and the lines `check-t
 - the tech design not ready: `Missing: <system folder>/data/system.md: check-system.py passing; it prints <its last line>`, and `Missing: <system folder>/data/decisions.md: nothing open; open: <Q<n>, …>`;
 - an input not there: `Missing: <the path>: <what it must hold, and its maker>`.
 
-Otherwise, each on its own line, the lines `scripts/finish.py` prints, copied as printed from its last run: `Files: <folder>/data/`; `Publish: tasks.html; decide.html with the db capability` when `decisions.md` holds an open question, else `Publish: tasks.html; nothing to decide`; each open question `Q<n>: <Question> Pick: <Pick>`; each task `T<n>: <frame | part `<component>` in `<service>` | attach (<mark>) `<from>` -> `<to>`> — about <n> lines, <k> tests, waits on <T<n>, … | nothing>`; `Scenarios: <n>: part <n>, attach <n>, flow <n>`; `check-tasks.py: <its last line>`; `Ready: yes` only when every check passes and no question is open, else `Ready: no`.
+Otherwise, each on its own line, the lines `scripts/finish.py` prints, copied as printed from its last run: `Files: <folder>/data/`; `Publish: tasks.html; decide.html with the db capability` when `decisions.md` holds an open question, else `Publish: tasks.html; nothing to decide`; each open question `Q<n>: <Question> Pick: <Pick>`; each task `T<n>: <frame | part `<component>` in `<service>` | attach (<mark>) `<from>` -> `<to>`> — about <n> lines, <k> tests, waits on <T<n>, … | nothing>`; `Scenarios: <n>: part <n>, attach <n>, flow <n>`; `check-tasks.py: <its last line>`; when `approved.md` is there, `Approved: yes: …` or `Approved: no: …`, what `check-tasks.py --approved` prints; `Ready: yes` only when every check passes and no question is open, else `Ready: no`.
 
 ## Checks
 
@@ -94,5 +95,6 @@ Otherwise, each on its own line, the lines `scripts/finish.py` prints, copied as
   - `stands:` `stands.md` there in its form; `term:` no `## Ruled out` term, as a whole word or phrase whatever its case, in tasks.md, tasks.svg's text or tasks.html's text (its fixed lede and notes are the skill's and are left out); no tasks.html;
   - `decisions:` decisions.md, when there, holding no proposal.
 - `check-tasks.py --inputs <plan folder> <N> <stories folder> <system folder> <requirements folder> <design round>`: the `Missing:` lines, or `Inputs: ready`; exits 1 while anything is missing.
+- `check-tasks.py --approved <folder>`: one line, `Approved: yes: the owner's "<her words>" in approved.md; tasks.md is as approved` when `approved.md` holds an owner line (`- (<where>, <date>, owner) "<her words>"`, whatever her words) and `approved-tasks.md` is `tasks.md` byte for byte, else `Approved: no: <why>`; exits 0 only on yes.
 - `decisions.py check`, when decisions.md is there.
 - `scripts/finish.py <folder> <plan folder> <N> <stories folder> <system folder> <requirements folder> <design round>` builds `tasks.html` (and `decide.html` when decisions.md is there), runs the checks, and prints each FAIL, then the reply's fixed lines; the reply's lines are its output, so they can only come from a run after the last change.

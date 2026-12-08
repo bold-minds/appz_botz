@@ -13,7 +13,7 @@ description: Plan one milestone's build, once per milestone after its plan is ap
 - The app's code, when there is any.
 - A folder to write in.
 - The `skillz:settle-question` skill.
-- When revising: this skill's folder as it left it, the date, and what came back: `comments.md`, the owner's comments on the tasks page, `### T<n>` (a task) or `### <NN>-<n>` (a scenario's test) then the words as given; and, when `data/decisions.md` has questions, `calls.md` (`Q1: pick` · `Q2: answer: <text>`) and `notes.md` (`Q1: <note>`).
+- When revising: this skill's folder as it left it, the date, and what came back: `comments.md`, the owner's comments on the tasks page, `### T<n>` (a task) or `### <NN>-<n>` (a scenario's test) then the words as given; when `data/decisions.md` has questions, `calls.md` (`Q1: pick` · `Q2: answer: <text>`) and `notes.md` (`Q1: <note>`); or the owner's approval of the tasks: her words as given, with where and when she said them.
 
 ## Out
 Written in `<folder>/data/`:
@@ -62,10 +62,11 @@ Written in `<folder>/data/`:
 - `tasks.html`: the page the owner reads and comments on, built by `scripts/tasks_page.py` from `tasks.md`, `tasks.svg` and the stories.
 - `decisions.md` and `decide.html`: only when a choice that is hard to undo is left that nothing settles, a `### Q<n>` with a pick, in the form `decisions.py check` passes; otherwise neither is written.
 - When revising: `changes.md`, one line per comment, call and note, `- "<the words, or the call's line, as given>": <what changed>`.
+- When revising with the owner's approval: `approved.md`, holding `- (<where>, <date>, owner) "<her words, as given>"`, and `approved-tasks.md`, `tasks.md` as it stands, byte for byte; nothing else changed. `check-tasks.py --approved <folder>` says whether her approval stands for `tasks.md` as it is now.
 
 Returned when an input is missing or isn't ready: nothing written, and the `Missing:` lines `check-tasks.py --inputs` prints, as printed.
 
-Otherwise returned: the lines `scripts/finish.py` prints, as printed by its last run, each on its own line: `Files: <folder>/data/`; `Publish: tasks.html; decide.html with the db capability` when a question is open, else `Publish: tasks.html; nothing to decide`; each open question `Q<n>: <Question> Pick: <Pick>`; each task `T<n>: <what it builds> — about <n> lines, <k> tests, waits on <…>`; `Scenarios: <n>: part <n>, attach <n>, flow <n>`; `check-tasks.py: <its last line>`; `Ready: yes` only when every check passes and no question is open, else `Ready: no`.
+Otherwise returned: the lines `scripts/finish.py` prints, as printed by its last run, each on its own line: `Files: <folder>/data/`; `Publish: tasks.html; decide.html with the db capability` when a question is open, else `Publish: tasks.html; nothing to decide`; each open question `Q<n>: <Question> Pick: <Pick>`; each task `T<n>: <what it builds> — about <n> lines, <k> tests, waits on <…>`; `Scenarios: <n>: part <n>, attach <n>, flow <n>`; `check-tasks.py: <its last line>`; when `approved.md` is there, `Approved: yes: …` or `Approved: no: …`, whether the owner's approval stands for `tasks.md` as it is now; `Ready: yes` only when every check passes and no question is open, else `Ready: no`.
 
 ## Think
 - Which component owns the rule this scenario rests on? Then can that component, alone at its own interface, prove all of it?
@@ -85,7 +86,7 @@ Otherwise returned: the lines `scripts/finish.py` prints, as printed by its last
 ## Act
 `scripts/` is this SKILL.md's folder's; `decisions.py` is `<this SKILL.md's folder>/../write-requirements/scripts/decisions.py`.
 
-1. Check each input against `## In`: run `python3 scripts/check-tasks.py --inputs <plan folder> <N> <stories folder> <system folder> <requirements folder> <design folder>/round-<k>/`. Unless it prints `Inputs: ready`, write nothing and return its `Missing:` lines as printed. This holds when revising too.
+1. Check each input against `## In`: run `python3 scripts/check-tasks.py --inputs <plan folder> <N> <stories folder> <system folder> <requirements folder> <design folder>/round-<k>/`. Unless it prints `Inputs: ready`, write nothing and return its `Missing:` lines as printed. This holds when revising too. Revising with the owner's approval: write `data/approved.md` holding `- (<where>, <date>, owner) "<her words, as given>"` and copy `data/tasks.md` to `data/approved-tasks.md` byte for byte, change nothing else, and go to step 10.
 2. Read the milestone's flows, parts and arrows; each of those components' job, rules and interface, and each of those arrows' crossing and `Fails:`, in `system.md` and its APIs; `## How it's tested`, `## How it runs` and `## Built with`; every scenario of the milestone's stories; `stands.md`'s `## Ruled out`; and the app's code when there is any. Build only from these. Never use a `## Ruled out` `Terms:` word anywhere you write, not even to say it is left out.
 3. Revising: run `python3 decisions.py apply <folder>/data/decisions.md <folder>/calls.md "<date>"` when calls came back, and write each answer in where its question blocked. A `### <NN>-<n>` comment changes that scenario's test as its words say (its level, place, name or file); a `### T<n>` comment changes that task. A note is a comment on its card. One that asks rather than says changes nothing and is settled as a question (step 8). Keep every task's id, and every task, test and map line no comment or call touches, as it was; change what they force elsewhere. Write `data/changes.md`, one line per comment, call and note, in `## Out`'s form.
 4. Map each scenario to one test, at the lowest level that proves all of it:

@@ -21,11 +21,5 @@ You said: "When the owner picks it up", "Call the button 'Mark claimed'."
 Phone: screens/item.html
 Computer: screens/item-desktop.html
 
-## How it runs
-
-### 4. System
-Shows: One web page on phones; a small server the office already has keeps the items and their photos.
-Diagram: system.svg
-
 ## Decisions
 decide.html

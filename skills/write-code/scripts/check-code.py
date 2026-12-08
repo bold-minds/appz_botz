@@ -6,7 +6,7 @@ components; the standard checks passing on the commit; the report in its form.
 Usage: python3 check-code.py <tasks folder> T<n> <plan folder> <N> <stories folder> <system folder>
                              <requirements folder> <round> <repo> <base>
        python3 check-code.py --inputs <the same arguments>
-  tasks folder:        holds data/tasks.md, from plan-tasks, approved (data/approved.md, data/approved-tasks.md), and
+  tasks folder:        holds data/tasks.md, from plan-tasks, approved (plan-tasks' check-tasks.py --approved), and
                        T<n>/report.md and T<n>/validate.txt, written for the task
   T<n>:                the task, a `### T<n>:` of tasks.md
   plan folder, N, stories folder, system folder, requirements folder, round: as plan-tasks' check-tasks.py reads them
@@ -44,7 +44,8 @@ Fails, each FAIL line starting with its kind:
   - standard: no Taskfile.yml with `validate` and `fast`, or no scripts/checks.sh, at the commit; `FILL-ME` left; a
               Makefile; validate.txt missing, run on another commit, on a tree not clean, or not passing.
 With a question asked, only inputs, form, commit (none) and pushed run.
-Read with the chain's own scripts, never a copy: plan-tasks' check-tasks.py (the tasks, the tech design, the inputs).
+Read with the chain's own scripts, never a copy: plan-tasks' check-tasks.py (the tasks, the tech design, the inputs,
+the owner's approval).
 Prints each FAIL, then `FAILS: <n>` last; exits 1 when n > 0.
 """
 import importlib.util
@@ -60,7 +61,6 @@ SKILLS = os.path.join(HERE, "..", "..")
 STANDARD = os.path.join(HERE, "..", "standard")
 CHECK_TASKS = os.path.join(SKILLS, "plan-tasks", "scripts", "check-tasks.py")
 
-APPROVAL = re.compile(r'^- \((.+), owner\) "Approved: all"\s*$')
 TITLE = re.compile(r"^# Code: (\S.*?), Milestone (\d+), (T\d+): (\S.*)$")
 TEST = re.compile(r"^- `([^`]+)`: `(.+)`$")
 QUESTION = re.compile(r"^- (Q\d+): (\S.*?) Pick: (\S.*)$")
@@ -109,23 +109,6 @@ def the_task(ct, tasks_text, tid):
     return t, next((x for x in t["tasks"] if x["id"] == tid), None)
 
 
-def approval(tasks):
-    data = os.path.join(tasks, "data")
-    try:
-        lines = read(os.path.join(data, "approved.md")).splitlines()
-    except OSError:
-        return "no data/approved.md"
-    if not any(APPROVAL.match(l) for l in lines):
-        return 'no `- (<where>, <date>, owner) "Approved: all"` line in data/approved.md'
-    try:
-        then = read(os.path.join(data, "approved-tasks.md"))
-    except OSError:
-        return "no data/approved-tasks.md, tasks.md as the owner approved it"
-    if then != read(os.path.join(data, "tasks.md")):
-        return "tasks.md isn't approved-tasks.md, as the owner approved it"
-    return None
-
-
 def merged(repo, base, n, k):
     code, out = git(repo, "log", "--format=%s", base)
     return code == 0 and any(s.startswith(f"M{n} {k}: ") for s in out.splitlines())
@@ -147,10 +130,10 @@ def inputs(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base
         open_ = ct.opened(os.path.join(tasks, "data", "decisions.md"))
         if open_:
             out.append(f"Missing: {given(tasks, 'data', 'decisions.md')}: nothing open; open: {', '.join(open_)}")
-        why = approval(tasks)
-        if why:
-            out.append(f'Missing: {given(tasks, "data", "approved.md")}: "Approved: all" for tasks.md as it is now; '
-                       f"{why}; the owner approves the tasks first")
+        ok, line = ct.approval(tasks)  # plan-tasks' check-tasks.py --approved: her approval, in her own words
+        if not ok:
+            out.append(f"Missing: {given(tasks, 'data', 'approved.md')}: Approved: yes from check-tasks.py --approved; "
+                       f"it prints {line}; the owner approves the tasks first")
         _, task = the_task(ct, read(tasks_md), tid)
         if task is None:
             out.append(f"Missing: {given(tasks, 'data', 'tasks.md')}: a ### {tid}: task")

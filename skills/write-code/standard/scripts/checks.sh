@@ -435,7 +435,7 @@ web_flows() {
   json="$(mktemp)"
   PATH="$FLOW_PREFIX/bin:$PATH" GOCOVERDIR="$STATE/flow-cover" in_web "$(web_bin playwright)" test --reporter=json >"$json" 2>/dev/null
   node -e '
-    const r = require(process.argv[1]);
+    const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); // mktemp names no .json
     const walk = (s) => { for (const x of s.suites || []) walk(x);
       for (const sp of s.specs || []) console.log(`${sp.ok ? "PASS" : "FAIL"} ${sp.title}`); };
     walk(r);' "$json" >"$results" || { echo "playwright gave no report"; rm -f "$json"; return 1; }

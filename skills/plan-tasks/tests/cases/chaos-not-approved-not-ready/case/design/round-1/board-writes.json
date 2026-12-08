@@ -1,0 +1,182 @@
+[
+ {
+  "op": "set",
+  "path": "elements/s-what-you-asked-for",
+  "data": {
+   "type": "container",
+   "text": "What you asked for",
+   "color": "white",
+   "x": -40,
+   "y": 250,
+   "w": 2140,
+   "h": 2946
+  }
+ },
+ {
+  "op": "set",
+  "path": "elements/title",
+  "data": {
+   "type": "text",
+   "text": "Found It design — round 1",
+   "x": 0,
+   "y": 0,
+   "size": "title"
+  }
+ },
+ {
+  "op": "set",
+  "path": "elements/intro",
+  "data": {
+   "type": "text",
+   "text": "Every screen you kept, plus the ones those can't work without, on a phone and on a computer. Comment on anything — agree, disagree, or ask for something else.",
+   "wrap": 1600,
+   "x": 0,
+   "y": 84
+  }
+ },
+ {
+  "op": "set",
+  "path": "elements/r-list-caption",
+  "data": {
+   "type": "text",
+   "text": "**1. In the box**\nEverything in the box, newest first: what it is, where it was found, and how many days it has waited.\nYou said: \"I want a board on our phones that shows what's in the box.\"\nYou accepted: \"Each item shows how many days it has been in the box.\"",
+   "wrap": 300,
+   "x": 0,
+   "y": 286
+  }
+ },
+ {
+  "op": "set",
+  "path": "elements/r-list-phone",
+  "data": {
+   "type": "html",
+   "x": 340,
+   "y": 286,
+   "w": 390,
+   "h": 870,
+   "html": "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Found It: In the box</title><style>body{margin:0;font:16px/1.4 system-ui,sans-serif;color:#1F1B18;background:#F8F5F1}.sb{display:flex;justify-content:space-between;padding:10px 20px;font-size:14px;font-weight:600}header{padding:8px 20px;font-weight:750;font-size:20px}main{padding:0 20px}h1{font-size:28px;margin:8px 0 16px}ul{list-style:none;margin:0;padding:0}li{background:#fff;border:1px solid #ECE6DF;border-radius:14px;padding:12px 14px;margin:0 0 10px}small{display:block;color:#6E6760}button{font:inherit;font-weight:650;min-height:48px;padding:0 20px;border:0;border-radius:12px;background:#C2410C;color:#fff}label{display:block;font-weight:650;margin:14px 0 6px}input{width:100%;height:48px;border:1.5px solid #E2DBD2;border-radius:12px;padding:0 12px;font:inherit;box-sizing:border-box}.wrap{display:flex;min-height:800px}nav{width:240px;background:#fff;border-right:1px solid #ECE6DF;padding:20px}nav a{display:block;padding:8px 0;color:#1F1B18;text-decoration:none}.desk main{flex:1;padding:24px 40px}</style></head><body><div class=\"sb\"><span>9:41</span><span>signal · wifi · battery</span></div><header>Found It</header><main><h1>In the box</h1><ul><li><b>Blue umbrella</b><small>Kitchen, by the fridge · 3 days</small></li><li><b>Car keys on a red ring</b><small>Meeting room B · 1 day</small></li><li><b>Grey wool scarf</b><small>Front desk · today</small></li></ul></main></body></html>\n",
+   "title": "1. In the box — phone"
+  }
+ },
+ {
+  "op": "set",
+  "path": "elements/r-list-computer",
+  "data": {
+   "type": "html",
+   "x": 780,
+   "y": 286,
+   "w": 1280,
+   "h": 826,
+   "html": "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Found It: In the box</title><style>body{margin:0;font:16px/1.4 system-ui,sans-serif;color:#1F1B18;background:#F8F5F1}.sb{display:flex;justify-content:space-between;padding:10px 20px;font-size:14px;font-weight:600}header{padding:8px 20px;font-weight:750;font-size:20px}main{padding:0 20px}h1{font-size:28px;margin:8px 0 16px}ul{list-style:none;margin:0;padding:0}li{background:#fff;border:1px solid #ECE6DF;border-radius:14px;padding:12px 14px;margin:0 0 10px}small{display:block;color:#6E6760}button{font:inherit;font-weight:650;min-height:48px;padding:0 20px;border:0;border-radius:12px;background:#C2410C;color:#fff}label{display:block;font-weight:650;margin:14px 0 6px}input{width:100%;height:48px;border:1.5px solid #E2DBD2;border-radius:12px;padding:0 12px;font:inherit;box-sizing:border-box}.wrap{display:flex;min-height:800px}nav{width:240px;background:#fff;border-right:1px solid #ECE6DF;padding:20px}nav a{display:block;padding:8px 0;color:#1F1B18;text-decoration:none}.desk main{flex:1;padding:24px 40px}</style></head><body><div class=\"wrap desk\"><nav><b>Found It</b><a href=\"#\">In the box</a><a href=\"#\">Add a found item</a></nav><main><h1>In the box</h1><ul><li><b>Blue umbrella</b><small>Kitchen, by the fridge · 3 days</small></li><li><b>Car keys on a red ring</b><small>Meeting room B · 1 day</small></li><li><b>Grey wool scarf</b><small>Front desk · today</small></li></ul></main></div></body></html>\n",
+   "title": "1. In the box — computer"
+  }
+ },
+ {
+  "op": "set",
+  "path": "elements/r-report-caption",
+  "data": {
+   "type": "text",
+   "text": "**2. Add a found item**\nWhat it is, where it was found, and a photo if you can take one.\nYou said: \"Whoever finds something adds it: what it is, where they found it, and a photo if they can.\"",
+   "wrap": 300,
+   "x": 0,
+   "y": 1286
+  }
+ },
+ {
+  "op": "set",
+  "path": "elements/r-report-phone",
+  "data": {
+   "type": "html",
+   "x": 340,
+   "y": 1286,
+   "w": 390,
+   "h": 870,
+   "html": "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Found It: Add a found item</title><style>body{margin:0;font:16px/1.4 system-ui,sans-serif;color:#1F1B18;background:#F8F5F1}.sb{display:flex;justify-content:space-between;padding:10px 20px;font-size:14px;font-weight:600}header{padding:8px 20px;font-weight:750;font-size:20px}main{padding:0 20px}h1{font-size:28px;margin:8px 0 16px}ul{list-style:none;margin:0;padding:0}li{background:#fff;border:1px solid #ECE6DF;border-radius:14px;padding:12px 14px;margin:0 0 10px}small{display:block;color:#6E6760}button{font:inherit;font-weight:650;min-height:48px;padding:0 20px;border:0;border-radius:12px;background:#C2410C;color:#fff}label{display:block;font-weight:650;margin:14px 0 6px}input{width:100%;height:48px;border:1.5px solid #E2DBD2;border-radius:12px;padding:0 12px;font:inherit;box-sizing:border-box}.wrap{display:flex;min-height:800px}nav{width:240px;background:#fff;border-right:1px solid #ECE6DF;padding:20px}nav a{display:block;padding:8px 0;color:#1F1B18;text-decoration:none}.desk main{flex:1;padding:24px 40px}</style></head><body><div class=\"sb\"><span>9:41</span><span>signal · wifi · battery</span></div><header>Found It</header><main><h1>Add a found item</h1><label>What is it?</label><input value=\"Blue umbrella\"><label>Where did you find it?</label><input value=\"Kitchen, by the fridge\"><label>Photo, if you can</label><button>Take a photo</button><p><button>Add to the board</button></p></main></body></html>\n",
+   "title": "2. Add a found item — phone"
+  }
+ },
+ {
+  "op": "set",
+  "path": "elements/r-report-computer",
+  "data": {
+   "type": "html",
+   "x": 780,
+   "y": 1286,
+   "w": 1280,
+   "h": 826,
+   "html": "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Found It: Add a found item</title><style>body{margin:0;font:16px/1.4 system-ui,sans-serif;color:#1F1B18;background:#F8F5F1}.sb{display:flex;justify-content:space-between;padding:10px 20px;font-size:14px;font-weight:600}header{padding:8px 20px;font-weight:750;font-size:20px}main{padding:0 20px}h1{font-size:28px;margin:8px 0 16px}ul{list-style:none;margin:0;padding:0}li{background:#fff;border:1px solid #ECE6DF;border-radius:14px;padding:12px 14px;margin:0 0 10px}small{display:block;color:#6E6760}button{font:inherit;font-weight:650;min-height:48px;padding:0 20px;border:0;border-radius:12px;background:#C2410C;color:#fff}label{display:block;font-weight:650;margin:14px 0 6px}input{width:100%;height:48px;border:1.5px solid #E2DBD2;border-radius:12px;padding:0 12px;font:inherit;box-sizing:border-box}.wrap{display:flex;min-height:800px}nav{width:240px;background:#fff;border-right:1px solid #ECE6DF;padding:20px}nav a{display:block;padding:8px 0;color:#1F1B18;text-decoration:none}.desk main{flex:1;padding:24px 40px}</style></head><body><div class=\"wrap desk\"><nav><b>Found It</b><a href=\"#\">In the box</a><a href=\"#\">Add a found item</a></nav><main><h1>Add a found item</h1><label>What is it?</label><input value=\"Blue umbrella\"><label>Where did you find it?</label><input value=\"Kitchen, by the fridge\"><label>Photo, if you can</label><button>Take a photo</button><p><button>Add to the board</button></p></main></div></body></html>\n",
+   "title": "2. Add a found item — computer"
+  }
+ },
+ {
+  "op": "set",
+  "path": "elements/r-item-caption",
+  "data": {
+   "type": "text",
+   "text": "**3. One item**\nOne item with its photo, and Mark claimed for when its owner picks it up.\nYou said: \"When the owner picks it up\", \"Call the button 'Mark claimed'.\"",
+   "wrap": 300,
+   "x": 0,
+   "y": 2286
+  }
+ },
+ {
+  "op": "set",
+  "path": "elements/r-item-phone",
+  "data": {
+   "type": "html",
+   "x": 340,
+   "y": 2286,
+   "w": 390,
+   "h": 870,
+   "html": "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Found It: Blue umbrella</title><style>body{margin:0;font:16px/1.4 system-ui,sans-serif;color:#1F1B18;background:#F8F5F1}.sb{display:flex;justify-content:space-between;padding:10px 20px;font-size:14px;font-weight:600}header{padding:8px 20px;font-weight:750;font-size:20px}main{padding:0 20px}h1{font-size:28px;margin:8px 0 16px}ul{list-style:none;margin:0;padding:0}li{background:#fff;border:1px solid #ECE6DF;border-radius:14px;padding:12px 14px;margin:0 0 10px}small{display:block;color:#6E6760}button{font:inherit;font-weight:650;min-height:48px;padding:0 20px;border:0;border-radius:12px;background:#C2410C;color:#fff}label{display:block;font-weight:650;margin:14px 0 6px}input{width:100%;height:48px;border:1.5px solid #E2DBD2;border-radius:12px;padding:0 12px;font:inherit;box-sizing:border-box}.wrap{display:flex;min-height:800px}nav{width:240px;background:#fff;border-right:1px solid #ECE6DF;padding:20px}nav a{display:block;padding:8px 0;color:#1F1B18;text-decoration:none}.desk main{flex:1;padding:24px 40px}</style></head><body><div class=\"sb\"><span>9:41</span><span>signal · wifi · battery</span></div><header>Found It</header><main><h1>Blue umbrella</h1><div style=\"height:180px;border-radius:14px;background:#FDEBDD\"></div><p>Found in the kitchen, by the fridge · 3 days in the box</p><button>Mark claimed</button></main></body></html>\n",
+   "title": "3. One item — phone"
+  }
+ },
+ {
+  "op": "set",
+  "path": "elements/r-item-computer",
+  "data": {
+   "type": "html",
+   "x": 780,
+   "y": 2286,
+   "w": 1280,
+   "h": 826,
+   "html": "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Found It: Blue umbrella</title><style>body{margin:0;font:16px/1.4 system-ui,sans-serif;color:#1F1B18;background:#F8F5F1}.sb{display:flex;justify-content:space-between;padding:10px 20px;font-size:14px;font-weight:600}header{padding:8px 20px;font-weight:750;font-size:20px}main{padding:0 20px}h1{font-size:28px;margin:8px 0 16px}ul{list-style:none;margin:0;padding:0}li{background:#fff;border:1px solid #ECE6DF;border-radius:14px;padding:12px 14px;margin:0 0 10px}small{display:block;color:#6E6760}button{font:inherit;font-weight:650;min-height:48px;padding:0 20px;border:0;border-radius:12px;background:#C2410C;color:#fff}label{display:block;font-weight:650;margin:14px 0 6px}input{width:100%;height:48px;border:1.5px solid #E2DBD2;border-radius:12px;padding:0 12px;font:inherit;box-sizing:border-box}.wrap{display:flex;min-height:800px}nav{width:240px;background:#fff;border-right:1px solid #ECE6DF;padding:20px}nav a{display:block;padding:8px 0;color:#1F1B18;text-decoration:none}.desk main{flex:1;padding:24px 40px}</style></head><body><div class=\"wrap desk\"><nav><b>Found It</b><a href=\"#\">In the box</a><a href=\"#\">Add a found item</a></nav><main><h1>Blue umbrella</h1><div style=\"height:180px;border-radius:14px;background:#FDEBDD\"></div><p>Found in the kitchen, by the fridge · 3 days in the box</p><button>Mark claimed</button></main></div></body></html>\n",
+   "title": "3. One item — computer"
+  }
+ },
+ {
+  "op": "set",
+  "path": "elements/decisions",
+  "data": {
+   "type": "text",
+   "text": "**Proposed additions and open questions:** on their own page: decide.html",
+   "wrap": 1200,
+   "x": 0,
+   "y": 3306
+  }
+ },
+ {
+  "op": "set",
+  "path": "board/meta",
+  "data": {
+   "v": 1,
+   "title": "Found It design — round 1",
+   "order": [
+    "s-what-you-asked-for",
+    "title",
+    "intro",
+    "r-list-caption",
+    "r-list-phone",
+    "r-list-computer",
+    "r-report-caption",
+    "r-report-phone",
+    "r-report-computer",
+    "r-item-caption",
+    "r-item-phone",
+    "r-item-computer",
+    "decisions"
+   ]
+  }
+ }
+]

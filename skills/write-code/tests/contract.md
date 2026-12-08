@@ -6,12 +6,12 @@ The owner's standing rulings this step keeps (December 5th to 7th, 2026): tests 
 
 ## Reads
 
-- `<tasks folder>/data/tasks.md`, from plan-tasks, ready and approved: plan-tasks' `check-tasks.py` passes on it (`FAILS: 0`, which holds the plan approved, the stories and the tech design ready), nothing is open in its `decisions.md`, and `<tasks folder>/data/approved.md` holds a line `- (<where>, <date>, owner) "Approved: all"` with `<tasks folder>/data/approved-tasks.md` byte for byte `tasks.md` as it is now. The task: `### T<n>:` of the file, with its `Builds:`, `Tests:`, `Lines:` and `Waits on:`, and each of its tests' lines in `## Tests` (its file, where it runs, the scenarios it proves).
+- `<tasks folder>/data/tasks.md`, from plan-tasks, ready and approved: plan-tasks' `check-tasks.py` passes on it (`FAILS: 0`, which holds the plan approved, the stories and the tech design ready), nothing is open in its `decisions.md`, and the owner's approval stands for it: plan-tasks' `check-tasks.py --approved <tasks folder>` prints `Approved: yes` (`data/approved.md` holds a line `- (<where>, <date>, owner) "<her words, as given>"`, whatever her words, December 8th, 2026: "milestone 1 lgtm", and `data/approved-tasks.md` is byte for byte `tasks.md` as it is now). The task: `### T<n>:` of the file, with its `Builds:`, `Tests:`, `Lines:` and `Waits on:`, and each of its tests' lines in `## Tests` (its file, where it runs, the scenarios it proves).
 - `<stories folder>/`, the milestone's stories: each scenario the task's tests prove, `<NN>-<n>`.
 - `<system folder>/data/system.md` and its `api-<service>.md` files: the task's component (its job, `Owns:`, `Interface:`) or arrow (what crosses, `Fails:`), for the frame every component the milestone adds; `## Built with`, `## How it runs`, `## How it's tested`.
 - `<plan folder>`, `<requirements folder>`, `<design folder>/round-<k>/`: as plan-tasks' check reads them.
 - `<repo>`, a git repository, and `<base>`, the branch to build on: every task this one waits on merged in (a commit whose subject starts `M<N> T<k>: ` in its history); for a task other than the frame, `components.md` at its root (the frame's map).
-- The standard checks, `standard/` beside this skill: `install.sh`, the `Taskfile.yml`, `scripts/checks.sh`, the lint configs and the CI workflow; and `references/code.md`.
+- The standard checks, `standard/` beside this skill: `install.sh`, the `Taskfile.yml`, `scripts/checks.sh`, the lint configs and the CI workflow; and `references/code.md`. Their defaults: coverage at least `COVERAGE_MIN` (80%); while the pending file names any flow, the milestone is being built and coverage below it is a warning (a stand-in has no tests until its part task); once no flow is pending, it fails (`test_standard.py`).
 
 ## Writes
 
@@ -56,7 +56,7 @@ In `<tasks folder>/T<n>/`:
 
 When an input is missing or isn't ready: nothing written, and the lines `check-code.py --inputs` prints, each path as the caller gave it:
 - plan-tasks' own `Missing:` lines, as its `check-tasks.py --inputs` prints them; `Missing: <tasks folder>/data/tasks.md: plan-tasks' check passing; check-tasks.py prints FAILS: <n>`; `Missing: <tasks folder>/data/decisions.md: nothing open; open: <Q<n>, …>`;
-- `Missing: <tasks folder>/data/approved.md: "Approved: all" for tasks.md as it is now; <why>; the owner approves the tasks first`;
+- `Missing: <tasks folder>/data/approved.md: Approved: yes from check-tasks.py --approved; it prints <its Approved: no: line>; the owner approves the tasks first`;
 - `Missing: <tasks folder>/data/tasks.md: a ### T<n>: task`;
 - `Missing: <repo>: a git repository with the branch <base>`;
 - `Missing: <repo> <base>: T<k> merged in, a commit "M<N> T<k>: …"; T<k> is built first`;

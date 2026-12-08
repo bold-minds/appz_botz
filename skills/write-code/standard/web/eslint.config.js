@@ -43,12 +43,22 @@ export default defineConfig(
     // write-code's references/code.md, as far as a lint rule can check it.
     rules: {
       "max-depth": ["error", 3],
-      "max-lines": ["error", { max: 250, skipBlankLines: true, skipComments: true }],
+      "max-lines": [
+        "error",
+        { max: 250, skipBlankLines: true, skipComments: true },
+      ],
       "@typescript-eslint/switch-exhaustiveness-check": "error",
       "no-restricted-syntax": [
         "error",
-        { selector: "TSEnumDeclaration", message: "Use a union of string literals, not an enum." },
-        { selector: "ExportAllDeclaration", message: "Export each name where it is defined, not through a barrel." },
+        {
+          selector: "TSEnumDeclaration",
+          message: "Use a union of string literals, not an enum.",
+        },
+        {
+          selector: "ExportAllDeclaration",
+          message:
+            "Export each name where it is defined, not through a barrel.",
+        },
       ],
     },
   },

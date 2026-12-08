@@ -2,7 +2,7 @@
 
 Building apps from their designs. "App" means any software people or code use: an app, a service, a library.
 
-**Needs `skillz` installed.** The build skill calls `skillz:check-work` and `skillz:settle-question`.
+**Needs `skillz` installed.** `skillz:settle-question` is called by `build-app`, `write-requirements`, `design-system`, `design-api`, `plan-milestones`, `write-stories`, `design-app`, `plan-tasks` and `ship-milestone`; `skillz:check-work` by `build-app` alone.
 
 ## Skills
 
@@ -15,7 +15,7 @@ In chain order. `build-app` runs the others, one subagent per step.
 - `plan-milestones` - cut the approved requirements into milestones that each leave the app working and able to do more, in an order.
 - `write-stories` - turn requirements into one story per action someone or something takes through the interface.
 - `design-app` - design the interface people or code use, never how it is built or runs (the owner's words on that are kept for `design-system`), from what people said, as local files proposed for markup: per story with an interface, before its technical design, and once per app before its requirements when there is no design.
-- `plan-tasks` - once per milestone, after its stories: map each scenario of its stories to the one test that proves it at the lowest level (part, attach or flow), then cut the milestone into build tasks, a frame first, then one per component and one per arrow it adds or changes, each about 300 lines at most and waiting only on the frame and the parts it joins; a hand-drawn task graph and a page the owner comments on, checked by script.
+- `plan-tasks` - once per milestone, after its stories: map each scenario of its stories to the one test that proves it at the lowest level (part, attach or flow), then cut the milestone into build tasks, a frame first, then one per component and one per arrow it adds or changes, each about 300 lines at most and waiting only on the frame and the parts it joins; a hand-drawn task graph and a page the owner comments on, checked by script; her approval, in her own words, recorded with the tasks as she approved them.
 - `write-code` - build one task of a milestone from its approved tasks (the frame, one part or one attach) in its own git worktree and branch: the tests the task names first, each seen failing on its own check, then the code until they pass, `task fast` while building and the standard checks once at the end, one local commit, never pushed; the frame installs the standard checks (Taskfile, linters, CI), the stand-ins, the red flow tests and the map of each component to its paths; it never touches a flow test, another task's tests or another component; a report in the task's folder, checked by script, each test rerun red on the base and green on the commit.
 - `write-pr` - write the title and description of each PR of one story from the story, its design, and each PR's diff, gate result and line counts; pushing and opening stay with the caller.
 - `ship-milestone` - check a milestone is ready to ship, write its release notes, return the release commands in order, and check each release with the milestone's E2E suite.

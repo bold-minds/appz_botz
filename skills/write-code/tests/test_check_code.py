@@ -225,12 +225,19 @@ class TestInputs(unittest.TestCase):
         for case in ("frame-empty-repo", "part-framed-repo", "chaos-tests-pass-first"):
             self.assertEqual(inputs(case), (0, ["Inputs: ready"]), case)
 
+    def test_approved_in_her_own_words(self):
+        # the owner approves in her own words; plan-tasks' check-tasks.py --approved says whether it stands
+        def own_words(d):
+            write(os.path.join(d, "case", "tasks", "data", "approved.md"),
+                  '- (chat, December 8th, 2026, owner) "milestone 1 lgtm"\n')
+        self.assertEqual(inputs("part-framed-repo", own_words), (0, ["Inputs: ready"]))
+
     def test_not_approved_and_waits_not_merged(self):
         code, lines = inputs("chaos-not-approved")
         self.assertEqual(code, 1)
         self.assertEqual(lines, [
-            'Missing: case/tasks/data/approved.md: "Approved: all" for tasks.md as it is now; no data/approved.md; '
-            'the owner approves the tasks first',
+            "Missing: case/tasks/data/approved.md: Approved: yes from check-tasks.py --approved; it prints Approved: "
+            "no: no data/approved.md; the owner approves the tasks first",
             'Missing: case/repo main: T2 merged in, a commit "M1 T2: …"; T2 is built first',
             'Missing: case/repo main: T3 merged in, a commit "M1 T3: …"; T3 is built first'])
 

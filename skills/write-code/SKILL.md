@@ -6,12 +6,12 @@ description: Build one task of a milestone from its approved tasks (the frame, o
 # Write code
 
 ## In
-- `<tasks folder>/data/tasks.md`, from `plan-tasks`, ready and approved: its `check-tasks.py` passing, nothing open in its `decisions.md`, and `data/approved.md` holding `- (<where>, <date>, owner) "Approved: all"` with `data/approved-tasks.md` byte for byte `tasks.md`. The task, `T<n>`: its heading, `Builds:`, `Tests:`, `Lines:` and `Waits on:`; each of its tests' lines in `## Tests`: its file, where it runs, the scenarios it proves.
+- `<tasks folder>/data/tasks.md`, from `plan-tasks`, ready and approved: its `check-tasks.py` passing, nothing open in its `decisions.md`, and the owner's approval standing for it: `check-tasks.py --approved <tasks folder>` printing `Approved: yes` (her words in `data/approved.md`, whatever they are, and `data/approved-tasks.md` byte for byte `tasks.md`). The task, `T<n>`: its heading, `Builds:`, `Tests:`, `Lines:` and `Waits on:`; each of its tests' lines in `## Tests`: its file, where it runs, the scenarios it proves.
 - `<stories folder>/`: each scenario `<NN>-<n>` the task's tests prove.
 - `<system folder>/data/system.md` and its `api-<service>.md` files: the task's component (its job, `Owns:`, `Interface:`) or arrow (what crosses, `Fails:`); for the frame each component the milestone adds; `## Built with`, `## How it runs`, `## How it's tested`.
 - `<plan folder>`, the milestone's number `N`, `<requirements folder>`, `<design folder>/round-<k>/`: what plan-tasks' check reads.
 - `<repo>`, the app's git repository, and `<base>`, the branch to build on: each task this one waits on merged in (a commit `M<N> T<k>: …`); for any task but the frame, the frame's `components.md` at its root.
-- `standard/` beside this file: the standard checks (`install.sh`, `Taskfile.yml`, `scripts/checks.sh`, the lint configs, the CI workflow). `references/code.md`: how the code is written, past what the checks check.
+- `standard/` beside this file: the standard checks (`install.sh`, `Taskfile.yml`, `scripts/checks.sh`, the lint configs, the CI workflow), with their defaults: coverage at least `COVERAGE_MIN` (80%), and while `flows-pending.txt` names any flow, coverage below it is a warning, not a failure (a stand-in has no tests until its part task); once every flow passes, it fails. `references/code.md`: how the code is written, past what the checks check.
 
 ## Out
 In the repo, nothing on `<base>` and nothing pushed:

@@ -263,6 +263,32 @@ class CheckTasks(unittest.TestCase):
             "Missing: case/none/: milestone 4's stories, from write-stories",
             "Missing: case/nosystem/data/system.md: the tech design, from design-system"])
 
+    def test_approved(self):
+        """--approved: the owner's approval, in her own words, stands for tasks.md as it is now."""
+        own = '- (chat, December 8th, 2026, owner) "milestone 1 lgtm"\n'
+        rows = [  # (what is done to the copy's data/, the line printed)
+            (lambda d: None, "Approved: no: no data/approved.md"),
+            (lambda d: (write(os.path.join(d, "approved.md"), own),
+                        shutil.copy(os.path.join(d, "tasks.md"), os.path.join(d, "approved-tasks.md"))),
+             'Approved: yes: the owner\'s "milestone 1 lgtm" in approved.md; tasks.md is as approved'),
+            (lambda d: (write(os.path.join(d, "approved.md"), "# Approved\n" + own.replace("owner", "front desk")),
+                        shutil.copy(os.path.join(d, "tasks.md"), os.path.join(d, "approved-tasks.md"))),
+             'Approved: no: no `- (<where>, <date>, owner) "<her words>"` line in data/approved.md'),
+            (lambda d: write(os.path.join(d, "approved.md"), own),
+             "Approved: no: no data/approved-tasks.md, tasks.md as the owner approved it"),
+            (lambda d: (write(os.path.join(d, "approved.md"), own),
+                        write(os.path.join(d, "approved-tasks.md"), read(os.path.join(d, "tasks.md")) + "\n")),
+             "Approved: no: tasks.md isn't approved-tasks.md, as the owner approved it; the owner approves the tasks "
+             "again"),
+        ]
+        for change, line in rows:
+            with self.subTest(line=line), tempfile.TemporaryDirectory() as tmp:
+                shutil.copytree(os.path.join(REVISE, "case"), os.path.join(tmp, "case"))
+                change(os.path.join(tmp, "case", "tasks", "data"))
+                p = subprocess.run([sys.executable, CHECK, "--approved", "case/tasks"], cwd=tmp, capture_output=True,
+                                   text=True)
+                self.assertEqual((p.returncode, p.stdout), (0 if line.startswith("Approved: yes") else 1, line + "\n"))
+
     def test_usage(self):
         p = subprocess.run([sys.executable, CHECK, "x"], capture_output=True, text=True)
         self.assertEqual(p.returncode, 2)

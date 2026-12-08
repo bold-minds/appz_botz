@@ -62,6 +62,20 @@ class Finish(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(built, {"tasks.html": True, "decide.html": False})
 
+    def test_approval_recorded(self):
+        def approve(d, then=""):
+            write(os.path.join(d, "approved.md"), '- (chat, December 8th, 2026, owner) "milestone 1 lgtm"\n')
+            write(os.path.join(d, "approved-tasks.md"), read(os.path.join(d, "tasks.md")) + then)
+        code, out, _, _, _ = self.run_finish(approve)
+        self.assertEqual(out[-3:], ["check-tasks.py: FAILS: 0", 'Approved: yes: the owner\'s "milestone 1 lgtm" in '
+                                    'approved.md; tasks.md is as approved', "Ready: yes"])
+        self.assertEqual(code, 0)
+        code, out, _, _, _ = self.run_finish(lambda d: approve(d, "\n"))
+        self.assertEqual(out[-2], "Approved: no: tasks.md isn't approved-tasks.md, as the owner approved it; the "
+                                  "owner approves the tasks again")
+        _, out, _, _, _ = self.run_finish()
+        self.assertFalse(any(l.startswith("Approved: ") for l in out))
+
     def test_open_question(self):
         code, out, built, _, _ = self.run_finish(lambda d: write(os.path.join(d, "decisions.md"),
                                                                  Q.format(status="open")))
