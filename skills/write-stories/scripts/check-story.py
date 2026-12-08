@@ -1,280 +1,322 @@
-"""Check a story by command: its form, its requirement ids, look and layout words, numbers, and the people's words
-in each broad scenario.
+#!/usr/bin/env python3
+"""Check write-stories' stories: each in the contract's form, built only from the milestone's requirements and the
+screens, and resting on nothing that no longer stands.
 
-Usage: python3 check-story.py <story file> <file holding what people said> <requirements> <source> ...
-                              [--wrong <scenario number> ...] [--broad <scenario number> ...]
-                              [--named <scenario number> ...] [--approved]
-  requirements: a file, or the text itself; a line that starts with an id (SM-3, R5) gives that id, and a ` *` after
-                the id or at the end of the line marks it as added by AI.
-  sources:      the design and, when revising, the caller's answers: each a file, a folder (every file under it is
-                read) or, when it is no path, the text itself.
-  --wrong:      the number of each scenario for a thing that goes wrong.
-  --broad:      the number of each scenario that covers several causes of one trouble (read as --wrong too).
-  --named:      the number of each broad scenario whose trouble people named (read as --broad too).
-  --approved:   the story was approved before this revision, so its Changelog keeps its lines.
-It fails:
-- Form: no `# <title>` first line; no `Shows:` line, or one holding more than one sentence; no `Design:` line naming
-  a path that exists beside the story, above it, or in the current folder (a link starting http counts); no
-  `## Journey` with Given, When and Then; no `## Scenarios` with numbered lines; no `## Changelog`; a Changelog with
-  lines when the story is not --approved, or with none when it is; a `Defaults taken:` line that is not after the
-  Scenarios and before the Changelog.
-- Ids: a scenario naming no requirement id, an id the requirements don't hold, or an id the requirements mark as
-  added by AI without ` *` after it.
-- Look and layout, on the Shows line, the Journey and the Scenarios: a line naming where a thing sits on screen (at the
-  top, on the left, in the corner), how it looks (fills teal, a grey button, a size in px, rounded corners, an icon),
-  how it moves (slides up, fades out), or a control or gesture (tap, swipe, click, button, chip). Only words about a
-  screen are read, so an endpoint, command or function story ("the token comes back in the header", "rounded to the
-  nearest whole number", "the red-black tree") passes. Words inside a quote of what people said
-  are left out.
-- Numbers, on the same lines: a number in neither what people said, the requirements, the sources nor the story's
-  own `Defaults taken:`; or one counting a thing those count (tags, characters) that isn't one of their figures for
-  it. Scenario numbers, ids, references to a default or a scenario by its number, and numbers inside a quoted example
-  ("Top 10 Tips") are left out.
-- Things that go wrong: for each --wrong or --broad number, a scenario that does not say what to do as
-  `so they <do this>` (or "so the caller", "so I" and the like).
-- Named troubles: for each --named number, a scenario whose text after its first "Given" does not open with a quoted
-  phrase ("..." or “...”) found word for word in what people said (case and spacing aside). The causes may follow the
-  quote, for example in brackets.
-Prints each check and what it found, then "FAILS: <n>"; exits 1 when n > 0."""
+Usage: python3 check-story.py <folder> <plan folder> <N> <requirements folder> <design round>
+  folder:              the stories, `<NN>-<action>.md`, and decisions.md
+  plan folder:         holds data/milestones.md, from plan-milestones
+  N:                   the milestone the stories are for
+  requirements folder: holds data/requirements.md, from write-requirements
+  design round:        <design folder>/round-<k>/, the approved round, holding board.md, stands.md and screens/; said.md beside it
+
+A story is a `.md` file in the folder whose name starts with a digit. One whose requirement ids all sit in one earlier
+milestone is that milestone's story: its ids are checked against that milestone.
+
+Fails, each FAIL line starting with its kind:
+  - form:   a file name not `<NN>-<action>.md` (two digits, lower-case words joined by `-`), two stories with one
+            number, no story; a story not in the form: `# <title>`; `Shows: <one line>`; `Design: screens/<stem>.html
+            (<n>. <row name>)`; `## Journey` (Given … When … Then …); `## Scenarios`, each line `<n>. Given … When …
+            Then … (<trace>)`, numbers unique and rising; `## Changelog` (`- ` lines); nothing else;
+  - ids:    a trace not `(A<n>, A<n>)` nor `(accepted P<n>, <date>)`; an id that isn't one of the milestone's
+            requirements; a proposal the owner didn't accept on that date in decisions.md;
+  - design: a `Design:` line naming no screen row of the board by its `Phone:` file, number and name;
+  - number: a number in the title, Shows, Journey or a scenario that no requirement, screen or accepted proposal
+            gives (`2,000` and `2000` are one number);
+  - marks:  a ` *` mark or `Defaults taken`: nothing in a story is added by AI or taken as a default;
+  - stands: no stands.md in the round, or one not in its form; no said.md beside the round;
+  - quote:  a quote resting on a said.md line stands.md doesn't list under `## Wants`, or holding the words a
+            `## Replaced` entry lists; a quote on no said.md line (a screen's words) is left alone;
+  - term:   a `## Ruled out` term, as a whole word or phrase whatever its case, anywhere in a story.
+What stands is read with design-app's own `check-design.py` (parse_stands, said_lines, sort_said, match_line,
+lines_holding, holders, ruled_terms, terms_in, visible), the milestones with the chain's `trace.py`, and decisions.md
+with write-requirements' `decisions.py`, never a copy.
+Prints each FAIL, then `FAILS: <n>` last; exits 1 when n > 0.
+"""
+import glob
+import importlib.util
 import os
 import re
 import sys
 
-args = sys.argv[1:]
-approved = "--approved" in args
-args = [a for a in args if a != "--approved"]
-lists, rest_args, current = {"--broad": [], "--wrong": [], "--named": []}, [], None
-for a in args:
-    if a in lists:
-        current = a
-    elif current:
-        lists[current].append(a)
-    else:
-        rest_args.append(a)
-named, args = lists["--named"], rest_args
-broad = list(dict.fromkeys(lists["--broad"] + named))  # a named trouble is a broad scenario too
-wrong = list(dict.fromkeys(lists["--wrong"] + broad))  # a broad scenario is a thing that goes wrong too
-if len(args) < 3:
-    print(__doc__)
-    sys.exit(2)
-story_path, said_path, req_arg, sources = args[0], args[1], args[2], args[3:]
-fails = []
+HERE = os.path.dirname(os.path.abspath(__file__))
+TRACE_PY = os.path.join(HERE, "..", "..", "..", "scripts", "trace.py")
+CHECK_DESIGN = os.path.join(HERE, "..", "..", "design-app", "scripts", "check-design.py")
+DECISIONS_PY = os.path.join(HERE, "..", "..", "write-requirements", "scripts", "decisions.py")
+NAME = re.compile(r"^\d{2,}-[a-z0-9]+(?:-[a-z0-9]+)*\.md$")
+DESIGN = re.compile(r"^Design: (screens/[^\s()]+\.html) \((\d+)\. (.+)\)$")
+SCENARIO = re.compile(r"^(\d+)\. (.+) \(([^()]+)\)$")
+IDS = re.compile(r"A\d+(?:, A\d+)*")
+ACCEPTED = re.compile(r"accepted (P\d+), (\S.*)")
+GWT = re.compile(r"\bGiven\b.*\bWhen\b.*\bThen\b", re.I | re.S)
+NUMBER = re.compile(r"(?<![\w.,:])\d+(?:[.,:]\d+)*")
+MARK = re.compile(r"(?<=\S) \*(?=[\s,)]|$)")
+DEFAULTS = re.compile(r"defaults taken", re.I)
+QUOTE = r'"((?:[^"\\]|\\.)*)"'
+SECTIONS = ("Journey", "Scenarios", "Changelog")
 
 
-def fail(msg):
-    fails.append(msg)
-    print("FAIL: " + msg)
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
-def norm(s):
-    return " ".join(s.replace("’", "'").lower().split())
+def read(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
 
 
-def read_all(path):
-    if os.path.isdir(path):
-        out = []
-        for d, _, fs in os.walk(path):
-            for f in sorted(fs):
-                try:
-                    out.append(open(os.path.join(d, f), encoding="utf-8").read())
-                except (UnicodeDecodeError, OSError):
-                    pass
-        return "\n".join(out)
-    if os.path.isfile(path):
-        return open(path, encoding="utf-8").read()
-    return path  # not a path: the source is the text itself
+def story_files(folder):
+    """The story files in the folder, in name order."""
+    try:
+        return sorted(f for f in os.listdir(folder) if f.endswith(".md") and f[:1].isdigit()
+                      and os.path.isfile(os.path.join(folder, f)))
+    except OSError:
+        return []
 
 
-lines = open(story_path, encoding="utf-8").read().split("\n")
-said_text = open(said_path, encoding="utf-8").read()
-said = norm(said_text)
-req_text = read_all(req_arg)
-source_text = "\n".join(read_all(p) for p in sources)
-QUOTE = re.compile(r'["“]([^"”]+)["”]')
-ID = re.compile(r"\b([A-Z][A-Z0-9]*-\d+)\b")
-
-# Requirement ids, and which ones AI added.
-req_ids, ai_ids = set(), set()
-for line in req_text.split("\n"):
-    m = re.match(r"^\s*(?:[-*]\s+)?\**([A-Z][A-Z0-9]*-\d+|[A-Z]{1,2}\d+)\**(\s*\*)?[:.\s]", line + " ")
-    if m:
-        req_ids.add(m.group(1))
-        if m.group(2) or line.rstrip().endswith(" *"):
-            ai_ids.add(m.group(1))
-if not req_ids:
-    fail("the requirements hold no line that starts with an id")
-ID = re.compile(r"\b(" + "|".join(sorted(map(re.escape, req_ids), key=len, reverse=True)) + r"|[A-Z][A-Z0-9]*-\d+)\b") if req_ids else ID
-
-# Sections, in order.
-heads, section, sec_of = [], None, []
-for line in lines:
-    if line.startswith("## "):
-        section = line[3:].strip()
-        heads.append(section)
-    elif line.strip().startswith("Defaults taken"):
-        section = "Defaults taken"
-        heads.append(section)
-    sec_of.append(section)
-
-
-def body(name):
-    return [l for l, s in zip(lines, sec_of) if s == name and not l.startswith("## ") and not l.strip().startswith("Defaults taken")]
-
-
-# Form.
-first = next((l for l in lines if l.strip()), "")
-if not re.match(r"^# \S", first):
-    fail(f"the first line is not `# <title>`: {first[:80]!r}")
-shows = [l for l in lines if l.startswith("Shows:")]
-if not shows or not shows[0][6:].strip():
-    fail("no `Shows:` line")
-elif len(re.findall(r"[.!?](\s|$)", shows[0][6:].strip())) > 1:
-    fail(f"the Shows line holds more than one sentence: {shows[0][:120]}")
-design = [l for l in lines if l.startswith("Design:")]
-if not design:
-    fail("no `Design:` line")
-else:
-    here = os.path.dirname(os.path.abspath(story_path))
-    found = False
-    for tok in re.findall(r"[\w./{}-]*/[\w./{}-]+|[\w-]+\.\w+", design[0][7:]):
-        if tok.startswith("http"):
-            found = True
-        p = tok.split("#")[0].rstrip(".,)")
-        for base in (here, os.path.dirname(here), os.path.dirname(os.path.dirname(here)), os.getcwd()):
-            if p and os.path.exists(os.path.join(base, p)):
-                found = True
-    if re.search(r"https?://", design[0]):
-        found = True
-    if not found:
-        fail(f"the Design line names no path that exists: {design[0][:120]}")
-if "Journey" not in heads:
-    fail("no `## Journey`")
-else:
-    j = " ".join(body("Journey"))
-    for w in ("Given", "When", "Then"):
-        if not re.search(rf"\b{w}\b", j, re.I):
-            fail(f"the Journey has no {w}")
-scen = [(n, l) for n, (l, s) in enumerate(zip(lines, sec_of), 1) if s == "Scenarios" and re.match(r"^\s*\d+\.\s", l)]
-if "Scenarios" not in heads:
-    fail("no `## Scenarios`")
-elif not scen:
-    fail("the Scenarios hold no numbered line")
-if "Changelog" not in heads:
-    fail("no `## Changelog`")
-else:
-    log = [l for l in body("Changelog") if l.strip()]
-    if approved and not log:
-        fail("the story was approved but its Changelog holds no line")
-    if not approved and log:
-        fail(f"the Changelog holds lines though the story is not approved: {log[0][:80]}")
-if "Defaults taken" in heads:
-    i = heads.index("Defaults taken")
-    if not ("Scenarios" in heads[:i] and "Changelog" in heads[i + 1:]):
-        fail("`Defaults taken:` is not after the Scenarios and before the Changelog")
-
-# Ids.
-for n, line in scen:
-    ids = ID.findall(line)
-    if not ids:
-        fail(f"line {n}: the scenario names no requirement id: {line.strip()[:100]}")
-    for i in set(ids):
-        if req_ids and i not in req_ids:
-            fail(f"line {n}: {i} is not an id the requirements hold")
-        if i in ai_ids and not re.search(rf"\b{re.escape(i)}\b\s*\*", line):
-            fail(f"line {n}: {i} was added by AI and has no ` *` after it: {line.strip()[:100]}")
-print(f"form and ids: {len(scen)} scenarios, {len(req_ids)} requirement ids ({len(ai_ids)} added by AI)")
-
-# Numbers and look words.
-LINKING = {"on", "of", "and", "or", "to", "the", "a", "an", "is", "are", "in", "at", "for", "with", "by", "from",
-           "then", "when", "out", "up", "it", "its", "as", "so", "but", "if", "than", "that", "this"}
-COUNTED = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)(?!\w)(?:\s+([A-Za-z]+))?")
+def parse(text):
+    """A story -> {title, shows, design: (line no, line), journey: [lines], scenarios: [(n, text, trace, line no)],
+    changelog: [lines], fails: [form fails]}. Lines naming `Defaults taken` are the marks check's, not the form's."""
+    s = {"title": None, "shows": None, "design": None, "journey": [], "scenarios": [], "changelog": [], "fails": []}
+    f, state, heads, first = s["fails"], "head", [], True
+    for i, raw in enumerate(text.splitlines(), 1):
+        line = MARK.sub("", raw.rstrip())  # a ` *` is the marks check's
+        if not line.strip() or DEFAULTS.search(line):
+            continue
+        if first:
+            first = False
+            if re.fullmatch(r"# \S.*", line):
+                s["title"] = line[2:].strip()
+                continue
+            f.append("the first line isn't `# <the action>`")
+            if not line.startswith("#"):
+                continue
+        if line.startswith("#"):
+            h = line[3:].strip() if line.startswith("## ") else None
+            if h in SECTIONS:
+                heads.append(h)
+                state = h
+            else:
+                f.append(f"line {i}: a heading the form doesn't have: {line[:60]}")
+                state = "other"
+            continue
+        if state == "head":
+            if line.startswith("Shows: ") and s["shows"] is None and s["design"] is None:
+                s["shows"] = line[7:].strip()
+            elif line.startswith("Design: ") and s["design"] is None:
+                s["design"] = (i, line)
+            else:
+                f.append(f"line {i}: a line the form doesn't have before `## Journey`: {line[:60]}")
+        elif state == "Journey":
+            s["journey"].append(line.strip())
+        elif state == "Scenarios":
+            m = SCENARIO.match(line)
+            if not m:
+                f.append(f"line {i}: not a scenario `<n>. Given … When … Then … (<ids>)`: {line[:60]}")
+            else:
+                s["scenarios"].append((int(m.group(1)), m.group(2), m.group(3).strip(), i))
+        elif state == "Changelog":
+            if not line.startswith("- "):
+                f.append(f"line {i}: a Changelog line not `- <what changed>`: {line[:60]}")
+            s["changelog"].append(line)
+    if not s["shows"]:
+        f.append("no `Shows: <the happy path>` line after the title")
+    if s["design"] is None:
+        f.append("no `Design: screens/<stem>.html (<n>. <row name>)` line")
+    elif not DESIGN.match(s["design"][1]):
+        f.append(f"line {s['design'][0]}: `Design:` not `screens/<stem>.html (<n>. <row name>)`: {s['design'][1][:60]}")
+    if heads != list(SECTIONS):
+        f.append(f"the sections are {heads}, not Journey, Scenarios, Changelog")
+    if "Journey" in heads and not GWT.search(" ".join(s["journey"])):
+        f.append("the Journey isn't Given … When … Then …")
+    if "Scenarios" in heads and not s["scenarios"]:
+        f.append("no numbered scenario")
+    last = 0
+    for n, t, _, i in s["scenarios"]:
+        if not GWT.search(t):
+            f.append(f"line {i}: scenario {n} isn't Given … When … Then …")
+        if n <= last:
+            f.append(f"line {i}: scenario {n} comes after {last}: numbers are unique and rising")
+        last = max(last, n)
+    return s
 
 
-def unit(word):
-    """The thing a number counts (tags, characters, days), or None when the next word only links."""
-    if not word or word.lower() in LINKING:
-        return None
-    w = word.lower()
-    return w[:-1] if w.endswith("s") else w
-
-
-everything = "\n".join([said_text, req_text, source_text] + body("Defaults taken"))
-allowed = set(re.findall(r"\d+(?:\.\d+)?", everything))
-counted = {(m.group(1), unit(m.group(2))) for m in COUNTED.finditer(everything) if unit(m.group(2))}
-
-LOOK = [
-    # Screen words only, so a story for an endpoint, command or function ("in the header", "the right account") passes.
-    (r"\bat the (very )?(top|bottom)\b|\bon the (left|right)\b|\bto the (left|right) of\b", "where it sits on screen"),
-    (r"\b(top|bottom)[- ](left|right|corner)\b|\bin the (\w+ )?corner\b", "where it sits on screen"),
-    (r"\b\d+(\.\d+)?\s?(px|pt|dp|rem)\b", "a size"),
-    (r"\b(fills?|turns?|shown in|goes) (red|green|blue|teal|grey|gray|yellow|orange|purple|pink|navy)\b"
-     r"|\b(red|green|blue|teal|grey|gray|yellow|orange|purple|pink|navy) (button|text|background|border|row|bar|badge|dot)s?\b", "a colour"),
-    (r"\brounded corners?\b|\bicons?\b|\bfonts?\b|\bitalic\b|\bdrop shadow\b|\boutlined\b", "how it looks"),
-    (r"\b(slides?|sliding) (up|down|in|out|over|open)\b|\bfades? (in|out)\b|\banimat\w*", "how it moves"),
-    (r"\b(tap(s|ped|ping)?|swip(e|es|ed|ing)|click(s|ed|ing)?|buttons?|chips?|checkbox(es)?|dropdowns?)\b", "a control or gesture"),
-]
-
-checked = 0
-for n, (line, s) in enumerate(zip(lines, sec_of), 1):
-    if line.startswith("## ") or not (line.startswith("Shows:") or s in ("Journey", "Scenarios")):
-        continue
-    text = QUOTE.sub(lambda m: " " if norm(m.group(1)) in said else m.group(0), line)
-    checked += 1
-    for pat, what in LOOK:
-        m = re.search(pat, text, re.I)
+def board_rows(text):
+    """board.md -> {n: (name, phone file)} for each row with a `Phone:` line."""
+    rows, cur = {}, None
+    for line in text.splitlines():
+        m = re.match(r"^### (\d+)\. (.+?)\s*$", line)
         if m:
-            fail(f"line {n} names {what} («{m.group(0)}»), which belongs to the design: {line.strip()[:120]}")
-    bare = re.sub(r"^\s*(\d+\.|-)\s", " ", QUOTE.sub(" ", line))
-    bare = re.sub(r"\b[A-Za-z]+-\d+\b|\bR\d+\b", " ", bare)
-    bare = re.sub(r"\b(defaults?|scenarios?)\s+\d+((\s*(,|and|or|to)\s*)\d+)*", " ", bare, flags=re.I)
-    for m in COUNTED.finditer(bare):
-        num, u = m.group(1), unit(m.group(2))
-        if num not in allowed:
-            fail(f"line {n} states {num}, a number in neither what people said, the requirements, the sources nor Defaults taken: {line.strip()[:120]}")
-        elif u and (num, u) not in counted and any(cu == u for _, cu in counted):
-            fail(f"line {n} states {num} {m.group(2)}, but the inputs give {u} only as "
-                 f"{', '.join(sorted(c for c, cu in counted if cu == u))}: {line.strip()[:120]}")
-print(f"look, layout and numbers: {checked} lines checked")
-
-def scenario_text(number):
-    for i, (line, s) in enumerate(zip(lines, sec_of)):
-        if s == "Scenarios" and re.match(rf"^\s*{re.escape(number)}\.\s", line):
-            text = [line.strip()]
-            for nxt in lines[i + 1:]:  # a scenario may wrap onto indented lines
-                if not nxt.strip() or re.match(r"^\s*(\d+\.\s|#|- )", nxt) or not nxt.startswith(" "):
-                    break
-                text.append(nxt.strip())
-            return " ".join(text)
-    return None
+            cur = (int(m.group(1)), m.group(2))
+            continue
+        if line.startswith("#"):
+            cur = None
+            continue
+        p = re.match(r"^Phone: (screens/\S+)\s*$", line)
+        if p and cur:
+            rows[cur[0]] = (cur[1], p.group(1))
+    return rows
 
 
-# Things that go wrong: each ends with what to do.
-for number in wrong:
-    scenario = scenario_text(number)
-    if scenario is None:
-        fail(f"no scenario {number}. under ## Scenarios")
-    elif not re.search(r"\bso (they|the caller|the person|the owner|I|you|we|it|he|she)\b", scenario, re.I):
-        fail(f"scenario {number} goes wrong but does not say what to do, as `so they <do this>`: {scenario[:100]!r}")
-    else:
-        print(f"ok: scenario {number} says what to do")
+def digits(s):
+    return s.replace(",", "")
 
-# Troubles people named: the Given opens with their words.
-for number in named:
-    scenario = scenario_text(number)
-    if scenario is None:
-        continue
-    g = re.search(r"\bGiven\b\s*", scenario, re.I)
-    if not g:
-        fail(f"scenario {number} has no Given")
-        continue
-    rest = scenario[g.end():]
-    q = re.match(r'^["“]([^"”]+)["”]', rest)
-    if not q:
-        fail(f"scenario {number}: the Given does not open with a quote of people's words: {rest[:80]!r}")
-    elif norm(q.group(1).strip().rstrip(".,")) in said:
-        print(f"ok: scenario {number}'s Given opens with «{q.group(1).strip()}», found in what people said")
-    else:
-        fail(f"scenario {number}: «{q.group(1).strip()}» is not word for word in what people said")
 
-print(f"FAILS: {len(fails)}")
-sys.exit(1 if fails else 0)
+def owned(s, ms_of, n):
+    """The milestone a story's ids hold it to: an earlier one when all its ids sit there, else n."""
+    got = {ms_of.get(i) for _, _, t, _ in s["scenarios"] for i in re.findall(r"A\d+", t)}
+    return got.pop() if len(got) == 1 and None not in got and next(iter(got)) < n else n
+
+
+def milestone_stories(folder, ms_text, n):
+    """[(file, title, scenario count)] for each story of milestone n in the folder, as finish.py prints them."""
+    ms, _, _, _ = load("trace", TRACE_PY).parse_milestones(ms_text)
+    ms_of = {i: m["n"] for m in ms for i in m["ids"]}
+    out = []
+    for name in story_files(folder):
+        s = parse(read(os.path.join(folder, name)))
+        if owned(s, ms_of, n) == n:
+            out.append((name, s["title"] or "", len(s["scenarios"])))
+    return out
+
+
+def what_stands(rnd, cd):
+    """(what stands as the quote and term checks read it, or None; the stands FAILs)."""
+    p = os.path.join(rnd, "stands.md")
+    said_path = os.path.join(os.path.dirname(os.path.abspath(rnd)), "said.md")
+    if not os.path.isfile(p):
+        return None, [f"stands: no stands.md in {rnd}: what stands, from design-app"]
+    if not os.path.isfile(said_path):
+        return None, [f"stands: no said.md beside {os.path.basename(os.path.abspath(rnd))}/"]
+    st = read(p)
+    head = re.match(r"# What stands: (.+?)\s*$", st.lstrip().splitlines()[0] if st.strip() else "")
+    secs, form = cd.parse_stands(st, head.group(1) if head else "<app>")
+    if form:
+        return None, [f"stands: {x}" for x in form]
+    lines = cd.said_lines(read(said_path))
+    where_of, _ = cd.sort_said(secs, lines)  # stands.md's own misses are design-app's check to report
+    replaced = [(i, cd.norm(e["quote"]).lower().strip(" .,;:!")) for e in secs["Replaced"]
+                for i in (cd.match_line(e["quote"], e["where"], lines) or [])]
+    return {"lines": lines, "where_of": where_of, "replaced": replaced, "terms": cd.ruled_terms(secs)}, []
+
+
+def check_stands(name, text, ctx, cd):
+    lines, where_of, replaced = ctx["lines"], ctx["where_of"], ctx["replaced"]
+    fails = []
+    for m in re.finditer(QUOTE + r"(?: \(([^()]*(?:\([^()]*\)[^()]*)*)\))?", text):
+        q = cd.norm(m.group(1))
+        if len(q.strip(" .,;:!")) < 2:
+            continue
+        hits = (cd.lines_holding(q, m.group(2), lines) if m.group(2) else []) or cd.holders(q, lines)
+        if not hits:
+            continue  # words on no said.md line: a screen's words, not a quote
+        got = set().union(*(where_of.get(i, set()) for i in hits))
+        ql = q.lower().strip(" .,;:!")
+        if any(i in hits and (rq in ql or ql in rq) for i, rq in replaced) or ("Replaced" in got and "Wants" not in got):
+            fails.append(f"quote: {name}: \"{q[:60]}\" rests on words stands.md lists under ## Replaced")
+        elif "Wants" not in got and "Ruled out" in got:
+            fails.append(f"quote: {name}: \"{q[:60]}\" quotes a line stands.md lists under ## Ruled out")
+        elif "Wants" not in got:
+            fails.append(f"quote: {name}: \"{q[:60]}\" quotes a line that isn't under stands.md's ## Wants")
+    terms = ctx["terms"]
+    for i, line in enumerate(text.splitlines(), 1):
+        found = cd.terms_in(cd.norm(line), terms) if terms else []
+        if found:
+            fails.append(f"term: {name} line {i} uses a Ruled out term: {', '.join(found)}")
+    return fails
+
+
+def check(folder, plan, n, req_folder, rnd):
+    fails = []
+    try:
+        ms_text = read(os.path.join(plan, "data", "milestones.md"))
+        req_text = read(os.path.join(req_folder, "data", "requirements.md"))
+        board = read(os.path.join(rnd, "board.md"))
+    except OSError as e:
+        return [f"form: can't read {e.filename}"]
+    trace, cd = load("trace", TRACE_PY), load("check_design", CHECK_DESIGN)
+    ms, _, _, _ = trace.parse_milestones(ms_text)
+    if not any(m["n"] == n for m in ms):
+        return [f"ids: milestones.md has no Milestone {n}"]
+    ms_of = {i: m["n"] for m in ms for i in m["ids"]}
+    reqs = trace.parse_requirements(req_text)
+    rows = board_rows(board)
+    try:
+        dec = load("decisions", DECISIONS_PY).parse(read(os.path.join(folder, "decisions.md")))
+    except OSError:
+        dec = {"proposals": []}
+    accepted = {p["id"]: p for p in dec["proposals"]
+                if re.fullmatch(r"accepted|changed: .+", p.get("Status", "")) and p.get("Decided")}
+    given = [req_text, board] + [p.get("Proposal", "") + " " + p.get("Status", "") for p in accepted.values()]
+    for page in sorted(glob.glob(os.path.join(rnd, "screens", "*.html"))):
+        given.append(cd.visible(read(page)))
+    allowed = {digits(x) for x in NUMBER.findall("\n".join(given))}
+
+    files = story_files(folder)
+    if not files:
+        return [f"form: no story in {folder}: one `<NN>-<action>.md` per action"]
+    ctx, fails = what_stands(rnd, cd)
+    numbers = {}
+    for name in files:
+        if not NAME.match(name):
+            fails.append(f"form: {name}: not `<NN>-<action>.md`, two digits and lower-case words joined by `-`")
+        k = int(re.match(r"\d+", name).group())
+        if k in numbers:
+            fails.append(f"form: {name} and {numbers[k]} share the number {k:02d}")
+        numbers.setdefault(k, name)
+    for name in files:
+        text = read(os.path.join(folder, name))
+        s = parse(text)
+        fails += [f"form: {name}: {x}" for x in s["fails"]]
+        for i, line in enumerate(text.splitlines(), 1):
+            if MARK.search(line):
+                fails.append(f"marks: {name} line {i}: a ` *` mark: nothing in a story is added by AI")
+            if DEFAULTS.search(line):
+                fails.append(f"marks: {name} line {i}: `Defaults taken`: every scenario comes from a requirement or "
+                             f"a screen; what nothing gives is a question or a proposal")
+        mine = owned(s, ms_of, n)
+        for k, t, tr, i in s["scenarios"]:
+            a = ACCEPTED.fullmatch(tr)
+            if IDS.fullmatch(tr):
+                for rid in tr.split(", "):
+                    if rid not in reqs:
+                        fails.append(f"ids: {name} scenario {k}: {rid} is no requirement")
+                    elif ms_of.get(rid) != mine:
+                        fails.append(f"ids: {name} scenario {k}: {rid} isn't one of Milestone {mine}'s requirements")
+            elif a:
+                p = accepted.get(a.group(1))
+                if not p or p["Decided"] != a.group(2).strip():
+                    fails.append(f"ids: {name} scenario {k}: {a.group(1)} isn't a proposal the owner accepted on "
+                                 f"{a.group(2).strip()} in decisions.md")
+            else:
+                fails.append(f"ids: {name} scenario {k}: `({tr[:40]})` isn't `(A<n>, A<n>)` or "
+                             f"`(accepted P<n>, <date>)`")
+        d = DESIGN.match(s["design"][1]) if s["design"] else None
+        if d:
+            row = rows.get(int(d.group(2)))
+            if not row or row[1] != d.group(1) or " ".join(row[0].split()) != " ".join(d.group(3).split()):
+                fails.append(f"design: {name}: `{s['design'][1][8:][:70]}` names no screen row of the board by its "
+                             f"Phone: file, number and name")
+        said = [s["title"] or "", s["shows"] or ""] + s["journey"] + [t for _, t, _, _ in s["scenarios"]]
+        for line in said:
+            loose = sorted({x for x in NUMBER.findall(line) if digits(x) not in allowed})
+            if loose:
+                fails.append(f"number: {name}: {', '.join(loose)} in \"{line[:60]}\": no requirement, screen or "
+                             f"accepted proposal gives it")
+        if ctx:
+            fails += check_stands(name, text, ctx, cd)
+    return fails
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 6 or not sys.argv[3].isdigit():
+        print(__doc__)
+        sys.exit(2)
+    a = sys.argv[1:]
+    fails = check(a[0], a[1], int(a[2]), a[3], a[4].rstrip("/") or "/")
+    for x in fails:
+        print(f"FAIL {x}")
+    print(f"FAILS: {len(fails)}")
+    sys.exit(1 if fails else 0)

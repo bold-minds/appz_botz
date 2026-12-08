@@ -609,6 +609,34 @@ class Trace(unittest.TestCase):
         self.change("stories/02-find-after-closing.md", "SM-4 *", "SM-1")
         self.assertGaps("scenarios", 1, "requirement SM-4 is named by no scenario")
 
+    def test_stories_in_write_stories_form(self):
+        # write-stories' form (December 7th, 2026): each scenario ends `(A<n>, A<n>)` or `(accepted P<n>, <date>)`; the
+        # folder also holds decisions.md, changes.md and the came-back files, which are no stories
+        self.files["stories/01-send-a-message.md"] = (
+            "# Send a message\n\nShows: People send a message and see it in the Inbox.\n"
+            "Design: screens/compose.html (2. Compose)\n\n## Journey\nGiven an empty Inbox\nWhen they send a message\n"
+            "Then the Inbox shows it\n\n## Scenarios\n1. Given an empty Inbox, When they send a message, Then the Inbox "
+            "shows it (A1, A2)\n2. Given the message can't be sent, When they send it, Then they're told, so they try "
+            "again (accepted P1, December 8th, 2026)\n\n## Changelog\n- December 8th, 2026: scenario 2, from P1\n")
+        self.files["stories/02-find-after-closing.md"] = STORY_2.replace("restarts, the Inbox shows it. A3 *",
+                                                                         "restarts, Then the Inbox shows it (A3)")
+        self.files["stories/decisions.md"] = ("# Decisions: Notes\n\n## Proposals\n\n### P1\nProposal: A message that "
+                                              "can't be sent says so.\nWhy: x\nPick: accept\nStatus: accepted\n"
+                                              "Decided: December 8th, 2026\n\n## Questions\n")
+        self.files["stories/changes.md"] = '- "P1: accept": story 01 scenario 2\n'
+        self.files["stories/comments.md"] = "### 01-1\nSay it shows at once.\n"
+        self.write()
+        self.assertGaps("scenarios", 0)
+        p = lambda n: os.path.join(self.d, n)
+        code, out = self.run_trace("scenarios", "--requirements", p("requirements.md"), "--stories", p("stories"),
+                                   "--milestones", p("milestones.md"), "--milestone", "1")
+        self.assertIn("GAPS: 0", out, out)
+        self.change("stories/01-send-a-message.md", "shows it (A1, A2)", "shows it (A1)")
+        code, out = self.run_trace("scenarios", "--requirements", p("requirements.md"), "--stories", p("stories"),
+                                   "--milestones", p("milestones.md"), "--milestone", "1")
+        self.assertIn("requirement A2 is named by no scenario", out, out)
+        self.assertIn("GAPS: 1", out, out)
+
 
 if __name__ == "__main__":
     unittest.main()

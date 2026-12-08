@@ -1,5 +1,11 @@
 # plan-milestones test results
 
+## December 7th, 2026, night: the plan's approval
+
+write-stories gates on the plan's approval: `<plan folder>/data/approved.md` holding `- (<where>, <date>, owner) "Approved: all"`. A revision with `Approved: all` (and the where the owner said it) writes that file and changes nothing else; no other revision writes it. Contract, SKILL.md (In, Out, Act step 1) and `grade.py` (revise: the line in its form, nothing else in `data/` changed; without an approval, `approved.md` as it was). The approval is a test built from the revise case's frozen plan, not a new model case. Feedling run-4's plan already has the file.
+
+Unit only: `test_grade.py` (81 rows, 4 new), all suites 15.0 s. No trials run.
+
 ## December 7th, 2026, evening: no Cross-cutting section
 
 Owner: "What is the point of the Across the Whole App section?", then "remove it": every row only repeated a Milestone 1 Frame line or a requirement already placed in a milestone. `milestones.md` has no `## Cross-cutting` section; `check-milestones.py` fails one wherever it sits; Frame lines still name the ids they serve. `plan.html` drops "Across the whole app" and its CSS. `trace.py milestones` on a board neither reads nor requires the table (the older design index still does). Revise case's frozen plan and the Feedling fixture rebuilt without it. Feedling run-4 plan rebuilt the same way: `Ready: yes`.

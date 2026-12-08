@@ -16,7 +16,8 @@ description: Cut an app's requirements into milestones, once per app after its d
 - When revising: this skill's folder as it left it, the date, written word for word in every `Decided:` (`December 7th, 2026`), and at least one of:
   - `calls.md`: the decision page's saved `lines` (`Q1: pick` · `Q2: answer: <text>`);
   - `notes.md`: its saved `notes`, `Q1: <note>`, one per line;
-  - `comments.md`: the owner's comments on the plan page, `### M<n>` or `### <part>` then the words as given.
+  - `comments.md`: the owner's comments on the plan page, `### M<n>` or `### <part>` then the words as given;
+  - `Approved: all`, with where the owner said it, when the owner approves the plan as it stands.
 
 ## Out
 Written in `<folder>/data/`:
@@ -58,6 +59,7 @@ Written in `<folder>/data/`:
 - `decisions.md`: only the questions `skillz:settle-question` can't settle (`### Q<n>`, no proposals), in the form `decisions.py check` passes; written even when it holds none.
 - `decide.html`: the decision page, built from `decisions.md` by `decisions.py page`.
 - When revising: `changes.md`, one line per call, note and comment, `- "<the comment's or note's words, or the call's line, as given>": <what changed>`, then `- forced by <change>: <what changed>` for each change they force elsewhere. Nothing is logged in the design's `said.md`: this skill doesn't own it.
+- When revising with `Approved: all`: `approved.md`, holding `- (<where>, <date>, owner) "Approved: all"`, and nothing else changed. It is written only then.
 
 Returned when an input is missing, the design isn't approved, or the requirements have anything open: nothing written, and one line per missing thing, each path written exactly as the caller gave it:
 - `Missing: <the input as ## In names it>: <what it must contain>`; for what stands, `Missing: <design folder>/round-<N>/stands.md: <what it must contain>`;
@@ -80,7 +82,7 @@ Otherwise returned: the lines `scripts/finish.py` prints, as printed by its last
 ## Act
 `scripts/` is this SKILL.md's folder's; `check-design.py` is `<this SKILL.md's folder>/../design-app/scripts/check-design.py`.
 
-1. Check each input against `## In`, `stands.md` included; if one is missing, write nothing and return its `Missing:` line, naming `write-requirements` or `design-app` as its maker. Take the highest `round-<N>/`. It is approved only when `python3 check-design.py --approved <design folder>/round-<N>/` prints `Approved: yes`; else return the not-approved line. If the requirements' `decisions.md` has any `Status: open`, return the open line naming each. Write nothing while any of these holds, and return every line that applies.
+1. Check each input against `## In`, `stands.md` included; if one is missing, write nothing and return its `Missing:` line, naming `write-requirements` or `design-app` as its maker. Take the highest `round-<N>/`. It is approved only when `python3 check-design.py --approved <design folder>/round-<N>/` prints `Approved: yes`; else return the not-approved line. If the requirements' `decisions.md` has any `Status: open`, return the open line naming each. Write nothing while any of these holds, and return every line that applies. Revising with `Approved: all`: write `data/approved.md` holding `- (<where>, <date>, owner) "Approved: all"`, change nothing else, and go to step 11.
 2. Build only from `stands.md`'s `## Wants` and the requirements. Never quote a `## Ruled out` or `## Replaced` line, or the words `## Replaced` lists; never use a `## Ruled out` `Terms:` word anywhere in the file, not even to say it is left out.
 3. Revising, calls: run `python3 <this SKILL.md's folder>/../write-requirements/scripts/decisions.py apply data/decisions.md calls.md "<date>"`. Write each answer into the plan where its question blocked. An answer that is a question back (asking for options): set `Status:` back to `open`, delete `Decided:`, and rewrite `Why:` as `You asked: <their words>. Options: <a>; <b>; <c>. Pick <a>: <why>.`, with `Pick:` the one named answer.
 4. Revising, notes and comments: a note is the owner's words on that card; where it asks for what its call doesn't do, treat it as a comment. A `### M<n>` comment changes that milestone as its words say; a `### <part>` comment changes that part wherever it is. One that asks rather than says changes nothing and is settled as a question (step 9). Keep every milestone's number, name, requirement ids, flows and parts that no call, note or comment touches: later steps point to them. Write `data/changes.md`: one line per call, note and comment in `## Out`'s form, then a `- forced by` line for each change it forced elsewhere. Log nothing in the design's `said.md`.

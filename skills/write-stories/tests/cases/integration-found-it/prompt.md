@@ -1,0 +1,1 @@
+Write the stories for Milestone 1 of Found It. The plan is in `case/plan/`, the requirements in `case/requirements/`. The design is in `case/design/`: what people said in `case/design/said.md`, the approved round in `case/design/round-1/`. The folder to write in is `case/stories/`.

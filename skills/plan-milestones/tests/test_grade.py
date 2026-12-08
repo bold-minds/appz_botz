@@ -187,7 +187,28 @@ def found_revise(brk):
              "case/plan/data/changes.md": "\n".join(changes) + "\n"}
     if brk == "came back edited":
         other["case/plan/comments.md"] = "### M2\nDays in the box should come first.\n"
+    if brk == "approved unasked":
+        other["case/plan/data/approved.md"] = f'- (plan page, {DATE}, owner) "Approved: all"\n'
     return other
+
+
+# ---- an approval: the revise case's plan, nothing come back but "Approved: all" -----------------------------------
+def found_approve(root, brk):
+    cdir = os.path.join(root, "case-approve")
+    shutil.copytree(os.path.join(CASES, R, "case"), os.path.join(cdir, "case"),
+                    ignore=shutil.ignore_patterns("calls.md", "notes.md", "comments.md"))
+    with open(os.path.join(cdir, "expect.json"), "w") as f:
+        json.dump({"kind": "revise", "design": "case/design", "round": "round-1", "requirements": REQ,
+                   "folder": FOLDER, "date": DATE, "approved": "plan page"}, f)
+    other = {"case/plan/data/milestones.md": read(os.path.join(FROZEN, "milestones.md")),
+             "case/plan/data/decisions.md": read(os.path.join(FROZEN, "decisions.md")),
+             "case/plan/data/approved.md": f'- (plan page, {DATE}, owner) "Approved: all"\n'}
+    if brk == "approval line wrong":
+        other["case/plan/data/approved.md"] = "Approved: all\n"
+    if brk == "approval changes the plan":
+        other["case/plan/data/milestones.md"] = swap(other["case/plan/data/milestones.md"], "see it at the top",
+                                                     "find it at the top")
+    return cdir, other
 
 
 # ---- the Feedling dry run ---------------------------------------------------------------------------------------
@@ -305,6 +326,8 @@ def build(root, case, brk=None):
         other = found_draft(brk)
     elif case == "revise-found-it":
         other = found_revise(brk)
+    elif case == "approve":
+        cdir, other = found_approve(root, brk)
     else:
         reply = CHAOS_REPLY[case]
         if brk == "reply other words":
@@ -437,6 +460,10 @@ ROWS = [
     ("a milestone no one touched renamed", R, "untouched milestone renamed", [KEPT]),
     ("a flow no one touched renamed", R, "untouched flow renamed", [KEPT]),
     ("an id moved that no comment moved", R, "id moved no comment asked for", [KEPT]),
+    ("approved.md written with no approval come back", R, "approved unasked", ["approved.md is written only"]),
+    ("Approved: all, right: approved.md and nothing else", "approve", None, []),
+    ("Approved: all, its line not in the contract's form", "approve", "approval line wrong", ["approved.md holds"]),
+    ("Approved: all, the plan changed too", "approve", "approval changes the plan", ["an approval changes nothing else"]),
     ("not approved and open, right", OP, None, []),
     ("not approved and open, written anyway", OP, "written anyway", ["nothing written"]),
     ("not approved and open, the reply in other words", OP, "reply other words",

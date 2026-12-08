@@ -36,7 +36,9 @@ Input formats:
   list and no `N/A` row. Older milestones files (a fixed Frame, `N/A` rows, a Cross-cutting table) still read for
   `scenarios --milestones`.
 - Stories: Markdown files named `<number>-<action>.md` with a numbered `## Scenarios` list; scenario 2 of story 03
-  is `03-2`. Each scenario line names its requirement ids.
+  is `03-2`. Each scenario line names its requirement ids (write-stories ends each with `(A<n>, A<n>)`, or with
+  `(accepted P<n>, <date>)` for a proposal the owner accepted). Other `.md` files beside them (decisions.md,
+  changes.md, what came back) hold no `## Scenarios` and are not stories.
 - Milestone design (the map): a `## Scenario → test` section, one line per scenario:
   ``- `03-2` part `TestStoreCancel` `` (kind `part`, `attach` or `flow`; the last field is the test's name in the repo).
 - Repo: test files are those whose path has `test`, `tests`, `spec`, `e2e` or `flow(s)` as a word. A mapped test

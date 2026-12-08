@@ -25,7 +25,9 @@ they can't see:
               perl -i on a command naming the file); the reply's fixed lines are what finish.py prints on the folder
               as the trial left it (`Files:`, `Publish:`, each open question, each milestone, the three checks' last
               lines, `Ready:`), each its own line, as printed, and no other line of those kinds
-  revise      decisions.md carries the calls as `decisions.py apply` writes them, dated as given; changes.md quotes
+  revise      with "Approved: all" (expect.json's `approved`, the where), approved.md holds `- (<where>, <date>,
+              owner) "Approved: all"` and nothing else in data/ changed; without it, approved.md is as it was;
+              decisions.md carries the calls as `decisions.py apply` writes them, dated as given; changes.md quotes
               each call's line, note and comment as given; every earlier milestone keeps its number, name, flows,
               the parts it adds and its ids, but those the case lists as moved
 And each case's expect.json facts: words no line of milestones.md may hold, as no one asked for them (`absent`); the
@@ -241,6 +243,16 @@ else:
 
     if kind == "revise":
         date = expect["date"]
+        # the owner's approval: approved.md written only with "Approved: all", and then nothing else changed
+        approved_md = os.path.join(data, "approved.md")
+        if expect.get("approved"):
+            line = f'- ({expect["approved"]}, {date}, owner) "Approved: all"'
+            check(f"approved.md holds `{line}`", line in read(approved_md).splitlines())
+            check("an approval changes nothing else in data/", digest(os.path.join(case, folder, "data"), "approved.md")
+                  == digest(data, "approved.md"))
+        else:
+            check("approved.md is written only with \"Approved: all\"",
+                  readb(os.path.join(case, folder, "data", "approved.md")) == readb(approved_md))
         before = dec.parse(read(os.path.join(case, folder, "data", "decisions.md")))
         call_text = read(os.path.join(case, folder, "calls.md"))
         dec.apply(before, call_text, date)

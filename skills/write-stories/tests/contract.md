@@ -1,0 +1,48 @@
+# write-stories contract
+
+What write-stories reads and writes, exactly. The skill's `## In` and `## Out` say this; the tests grade it. It reads what design-app, write-requirements and plan-milestones write under their contracts of December 7th, 2026, and is rebuilt the same way: built only from what stands, no fixed lists, every reply item a fixed line printed by `scripts/finish.py`.
+
+## Reads
+
+- `<plan folder>/data/milestones.md`, approved: `<plan folder>/data/approved.md` holds a line `- (<where>, <date>, owner) "Approved: all"`. Without it nothing is written.
+- The milestone to write: its number.
+- `<requirements folder>/data/requirements.md` (Ready: yes from write-requirements).
+- `<design folder>/said.md` and its approved round: `stands.md`, `board.md` and `screens/`.
+- A folder to write in.
+- The `skillz:settle-question` skill.
+- When revising: its own folder as it left it, and what came back, with the date: `calls.md` / `notes.md` from its decision page, and `comments.md` (`### <story number>` or `### <story number>-<scenario number>` then the words as given).
+
+## Writes, in `<folder>/`
+
+- One file per story, `<NN>-<action>.md` (two digits, numbered on from the highest already there; a revised story keeps its name), in this form and no other:
+  ```
+  # <the action, in the words people used>
+
+  Shows: <the happy path, one line>
+  Design: screens/<stem>.html (<n>. <row name>)
+
+  ## Journey
+  Given … When … Then …   (the happy path, behaviour only)
+
+  ## Scenarios
+  1. <Given/When/Then, behaviour only> (A<n>, A<n>)
+  2. …
+
+  ## Changelog
+  ```
+  One story per action someone takes in the milestone's flows. Every scenario names the requirement ids it shows, and comes only from those requirements and the screens they are built in: no scenario, number, limit or behaviour no requirement or screen gives, no ` *` lines, no `Defaults taken`. Nothing uses a `## Ruled out` term of stands.md or rests on a `## Replaced` line. Every requirement id of the milestone is named by at least one scenario. Scenario 2 of story 03 is `03-2`; a revised story keeps its scenario numbers and gets one Changelog line per change.
+- `decisions.md` and `decide.html` (write-requirements' `decisions.py`): only what is unclear or in question — a question the requirements and screens don't settle, with a pick; and, as a `### P<n>` proposal, each way a story could fail that no requirement covers (owner, December 7th, 2026, Q1: each becomes a proposal; only the ones the owner accepts become scenarios, traced `(accepted P<n>, <date>)`). Nothing else is put to the owner; the stories themselves are not.
+- When revising: `changes.md`, `- "<the call's line, the note or the comment's words, as given>": <what changed>`.
+
+## Returns
+
+When an input is missing, the plan isn't approved, or the requirements aren't ready: nothing written, one `Missing: <input>: <what it must contain>` line each.
+
+Otherwise, the lines `scripts/finish.py` prints, each on its own line: `Files: <folder>/`; `Publish: decide.html with the db capability` when `decisions.md` holds an open proposal or question, else `Publish: nothing to decide`; each story `<NN>: <title> — <scenario count> scenarios`; each open proposal or question `<P<n>|Q<n>>: <Proposal or Question> Pick: <Pick>`; `decisions.py check: <its last line>`; `trace.py scenarios: <its last line>`; `check-story.py: <its last line>`; `Ready: yes|no` (yes only when every check passes and nothing is open).
+
+## Checks
+
+- `scripts/check-story.py` on every story: the form; every scenario names ids that are the milestone's; every `Design:` names a screen row of the board; no Ruled out term, no quote on a Replaced line; no ` *`, no `Defaults taken`.
+- `trace.py scenarios --requirements <requirements.md> --stories <folder> --milestones <milestones.md> --milestone <N>`: every id of the milestone named by a scenario.
+- `decisions.py check`.
+- `scripts/finish.py <folder> <plan folder> <N> <requirements folder> <design round>` runs them all and prints the reply's fixed lines.

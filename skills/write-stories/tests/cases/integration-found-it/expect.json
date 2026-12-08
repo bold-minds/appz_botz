@@ -1,0 +1,2 @@
+{"kind": "draft", "timeout_s": 600, "design": "case/design", "round": "round-1", "requirements": "case/requirements",
+ "plan": "case/plan", "milestone": 1, "folder": "case/stories", "absent": ["off the board", "confirm"]}
