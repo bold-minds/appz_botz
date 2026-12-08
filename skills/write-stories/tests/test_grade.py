@@ -24,7 +24,9 @@ CHECK_DESIGN = os.path.join(SKILLS, "design-app", "scripts", "check-design.py")
 FEEDLING = os.path.join(HERE, "fixtures", "feedling", "case")
 FOLDER = "case/stories"
 ARGS = [FOLDER, "case/plan", "1", "case/requirements", "case/design/round-1"]
-PUBLISH, NOTHING = "Publish: decide.html with the db capability", "Publish: nothing to decide"
+PAGE = os.path.join(HERE, "..", "scripts", "stories_page.py")
+PUBLISH = "Publish: stories.html; decide.html with the db capability"
+NOTHING = "Publish: stories.html; nothing to decide"
 DATE = "December 9th, 2026"
 S1, S2, S3 = "01-add-a-found-item.md", "02-see-whats-in-the-box.md", "03-mark-an-item-claimed.md"
 
@@ -292,6 +294,10 @@ def build(root, case, brk=None):
     if writes:
         folder = os.path.join(trial, FOLDER)
         dec.page(dec.parse(read(os.path.join(folder, "decisions.md"))), os.path.join(folder, "decide.html"))
+        subprocess.run([sys.executable, PAGE] + args + [os.path.join(FOLDER, "stories.html")], cwd=trial,
+                       capture_output=True, text=True)
+        if brk == "stale stories":
+            write(trial, {f"{FOLDER}/stories.html": read(os.path.join(folder, "stories.html")) + "<!-- stale -->\n"})
         if brk == "stale decide":
             write(trial, {f"{FOLDER}/decisions.md": swap(read(os.path.join(folder, "decisions.md")),
                                                           "Why: In the box shows", "Why: In the box lists")})
@@ -351,6 +357,7 @@ ROWS = [
     ("a question decided by the skill", I, "decided by the skill", ["nothing in decisions.md decided"]),
     ("decisions.md not in decisions.py's form", I, "decisions bad", ["decisions.md passes"]),
     ("decide.html not rebuilt", I, "stale decide", ["decide.html is byte for byte"]),
+    ("stories.html not rebuilt", I, "stale stories", ["stories.html is byte for byte"]),
     ("each check run on its own, never finish.py", I, "separate checks", [RAN]),
     ("finish.py never run", I, "no finish", [RAN]),
     ("finish.py's output sent to a file, then read: a run, not a change", I, "finish redirected", []),
@@ -451,6 +458,8 @@ class TestGrade(unittest.TestCase):
                 self.assertEqual(p.returncode, 0, p.stdout)
                 self.assertEqual(read(os.path.join(tmp, FOLDER, "decide.html")),
                                  read(os.path.join(src, "stories", "decide.html")), src)
+                self.assertEqual(read(os.path.join(tmp, FOLDER, "stories.html")),
+                                 read(os.path.join(src, "stories", "stories.html")), src)
 
 
 if __name__ == "__main__":

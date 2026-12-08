@@ -16,10 +16,12 @@ Runs, in order, each as its own command would:
                      --milestones <plan folder>/data/milestones.md --milestone <N>
   decisions.py check <folder>/decisions.md
   decisions.py page <folder>/decisions.md <folder>/decide.html
+  stories_page.py <folder> <plan folder> <N> <requirements folder> <design round> <folder>/stories.html
+                                                 the page the owner reads and comments on, built every run
 Prints what failed first, one `FAIL <script>: <what>` line each, then the reply's fixed lines:
   Files: <folder>/
-  Publish: decide.html with the db capability    when decisions.md holds anything open;
-  Publish: nothing to decide                     when it holds nothing open
+  Publish: stories.html; decide.html with the db capability   when decisions.md holds anything open;
+  Publish: stories.html; nothing to decide                    when it holds nothing open
   <NN>: <title> — <n> scenarios                  one per story of milestone N in the folder, in file order
   <P<n>|Q<n>>: <Proposal or Question> Pick: <Pick>   one per open item in decisions.md, in file order
   trace.py scenarios: <its last line>
@@ -40,8 +42,9 @@ TRACE_PY = os.path.join(HERE, "..", "..", "..", "scripts", "trace.py")
 DECISIONS_PY = os.path.join(HERE, "..", "..", "write-requirements", "scripts", "decisions.py")
 CHECK_PY = os.path.join(HERE, "check-story.py")
 APPROVED_PY = os.path.join(HERE, "..", "..", "plan-milestones", "scripts", "check-milestones.py")
-PUBLISH = "Publish: decide.html with the db capability"
-NOTHING = "Publish: nothing to decide"
+PAGE_PY = os.path.join(HERE, "stories_page.py")
+PUBLISH = "Publish: stories.html; decide.html with the db capability"
+NOTHING = "Publish: stories.html; nothing to decide"
 
 
 def load(name, path):
@@ -127,6 +130,10 @@ def finish(folder, plan, n, req_folder, rnd):
             if not lines or not last.startswith(("FAILS: ", "GAPS: ")):
                 fails.append(f"FAIL {name}: {last}")
         lasts[name] = f"{name}: {last}"
+    code, lines = run(PAGE_PY, folder, plan, str(n), req_folder, rnd, os.path.join(folder, "stories.html"))
+    if code != 0:
+        fails.append(f"FAIL stories_page.py: {lines[-1] if lines else 'no output'}")
+        ok = False
     opened = [i for i in items(decisions) if i.get("Status") == "open"]
     out = fails + [f"Files: {shown}", PUBLISH if opened else NOTHING] + stories(folder, plan, n)
     out += [f"{i['id']}: {i.get('Proposal') or i.get('Question', '')} Pick: {i.get('Pick', '')}" for i in opened]

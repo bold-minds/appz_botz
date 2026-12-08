@@ -24,7 +24,8 @@ spec.loader.exec_module(dec)
 
 ARGS = ["case/stories", "case/plan", "1", "case/requirements", "case/design/round-1"]
 FILES = "Files: case/stories/"
-PUBLISH, NOTHING = "Publish: decide.html with the db capability", "Publish: nothing to decide"
+PUBLISH = "Publish: stories.html; decide.html with the db capability"
+NOTHING = "Publish: stories.html; nothing to decide"
 STORIES = ["01: Add a found item — 3 scenarios", "02: See what's in the box — 2 scenarios",
            "03: Mark an item claimed — 2 scenarios"]
 P1 = ("P1: When the board can't reach the office's server, the item isn't added and the board says so, so they can add "
@@ -134,6 +135,7 @@ class TestFinish(unittest.TestCase):
                 page = os.path.join(tmp, "page.html")
                 dec.page(dec.parse(read(os.path.join(stories, "decisions.md"))), page)
                 self.assertEqual(read(os.path.join(stories, "decide.html")), read(page), "decide.html rebuilt")
+                self.assertIn("The stories for Found It, Milestone 1", read(os.path.join(stories, "stories.html")))
 
     def test_no_decisions(self):
         _, p = self.run_finish("no decisions")

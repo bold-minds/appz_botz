@@ -17,7 +17,8 @@ see:
               accepted on its date, its Design: a screen row of the board, no number no requirement or screen gives,
               no ` *` or Defaults taken, no Ruled out term, no quote on a Replaced line (check-story.py); trace.py
               scenarios GAPS: 0 (every id of the milestone named by a scenario); decisions.md passing `decisions.py
-              check`; decide.html byte for byte what `decisions.py page` makes; finish.py run after the last change to
+              check`; decide.html byte for byte what `decisions.py page` makes; stories.html byte for byte what
+              `stories_page.py` makes; finish.py run after the last change to
               a story or decisions.md (transcript.jsonl; a write is an edit, a redirect, cp, mv, tee, `decisions.py
               apply`, python's open(..., "w"), sed -i or perl -i on a command naming the file); the reply's fixed lines
               are what finish.py prints on the folder as the trial left it (`Files:`, `Publish:`, each story, each open
@@ -49,6 +50,7 @@ SCRIPTS = os.path.join(HERE, "..", "scripts")
 TRACE = os.path.join(HERE, "..", "..", "..", "scripts", "trace.py")
 CHECK = os.path.join(SCRIPTS, "check-story.py")
 FINISH = os.path.join(SCRIPTS, "finish.py")
+PAGE = os.path.join(SCRIPTS, "stories_page.py")
 sys.path.insert(0, os.path.join(HERE, "..", "..", "write-requirements", "tests"))
 import transcript  # noqa: E402  (write-requirements' reader of a session's transcript, not a copy)
 
@@ -182,6 +184,14 @@ else:
         dec.page(d, os.path.join(tmp, "decide.html"))
         check("decide.html is byte for byte what decisions.py page makes of decisions.md",
               readb(os.path.join(tmp, "decide.html")) == readb(os.path.join(out_dir, "decide.html")))
+
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run([sys.executable, PAGE, out_dir, os.path.join(trial, plan_rel), str(n),
+                        os.path.join(trial, req_rel), os.path.join(trial, rnd_rel), os.path.join(tmp, "stories.html")],
+                       capture_output=True, text=True)
+        built = readb(os.path.join(tmp, "stories.html"))
+        check("stories.html is byte for byte what stories_page.py makes of the stories",
+              built is not None and built == readb(os.path.join(out_dir, "stories.html")))
 
     # finish.py ran after the last change to what it reads
     calls = transcript.calls(os.path.join(trial, "transcript.jsonl"))

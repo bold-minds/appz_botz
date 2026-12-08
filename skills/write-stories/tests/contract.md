@@ -32,13 +32,14 @@ What write-stories reads and writes, exactly. The skill's `## In` and `## Out` s
   ```
   One story per action someone takes in the milestone's flows. Every scenario names the requirement ids it shows, and comes only from those requirements and the screens they are built in: no scenario, number, limit or behaviour no requirement or screen gives, no ` *` lines, no `Defaults taken`. Nothing uses a `## Ruled out` term of stands.md or rests on a `## Replaced` line. Every requirement id of the milestone is named by at least one scenario. Scenario 2 of story 03 is `03-2`; a revised story keeps its scenario numbers and gets one Changelog line per change.
 - `decisions.md` and `decide.html` (write-requirements' `decisions.py`): only what is unclear or in question — a question the requirements and screens don't settle, with a pick; and, as a `### P<n>` proposal, each way a story could fail that no requirement covers (owner, December 7th, 2026, Q1: each becomes a proposal; only the ones the owner accepts become scenarios, traced `(accepted P<n>, <date>)`). Nothing else is put to the owner; the stories themselves are not.
+- `stories.html`: the page the owner reads and comments on, built by `scripts/stories_page.py` from the stories, `requirements.md` (each id's sentence) and the board (each story's screen name), in the plan, system and tasks pages' look: a header (app, milestone, counts of stories and scenarios), one card per story in order (title, `Shows:`, the Journey as Given / When / Then, each scenario as Given / When / Then with its id such as `01-3` and its requirement-id chips, a chip's title the requirement's sentence, and the screen it is built in), then a Requirement → scenarios table of every requirement the milestone carries. Self-contained, no network, one column on a phone. Built by every `finish.py` run; comments come back as `comments.md`.
 - When revising: `changes.md`, `- "<the call's line, the note or the comment's words, as given>": <what changed>`.
 
 ## Returns
 
 When an input is missing, the plan isn't approved, or the requirements aren't ready: nothing written, one `Missing: <input>: <what it must contain>` line each.
 
-Otherwise, the lines `scripts/finish.py` prints, each on its own line: `Files: <folder>/`; `Publish: decide.html with the db capability` when `decisions.md` holds an open proposal or question, else `Publish: nothing to decide`; each story `<NN>: <title> — <scenario count> scenarios`; each open proposal or question `<P<n>|Q<n>>: <Proposal or Question> Pick: <Pick>`; `decisions.py check: <its last line>`; `trace.py scenarios: <its last line>`; `check-story.py: <its last line>`; `Ready: yes|no` (yes only when every check passes and nothing is open).
+Otherwise, the lines `scripts/finish.py` prints, each on its own line: `Files: <folder>/`; `Publish: stories.html; decide.html with the db capability` when `decisions.md` holds an open proposal or question, else `Publish: stories.html; nothing to decide`; each story `<NN>: <title> — <scenario count> scenarios`; each open proposal or question `<P<n>|Q<n>>: <Proposal or Question> Pick: <Pick>`; `decisions.py check: <its last line>`; `trace.py scenarios: <its last line>`; `check-story.py: <its last line>`; `Ready: yes|no` (yes only when every check passes and nothing is open).
 
 ## Checks
 
@@ -46,4 +47,4 @@ Otherwise, the lines `scripts/finish.py` prints, each on its own line: `Files: <
 - `trace.py scenarios --requirements <requirements.md> --stories <folder> --milestones <milestones.md> --milestone <N>`: every id of the milestone named by a scenario.
 - `decisions.py check`.
 - plan-milestones' `check-milestones.py --approved <plan folder>`: `Approved: yes`, else a FAIL.
-- `scripts/finish.py <folder> <plan folder> <N> <requirements folder> <design round>` runs them all and prints the reply's fixed lines.
+- `scripts/finish.py <folder> <plan folder> <N> <requirements folder> <design round>` runs them all, builds `decide.html` and `stories.html`, and prints the reply's fixed lines.

@@ -143,10 +143,14 @@ def render(t, svg_path, words, titles, app_colour):
             items = "".join(f'<li><span class="pw">{inline(cap(p["what"]))}</span><span class="pn">about {p["lines"]} '
                             f'lines</span></li>' for p in x["parts"])
             parts = f'<h4>Its parts</h4><ul class="parts">{items}</ul>'
+        head = where(x["key"])
+        frames = [t["id"] for t in tasks if t["key"][0] == "frame"]
+        if kind == "frame" and len(frames) > 1:
+            head = f'The frame, {frames.index(x["id"]) + 1} of {len(frames)}'
         cards.append(f'''
 <li class="task {kind}" id="{e(x["id"].lower())}">
   <p class="tag"><span class="pill">{e(x["id"])}</span>{KIND[kind]}<span class="ln">{e(lines)}</span></p>
-  <h3>{where(x["key"])}</h3>
+  <h3>{head}</h3>
   <p class="builds">{inline(cap(x["fields"].get("Builds", "")))}</p>
   {parts}
   <h4>Tests it writes</h4>
