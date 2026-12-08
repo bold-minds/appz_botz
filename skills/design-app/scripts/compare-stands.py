@@ -3,15 +3,31 @@
 
 Usage: python3 compare-stands.py <a.md> <b.md> [--said <said.md>] [--decisions <decisions.md>] [--keep <stands.md>]
                                  [--write <stands.md>]
+       python3 compare-stands.py --keep <stands.md> --write <stands.md> [--said ...] [--decisions ...]
+       python3 compare-stands.py --new <round> [--keep <stands.md>] [--said ...] [--decisions ...]
   a.md, b.md: two drafts in stands.md's form, in the round folder.
-  --said: what people said; by default <the drafts' folder>/../said.md.
+  --said: what people said; by default <the round>/../said.md.
   --decisions: the round's decisions.md, for the questions on what stands (`Blocks: what stands`) asked before; by
-    default <the drafts' folder>/decisions.md, when it is there.
-  --keep: the earlier round's stands.md, <round-N>/stands.md, when revising: each Ruled out line it quoted keeps its
-    Terms. The board.md and screens/ beside it (read even when there is no stands.md) are what that round rests on:
-    the lines its rows trace, and the words on its rows and screens.
-  --write: write stands.md from the drafts: what they agree on, and each disagreement at its approved reading until
-    a question in decisions.md answers it, then as the answer says.
+    default <the round>/decisions.md, when it is there.
+  --keep: the earlier round's stands.md, <round-N>/stands.md, when revising. The board.md and screens/ beside it (read
+    even when there is no stands.md) are what that round rests on: the lines its rows trace, and the words on its
+    rows and screens.
+  --write: write stands.md: what the earlier round settled, as it stood, and, from the drafts, what they agree on and
+    each disagreement at its approved reading until a question in decisions.md answers it, then as the answer says.
+    With no drafts, only when no line is new since the earlier round.
+  --new: print the lines the two sorts must place for <round>: `NEW (<where>) <words>` each, then `NEW: <n>`.
+
+Incremental: with --keep naming an earlier round whose stands.md is there and in its form, what that stands.md
+settled is carried as it stood, every Wants, Replaced and Ruled out entry with its Terms, and never sorted again. The
+drafts must place only the lines new since that round: each line stands.md sorts that the earlier stands.md doesn't
+place. A draft may also move an earlier line, only under `## Replaced` by a new line; any other entry a draft gives an
+earlier line isn't read. A move is compared like any line: when one sort moves it and the other doesn't, it is a
+`still stand?` question, the line as it stood until answered. A question on what stands that decisions.md answers and
+the earlier round's decisions.md had open (or didn't have) is applied to the lines it asks about: those lines are
+taken as the earlier round's sorts read them with today's answers (each round's stands-a.md and stands-b.md replayed,
+earlier rounds first; a round with no drafts holds what the round before it held, or its own stands.md when it is
+the first). A conflict (below) is only looked for where a new, moved or answered line is one side of it. Without such
+an earlier stands.md every line is new: the drafts sort everything.
 
 Each line of said.md stands.md sorts (check-design.py's: the owner's, less an approval and an answer to a question on
 what stands) is matched in each draft by an entry's quote and where. The drafts agree on a line when they put it in
@@ -19,14 +35,13 @@ the same place, `## Wants`, `## Replaced` or under `## Ruled out` alone, and rul
 compared thing by thing: an entry of one sort is the same thing as one of the other's on that line when they share a
 Term or a word of their names (less a plural s); on a line both read as only saying no, one entry each is one thing.
 --write takes draft a's entry for each thing both rule out and adds the Terms b's entry for that thing gives, never
-another thing's (with --keep, the earlier round's entry for the same thing likewise, or as its own entry when no
-entry here is that thing). A thing only one sort rules out is a disagreement (`rule out?`, asked by its line and its
-name). A line no sort must place (someone else's words) is compared when both place it, and kept as placed when one
-does.
+another thing's. A thing only one sort rules out is a disagreement (`rule out?`, asked by its line and its name). A
+line no sort must place (someone else's words) is compared when both place it, and kept as placed when one does.
 
-A draft not in stands.md's form, or not sorting every line (check-design.py's rules), is printed as
-`FAIL <draft>: <what>`, then `FAILS: <n>` last, and nothing is compared or written. Otherwise each disagreement no
-question in decisions.md has answered is printed as a question for the decision page:
+A draft not in stands.md's form, or not placing every new line (check-design.py's rules), is printed as
+`FAIL <draft>: <what>`, then `FAILS: <n>` last, and nothing is compared or written; so is a --write with no drafts
+while a line is new. Otherwise each disagreement no question in decisions.md has answered is printed as a question for
+the decision page:
   DISAGREE (<where>) <the line's words>: a <place>; b <place>
   Question: Does "<earlier words>" still stand after "<later words>"?
             | Does "<words>" rule out <thing>?
@@ -101,15 +116,8 @@ def plain(q):
     return q.replace('\\"', '"')
 
 
-def sort_draft(path, lines, settled):
-    """A draft -> (app, {line index: {"place", "entry", "ruled": [entries]}}, fails)."""
-    text = cd.read(path)
-    app = title(text)
-    secs, fails = cd.parse_stands(text, app)
-    if fails:
-        return app, {}, fails
-    where_of, fails = cd.sort_said(secs, lines)
-    fails += cd.partition_fails(lines, where_of, settled)
+def by_line(secs, lines, settled):
+    """Parsed stands.md sections -> {line index: {"place", "entry", "ruled": [entries]}}."""
     out = {}
     for sec in cd.STANDS_SECTIONS:
         for e in secs[sec]:
@@ -124,6 +132,33 @@ def sort_draft(path, lines, settled):
     for got in out.values():
         if got["place"] is None:
             got["place"] = ONLY_NO
+    return out
+
+
+def sort_draft(path, lines, settled, base=None, lenient=False):
+    """A draft -> (app, {line index: {"place", "entry", "ruled": [entries]}}, fails). With base (what the earlier
+    round settled, by line), the draft must place only the lines base doesn't, and of base's lines only a move under
+    `## Replaced` by a new line is read. lenient: a replayed round's draft, checked when it was made; said.md has
+    grown since, so nothing fails on lines it doesn't place."""
+    text = cd.read(path)
+    app = title(text)
+    secs, fails = cd.parse_stands(text, app)
+    if fails:
+        return app, {}, fails
+    where_of, fails = cd.sort_said(secs, lines)
+    new = {i for i in range(len(lines)) if i not in (base or {})}
+    if lenient:
+        fails = []
+    else:
+        fails += cd.partition_fails(lines, where_of, settled, only=new)
+    out = by_line(secs, lines, settled)
+    for i in [i for i in out if i not in new]:
+        d = out[i]
+        by = d["entry"]["by"] if d["place"] == "Replaced" else None
+        if by and any(j in new for j in cd.match_line(by[0], by[1], lines) or []):
+            d["ruled"] = []
+        else:
+            del out[i]
     return app, out, fails
 
 
@@ -278,19 +313,148 @@ def asked(questions, lines):
     return out
 
 
+def keep_round(keep_path):
+    """The earlier round's folder --keep names (its stands.md, or the folder itself), or None."""
+    if not keep_path:
+        return None
+    return os.path.abspath(keep_path) if os.path.isdir(keep_path) else os.path.dirname(os.path.abspath(keep_path))
+
+
+def round_before(rnd):
+    """round-<k-1>/ beside round-<k>/, when it is there."""
+    m = re.fullmatch(r"round-(\d+)", os.path.basename(rnd or ""))
+    if not m:
+        return None
+    p = os.path.join(os.path.dirname(rnd), f"round-{int(m.group(1)) - 1}")
+    return p if os.path.isdir(p) else None
+
+
+def stands_file(rnd, lines, settled):
+    """(app, the round's stands.md by line), or None when it has none in its form."""
+    p = os.path.join(rnd, "stands.md") if rnd else None
+    if not p or not os.path.isfile(p):
+        return None
+    text = cd.read(p)
+    secs, bad = cd.parse_stands(text, title(text))
+    return None if bad else (title(text), by_line(secs, lines, settled))
+
+
+def written_by_line(wants, rul, replaced):
+    out = {i: {"place": "Wants", "entry": e, "ruled": []} for i, e in wants.items()}
+    out.update({i: {"place": "Replaced", "entry": e, "ruled": []} for i, e in replaced.items()})
+    for i, e in rul:
+        out.setdefault(i, {"place": ONLY_NO, "entry": None, "ruled": []})["ruled"].append(e)
+    return out
+
+
+def replay(rnd, lines, questions):
+    """What round rnd's stands.md holds with today's answers, by line, or None when it has no stands.md: its two
+    sorts compared again on what the round before it held, replayed the same way; a round with no sorts holds what the
+    round before it held, or its own stands.md when it is the first."""
+    if not rnd:
+        return None
+    before = round_before(rnd)
+    drafts = [os.path.join(rnd, f"stands-{x}.md") for x in "ab"]
+    if all(os.path.isfile(d) for d in drafts):
+        got = merge(drafts[0], drafts[1], lines, questions, replay(before, lines, questions), before, lenient=True)
+        if not got["fails"]:
+            return written_by_line(got["wants"], got["rul"], got["replaced"])
+    own = stands_file(rnd, lines, questions)
+    if own is None:
+        return None
+    earlier = replay(before, lines, questions)
+    return earlier if earlier is not None else own[1]
+
+
+def answered_since(rnd, lines, questions):
+    """The lines a question on what stands asks about that decisions.md answers and the earlier round's decisions.md
+    had open, or didn't have."""
+    then = cd.stands_questions(os.path.join(rnd, "decisions.md"))
+    now = {k: q for k, q in questions.items() if q.get("Status", "").startswith("answered: ")
+           and not then.get(k, {}).get("Status", "").startswith("answered: ")}
+    return {i for key in asked(now, lines) for i in key[1:] if isinstance(i, int)}
+
+
+def new_lines(lines, questions, base):
+    return [i for i, l in enumerate(lines) if cd.sorted_line(l, questions) and i not in (base or {})]
+
+
+def carried(keep_path, lines, questions):
+    """(app, what the earlier round settled by line, the lines answers since moved), or (None, None, set()) when the
+    earlier round has no stands.md: then everything is sorted."""
+    rnd = keep_round(keep_path)
+    own = stands_file(rnd, lines, questions)
+    if own is None:
+        return None, None, set()
+    app, base = own
+    moved = answered_since(rnd, lines, questions)
+    if moved:
+        again = replay(rnd, lines, questions) or {}
+        for i in moved:
+            if i in again:
+                base[i] = again[i]
+            else:
+                base.pop(i, None)
+    return app, base, moved
+
+
 def compare(a_path, b_path, said_path, dec_path=None, keep_path=None):
     """(printed lines, number of disagreements or None when a draft fails, stands.md as --write writes it)."""
     lines = cd.said_lines(cd.read(said_path))
     questions = cd.stands_questions(dec_path)
-    app, a, fa = sort_draft(a_path, lines, questions)
-    _, b, fb = sort_draft(b_path, lines, questions)
-    fails = [f"FAIL {a_path}: {f}" for f in fa] + [f"FAIL {b_path}: {f}" for f in fb]
-    if fails:
-        return fails, None, None
+    app, base, moved = carried(keep_path, lines, questions)
+    if a_path is None:
+        new = new_lines(lines, questions, base)
+        if new:
+            return [f"FAIL no sorts: {len(new)} line(s) of said.md are new since the earlier round's stands.md; sort "
+                    f"them twice: {lines[new[0]]['words'][:60]}"], None, None
+    got = merge(a_path, b_path, lines, questions, base, keep_round(keep_path), fresh=moved)
+    if got["fails"]:
+        return got["fails"], None, None
+    return got["out"], got["n"], render(got["app"] or app or "<app>", got["wants"], got["rul"], got["replaced"])
+
+
+def merge(a_path, b_path, lines, questions, base, keep_rnd, lenient=False, fresh=()):
+    """Compare two drafts on what base (by line, or None) leaves to sort: {"fails", "out", "n", "app", "wants", "rul",
+    "replaced"}. No drafts (a_path None): base alone, with what answers and conflicts change."""
+    a, b, app = {}, {}, None
+    if a_path:
+        app, a, fa = sort_draft(a_path, lines, questions, base, lenient)
+        _, b, fb = sort_draft(b_path, lines, questions, base, lenient)
+        fails = [f"FAIL {a_path}: {f}" for f in fa] + [f"FAIL {b_path}: {f}" for f in fb]
+        if fails:
+            return {"fails": fails}
     asks = asked(questions, lines)
-    rests = approved(keep_path, lines)
-    out, n, final = [], 0, {}
+    rests = approved(keep_rnd, lines)
+    out, n, final, fresh = [], 0, {}, set(fresh)
     for i, l in enumerate(lines):
+        was = base.get(i) if base is not None else None
+        if was is not None:
+            if i not in a and i not in b:  # settled in the earlier round, and nothing new moves it
+                final[i] = (was["place"], was, was["ruled"])
+                continue
+            fresh.add(i)
+            da, db = a.get(i, was), b.get(i, was)
+            kind = kind_of(da, db)
+            if not kind:  # both sorts move it, or it was Replaced already
+                final[i] = (was["place"], was, []) if was["place"] == "Replaced" else ("Replaced", da, [])
+                continue
+            read = readings(kind, da, db)
+            read["open"] = (was["place"], was, was["ruled"])  # as it stood, until the owner answers
+            q_asked = asks.get((kind, i))
+            if q_asked and q_asked.get("Status", "").startswith("answered: "):
+                final[i] = read[answered(kind, q_asked)]
+                continue
+            final[i] = read["open"]
+            text, pick, why = question(kind, i, da, db, lines, rests)
+            n += 1
+            out += [f'DISAGREE ({l["where"]}) {l["words"]}: a {place(da)}; b {place(db)}',
+                    f"Question: {text}", f"Pick: {PICKS[kind][pick]}", f"Why: {why} {WAIT}"]
+            if q_asked:
+                out.append(f"Asked: {q_asked['id']}")
+            continue
+        if i in a or i in b:
+            fresh.add(i)
         if i not in a or i not in b:  # a line no one need sort (not the owner's), placed by one sort only
             if i in a or i in b:
                 d = a.get(i) or b.get(i)
@@ -330,10 +494,11 @@ def compare(a_path, b_path, said_path, dec_path=None, keep_path=None):
                 f"Question: {text}", f"Pick: {PICKS[kind][pick]}", f"Why: {why} {WAIT}"]
         if q_asked:
             out.append(f"Asked: {q_asked['id']}")
-    wants, rul, replaced = gather(lines, final, a, b, keep_path)
+    wants, rul, replaced = gather(lines, final, a, b)
     owner_keeps(questions, lines, wants, rul, replaced)
-    more = conflicts(lines, wants, rul, replaced, asks, rests)
-    return out + more, n + sum(l.startswith("CONFLICT ") for l in more), render(app, wants, rul, replaced)
+    more = conflicts(lines, wants, rul, replaced, asks, rests, None if base is None else fresh)
+    return {"fails": [], "out": out + more, "n": n + sum(l.startswith("CONFLICT ") for l in more), "app": app,
+            "wants": wants, "rul": rul, "replaced": replaced}
 
 
 def owner_keeps(questions, lines, wants, rul, replaced):
@@ -368,15 +533,18 @@ def drop(e, terms, j, wants, rul, replaced, by):
         replaced[j] = {"what": "", "quote": e["quote"], "where": e["where"], "terms": None, "by": by}
 
 
-def conflicts(lines, wants, rul, replaced, asks, rests):
+def conflicts(lines, wants, rul, replaced, asks, rests, fresh=None):
     """A Ruled out Term in a standing want's own words (the owner asked for that very thing): a conflict, not an
     exclusion. Open, or answered no, the term leaves the entry; answered yes, the want is Replaced by the limit and the
-    term stays. Each one not answered is printed as a question. Returns the printed lines."""
+    term stays. Each one not answered is printed as a question. Returns the printed lines. fresh: when only part of
+    said.md was sorted, the lines a conflict must have on one side; the rest was settled in an earlier round."""
     traced, _ = rests
     found, out = [], []
     for i, w in sorted(wants.items()):
         for j, e in rul:
             if j == i:  # a want and what it rules out, on one line
+                continue
+            if fresh is not None and i not in fresh and j not in fresh:
                 continue
             hits = [t for t in e["terms"] if cd.term_re(cd.norm(t)).search(cd.norm(w["quote"]))]
             if hits:
@@ -422,17 +590,10 @@ def render(app, wants, rul, replaced):
     return "\n".join(out) + "\n"
 
 
-def gather(lines, final, a, b, keep_path):
+def gather(lines, final, a, b):
     """Each line where it settled: ({line: want entry}, [(line, Ruled out entry)], {line: Replaced entry}); Ruled out
-    entries with b's and the earlier round's Terms added."""
-    kept = {}
-    if keep_path and os.path.isdir(keep_path):
-        keep_path = os.path.join(keep_path, "stands.md")
-    if keep_path and os.path.isfile(keep_path):
-        secs, bad = cd.parse_stands(cd.read(keep_path), title(cd.read(keep_path)))
-        for e in ([] if bad else secs["Ruled out"]):
-            for i in cd.match_line(e["quote"], e["where"], lines) or []:
-                kept.setdefault(i, []).append(e)
+    entries with b's Terms added. A line the earlier round settled comes as it stood (its entries are base's, neither
+    sort's)."""
     wants, rul, replaced = {}, [], {}
     for i in sorted(final):
         place, src, entries = final[i]
@@ -445,16 +606,13 @@ def gather(lines, final, a, b, keep_path):
         entries = [dict(e, terms=list(e["terms"])) for e in entries]
         sorts = [e for d in (a.get(i), b.get(i)) if d for e in d["ruled"] if id(e) not in mine]
         one_each = place == ONLY_NO and len(entries) == 1 and len(sorts) == 1
-        for e, earlier in [(e, False) for e in sorts] + [(e, True) for e in kept.get(i, [])]:
+        for e in sorts:
             # another entry's Terms join only the entry that is the same thing (shares a Term or a name word), the
-            # likest on a tie; never a different thing's. One the earlier round wrote that no entry here matches
-            # stays as its own entry, while the line still rules something out
+            # likest on a tie; never a different thing's
             if not entries:
                 break
             to = max(entries, key=lambda x: same_thing(x, e))
-            if not same_thing(to, e) and not (one_each and not earlier):
-                if earlier:
-                    entries.append(dict(e, terms=list(e["terms"])))
+            if not same_thing(to, e) and not one_each:
                 continue
             seen = {t.lower() for t in to["terms"]}
             to["terms"] += [t for t in dict.fromkeys(e["terms"]) if t.lower() not in seen]
@@ -471,24 +629,36 @@ def place(d):
 
 
 def main(argv):
-    flags = ("--said", "--decisions", "--keep", "--write")
+    flags = ("--said", "--decisions", "--keep", "--write", "--new")
     opts, args, it = {}, [], iter(argv)
     for x in it:
         if x in flags:
             opts[x] = next(it, None)
         else:
             args.append(x)
-    if len(args) != 2 or None in opts.values():
+    new = "--new" in opts
+    if None in opts.values() or (new and (args or "--write" in opts)) or \
+            (not new and len(args) != 2 and not (not args and opts.get("--write") and opts.get("--keep"))):
         print(__doc__)
         return 2
-    folder = os.path.dirname(os.path.abspath(args[0]))
+    folder = os.path.abspath(opts["--new"]) if new else \
+        os.path.dirname(os.path.abspath(args[0] if args else opts["--write"]))
     said = opts.get("--said") or os.path.join(os.path.dirname(folder), "said.md")
     if not os.path.isfile(said):
         print(f"FAIL no said.md at {said}")
         print("FAILS: 1")
         return 1
     dec = opts.get("--decisions") or os.path.join(folder, "decisions.md")
-    out, n, merged = compare(args[0], args[1], said, dec, opts.get("--keep"))
+    if new:
+        lines = cd.said_lines(cd.read(said))
+        questions = cd.stands_questions(dec)
+        _, base, _ = carried(opts.get("--keep"), lines, questions)
+        got = new_lines(lines, questions, base)
+        for i in got:
+            print(f"NEW ({lines[i]['where']}) {lines[i]['words']}")
+        print(f"NEW: {len(got)}")
+        return 0
+    out, n, merged = compare(*(args or (None, None)), said, dec, opts.get("--keep"))
     for l in out:
         print(l)
     if n is None:

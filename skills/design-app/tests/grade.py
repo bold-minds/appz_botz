@@ -20,15 +20,17 @@ calls. On top of those, one check per line of the contract a script of the skill
                sed -i or perl -i on a command naming the round); the reply's fixed lines are what `finish.py`
                prints on the round as the trial left it (`Round:`, `Board:`, `Decision page:`, each open item with
                its pick, check-design.py's last line), each its own line, as printed, and no other line of those
-               kinds; stands.md sorted twice: compare-stands.py ran on the round's stands-a.md and stands-b.md,
-               every disagreement it prints on them (run again here) is a question on the decision page with
-               `Blocks: what stands`, and stands.md is what its --write makes of them (--keep the earlier round's,
-               whether or not it has a stands.md)
+               kinds (`Approved:` among them); stands.md sorted twice: compare-stands.py ran on the round's
+               stands-a.md and stands-b.md, or with none when `--new` prints `NEW: 0`, every disagreement it prints
+               (run again here) is a question on the decision page with `Blocks: what stands`, and stands.md is
+               what its --write makes (--keep the earlier round's, whether or not it has a stands.md); revising,
+               every question on what stands the round adds is one it prints
   revise       round-N byte for byte; round-N+1 holds those of comments.md, calls.md, notes.md that came back,
                as given; said.md adds one line per comment and per call in the contract's form; changes.md
                quotes each comment's words and each call's line, as given; decisions.md carries each call as
                `decisions.py apply` writes it; accepted proposals drawn, rejected ones not; a comment that
-               doesn't name its part changes nothing, is `asked which part` and comes back
+               doesn't name its part changes nothing, is `asked which part` and comes back; said.md gains no
+               approval line; with expect's "approved", `check-design.py --approved` on the round agrees
   clean        (a revise case with "clean": true) said.md unchanged; changes.md only `- forced by` lines, at least
                forced_min `- forced by what stands: <what changed>`; stands.md sorts each line as the earlier round's
                did and keeps its Ruled out terms (check-design.py, run above, then fails what still rests on Replaced
@@ -66,7 +68,7 @@ COMPARE = os.path.join(SCRIPTS, "compare-stands.py")
 REDIRECT = r"((?:^|(?<=[\s;&(){}]))>>?|\bcp\b|\bmv\b|\btee\b)"
 WRITE_IN_PLACE = re.compile(r"\bopen\([^)\n]*,\s*(?:mode\s*=\s*)?['\"][wa]|\.write_text\(|\bsed\s+(?:-\w+\s+)*-i|\bperl\s+-\w*i")
 # the reply's fixed lines, as finish.py prints them
-FIXED = re.compile(r"^(Round|Board|Decision page|check-design\.py): |^[PQ]\d+: .+ Pick: ")
+FIXED = re.compile(r"^(Round|Board|Decision page|check-design\.py): |^Approved: (yes|no): |^[PQ]\d+: .+ Pick: ")
 DECISIONS_PY = os.path.join(HERE, "..", "..", "write-requirements", "scripts", "decisions.py")
 sys.path.insert(0, HERE)
 import transcript  # noqa: E402
@@ -166,35 +168,53 @@ def fixed_lines(rnd_dir):
           or p.stderr[-200:])
 
 def sorted_twice(rnd_dir, earlier_dir=None):
-    """stands.md comes from two sorts: compare-stands.py ran on the round's stands-a.md and stands-b.md; every
-    disagreement it prints on them is a question on the decision page with `Blocks: what stands`; and stands.md is
-    what its --write makes of them (with the earlier round's stands.md kept, when there is one)."""
+    """stands.md comes from two sorts of what is new since the earlier round's stands.md (everything, when there is
+    none): compare-stands.py ran on the round's stands-a.md and stands-b.md, or, when no line is new
+    (`compare-stands.py --new` prints `NEW: 0`), with no sorts; every disagreement it prints is a question on the
+    decision page with `Blocks: what stands`; and stands.md is what its --write makes. Revising, every question on what
+    stands the round adds is one it prints: none about a line nothing new touches."""
     rn = re.escape(os.path.basename(rnd_dir)) + r"(?!\d)"
-    ran = [o for k, c, o in transcript.calls(os.path.join(trial, "transcript.jsonl"))
-           if k == "bash" and re.search(r"\bcompare-stands\.py\b[^|;&\n]*\bstands-a\.md[^|;&\n]*\bstands-b\.md", c)
-           and re.search(rn, c) and re.search(r"^DISAGREEMENTS: \d+\s*$", o, re.M)]
-    check("stands.md sorted twice: compare-stands.py ran on the round's stands-a.md and stands-b.md", ran)
+    # the earlier round's stands.md, read by the script even when it isn't there: its board and screens beside it
+    keep = ["--keep", os.path.join(earlier_dir, "stands.md")] if earlier_dir else []
+    common = ["--said", os.path.join(design, "said.md"), "--decisions", os.path.join(rnd_dir, "decisions.md")] + keep
+    p = subprocess.run([sys.executable, COMPARE, "--new", rnd_dir] + common, capture_output=True, text=True, timeout=120)
+    nothing_new = p.stdout.splitlines()[-1:] == ["NEW: 0"]
     drafts = [os.path.join(rnd_dir, f"stands-{x}.md") for x in "ab"]
     missing = [os.path.basename(d) for d in drafts if not os.path.isfile(d)]
-    # the earlier round's stands.md, read by the script even when it isn't there: its board and screens beside it
-    keep = os.path.join(earlier_dir, "stands.md") if earlier_dir else None
+    if nothing_new and len(missing) == 2:
+        drafts, missing = [], []
+    calls = [(c, o) for k, c, o in transcript.calls(os.path.join(trial, "transcript.jsonl"))
+             if k == "bash" and re.search(r"\bcompare-stands\.py\b", c) and re.search(rn, c)
+             and re.search(r"^DISAGREEMENTS: \d+\s*$", o, re.M)]
+    if drafts:
+        ran = [o for c, o in calls if re.search(r"\bcompare-stands\.py\b[^|;&\n]*\bstands-a\.md[^|;&\n]*\bstands-b\.md", c)]
+        check("stands.md sorted twice: compare-stands.py ran on the round's stands-a.md and stands-b.md", ran)
+    else:
+        ran = [o for c, o in calls if re.search(r"\bcompare-stands\.py\b[^|;&\n]*--write\b", c)]
+        check("nothing new to sort: compare-stands.py wrote stands.md with no sorts", ran)
     with tempfile.TemporaryDirectory() as tmp:
         out = os.path.join(tmp, "stands.md")
-        args = drafts + ["--said", os.path.join(design, "said.md"), "--decisions", os.path.join(rnd_dir, "decisions.md"),
-                         "--write", out] + (["--keep", keep] if keep else [])
-        p = subprocess.run([sys.executable, COMPARE] + args, capture_output=True, text=True, timeout=120) \
-            if not missing else None
-        merged = read(out) if p else None
+        p = subprocess.run([sys.executable, COMPARE] + drafts + common + ["--write", out], capture_output=True,
+                           text=True, timeout=120) if not missing else None
+        merged = read(out) if p and os.path.isfile(out) else None
     lines = p.stdout.splitlines() if p else []
-    asked = {norm(q.get("Question", "")) for q in dec.parse(read(os.path.join(rnd_dir, "decisions.md")))["questions"]
-             if q.get("Blocks", "").strip() == "what stands"}
+    questions = [q for q in dec.parse(read(os.path.join(rnd_dir, "decisions.md")))["questions"]
+                 if q.get("Blocks", "").strip() == "what stands"]
+    asked = {norm(q.get("Question", "")) for q in questions}
+    printed = {norm(l[len("Question: "):]) for l in lines if l.startswith("Question: ")}
     unasked = [l[len("Question: "):] for l in lines if l.startswith("Question: ") and norm(l[len("Question: "):]) not in asked]
-    check("every disagreement compare-stands.py prints on the two sorts is a question on the decision page, "
-          "`Blocks: what stands`", p and p.returncode == 0 and not unasked,
+    check("every disagreement compare-stands.py prints is a question on the decision page, `Blocks: what stands`",
+          p and p.returncode == 0 and not unasked,
           (f"no {', '.join(missing)}" if missing else " | ".join(u[:80] for u in unasked) or (lines[-1] if lines else ""))[:300])
-    check("stands.md is what compare-stands.py writes from the two sorts",
+    check("stands.md is what compare-stands.py writes" + (" from the two sorts" if drafts else ""),
           merged is not None and merged == read(os.path.join(rnd_dir, "stands.md")),
           f"no {', '.join(missing)}" if missing else "")
+    if earlier_dir:
+        before = {q["id"] for q in dec.parse(read(os.path.join(earlier_dir, "decisions.md")))["questions"]}
+        extra = [q["id"] for q in questions if q["id"] not in before and norm(q.get("Question", "")) not in printed
+                 and not q.get("Question", "").startswith("Remove ")]
+        check("no question on what stands that compare-stands.py doesn't print: none about a line nothing new touches",
+              not extra, ", ".join(extra))
     return merged
 
 
@@ -511,6 +531,13 @@ else:
                         + (f'; note: "{notes[iid]}"' if iid in notes else ""))
         check("said.md adds a line per call, with its note, in the contract's form",
               not [w for w in want if norm(w) not in said_lines], " | ".join(w[:70] for w in want if norm(w) not in said_lines))
+        given_said = read(os.path.join(case, expect["said"]))
+        check("a revision writes no approval line (the earlier one carries over when nothing drawn changes)",
+              said_text.count('"Approved: all"') == given_said.count('"Approved: all"'))
+        if "approved" in expect:
+            ok, line = cd.approval(rnd)
+            check(f"the owner's approval {'carries over: nothing drawn changed' if expect['approved'] else 'is asked again'}"
+                  f" (check-design.py --approved)", ok == expect["approved"], line)
 
         entries = [(norm(m.group(1)), norm(m.group(2)).rstrip(".")) for m in
                    re.finditer(r'^- "((?:[^"\\]|\\.)*)":\s*(.+)$', read(os.path.join(rnd, "changes.md")), re.M)]

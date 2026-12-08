@@ -6,6 +6,7 @@ Run: python3 -m unittest discover -s <this folder> -p 'test_*.py'
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -445,6 +446,74 @@ class TestCheckDesign(unittest.TestCase):
             rnd = build(os.path.join(root, "ok"), {}, {})
             p = subprocess.run([sys.executable, CHECK, rnd], capture_output=True, text=True)
             self.assertEqual((p.returncode, p.stdout), (0, "FAILS: 0\n"))
+
+    def test_approved(self):
+        """--approved: the owner's "Approved: all" stands for a round when nothing after it but calls that revisions
+        logged, each drawing what the round before it drew (Your calls lines, decisions.md and the decision page
+        aside); a redraw, a board comment, or a call no round gave, and the owner approves again."""
+        approval = '- (design board, December 7th, 2026, owner) "Approved: all"\n'
+        call = '- (decision page, December 8th, 2026, owner, Q8 picked) "No, the later words replace it"\n'
+
+        def said(*after, approved=True):
+            text = SAID if approved else SAID.replace(approval, "")
+            return text.replace(approval, approval + "".join(after)) if approved else text
+
+        def redo(field, old, new):
+            def edit(rnd):
+                p = os.path.join(rnd, field)
+                with open(p, encoding="utf-8") as f:
+                    text = f.read()
+                assert old in text, old
+                with open(p, "w", encoding="utf-8") as f:
+                    f.write(text.replace(old, new, 1))
+            return edit
+
+        calls_line = redo("board.md", "# Board: Shelf\n", '# Board: Shelf\n\n## Your calls\n- Q8: "No, the later words '
+                                                          'replace it"\n')
+        # (row, said.md, the revisions after round 1: [(calls.md, edit)], the round asked about, exit code, line)
+        rows = [
+            ("no approval line", said(approved=False), [], "round-1", 1,
+             'Approved: no: no "Approved: all" line in said.md'),
+            ("approved, nothing after it", said(), [], "round-1", 0,
+             'Approved: yes: "Approved: all" in said.md, nothing after it'),
+            ("a call after it, its revision adding only a Your calls line and a decisions link", said(call),
+             [("Q8: pick\n", calls_line), (None, redo("board.md", "shelf-decisions", "shelf-decide"))], "round-3", 0,
+             "Approved: yes: carried over from round-1/; nothing drawn changed since"),
+            ("a call after it, its revision changing a row's Shows", said(call),
+             [("Q8: pick\n", redo("board.md", "Shows: Every book", "Shows: All the books"))], "round-2", 1,
+             "Approved: no: round-2/ redraws round-1/ (row 1's Shows); the owner approves it again"),
+            ("a call after it, its revision changing a row's trace", said(call),
+             [("Q8: pick\n", redo("board.md", 'You said: "Show me every book', 'You said: "every book'))], "round-2", 1,
+             "Approved: no: round-2/ redraws round-1/ (row 1's traces)"),
+            ("a call after it, its revision changing a screen", said(call),
+             [("Q8: pick\n", redo("screens/books.html", "</body>", "<p>More</p></body>"))], "round-2", 1,
+             "Approved: no: round-2/ redraws round-1/ (screens/books.html changed)"),
+            ("a call after it, its revision changing the diagram", said(call),
+             [("Q8: pick\n", redo("system.svg", "</svg>", "<g/></svg>"))], "round-2", 1,
+             "Approved: no: round-2/ redraws round-1/ (system.svg changed)"),
+            ("a board comment after it", said('- (design board comment on Every book, phone, December 8th, 2026, owner)'
+                                              ' "Bigger covers"\n'), [(None, calls_line)], "round-2", 1,
+             "Approved: no: a board comment after"),
+            ("a call after it that no round's calls.md gave", said(call), [(None, calls_line)], "round-2", 1,
+             "Approved: no: a decision-page line after"),
+        ]
+        for row, said_text, revisions, asked, code, want in rows:
+            with self.subTest(row), tempfile.TemporaryDirectory() as root:
+                build(root, {}, {"said.md": said_text})
+                for k, (calls, edit) in enumerate(revisions, 2):
+                    rnd = os.path.join(root, f"round-{k}")
+                    shutil.copytree(os.path.join(root, f"round-{k - 1}"), rnd)
+                    if os.path.isfile(os.path.join(rnd, "calls.md")):
+                        os.remove(os.path.join(rnd, "calls.md"))
+                    if calls:
+                        with open(os.path.join(rnd, "calls.md"), "w", encoding="utf-8") as f:
+                            f.write(calls)
+                    edit(rnd)
+                p = subprocess.run([sys.executable, CHECK, "--approved", os.path.join(root, asked)],
+                                   capture_output=True, text=True)
+                self.assertEqual(p.returncode, code, p.stdout)
+                self.assertTrue(p.stdout.startswith(want), p.stdout)
+                self.assertEqual(len(p.stdout.splitlines()), 1, p.stdout)
 
     def test_stands_only(self):
         """--stands runs only the What stands checks: a round's other FAILs don't show."""

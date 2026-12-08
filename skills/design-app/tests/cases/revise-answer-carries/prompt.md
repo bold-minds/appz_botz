@@ -1,0 +1,1 @@
+Round 2 of the Feedling design (`case/design/round-2/`) came back on December 7th, 2026: the decision page's calls are in `case/design/calls.md`. No board comments or notes came back. What people said about the app is in `case/design/said.md`. Make the next round in `case/design/`. I'll publish it myself.

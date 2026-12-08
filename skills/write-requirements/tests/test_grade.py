@@ -7,7 +7,6 @@ Run: python3 -m unittest discover -s <this folder> -p 'test_*.py'
 import importlib.util
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -447,12 +446,34 @@ ROWS = [
 ]
 
 
-def approved(said):
-    """As contract.md's Reads: an "Approved: all" line with no board comment or decision-page line after it."""
-    wheres = [m.group(1) for m in (re.match(r'^- \((.+?)\) "(.*)"', l) for l in said.splitlines()) if m]
-    lines = [l for l in said.splitlines() if l.startswith("- (")]
-    last = max((i for i, l in enumerate(lines) if l.rstrip().endswith('owner) "Approved: all"')), default=None)
-    return last is not None and not any(w.startswith(("design board comment", "decision page")) for w in wheres[last + 1:])
+def approved(rnd, said=None):
+    """As contract.md's Reads, by design-app's own script: `check-design.py --approved <round>` exits 0. With said,
+    judged on a copy of the design whose said.md is that."""
+    if said is not None:
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copytree(rnd, os.path.join(tmp, os.path.basename(rnd)))
+            with open(os.path.join(tmp, "said.md"), "w", encoding="utf-8") as f:
+                f.write(said)
+            return approved(os.path.join(tmp, os.path.basename(rnd)))
+    return subprocess.run([sys.executable, CHECK_DESIGN, "--approved", rnd], capture_output=True).returncode == 0
+
+
+def revised(design, said_after, redraw=False):
+    """A copy of design with round 2 made from round 1 by one call (Q9: pick) logged after the approval; redraw: a
+    screen changed too. Returns whether the gate passes on round 2."""
+    with tempfile.TemporaryDirectory() as tmp:
+        shutil.copytree(design, os.path.join(tmp, "design"))
+        r1, r2 = os.path.join(tmp, "design", "round-1"), os.path.join(tmp, "design", "round-2")
+        shutil.copytree(r1, r2)
+        with open(os.path.join(r2, "calls.md"), "w", encoding="utf-8") as f:
+            f.write("Q9: pick\n")
+        if redraw:
+            page = sorted(os.listdir(os.path.join(r2, "screens")))[0]
+            with open(os.path.join(r2, "screens", page), "a", encoding="utf-8") as f:
+                f.write("<p>More</p>\n")
+        with open(os.path.join(tmp, "design", "said.md"), "a", encoding="utf-8") as f:
+            f.write(said_after)
+        return approved(r2)
 
 
 class TestGrade(unittest.TestCase):
@@ -468,13 +489,25 @@ class TestGrade(unittest.TestCase):
                 for w in want:
                     self.assertTrue(any(f.startswith(w) for f in failed), f"{w!r} not in {failed}")
 
+    def test_gate_keeps_an_approval_nothing_redrew(self):
+        """The approval gate (design-app's `check-design.py --approved`): a call logged after "Approved: all" by a
+        revision that drew nothing new keeps the approval; one whose revision redrew a screen, or a call no revision
+        gave, or a board comment, doesn't."""
+        design = os.path.join(CASES, I, "case", "design")
+        call = '- (decision page, December 8th, 2026, owner, Q9 picked) "No, it only rules that out"\n'
+        comment = '- (design board comment on In the box, phone, December 8th, 2026, owner) "Bigger photos"\n'
+        self.assertTrue(revised(design, call))
+        self.assertFalse(revised(design, call, redraw=True))
+        self.assertFalse(revised(design, call.replace("Q9", "Q7")))
+        self.assertFalse(revised(design, comment))
+
     def test_cases_frozen_right(self):
         """Each case's design is as its kind needs (its stands.md passing design-app's `check-design.py --stands`, or
         missing where the case needs it missing), and the revise case's data passes the checks it hands the skill."""
         for case, ok, open_, stands in ((I, True, False, True), (R, True, False, True), (NA, False, False, True),
                                         (OP, True, True, True), (SM, True, False, False)):
             design = os.path.join(CASES, case, "case", "design")
-            self.assertEqual(approved(read(os.path.join(design, "said.md"))), ok, case)
+            self.assertEqual(approved(os.path.join(design, "round-1")), ok, case)
             d = dec.parse(read(os.path.join(design, "round-1", "decisions.md")))
             self.assertEqual(any(i.get("Status") == "open" for i in d["proposals"] + d["questions"]), open_, case)
             self.assertEqual(os.path.isfile(os.path.join(design, "round-1", "stands.md")), stands, case)
@@ -482,8 +515,9 @@ class TestGrade(unittest.TestCase):
                 p = subprocess.run([sys.executable, CHECK_DESIGN, "--stands", os.path.join(design, "round-1")],
                                    capture_output=True, text=True)
                 self.assertEqual(p.stdout.strip().splitlines()[-1], "FAILS: 0", f"{case}: {p.stdout}")
-        self.assertFalse(approved(read(os.path.join(FEEDLING_DESIGN, "said.md"))))
-        self.assertTrue(approved(read(os.path.join(FEEDLING_DESIGN, "said.md")) + APPROVAL + "\n"))
+        feedling = os.path.join(FEEDLING_DESIGN, "round-1")
+        self.assertFalse(approved(feedling, read(os.path.join(FEEDLING_DESIGN, "said.md"))))
+        self.assertTrue(approved(feedling, read(os.path.join(FEEDLING_DESIGN, "said.md")) + APPROVAL + "\n"))
         folder = os.path.join(CASES, R, "case")
         rnd = os.path.join(folder, "design", "round-1")
         for cmd, last in (([CHECK := os.path.join(SCRIPTS, "check-requirements.py"), folder, rnd], "FAILS: 0"),

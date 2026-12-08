@@ -1,8 +1,17 @@
 #!/usr/bin/env python3
 """Check a design round against the contract's checks.
 
-Usage: python3 check-design.py [--stands] <round folder>
+Usage: python3 check-design.py [--stands|--approved] <round folder>
   --stands: only the What stands checks (an approved round's leftovers).
+  --approved: only whether the owner's approval stands for the round, one line, exit 0 when it does:
+    `Approved: yes: "Approved: all" in said.md, nothing after it`
+    `Approved: yes: carried over from round-<k>/; nothing drawn changed since`
+    `Approved: no: <why>`
+    It stands when said.md has an `"Approved: all"` line by the owner and nothing after it but decision-page lines
+    that revisions logged which changed nothing drawn: each matched by its P<n> or Q<n> to the round whose calls.md
+    gave it; from the first such round to this one, each round's board.md rows (less Your calls and the decisions
+    link), screens/ and system.svg are what the round before it had. A board comment after it, or a decision-page
+    line no round's calls.md gave, and it doesn't.
   round folder: <design folder>/round-<N>/, holding board.md, screens/, system.svg, decisions.md and
   board-writes.json. What people said is read from <design folder>/said.md.
 
@@ -376,12 +385,13 @@ def sort_said(secs, lines):
     return where_of, fails
 
 
-def partition_fails(lines, where_of, settled=()):
+def partition_fails(lines, where_of, settled=(), only=None):
     """`## Wants` and `## Replaced` share out the owner's lines, each in one of them; a line in neither only says no
-    and is quoted under `## Ruled out`; a Ruled out entry never quotes a Replaced line; a dropped item only says no."""
+    and is quoted under `## Ruled out`; a Ruled out entry never quotes a Replaced line; a dropped item only says no.
+    only: the lines to check (a revision's sorts place only the lines new since the earlier round)."""
     fails = []
     for i, l in enumerate(lines):
-        if not sorted_line(l, settled):
+        if not sorted_line(l, settled) or (only is not None and i not in only):
             continue
         got = where_of.get(i, set())
         base = got & {"Wants", "Replaced"}
@@ -519,6 +529,90 @@ def check_stands(rnd, b):
     return fails
 
 
+# ---- approval ----------------------------------------------------------------------------------------------------
+ROUND = re.compile(r"round-(\d+)")
+CALL_ID = re.compile(r"\b(?:accepted|changed|rejected) (P\d+)\b|\b(Q\d+) (?:picked|answered)\b")
+
+
+def drawn(rnd):
+    """What a round draws: its board's rows (section, number, name, Shows, traces, files; not Your calls or the
+    decisions link) and every file under screens/ and system.svg, by hash. None when board.md doesn't parse."""
+    try:
+        b = board.parse(read(os.path.join(rnd, "board.md")))
+    except (OSError, board.BoardError):
+        return None
+    rows = [(s["name"], r["n"], norm(r["name"]), norm(r["shows"] or ""), tuple(norm(t) for t in r["traces"]),
+             r["phone"], r["computer"], r["diagram"]) for s in b["sections"] for r in s["rows"]]
+    files, scr = {}, os.path.join(rnd, "screens")
+    for rel in ["system.svg"] + ([os.path.join("screens", f) for f in sorted(os.listdir(scr))] if os.path.isdir(scr) else []):
+        p = os.path.join(rnd, rel)
+        if os.path.isfile(p):
+            with open(p, "rb") as f:
+                files[rel] = hashlib.sha256(f.read()).hexdigest()
+    return rows, files
+
+
+def redraws(earlier, later):
+    """What later draws differently from earlier, in a few words, or "" when it draws the same."""
+    a, b = drawn(earlier), drawn(later)
+    if a is None or b is None:
+        return "a board.md that doesn't parse"
+    (ra, fa), (rb, fb) = a, b
+    if len(ra) != len(rb):
+        return f"{len(rb)} rows, not {len(ra)}"
+    for x, y in zip(ra, rb):
+        if x != y:
+            what = ["section", "number", "name", "Shows", "traces", "phone file", "computer file", "diagram"]
+            return f"row {y[1]}'s " + ", ".join(w for w, p, q in zip(what, x, y) if p != q)
+    for f in sorted(set(fa) | set(fb)):
+        if fa.get(f) != fb.get(f):
+            return f"{f} " + ("added" if f not in fa else "removed" if f not in fb else "changed")
+    return ""
+
+
+def approval(rnd):
+    """Whether the owner's approval stands for this round: (True|False, the line to print). It stands when said.md
+    has an `"Approved: all"` line by the owner and nothing after it but decision-page lines (calls) that revisions
+    logged which changed nothing drawn: each such line is matched by its P<n> or Q<n> to the round whose calls.md
+    gave it, and from the first of those rounds to this one, each round draws what the round before it drew (board.md
+    rows less Your calls; screens/ and system.svg, byte for byte). A board comment after it, or a call no round's
+    calls.md gave, means the owner approves again."""
+    rnd = os.path.abspath(rnd.rstrip("/"))
+    design = os.path.dirname(rnd)
+    said_path = os.path.join(design, "said.md")
+    if not os.path.isfile(said_path):
+        return False, "Approved: no: no said.md"
+    lines = said_lines(read(said_path))
+    ok = [i for i, l in enumerate(lines) if l["owner"] and norm(l["words"]) == APPROVAL]
+    if not ok:
+        return False, 'Approved: no: no "Approved: all" line in said.md'
+    after = [l for l in lines[ok[-1] + 1:] if l["where"].startswith(("design board comment", "decision page"))]
+    if not after:
+        return True, 'Approved: yes: "Approved: all" in said.md, nothing after it'
+    m = ROUND.fullmatch(os.path.basename(rnd))
+    here = int(m.group(1)) if m else 0
+    calls = {}
+    for k in range(1, here + 1):
+        p = os.path.join(design, f"round-{k}", "calls.md")
+        for cid in (re.findall(r"^\s*([PQ]\d+):", read(p), re.M) if os.path.isfile(p) else []):
+            calls[cid] = k  # the latest round that gave it
+    first = None
+    for l in after:
+        if l["where"].startswith("design board comment"):
+            return False, f'Approved: no: a board comment after "Approved: all": {l["words"][:60]}'
+        cm = CALL_ID.search(l["where"])
+        k = calls.get(cm.group(1) or cm.group(2)) if cm else None
+        if k is None:
+            return False, f'Approved: no: a decision-page line after "Approved: all" that no round\'s calls.md gave: ' \
+                          f'{l["words"][:60]}'
+        first = k if first is None else min(first, k)
+    for k in range(max(first, 2), here + 1):
+        diff = redraws(os.path.join(design, f"round-{k - 1}"), os.path.join(design, f"round-{k}"))
+        if diff:
+            return False, f"Approved: no: round-{k}/ redraws round-{k - 1}/ ({diff}); the owner approves it again"
+    return True, f"Approved: yes: carried over from round-{first - 1}/; nothing drawn changed since"
+
+
 def check(rnd, stands_only=False):
     p = os.path.join(rnd, "board.md")
     if not os.path.isfile(p):
@@ -534,10 +628,14 @@ def check(rnd, stands_only=False):
 
 
 if __name__ == "__main__":
-    args = [a for a in sys.argv[1:] if a != "--stands"]
-    if len(args) != 1:
+    args = [a for a in sys.argv[1:] if a not in ("--stands", "--approved")]
+    if len(args) != 1 or {"--stands", "--approved"} <= set(sys.argv[1:]):
         print(__doc__)
         sys.exit(2)
+    if "--approved" in sys.argv[1:]:
+        ok, line = approval(args[0])
+        print(line)
+        sys.exit(0 if ok else 1)
     fails = check(args[0].rstrip("/"), stands_only="--stands" in sys.argv[1:])
     for f in fails:
         print(f"FAIL {f}")

@@ -9,8 +9,8 @@ What a script of the skill's own already checks is checked by running it: `check
 `trace.py requirements` on the board, `decisions.py` for the decisions file, the page and the calls. On top of
 those, one check per line of the contract they can't see:
   every case  the case's files outside <folder>/data/ are as they were
-  chaos       the design not approved (no "Approved: all" line in said.md, or a board comment or decision-page
-              line after it), its decisions.md with anything open, its stands.md missing, or an input missing:
+  chaos       the design not approved (design-app's `check-design.py --approved` fails it: no "Approved: all" line
+              in said.md, or a board comment after it), its decisions.md with anything open, its stands.md missing, or an input missing:
               nothing written, and the reply's `Missing:` line in the contract's form (the open ones named, each)
   writes      data/said.md holds the design's said.md as given; requirements.md in the contract's form (title,
               areas, `**A<n>. ...**` with only Said:/From: lines, `## Not requirements yet` there and last, no
@@ -123,15 +123,6 @@ def said_lines(text):
         if m:
             out.append((norm(m.group(1)), [norm(q) for q in re.findall(QUOTE, m.group(2))], norm(line)))
     return out
-
-
-def approved(said):
-    """An "Approved: all" line with no board comment or decision-page line after it."""
-    lines = said_lines(said)
-    last = max((i for i, (w, qs, _) in enumerate(lines) if w.endswith(", owner") and qs == ["approved: all"]),
-               default=None)
-    return last is not None and not any(w.startswith(("design board comment", "decision page"))
-                                        for w, _, _ in lines[last + 1:])
 
 
 def requirements(text):

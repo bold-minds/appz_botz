@@ -1,0 +1,4 @@
+- forced by what stands: row 2 retraced from "Mark all as read" (replaced) to "Mark all read"
+- forced by what stands: row 16 retraced from P5 (replaced by the removal of Add a website) to "predefined topics and feeds"; "Add a website is gone" taken out of its Shows line
+- forced by what stands: asked Q8
+- forced by what stands: asked Q9

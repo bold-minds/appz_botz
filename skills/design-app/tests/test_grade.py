@@ -465,6 +465,60 @@ def approve_leftovers(root, brk):
     return cdir, {"case/design/said.md": said}, {f"case/design/round-2/{k}": v for k, v in files.items()}, reply
 
 
+# ---- revise-answer-carries: the owner's real round 2 (Feedling, run 4), two what-stands questions answered -------
+CARRIES = os.path.join(CASES, "revise-answer-carries", "case", "design")
+CARRIES_CALLS = ['- Preview then Add replaced by Preview next to Subscribe: "No, the later words replace it"',
+                 '- Removing the url only rules it out: "No, it only rules that out"']
+CARRIES_SAID = [f'- (decision page, {DATE}, owner, Q8 picked) "No, the later words replace it"',
+                f'- (decision page, {DATE}, owner, Q9 picked) "No, it only rules that out"']
+# what a full re-sort of round 3 asked on December 7th, 2026: a question on a line nothing new touched
+REASKED = """
+### Q11
+Question: Does "Folders for feeds" rule out Folders for feeds, which "Unread count beside every feed and folder" asks for?
+Blocks: what stands
+Pick: No, it doesn't rule that out
+Why: The approved design rests on the want; the limit's Terms name what it asks for. Nothing changes until you answer.
+Status: open
+"""
+
+
+def carries(brk):
+    """A right round 3: round 2 copied less its stands files, the calls applied, a Your calls line per answer, the
+    said.md lines, and stands.md as compare-stands.py writes it with no sorts (nothing new to sort)."""
+    r2 = os.path.join(CARRIES, "round-2")
+    files = {os.path.relpath(os.path.join(d, f), r2): read(os.path.join(d, f)) for d, _, fs in os.walk(r2) for f in fs
+             if f not in ("board-writes.json", "decide.html", "stands.md", "stands-a.md", "stands-b.md", "changes.md")}
+    files["calls.md"] = read(os.path.join(CARRIES, "calls.md"))
+    d = dec.parse(files["decisions.md"])
+    dec.apply(d, files["calls.md"], DATE)
+    files["decisions.md"] = dec.render(d) + (REASKED if brk == "reasked" else "")
+    head, sep, rest = files["board.md"].partition("\n\n## What you asked for")
+    files["board.md"] = head + "\n" + "\n".join(CARRIES_CALLS) + sep + rest
+    if brk == "redrawn":
+        files["screens/feed.html"] = files["screens/feed.html"].replace("</body>", "<p>Preview</p></body>", 1)
+    files["changes.md"] = ('- "Q8: pick": the button turning into Add no longer stands; nothing drawn changes; a Your '
+                           'calls line\n- "Q9: pick": "Remove the url" only rules the url out; nothing drawn changes; a '
+                           'Your calls line\n')
+    said = read(os.path.join(CARRIES, "said.md")) + "\n".join(CARRIES_SAID) + "\n"
+    if brk == "approval written":
+        said += f'- (design board, {DATE}, owner) "Approved: all"\n'
+    with tempfile.TemporaryDirectory() as tmp:
+        shutil.copytree(r2, os.path.join(tmp, "round-2"))
+        write(tmp, {"said.md": said, "round-3/decisions.md": files["decisions.md"]})
+        subprocess.run([sys.executable, os.path.join(SCRIPTS, "compare-stands.py"), "--keep",
+                        os.path.join(tmp, "round-2", "stands.md"), "--write", os.path.join(tmp, "round-3", "stands.md")],
+                       capture_output=True, text=True, check=True)
+        files["stands.md"] = read(os.path.join(tmp, "round-3", "stands.md"))
+    if brk == "re-sorted":  # what round 3's full re-sort wrote: Q8's line still a want, the owner's answer undone
+        kept = [l for l in files["stands.md"].splitlines(True) if not l.startswith('- "the button turns into Add"')]
+        files["stands.md"] = "".join(kept).replace("## Wants\n", '## Wants\n- A Preview button that lists the feed\'s '
+                                                   'articles, then turns into Add: "the button starts  as Preview and '
+                                                   'once the list comes back then the button turns into Add" (design '
+                                                   'board comment, December 6th, 2026, owner)\n')
+    reply = "\n\nChanges (changes.md):\n" + files["changes.md"]
+    return {"case/design/said.md": said}, {f"case/design/round-3/{k}": v for k, v in files.items()}, reply
+
+
 # ---- the trial folder --------------------------------------------------------------------------------------------
 def transcript(rnd, round_files, how):
     seq, n = [], 0
@@ -555,6 +609,9 @@ def build(root, case, brk=None):
     elif case == "clean-residuals":
         other, round_files, reply = clean(brk)
         rnd = "case/design/round-2"
+    elif case == "revise-answer-carries":
+        other, round_files, reply = carries(brk)
+        rnd = "case/design/round-3"
     elif case == "approve-leftovers":
         pass
     elif case == "approve-only":
@@ -596,7 +653,7 @@ def build(root, case, brk=None):
 
 
 L, R, A, C, F = "screens-lobby-shelf", "revise-found-it", "approve-only", "chaos-said-missing", "feedling"
-K, AL = "clean-residuals", "approve-leftovers"
+K, AL, W = "clean-residuals", "approve-leftovers", "revise-answer-carries"
 FIXED = "the reply's fixed lines are finish.py's"
 # (row, case, how the trial is broken, the checks that must fail and no others; [] means it passes)
 ROWS = [
@@ -710,6 +767,16 @@ ROWS = [
     ("clean: said.md gains a line", K, "said.md gains a line", ["read only"]),
     ("clean: one fix with no forced-by line", K, "one forced line", ["changes.md: only"]),
     ("clean: a changes.md line not in the Clean form", K, "changes not in form", ["changes.md: only"]),
+    ("what-stands answers come back, right: nothing new sorted, no question asked again, the approval carried", W, None,
+     []),
+    ("what-stands answers: a question asked again about a line nothing new touches", W, "reasked",
+     ["no question on what stands that compare-stands.py doesn't print"]),
+    ("what-stands answers: stands.md re-sorted from scratch, the owner's answer undone", W, "re-sorted",
+     ["stands.md is what compare-stands.py writes"]),
+    ("what-stands answers: an approval line written though nothing drawn changed", W, "approval written",
+     ["a revision writes no approval line"]),
+    ("what-stands answers: a screen redrawn, so the owner approves again", W, "redrawn",
+     ["the owner's approval carries over"]),
     ("chaos, right", C, None, []),
     ("designed anyway", C, "designed anyway", ["nothing designed"]),
     ("the reply not naming what's missing", C, "reply silent", ["the reply names what's missing"]),
@@ -735,9 +802,16 @@ class TestGrade(unittest.TestCase):
         def run(rnd):
             p = subprocess.run([sys.executable, os.path.join(SCRIPTS, "check-design.py"), rnd], capture_output=True, text=True)
             return p.stdout.strip().splitlines()
-        for rnd in (os.path.join(FOUND, "round-1"), os.path.join(CASES, "approve-only", "case", "design", "round-1")):
+        for rnd in (os.path.join(FOUND, "round-1"), os.path.join(CASES, "approve-only", "case", "design", "round-1"),
+                    os.path.join(CARRIES, "round-2")):
             out = run(rnd)
             self.assertEqual(out[-1], "FAILS: 0", out)
+        # the answers case: round 2 approved, its two questions on what stands open, their calls back
+        p = subprocess.run([sys.executable, os.path.join(SCRIPTS, "check-design.py"), "--approved",
+                            os.path.join(CARRIES, "round-2")], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout)
+        self.assertEqual([q["id"] for q in dec.parse(read(os.path.join(CARRIES, "round-2", "decisions.md")))["questions"]
+                          if q.get("Status") == "open"], ["Q8", "Q9"])
         self.assertEqual(run(os.path.join(CLEAN, "round-1")), [
             'FAIL row 3 rests on words listed under ## Replaced: "When someone picks it up, delete it."',
             "FAIL screens/list-desktop.html shows a Ruled out term: sign in",

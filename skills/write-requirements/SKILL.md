@@ -7,7 +7,7 @@ description: Write an app's requirements, once per app, after the owner approves
 
 ## In
 - `<design folder>/said.md`, from `design-app`: what people said, each line with where it was said, including the board comments and decision-page calls `design-app` logged there. AI notes are not people.
-- `<design folder>/round-<N>/`, the design round the owner approved: after that round was made, `said.md` holds a line `- (<where>, <date>, owner) "Approved: all"`. In it:
+- `<design folder>/round-<N>/`, the design round the owner approved: `said.md` holds a line `- (<where>, <date>, owner) "Approved: all"`, and after it only decision-page calls whose revisions changed nothing drawn, as `design-app`'s `check-design.py --approved` judges. In it:
   - `board.md`: its rows (`### <n>. <name>`, `Shows:`, trace lines, `Phone: screens/<stem>.html`, `Computer: screens/<stem>-desktop.html`), its System row (`Diagram: system.svg`), and the files they point to.
   - `decisions.md`: the design's proposals and questions with their status; the design is done only when none is `open`.
   - `stands.md`, from `design-app`: what stands, in its form: `## Wants` (each want with its shortest exact quote and where, as `said.md` gives it; accepted proposals among them), `## Ruled out` (each with its `Terms:` line), `## Replaced` (the earlier words, and the later words that replaced them).
@@ -63,9 +63,9 @@ Otherwise returned, each on its own line:
 - Would it change an earlier requirement's sentence, or a board row?
 
 ## Act
-`scripts/` is this SKILL.md's folder's.
+`scripts/` is this SKILL.md's folder's; `check-design.py` is `<this SKILL.md's folder>/../design-app/scripts/check-design.py`.
 
-1. Check each input against `## In`, `stands.md` included; if one is missing, write nothing and return its `Missing:` line, naming `design-app` as the maker of the design's files. Take the highest `round-<N>/`. It is approved only when `said.md` has an `"Approved: all"` line with no board comment or decision-page line after it; else return the not-approved line. If its `decisions.md` has any `Status: open`, return the open line naming each. Both hold when revising too.
+1. Check each input against `## In`, `stands.md` included; if one is missing, write nothing and return its `Missing:` line, naming `design-app` as the maker of the design's files. Take the highest `round-<N>/`. It is approved only when `python3 check-design.py --approved <design folder>/round-<N>/` prints `Approved: yes`; else return the not-approved line. If its `decisions.md` has any `Status: open`, return the open line naming each. Both hold when revising too.
 2. First time: copy `<design folder>/said.md` to `data/said.md` as given. Revising: add one line per call, note and comment to `data/said.md` in `## Out`'s forms.
 3. Revising, calls: run `python3 scripts/decisions.py apply data/decisions.md calls.md "<date>"`. Then:
    - Each accepted or changed proposal: a requirement whose sentence is the proposal as accepted, `Said: "<that sentence>" (accepted P<n>, <its Decided date>)`, and a `From:` line for each screen row it is built in.

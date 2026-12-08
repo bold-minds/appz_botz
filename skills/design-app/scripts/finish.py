@@ -14,6 +14,7 @@ Prints what failed first, one `FAIL <script>: <what>` line each, then the reply'
   Board: <round>/board-writes.json
   Decision page: <round>/decide.html
   <P<n>|Q<n>>: <Proposal or Question> Pick: <Pick>     one per open item in decisions.md, in file order
+  Approved: <yes|no>: <...>                             `check-design.py --approved <round>`'s line
   check-design.py: <its last line>
 The round's path is printed as given. Exits 1 when a step fails or check-design.py's last line isn't `FAILS: 0`.
 It is the last thing run on a round: after any change to the round or said.md, run it again.
@@ -83,6 +84,8 @@ def finish(rnd, link=None):
     ok = ok and code == 0 and last == "FAILS: 0"
     out = fails + [f"Round: {shown}", f"Board: {shown}board-writes.json", f"Decision page: {shown}decide.html"]
     out += open_items(decisions) if os.path.isfile(decisions) else []
+    _, approved = run(CHECK_PY, "--approved", rnd)
+    out.append(approved[-1] if approved else "Approved: no: check-design.py --approved printed nothing")
     out.append(f"check-design.py: {last}")
     return out, ok
 

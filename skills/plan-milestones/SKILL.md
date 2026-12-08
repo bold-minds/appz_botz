@@ -7,7 +7,7 @@ description: Cut an app's requirements into milestones, once per app after its d
 
 ## In
 - `<requirements folder>/data/requirements.md` and `<requirements folder>/data/decisions.md`, from `write-requirements`: each requirement `**A<n>. <sentence>.**` with its `Said:` and `From: screens/<stem>.html (<n>. <row name>)` lines, then `## Not requirements yet`; `decisions.md` with no `Status: open`.
-- `<design folder>/said.md` and `<design folder>/round-<N>/`, the highest round, from `design-app`, approved: `said.md` holds a line `- (<where>, <date>, owner) "Approved: all"` with no board comment or decision-page line after it. In the round:
+- `<design folder>/said.md` and `<design folder>/round-<N>/`, the highest round, from `design-app`, approved: `said.md` holds a line `- (<where>, <date>, owner) "Approved: all"`, and after it only decision-page calls whose revisions changed nothing drawn, as `design-app`'s `check-design.py --approved` judges. In the round:
   - `board.md`: its rows (`### <n>. <name>`, `Shows:`, `Phone: screens/<stem>.html`) and its System row (`Diagram: system.svg`);
   - `system.svg`: how the app runs;
   - `stands.md`: what stands, in its form: `## Wants` (each want with its quote and where, as `said.md` gives it), `## Ruled out` (each with its `Terms:` line), `## Replaced` (the earlier words, and the later words that replaced them).
@@ -83,9 +83,9 @@ Otherwise returned: the lines `scripts/finish.py` prints, as printed by its last
 - Is this answer, note or comment a choice, or a question back?
 
 ## Act
-`scripts/` is this SKILL.md's folder's.
+`scripts/` is this SKILL.md's folder's; `check-design.py` is `<this SKILL.md's folder>/../design-app/scripts/check-design.py`.
 
-1. Check each input against `## In`, `stands.md` included; if one is missing, write nothing and return its `Missing:` line, naming `write-requirements` or `design-app` as its maker. Take the highest `round-<N>/`. It is approved only when the design's `said.md` has an `"Approved: all"` line with no board comment or decision-page line after it; else return the not-approved line. If the requirements' `decisions.md` has any `Status: open`, return the open line naming each. Write nothing while any of these holds, and return every line that applies.
+1. Check each input against `## In`, `stands.md` included; if one is missing, write nothing and return its `Missing:` line, naming `write-requirements` or `design-app` as its maker. Take the highest `round-<N>/`. It is approved only when `python3 check-design.py --approved <design folder>/round-<N>/` prints `Approved: yes`; else return the not-approved line. If the requirements' `decisions.md` has any `Status: open`, return the open line naming each. Write nothing while any of these holds, and return every line that applies.
 2. Build only from `stands.md`'s `## Wants` and the requirements. Never quote a `## Ruled out` or `## Replaced` line, or the words `## Replaced` lists; never use a `## Ruled out` `Terms:` word anywhere in the file, not even to say it is left out.
 3. Revising, calls: run `python3 <this SKILL.md's folder>/../write-requirements/scripts/decisions.py apply data/decisions.md calls.md "<date>"`. Write each answer into the plan where its question blocked. An answer that is a question back (asking for options): set `Status:` back to `open`, delete `Decided:`, and rewrite `Why:` as `You asked: <their words>. Options: <a>; <b>; <c>. Pick <a>: <why>.`, with `Pick:` the one named answer.
 4. Revising, notes and comments: a note is the owner's words on that card; where it asks for what its call doesn't do, treat it as a comment. A `### M<n>` comment changes that milestone as its words say; a `### <part>` comment changes that part wherever it is. One that asks rather than says changes nothing and is settled as a question (step 9). Keep every milestone's number, name, requirement ids, flows and parts that no call, note or comment touches: later steps point to them. Write `data/changes.md`: one line per call, note and comment in `## Out`'s form, then a `- forced by` line for each change it forced elsewhere. Log nothing in the design's `said.md`.

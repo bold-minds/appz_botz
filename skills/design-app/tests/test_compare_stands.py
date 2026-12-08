@@ -261,6 +261,77 @@ ROWS = [
      A, {"round-0/stands.md": A.replace("Terms: label, labels", "Terms: label, labels, sticker")}, [], [],
      ["Terms: label, labels, sticker"], ["Terms: label, labels\n"]),
 ]
+# ---- a revision: only what is new since the earlier round's stands.md is sorted -------------------------------------
+PICKED = '- (decision page, December 8th, 2026, owner, Q2 picked) "No, the later words replace it"\n'
+ANSWERED_ONLY_NO = '- (decision page, December 8th, 2026, owner, Q2 picked) "No, it only rules that out"\n'
+OLDEST = '- (chat, December 8th, 2026, owner) "Oldest first instead."\n'
+OLDEST_W = '- Oldest first: "Oldest first instead." (chat, December 8th, 2026, owner)'
+NEWEST_R = ('- "Show me every book I own, newest first." (chat, December 5th, 2026, owner): by "Oldest first instead." '
+            '(chat, December 8th, 2026, owner)')
+LIST = '- (chat, December 8th, 2026, owner) "Keep a reading list."\n'
+LIST_W = '- A reading list: "Keep a reading list." (chat, December 8th, 2026, owner)'
+SYNC = '- (chat, December 8th, 2026, owner) "Sync my reading list."\n'
+SYNC_W = '- A synced reading list: "Sync my reading list." (chat, December 8th, 2026, owner)'
+Q_LABELS = 'Does "Forget the labels." ask for anything besides ruling out Printed labels?'
+# the earlier round's second sort keeps "Forget the labels." as a want with nothing ruled out: an only-no question
+LABELS_KEPT = A.replace(LABELS_RULED + "\n", "").replace(BETTER, BETTER + "\n" + LABELS_W)
+Q_OLDEST = 'Does "Show me every book I own, newest first." still stand after "Oldest first instead."?'
+Q_SYNC_LIST = 'Does "Keep it on this laptop only." rule out Anything off this laptop, which "Sync my reading list." asks for?'
+
+
+def earlier_round(b, status="open", pick=REPLACE, question=Q_COLOUR, k=1):
+    """Round k as it was left: its two sorts (A and b), its decisions.md with the question open, and its stands.md,
+    the question at its approved reading (b's here: the sort that kept the line)."""
+    return {f"round-{k}/stands-a.md": A, f"round-{k}/stands-b.md": b, f"round-{k}/stands.md": b,
+            f"round-{k}/decisions.md": decisions(status, pick, question)}
+
+
+# (row, files, two drafts in the round, the round, the questions printed, the picks, what stands.md has, lacks)
+INCREMENTAL = [
+    ("a still-stand answer comes back, nothing new: no sorts, no question, the answer applied",
+     {"said.md": SAID + PICKED, **earlier_round(COLOUR_KEPT), "round-2/decisions.md": decisions(f"answered: {REPLACE}")},
+     False, "round-2", [], [], [COLOUR_R], [COLOUR_W]),
+    ("an only-no answer comes back: the line as the earlier round's sorts read it, its Ruled out entry back",
+     {"said.md": SAID + ANSWERED_ONLY_NO, **earlier_round(LABELS_KEPT, pick=ONLY_NO, question=Q_LABELS),
+      "round-2/decisions.md": decisions(f"answered: {ONLY_NO}", ONLY_NO, Q_LABELS)},
+     False, "round-2", [], [], [LABELS_RULED], [LABELS_W]),
+    ("asked in round 1, still open through round 2 (no sorts), answered in round 3: round 1's sorts replayed",
+     {"said.md": SAID + PICKED, **earlier_round(COLOUR_KEPT), "round-2/stands.md": COLOUR_KEPT,
+      "round-2/decisions.md": decisions("open"), "round-3/decisions.md": decisions(f"answered: {REPLACE}")},
+     False, "round-3", [], [], [COLOUR_R], [COLOUR_W]),
+    ("a new line; both sorts also re-sort an earlier line nothing new touches: not read, not asked again, as it stood",
+     {"said.md": SAID + LIST, **earlier_round(COLOUR_KEPT), "round-2/decisions.md": decisions("open"),
+      "round-2/stands-a.md": A.replace(BETTER, BETTER + "\n" + LIST_W),
+      "round-2/stands-b.md": A.replace(BETTER, BETTER + "\n" + LIST_W)},
+     True, "round-2", [], [], [COLOUR_W, LIST_W], [COLOUR_R]),
+    ("sorts that place only the new line: the rest carried",
+     {"said.md": SAID + LIST, "round-1/stands.md": A, "round-2/stands-a.md": stands([LIST_W], [], []),
+      "round-2/stands-b.md": stands([LIST_W], [], [])},
+     True, "round-2", [], [], [LIST_W, NEWEST, LAPTOP_RULED, COLOUR_R], []),
+    ("a new line replaces an earlier one, both sorts say so: moved",
+     {"said.md": SAID + OLDEST, "round-1/stands.md": A, "round-2/stands-a.md": stands([OLDEST_W], [], [NEWEST_R]),
+      "round-2/stands-b.md": stands([OLDEST_W], [], [NEWEST_R])},
+     True, "round-2", [], [], [OLDEST_W, NEWEST_R], [NEWEST]),
+    ("a new line replaces an earlier one in one sort only: asked, the earlier line as it stood until answered",
+     {"said.md": SAID + OLDEST, "round-1/stands.md": A, "round-2/stands-a.md": stands([OLDEST_W], [], [NEWEST_R]),
+      "round-2/stands-b.md": stands([OLDEST_W], [], [])},
+     True, "round-2", [f"Question: {Q_OLDEST}"], [REPLACE], [OLDEST_W, NEWEST], [NEWEST_R]),
+    ("that move answered: applied",
+     {"said.md": SAID + OLDEST, "round-1/stands.md": A, "round-2/stands-a.md": stands([OLDEST_W], [], [NEWEST_R]),
+      "round-2/stands-b.md": stands([OLDEST_W], [], []),
+      "round-2/decisions.md": decisions(f"answered: {REPLACE}", question=Q_OLDEST)},
+     True, "round-2", [], [], [OLDEST_W, NEWEST_R], [NEWEST]),
+    ("a Term in an earlier want, from an earlier entry: not asked again; one in a new want: asked",
+     {"said.md": SAID + SYNC, "round-1/stands.md": A.replace("Terms: cloud, sync", "Terms: cloud, sync, colour"),
+      "round-2/stands-a.md": stands([SYNC_W], [], []), "round-2/stands-b.md": stands([SYNC_W], [], [])},
+     True, "round-2", [f"Question: {Q_SYNC_LIST}"], [NOT_RULED], ["Terms: cloud, colour\n"], ["Terms: cloud, sync"]),
+    ("a draft that doesn't place a new line: FAIL",
+     {"said.md": SAID + LIST, "round-1/stands.md": A, "round-2/stands-a.md": stands([LIST_W], [], []),
+      "round-2/stands-b.md": stands([], [], [])},
+     True, "round-2", "FAIL", [], ["is in no section"], []),
+    ("no sorts while a line is new: FAIL",
+     {"said.md": SAID + LIST, "round-1/stands.md": A}, False, "round-2", "FAIL", [], ["new since the earlier round"], []),
+]
 FAILS = [
     ("a draft missing an owner line", A.replace(NEWEST + "\n", ""), "is in no section of stands.md"),
     ("a draft with a line under both Wants and Replaced", A.replace(BETTER, BETTER + "\n" + COLOUR_W), "under both ## Wants and ## Replaced"),
@@ -378,10 +449,52 @@ class TestCompareStands(unittest.TestCase):
                 self.assertNotIn("Finding feeds by searching", ruled_out)
                 self.assertIn('- "Share items"', replaced)  # both sorts agree: not a question
 
+    def test_incremental(self):
+        """A revision sorts only what is new since the earlier round's stands.md: every earlier entry carried as it
+        stood, answers applied, the two sorts read on the new lines and on an earlier line only where a new line
+        replaces it, and no question asked again about a line nothing new touches."""
+        for row, files, drafts, at, printed, picks, has, lacks in INCREMENTAL:
+            with self.subTest(row), tempfile.TemporaryDirectory() as root:
+                for name, text in files.items():
+                    p = os.path.join(root, name)
+                    os.makedirs(os.path.dirname(p), exist_ok=True)
+                    with open(p, "w", encoding="utf-8") as f:
+                        f.write(text)
+                rnd = os.path.join(root, at)
+                os.makedirs(rnd, exist_ok=True)
+                keep = ["--keep", os.path.join(root, f"round-{int(at[-1]) - 1}", "stands.md")]
+                new = subprocess.run([sys.executable, COMPARE, "--new", rnd] + keep, capture_output=True, text=True)
+                args = [os.path.join(rnd, f"stands-{x}.md") for x in "ab"] if drafts else []
+                p = subprocess.run([sys.executable, COMPARE] + args + keep + ["--write", os.path.join(rnd, "stands.md")],
+                                   capture_output=True, text=True)
+                lines = p.stdout.splitlines()
+                if printed == "FAIL":
+                    self.assertEqual(p.returncode, 1, p.stdout)
+                    self.assertTrue(any(l.startswith("FAIL ") for l in lines) and lines[-1].startswith("FAILS: "), p.stdout)
+                    self.assertTrue(any(h in l for h in has for l in lines), p.stdout)
+                    self.assertFalse(os.path.isfile(os.path.join(rnd, "stands.md")))
+                    continue
+                self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+                self.assertEqual(new.stdout.splitlines()[-1], f"NEW: {sum(1 for l in new.stdout.splitlines() if l.startswith('NEW ('))}")
+                if not drafts:
+                    self.assertEqual(new.stdout, "NEW: 0\n")
+                self.assertEqual([l for l in lines if l.startswith(("Question: ", "Asked: "))], printed, p.stdout)
+                self.assertEqual([l[len("Pick: "):] for l in lines if l.startswith("Pick: ")], picks, p.stdout)
+                n = sum(l.startswith(("DISAGREE ", "CONFLICT ")) for l in lines)
+                self.assertEqual(lines[-1], f"DISAGREEMENTS: {n}")
+                with open(os.path.join(rnd, "stands.md"), encoding="utf-8") as f:
+                    merged = f.read()
+                for h in has:
+                    self.assertIn(h, merged)
+                for l in lacks:
+                    self.assertNotIn(l, merged)
+
     def test_usage(self):
-        p = subprocess.run([sys.executable, COMPARE, "one.md"], capture_output=True, text=True)
-        self.assertEqual(p.returncode, 2)
-        self.assertIn("Usage:", p.stdout)
+        for args in (["one.md"], ["--new", "r", "a.md", "b.md"], ["--write", "s.md"]):
+            with self.subTest(args):
+                p = subprocess.run([sys.executable, COMPARE] + args, capture_output=True, text=True)
+                self.assertEqual(p.returncode, 2)
+                self.assertIn("Usage:", p.stdout)
 
 
 if __name__ == "__main__":
