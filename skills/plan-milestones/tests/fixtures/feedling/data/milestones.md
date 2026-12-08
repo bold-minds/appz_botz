@@ -80,16 +80,6 @@ Parts:
 Arrows:
 - changes `Feedling` -> `Saved on this device`: up to 2,000 items for offline
 
-## Cross-cutting
-| Concern | Owner | Serves | How or why |
-|---|---|---|---|
-| open | Milestone 1 | A5 | Feedling's page, opened in the browser on a computer or a phone. |
-| update | Milestone 1 | A1, A9 | The new version takes over the next time Feedling opens; what's saved on this device stays. |
-| first run | Milestone 1 | A29 | No feeds yet, with one Browse feeds button. |
-| saved data carried across updates | Milestone 2 | A12, A23 | Stars join what's saved; the feeds and reads saved before carry over, and every later milestone keeps them. |
-| settings | Milestone 3 | A3, A15, A20 | Settings in the ☰ menu: View, Sort, Open articles in. |
-| no connection | Milestone 5 | A30 | All items says you're offline and shows the saved items. |
-
 ## Not in any milestone yet
 
 ## Defaults taken

@@ -12,11 +12,11 @@ Fails, each FAIL line starting with its kind:
               `Arrows:`, `Outside edges:` in that order, each line in its form); `## Milestone 1: <name>` up to
               `## Milestone N: <name>`, each `After it, <who> can: <what>`, `Requirements: A<n>, …`, `Flows:`,
               `Parts:`, an optional `Arrows:`, and in Milestone 1 only, `Frame:`, each with at least one line in its
-              form where the form has one; `## Cross-cutting`, a `| Concern | Owner | Serves | How or why |` table
-              with a row for each Frame line's thing; `## Not in any milestone yet`; `## Defaults taken`
-              (`- <what>: <why>`), and nothing else;
-  - serves:   a Frame line not ending `(A<n>, A<n>)`, or a Cross-cutting row whose Serves cell isn't `A<n>, A<n>`, or
-              either naming an id placed in no milestone's `Requirements:` line: no line or row is there by habit;
+              form where the form has one; `## Not in any milestone yet`; `## Defaults taken` (`- <what>: <why>`),
+              and nothing else: no `## Cross-cutting` section (owner, December 7th, 2026: "remove it"; its rows only
+              repeated Frame lines and requirements a milestone already holds);
+  - serves:   a Frame line not ending `(A<n>, A<n>)`, or naming an id placed in no milestone's `Requirements:` line:
+              no line is there by habit;
   - not yet:  a `## Not in any milestone yet` line not `- A<n>: Said: "<quote>" (<where>)` quoting one of A<n>'s own
               `Said:` lines in the requirements;
   - stands:   no stands.md in the round, or one not in its form; no said.md beside the round;
@@ -40,7 +40,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CHECK_DESIGN = os.path.join(HERE, "..", "..", "design-app", "scripts", "check-design.py")
 DECISIONS_PY = os.path.join(HERE, "..", "..", "write-requirements", "scripts", "decisions.py")
 QUOTE = r'"((?:[^"\\]|\\.)*)"'
-WHOLE = ("The whole app", "Cross-cutting", "Not in any milestone yet", "Defaults taken")
+WHOLE = ("The whole app", "Not in any milestone yet", "Defaults taken")
 WHOLE_LINES = {"parts": re.compile(r"^- `[^`]+`: \S.*$"),
                "arrows": re.compile(r"^- `[^`]+` -> `[^`]+`: \S.*$"),
                "outside edges": re.compile(r"^- `[^`]+`: \S.*$")}
@@ -139,7 +139,7 @@ def requirement_saids(text):
 
 
 def check_form(text, req_text):
-    fails, frames, rows, serves, placed = [], [], [], [], set()
+    fails, serves, placed = [], [], set()
     lines = text.splitlines()
     first = next((l for l in lines if l.strip()), "")
     if not re.fullmatch(r"# Milestones: \S.*", first.rstrip()):
@@ -151,10 +151,15 @@ def check_form(text, req_text):
     if any(l.strip() for l in secs[0][1] if l.rstrip() != first.rstrip()):
         fails.append("form: text before `## The whole app`")
     heads = [h for h, _ in secs[1:]]
+    cross = [h for h in heads if h.lower().startswith("cross-cutting")]
+    if cross:  # one FAIL of its own, not the section order's too
+        fails.append("form: a `## Cross-cutting` section: the plan has none; a Frame line names the ids it serves, "
+                     "and each requirement sits in its milestone")
+    heads = [h for h in heads if h not in cross]
     nums = [int(m.group(1)) for m in (re.fullmatch(r"Milestone (\d+): \S.*", h) for h in heads) if m]
     want = ["The whole app"] + [h for h in heads if re.fullmatch(r"Milestone \d+: \S.*", h)] + list(WHOLE[1:])
     if heads != want or not nums:
-        fails.append(f"form: the sections are {heads}, not The whole app, Milestone 1 to N, Cross-cutting, "
+        fails.append(f"form: the sections are {heads}, not The whole app, Milestone 1 to N, "
                      f"Not in any milestone yet, Defaults taken")
     if nums != list(range(1, len(nums) + 1)):
         fails.append(f"form: milestones are numbered {nums}, not 1 to {len(nums)}")
@@ -184,33 +189,8 @@ def check_form(text, req_text):
                 for l in got.get("frame", []):
                     f = MS_LINES["frame"].match(l)
                     if f:
-                        frames.append(f.group(1).strip())
                         s = SERVES_END.search(l)
                         serves.append((f"Frame line `{f.group(1).strip()}`", s.group(1) if s else None))
-        elif head == "Cross-cutting":
-            table = [l.strip() for l in body if l.strip() and not l.startswith("#")]
-            head = re.compile(r"\|\s*Concern\s*\|\s*Owner\s*\|\s*Serves\s*\|\s*How or why\s*\|")
-            rule = re.compile(r"\|(\s*:?-+:?\s*\|){4}")
-            if not table or not head.fullmatch(table[0]):
-                fails.append("form: Cross-cutting doesn't open `| Concern | Owner | Serves | How or why |`")
-            if table and head.fullmatch(table[0]) and not (len(table) > 1 and rule.fullmatch(table[1])):
-                fails.append("form: Cross-cutting has no `|---|---|---|---|` line under its head")
-            # a head or rule line in another shape is the head's FAIL, not a row's
-            body_rows = [l for l in table if not re.fullmatch(r"\|\s*Concern\s*\|.*", l)
-                         and not re.fullmatch(r"\|(\s*:?-+:?\s*\|)+", l)]
-            for l in body_rows:
-                cells = [c.strip() for c in l.strip("|").split("|")] if l.startswith("|") and l.endswith("|") else []
-                if len(cells) != 4 or not all(cells[:2] + cells[3:]):
-                    fails.append(f"form: Cross-cutting: a row not `| <concern> | <owner> | <serves> | <how or why> |`: "
-                                 f"{l[:80]}")
-                if cells:
-                    rows.append(cells[0].strip("`*").lower())
-                if len(cells) == 4:
-                    ids = cells[2].strip("`* ")
-                    serves.append((f"Cross-cutting row `{cells[0].strip('`*')}`",
-                                   ids if re.fullmatch(r"A\d+(?:, A\d+)*", ids) else None))
-            if not body_rows:
-                fails.append("form: Cross-cutting has no row")
         elif head == "Not in any milestone yet":
             for l in (l.rstrip() for l in body if l.strip()):
                 nm = NOT_YET.match(l)
@@ -227,12 +207,9 @@ def check_form(text, req_text):
             for l in (l.rstrip() for l in body if l.strip()):
                 if not re.fullmatch(r"- [^:]+?: \S.*", l):
                     fails.append(f"form: Defaults taken: a line not `- <what was picked>: <why>`: {l[:80]}")
-    for f in frames:
-        if f.lower() not in rows:
-            fails.append(f"form: Frame's `{f}` has no Cross-cutting row")
-    for what, ids in serves:  # no fixed list: each line or row is there for the requirements it names
+    for what, ids in serves:  # no fixed list: each Frame line is there for the requirements it names
         if ids is None:
-            fails.append(f"serves: {what} names no requirement it serves: (A<n>, A<n>) or a Serves cell `A<n>, A<n>`")
+            fails.append(f"serves: {what} names no requirement it serves: end it `(A<n>, A<n>)`")
             continue
         loose = [i for i in ids.split(", ") if i not in placed]
         if loose:

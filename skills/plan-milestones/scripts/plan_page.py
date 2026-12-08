@@ -5,7 +5,8 @@
 
 Reads milestones.md in the plan-milestones contract's form and writes one self-contained page (inline CSS, SVG drawn
 in the page, no network): the whole app as a hand-drawn picture with each part and arrow marked by the milestone
-that adds or changes it, one card per milestone, the cross-cutting owners and the defaults taken. Light and dark.
+that adds or changes it, one card per milestone, what is not in any milestone yet and the defaults taken. Light and
+dark. A `## Cross-cutting` section in an older file is not shown: check-milestones.py fails it.
 --app-colour colours Milestone 1 and the app's mark; the other milestones take a fixed, colour-blind-checked order.
 """
 import argparse
@@ -59,8 +60,7 @@ def blocks(lines):
 def parse(text):
     first = re.search(r"^#\s+Milestones:\s*(.+)$", text, re.M)
     app = first.group(1).strip() if first else "the app"
-    plan = {"app": app, "parts": [], "arrows": [], "edges": [], "milestones": [], "cross": [], "notyet": [],
-            "defaults": []}
+    plan = {"app": app, "parts": [], "arrows": [], "edges": [], "milestones": [], "notyet": [], "defaults": []}
     for head, lines in sections(text):
         low = head.lower()
         m = re.match(r"^Milestone\s+(\d+)\b[:.]?\s*(.*)", head)
@@ -107,20 +107,6 @@ def parse(text):
                 w = WHOLE_PART.match(line)
                 if w:
                     plan["edges"].append({"name": w.group(1), "what": w.group(2).strip()})
-        elif low.startswith("cross-cutting"):
-            for line in lines:
-                if not line.strip().startswith("|"):
-                    continue
-                cells = [c.strip() for c in line.strip().strip("|").split("|")]
-                if not cells or set("".join(cells)) <= set("-: ") or cells[0].lower() in ("concern", "what"):
-                    continue
-                if len(cells) >= 4:  # | Concern | Owner | Serves | How or why |
-                    plan["cross"].append({"concern": cells[0].strip("`*"), "owner": cells[1].strip("`* "),
-                                          "serves": cells[2].strip("`* "), "how": " | ".join(cells[3:])})
-                    continue
-                cells += [""] * (3 - len(cells))
-                plan["cross"].append({"concern": cells[0].strip("`*"), "owner": cells[1].strip("`* "),
-                                      "serves": "", "how": cells[2]})
         elif low.startswith("not in any milestone"):
             for line in lines:
                 t = re.sub(r"^\s*[-*]\s+", "", line).strip()
@@ -212,10 +198,6 @@ def split_reason(s):
     return s, ""
 
 
-def slug(s):
-    return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
-
-
 def cap(s):
     return s[:1].upper() + s[1:] if s else s
 
@@ -228,9 +210,6 @@ def render(plan, app_colour):
     total = sum(len(m["ids"]) for m in ms)
     left = len(plan["notyet"])
     app = plan["app"]
-
-    def pill(n, cls="pill"):
-        return f'<span class="{cls}" style="--c:var(--m{n})">M{n}</span>'
 
     cards = []
     for m in ms:
@@ -268,14 +247,6 @@ def render(plan, app_colour):
   </article>
 </li>''')
 
-    cross = []
-    for c in plan["cross"]:  # every row is owned by a milestone: the file has no row the app doesn't have
-        o = re.match(r"^Milestone\s+(\d+)$", c["owner"])
-        own = pill(int(o.group(1)), "pill own") if o else f'<span class="pill own">{e(c["owner"])}</span>'
-        cross.append(f'<div class="cr" id="cc-{slug(c["concern"])}"><span class="k">{e(cap(c["concern"]))}</span>'
-                     f'{own}<span class="how">{inline(cap(c["how"]))}'
-                     + (f' <span class="soft">({e(c["serves"])})</span>' if c["serves"] else "") + '</span></div>')
-
     defaults = []
     for d in plan["defaults"]:
         what, why = split_reason(d)
@@ -302,7 +273,6 @@ def render(plan, app_colour):
             .replace("{{META}}", e(meta))
             .replace("{{LEGEND}}", legend)
             .replace("{{CARDS}}", "".join(cards))
-            .replace("{{CROSS}}", "".join(cross))
             .replace("{{DEFAULTS}}", "".join(defaults) or '<li><span class="what">None.</span></li>')
             .replace("{{NOTYET}}", notyet)
             .replace("/*DATA*/", data))
@@ -386,14 +356,6 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
 .fr dt{font-weight:600}
 .fr dd{margin:0;color:var(--soft)}
 .ids{margin:14px 0 0;font-size:12.5px;color:var(--faint);letter-spacing:.02em;word-spacing:3px}
-/* cross-cutting */
-.cc{padding:6px 22px}
-.cr{display:grid;grid-template-columns:196px 54px 1fr;gap:14px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line);font-size:15.5px;line-height:1.5}
-.cr:first-child{border-top:0}
-.cr .k{font-weight:600}
-.cr .how{color:var(--soft)}
-.pill.own{min-width:46px}
-.pill.na{background:none;color:var(--faint);box-shadow:inset 0 0 0 1.5px var(--line2)}
 /* defaults */
 .defaults{list-style:none;margin:0;padding:0}
 .defaults li{padding:11px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.5}
@@ -421,9 +383,6 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   .ms .card{border-top:4px solid var(--c)}
   .parts li{flex-direction:column;gap:2px}
   .fr{grid-template-columns:1fr;gap:0}
-  .cc{padding:4px 16px}
-  .cr{grid-template-columns:1fr auto;gap:4px 10px}
-  .cr .how{grid-column:1/-1}
   .card{padding:18px}
 }
 </style>
@@ -447,10 +406,6 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <h2 id="milestones">The milestones</h2>
   <p class="sub">Each one leaves {{APP}} installed, running and usable, doing more than before.</p>
   <ol class="tl">{{CARDS}}</ol>
-
-  <h2 id="cross-cutting">Across the whole app</h2>
-  <p class="sub">The milestone that makes each of these work.</p>
-  <div class="card cc">{{CROSS}}</div>
 
   {{NOTYET}}
 

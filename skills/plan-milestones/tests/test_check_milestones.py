@@ -19,7 +19,8 @@ STANDS, SAID = "design/round-1/stands.md", "design/said.md"
 WANT_LINE = ('- A board on our phones of what\'s in the box: "I want a board on our phones that shows what\'s in the '
              'box." (msg 1, office manager)\n')
 M1_FLOW = "- `add-and-see`: Add a found item with its photo, and see it at the top of In the box.\n"
-UPDATE_ROW = "| update | Milestone 1 | A5 | The items and photos stay on the office server across updates. |\n"
+CROSS = ("## Cross-cutting\n| Concern | Owner | Serves | How or why |\n|---|---|---|---|\n| update | Milestone 1 | A5 | "
+         "The items and photos stay on the office server across updates. |\n\n")
 
 # (row, the change: (old, new) in milestones.md, (file, old, new), or a file left out; the FAIL it must print, its
 # kind first; None means it passes)
@@ -27,7 +28,7 @@ ROWS = [
     ("right", None, None),
     # form
     ("a first line not `# Milestones: <app>`", ("# Milestones: Found It", "# Plan: Found It"), "form: the first line"),
-    ("a heading the form doesn't have", ("## Cross-cutting", "### Notes\n\n## Cross-cutting"),
+    ("a heading the form doesn't have", ("## Not in any milestone yet", "### Notes\n\n## Not in any milestone yet"),
      "form: a heading the form doesn't have"),
     ("text before The whole app", ("\n## The whole app", "\nA small plan.\n\n## The whole app"),
      "form: text before `## The whole app`"),
@@ -78,35 +79,27 @@ ROWS = [
      "form: Milestone 2: a line the form doesn't have: Frame:"),
     ("a Frame line not `- <thing>: <how>`", ("- update: a new version", "- update a new version"),
      "form: Milestone 1: `Frame:` line not in its form"),
-    ("a Frame line with no Cross-cutting row", (UPDATE_ROW, ""), "form: Frame's `update` has no Cross-cutting row"),
-    ("a Cross-cutting row beyond the Frame's passes", (UPDATE_ROW, UPDATE_ROW + "| first run | Milestone 1 | A3 | An "
-                                                       "empty In the box points to Add a found item. |\n"), None),
-    ("Cross-cutting with no head", ("| Concern | Owner | Serves | How or why |\n", ""), "form: Cross-cutting doesn't open"),
-    ("Cross-cutting with the head that has no Serves", ("| Concern | Owner | Serves | How or why |\n|---|---|---|---|",
-                                                        "| Concern | Owner | How or why |\n|---|---|---|"),
-     "form: Cross-cutting doesn't open"),
-    ("Cross-cutting with no line under its head", ("|---|---|---|---|\n", ""), "form: Cross-cutting has no `|---|"),
-    ("a Cross-cutting row of three cells", ("| update | Milestone 1 | A5 | The items", "| update | Milestone 1 | The items"),
-     "form: Cross-cutting: a row not"),
+    # owner, December 7th, 2026: "remove it": its rows only repeated Frame lines and requirements already placed
+    ("a `## Cross-cutting` section, as the form had it", ("## Not in any milestone yet\n",
+                                                          CROSS + "## Not in any milestone yet\n"),
+     "form: a `## Cross-cutting` section"),
+    ("a `## Cross-cutting` section at the end", ("## Defaults taken\n", CROSS + "## Defaults taken\n"),
+     "form: a `## Cross-cutting` section"),
     # serves
     ("a Frame line naming no requirement it serves", ("the items stay (A5)", "the items stay"),
      "serves: Frame line `update` names no requirement"),
     ("a Frame line serving an id placed in no milestone", ("the items stay (A5)", "the items stay (A5, A9)"),
      "serves: Frame line `update` serves A9, placed in no milestone"),
-    ("a Cross-cutting row with an empty Serves cell", ("| update | Milestone 1 | A5 |", "| update | Milestone 1 | - |"),
-     "serves: Cross-cutting row `update` names no requirement"),
-    ("a Cross-cutting row serving an id left out", [("Requirements: A1, A3, A5", "Requirements: A1, A3"),
-                                                    ("the items stay (A5)", "the items stay (A1)"),
-                                                    ("## Not in any milestone yet\n", "## Not in any milestone yet\n- A5: "
-                                                     "Said: \"On a small server the office already has\" (decision "
-                                                     "page, December 7th, 2026, owner, Q1 picked)\n")],
-     "serves: Cross-cutting row `update` serves A5, placed in no milestone"),
+    ("a Frame line serving an id left out", [("Requirements: A1, A3, A5", "Requirements: A1, A3"),
+                                             ("## Not in any milestone yet\n", "## Not in any milestone yet\n- A5: "
+                                              "Said: \"On a small server the office already has\" (decision "
+                                              "page, December 7th, 2026, owner, Q1 picked)\n")],
+     "serves: Frame line `update` serves A5, placed in no milestone"),
     ("a default with no reason", ("## Defaults taken\n", "## Defaults taken\n- Nobody gave an order.\n"),
      "form: Defaults taken: a line not"),
     # not yet
     ("an id left out, quoting its own Said:, right", [("Requirements: A1, A3, A5", "Requirements: A1, A3"),
                                                       ("the items stay (A5)", "the items stay (A1)"),
-                                                      ("| update | Milestone 1 | A5 |", "| update | Milestone 1 | A1 |"),
                                                       ("## Not in any milestone yet\n", "## Not in any milestone yet\n- A5: "
                                                        "Said: \"On a small server the office already has\" (decision "
                                                        "page, December 7th, 2026, owner, Q1 picked)\n")], None),

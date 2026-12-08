@@ -47,18 +47,13 @@ Written in `<folder>/data/`:
   ## Milestone 2: <name>
   (the same lines, `changes` beside `adds`, and no Frame block)
 
-  ## Cross-cutting
-  | Concern | Owner | Serves | How or why |
-  |---|---|---|---|
-  | <concern> | Milestone <n> | A<n>, A<n> | <how> |
-
   ## Not in any milestone yet
   - A<n>: Said: "<quote>" (<where>)
 
   ## Defaults taken
   - <what was picked>: <why>
   ```
-  Every requirement id sits in exactly one milestone's `Requirements:` or under `Not in any milestone yet`; every board row with a `Phone:` line is reached by a requirement placed in a milestone; each milestone leaves the app installable, startable and usable; flow names are unique; part names are the whole app's. `## The whole app` has all three blocks, `Outside edges:` even with no line; a milestone's `Arrows:` may be left out; Milestone 1 has a `Frame:` of at least one line, no other milestone has one. No fixed list, no `N/A` row: a Frame line exists only for a way people get, open, close or update the app that a requirement needs, and ends with the ids it serves; a Cross-cutting row only for a concern the app has, each Frame line's thing among it in the same words, its `Serves` cell the ids it serves, owned by the `Milestone <n>` that makes it work. Every id a line or row serves is placed in a milestone. Nothing in the file uses a `## Ruled out` term, and no quote in it rests on a line `stands.md` doesn't list under `## Wants` or holds words `## Replaced` lists.
+  Every requirement id sits in exactly one milestone's `Requirements:` or under `Not in any milestone yet`; every board row with a `Phone:` line is reached by a requirement placed in a milestone; each milestone leaves the app installable, startable and usable; flow names are unique; part names are the whole app's. `## The whole app` has all three blocks, `Outside edges:` even with no line; a milestone's `Arrows:` may be left out; Milestone 1 has a `Frame:` of at least one line, no other milestone has one. No fixed list: a Frame line exists only for a way people get, open, close or update the app that a requirement needs, and ends with the ids it serves, each placed in a milestone. No `## Cross-cutting` section: what a requirement needs sits in the milestone that places it. Nothing in the file uses a `## Ruled out` term, and no quote in it rests on a line `stands.md` doesn't list under `## Wants` or holds words `## Replaced` lists.
 - `plan.html`: the plan for the owner to review, built from `milestones.md` by `scripts/plan_page.py`; self-contained, no network.
 - `decisions.md`: only the questions `skillz:settle-question` can't settle (`### Q<n>`, no proposals), in the form `decisions.py check` passes; written even when it holds none.
 - `decide.html`: the decision page, built from `decisions.md` by `decisions.py page`.
@@ -78,7 +73,7 @@ Otherwise returned: the lines `scripts/finish.py` prints, as printed by its last
 - After this milestone, what can people do that they couldn't before, and can the app be installed, started and used with only the milestones up to it?
 - What must already be there for this milestone to work?
 - Did people say this comes later, or is only a thought?
-- Which requirement needs this Frame line or concern, or is it here from habit?
+- Which requirement needs this Frame line, or is it here from habit?
 - Did an order or a cut come from no one? Then it is a default, not a question.
 - Is this answer, note or comment a choice, or a question back?
 
@@ -92,12 +87,12 @@ Otherwise returned: the lines `scripts/finish.py` prints, as printed by its last
 5. The whole app: take the parts the System row and `system.svg` show, by their names; a screen belongs to the part that serves it, not a part of its own. Name each arrow between parts with what crosses it, and each outside edge: a thing the app calls but doesn't own.
 6. Cut the requirements into milestones. Each leaves the app installable, startable and usable, and people can do more than after the one before. Put the part everything else is made or reached through first, and a part after the parts it needs. Where nothing forces the order or the cut, pick one and write it under `## Defaults taken` with its reason; never put it to the owner.
 7. Place each requirement id once: in the milestone that makes it true for every part it names, or, when what people said calls it later or only a thought, under `## Not in any milestone yet` as `- A<n>: Said: "<quote>" (<where>)`, quoting one of its own `Said:` lines. Every board row with a `Phone:` line is reached by a requirement placed in a milestone. A rule that holds everywhere sits where it first applies.
-8. Milestone 1's `Frame:` holds one line for each way people get, open, close or update the app that a requirement needs, in the terms what stands gives, ending with the ids of the requirements it serves, `(A<n>, A<n>)`; none for a step no requirement needs. `## Cross-cutting` holds one row for each Frame line's thing, in the same words, plus each concern the requirements need, such as first run, settings, saved data carried across updates or error states, each owned by the `Milestone <n>` that makes it work, its `Serves` cell the ids it serves. A concern no placed requirement needs gets no row.
+8. Milestone 1's `Frame:` holds one line for each way people get, open, close or update the app that a requirement needs, in the terms what stands gives, ending with the ids of the requirements it serves, `(A<n>, A<n>)`; none for a step no requirement needs. Nothing else gets a list of its own: first run, settings, saved data or error states sit in the milestone that places the requirement asking for them.
 9. Questions: list each choice the plan can't be written without, other than order and cut, and each comment or note that asks; merge those about the same choice. Settle them all at once with `skillz:settle-question`, each in its own subagent (sonnet, low effort), given only the question and what it blocks, "milestones for <app>", `stands.md`, `board.md` and `requirements.md`. Write in a choice that comes back `settled`; one that comes back `default` is written in and listed under `## Defaults taken`. The rest are `### Q<n>` in `data/decisions.md`: `Question:`, `Blocks:`, `Pick:` (one named answer), `Why:`, `Status: open`. Revising: keep every earlier question with its id and status; new ones take the next ids. Write `data/decisions.md` even when it holds none: `# Decisions: <app>`, `## Proposals`, `## Questions`.
 10. Write `data/milestones.md` in `## Out`'s form.
 11. Run `python3 scripts/finish.py <folder> <round> <requirements folder>`, adding `--app-colour <#hex>` when the caller gives the app's brand colour: it runs `trace.py milestones`, `decisions.py check`, builds `data/decide.html` and `data/plan.html`, runs `check-milestones.py`, and prints each FAIL, then the reply's fixed lines. Fix each FAIL and run it again until it exits 0:
-    - `trace.py milestones`: place each id once, reach each board row with a placed requirement, give each Cross-cutting row a milestone that exists or remove the row.
+    - `trace.py milestones`: place each id once, reach each board row with a placed requirement.
     - `decisions.py check`: put `data/decisions.md` in its form.
-    - `check-milestones.py`: put `milestones.md` in `## Out`'s form; give a Frame line or row the placed ids it serves, or remove it when it serves none; rewrite or remove a quote that isn't on a `## Wants` line; take out a `## Ruled out` term; move a proposal out of `decisions.md`.
+    - `check-milestones.py`: put `milestones.md` in `## Out`'s form; give a Frame line the placed ids it serves, or remove it when it serves none; take out a `## Cross-cutting` section; rewrite or remove a quote that isn't on a `## Wants` line; take out a `## Ruled out` term; move a proposal out of `decisions.md`.
     It is the last thing run: after any change to `data/milestones.md` or `data/decisions.md`, run it again, every time.
 12. Return what `## Out` says, not the milestones file: its fixed lines copied from finish.py's last run as printed, never written by hand.

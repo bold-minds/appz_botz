@@ -26,13 +26,15 @@ Input formats:
 - Milestones: `## Milestone N: <name>` sections, each with `Requirements: <ids>`, a `Flows:` block
   (``- `send-and-reply`: <sentence>``), a `Parts:` block (``- adds `store`: <what>`` or ``- changes `server`: <what>``)
   and an optional `Arrows:` block (``- adds `cli` -> `server`: <label>``). `## The whole app` has `Parts:`,
-  `Arrows:` and `Outside edges:` blocks in the same forms without adds/changes. `## Cross-cutting` is a table:
-  concern | owner (`Milestone N`, a milestone that exists) | how; one row per concern the app has, no fixed list and
-  no `N/A` row. Milestone 1's `Frame:` lines are the app's own: none is required here (plan-milestones'
-  check-milestones.py checks their form). `## Not in any milestone yet` lists ids. On a board, every row is reached
-  by a requirement placed in a milestone; on the older design index, a flow naming the part, or every requirement
-  that builds it waiting under Not in any milestone yet, also reaches it. Older milestones files (a fixed Frame,
-  `N/A` rows) still read for `scenarios --milestones`.
+  `Arrows:` and `Outside edges:` blocks in the same forms without adds/changes. Milestone 1's `Frame:` lines are
+  the app's own: none is required here (plan-milestones' check-milestones.py checks their form, each naming the ids
+  it serves). `## Not in any milestone yet` lists ids. On a board, every row is reached by a requirement placed in a
+  milestone, and no `## Cross-cutting` table is read or required (owner, December 7th, 2026: "remove it";
+  check-milestones.py fails one). On the older design index, a flow naming the part, or every requirement that
+  builds it waiting under Not in any milestone yet, also reaches it, and `## Cross-cutting` is still a required
+  table: concern | owner (`Milestone N`, a milestone that exists) | how; one row per concern the app has, no fixed
+  list and no `N/A` row. Older milestones files (a fixed Frame, `N/A` rows, a Cross-cutting table) still read for
+  `scenarios --milestones`.
 - Stories: Markdown files named `<number>-<action>.md` with a numbered `## Scenarios` list; scenario 2 of story 03
   is `03-2`. Each scenario line names its requirement ids.
 - Milestone design (the map): a `## Scenario → test` section, one line per scenario:
@@ -534,6 +536,8 @@ def stage_milestones(design_text, req_text, ms_text, gap):
             g(f"whole-app arrow `{a[0]}` -> `{a[1]}` is added by no milestone")
         for a in sorted(arrows_added - warrows):
             g(f"a milestone adds arrow `{a[0]}` -> `{a[1]}`, which is not in the whole app")
+    if board:
+        return  # an approved board's plan has no Cross-cutting table: check-milestones.py fails one
     if cross is None:
         g("no `## Cross-cutting` table")
     else:

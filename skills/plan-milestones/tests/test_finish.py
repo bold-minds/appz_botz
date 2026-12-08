@@ -100,8 +100,8 @@ ROWS = [
       "FAIL check-milestones.py: term: plan.html's text uses a Ruled out term: confirm first",
       FILES, PUBLISH, Q1, M1, M2, TRACE, DCHECK, "check-milestones.py: FAILS: 2", "Ready: no"]),
     ("a Frame line serving no requirement: check-milestones.py's FAIL first", "frame serves nothing", 1,
-     ["FAIL check-milestones.py: serves: Frame line `update` names no requirement it serves: (A<n>, A<n>) or a "
-      "Serves cell `A<n>, A<n>`", FILES, PUBLISH, Q1, M1, M2, TRACE, DCHECK, "check-milestones.py: FAILS: 1",
+     ["FAIL check-milestones.py: serves: Frame line `update` names no requirement it serves: end it `(A<n>, A<n>)`",
+      FILES, PUBLISH, Q1, M1, M2, TRACE, DCHECK, "check-milestones.py: FAILS: 1",
       "Ready: no"]),
 ]
 

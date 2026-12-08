@@ -1,5 +1,11 @@
 # plan-milestones test results
 
+## December 7th, 2026, evening: no Cross-cutting section
+
+Owner: "What is the point of the Across the Whole App section?", then "remove it": every row only repeated a Milestone 1 Frame line or a requirement already placed in a milestone. `milestones.md` has no `## Cross-cutting` section; `check-milestones.py` fails one wherever it sits; Frame lines still name the ids they serve. `plan.html` drops "Across the whole app" and its CSS. `trace.py milestones` on a board neither reads nor requires the table (the older design index still does). Revise case's frozen plan and the Feedling fixture rebuilt without it. Feedling run-4 plan rebuilt the same way: `Ready: yes`.
+
+Unit only: `test_check_milestones.py` (51 rows), `test_finish.py` (11 rows and 3 tests), `test_grade.py` (77 rows), `scripts/test_trace.py` (51 tests). No trials run.
+
 ## December 7th, 2026: first model runs of the rebuild
 
 | Run | Cost | Result | What changed after it |

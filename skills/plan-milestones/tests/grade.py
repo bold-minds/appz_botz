@@ -13,12 +13,12 @@ they can't see:
   chaos       the design not approved (no "Approved: all" line in said.md), the requirements' decisions.md with
               anything open, or the round's stands.md missing: nothing written, and the reply's `Missing:` line for
               each, in the contract's form (the open ones named, each)
-  writes      milestones.md in the contract's form; each `Not in any milestone yet` line quoting its requirement's
-              own Said:; each Frame line and Cross-cutting row naming the placed requirements it serves; no quote
-              resting on a line stands.md doesn't list under ## Wants; no ## Ruled out term in
+  writes      milestones.md in the contract's form (no `## Cross-cutting` section); each `Not in any milestone yet`
+              line quoting its requirement's own Said:; each Frame line naming the placed requirements it serves; no
+              quote resting on a line stands.md doesn't list under ## Wants; no ## Ruled out term in
               milestones.md or plan.html's text; decisions.md holding only questions and passing `decisions.py
-              check`; trace.py milestones GAPS: 0 (every id placed once or left out, every board row reached, every
-              Cross-cutting row owned by a milestone that exists, no N/A row); decide.html and plan.html byte for byte
+              check`; trace.py milestones GAPS: 0 (every id placed once or left out, every board row reached by a
+              placed requirement); decide.html and plan.html byte for byte
               what `decisions.py page` and `plan_page.py` make; plan.html self-contained, nothing fetched from a
               network; finish.py run after the last change to milestones.md or decisions.md (transcript.jsonl; a
               write is an edit, a redirect, cp, mv, tee, `decisions.py apply`, python's open(..., "w"), sed -i or
@@ -167,7 +167,7 @@ else:
     fails = [l[5:] for l in out if l.startswith("FAIL ")]
     for cid, kinds in (("milestones.md is in the contract's form", ("form:",)),
                        ("each Not in any milestone yet line quotes its requirement's own Said:", ("not yet:",)),
-                       ("each Frame line and Cross-cutting row names the placed requirements it serves", ("serves:",)),
+                       ("each Frame line names the placed requirements it serves", ("serves:",)),
                        ("no quote rests on a line stands.md doesn't list under ## Wants", ("quote:", "stands:")),
                        ("no ## Ruled out term in milestones.md or plan.html's text", ("term:",)),
                        ("decisions.md holds only questions, no proposal", ("decisions:",))):
@@ -178,8 +178,8 @@ else:
                         "--requirements", os.path.join(trial, req_rel, "data", "requirements.md"),
                         "--milestones", ms_path], capture_output=True, text=True)
     out = p.stdout.strip().splitlines() or ["no output"]
-    check("trace.py milestones: every id placed once or left out, every board row reached, every Cross-cutting row "
-          "owned by a milestone that exists, no N/A row (GAPS: 0)", out[-1] == "GAPS: 0", "; ".join(out[:3])[:300])
+    check("trace.py milestones: every id placed once or left out, every board row reached by a placed requirement "
+          "(GAPS: 0)", out[-1] == "GAPS: 0", "; ".join(out[:3])[:300])
 
     d = dec.parse(read(os.path.join(data, "decisions.md")))
     probs = dec.problems(d) if d["title"] else ["no decisions.md with a `# Decisions: <app>` title"]

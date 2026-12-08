@@ -1,6 +1,6 @@
 # plan-milestones contract
 
-What plan-milestones reads and writes, exactly. The skill's `## In` and `## Out` say this; the tests grade it. It reads what design-app and write-requirements write under their contracts of December 7th, 2026. The open points of the first rebuild were settled the same day (every Frame line and Cross-cutting row names the requirement ids it serves; all three check lines in the reply; the approval gate; revisions keep what nothing touched and write `changes.md`).
+What plan-milestones reads and writes, exactly. The skill's `## In` and `## Out` say this; the tests grade it. It reads what design-app and write-requirements write under their contracts of December 7th, 2026. The open points of the first rebuild were settled the same day (every Frame line names the requirement ids it serves; all three check lines in the reply; the approval gate; revisions keep what nothing touched and write `changes.md`). The `## Cross-cutting` section is gone (owner, December 7th, 2026: "What is the point of the Across the Whole App section?", then "remove it"): every row only repeated a Frame line or a requirement already placed in a milestone.
 
 ## Reads
 
@@ -38,11 +38,6 @@ What plan-milestones reads and writes, exactly. The skill's `## In` and `## Out`
 
   ## Milestone 2: …   (no Frame block)
 
-  ## Cross-cutting
-  | Concern | Owner | Serves | How or why |
-  |---|---|---|---|
-  | <concern> | Milestone <n> | A<n>, A<n> | <how> |
-
   ## Not in any milestone yet
   - A<n>: Said: "<quote>" (<where>)
 
@@ -50,8 +45,8 @@ What plan-milestones reads and writes, exactly. The skill's `## In` and `## Out`
   - <what was picked>: <why>
   ```
   Every requirement id sits in exactly one milestone's `Requirements:` or under `Not in any milestone yet`; every board row is reached by a requirement placed in a milestone (a flow naming it, or its requirement waiting under Not in any milestone yet, doesn't reach it); each milestone leaves the app installable, startable and usable; flow names are unique; part names are the whole app's. `## The whole app` has all three blocks, `Outside edges:` even when it holds no line; a milestone's `Arrows:` block may be left out. Milestone 1 has a `Frame:` block of at least one line, and no other milestone has one.
-  No fixed list (owner, December 7th, 2026: "why are we including things that are not a part of the app in any way shape or form????"): a Frame line exists only for a way people get, open, close or update the app that a requirement needs, e.g. no "release to test" for an app no one ever asked to have a test copy of; a Cross-cutting row only for a concern the app has, each Frame line's thing among them (the same words), plus any the requirements need, such as first run, settings, saved data carried across updates, error states, each owned by the `Milestone N` that makes it work; no `N/A` row. Every Frame line ends with, and every Cross-cutting row's `Serves` cell holds, the ids of the requirements it serves, each placed in a milestone.
-- `plan.html`, the plan for the owner to review (owner, December 7th, 2026: "i want to review the plan", "as a beautiful artifact"), built from `milestones.md` by `scripts/plan_page.py`, in the decision page's look: one hand-drawn picture of the whole app with each part and arrow marked by the milestone that adds it; one card per milestone (its name, "After it, … can", its flows, the parts it adds); the cross-cutting owners; the defaults taken. Self-contained, no network. The owner comments on it; comments come back as `comments.md` for a revision.
+  No fixed list (owner, December 7th, 2026: "why are we including things that are not a part of the app in any way shape or form????"): a Frame line exists only for a way people get, open, close or update the app that a requirement needs, e.g. no "release to test" for an app no one ever asked to have a test copy of. Every Frame line ends with the ids of the requirements it serves, each placed in a milestone. No `## Cross-cutting` section: first run, settings, saved data carried across updates or error states sit in the milestone that places the requirement asking for them; check-milestones.py fails a file that still has one.
+- `plan.html`, the plan for the owner to review (owner, December 7th, 2026: "i want to review the plan", "as a beautiful artifact"), built from `milestones.md` by `scripts/plan_page.py`, in the decision page's look: one hand-drawn picture of the whole app with each part and arrow marked by the milestone that adds it; one card per milestone (its name, "After it, … can", its flows, the parts it adds, and in Milestone 1 its Frame); what is not in any milestone yet; the defaults taken. Self-contained, no network. The owner comments on it; comments come back as `comments.md` for a revision.
 - `decisions.md` and `decide.html` (write-requirements' `decisions.py`): only the questions `skillz:settle-question` can't settle, each with a pick; no proposal. `decisions.md` is written even when it holds none (`# Decisions: <app>`, `## Proposals`, `## Questions`). Order and cut choices nobody stated are taken as defaults, never put to the owner.
 - When revising: `decisions.md` with the calls written in by `decisions.py apply`, dated as given; every milestone no call, note or comment touches kept (its number, name, requirement ids, flows and parts); and `changes.md`, one line per call, note and comment, `- "<the comment's or note's words, or the call's line, as given>": <what changed>`, then `- forced by <change>: <what changed>` for each change they force elsewhere. plan-milestones doesn't own `said.md` and logs nothing there.
 
@@ -66,7 +61,7 @@ Otherwise, each on its own line, the lines `scripts/finish.py` prints, copied as
 
 ## Checks
 
-- `trace.py milestones --design <round>/board.md --requirements <requirements.md> --milestones data/milestones.md`: every id placed once or left out, every board row reached by a placed requirement, every Cross-cutting row owned by a milestone that exists (no fixed Frame lines or Cross-cutting rows required, no `N/A` rows allowed).
+- `trace.py milestones --design <round>/board.md --requirements <requirements.md> --milestones data/milestones.md`: every id placed once or left out, every board row reached by a placed requirement (no fixed Frame lines required; on a board no `## Cross-cutting` table is read or required).
 - `decisions.py check data/decisions.md`.
-- `check-milestones.py <folder> <round> <requirements folder>`: `milestones.md` in the form above; each `Not in any milestone yet` line quoting one of its requirement's own `Said:` lines; each Frame line and Cross-cutting row serving placed requirements by id; what stands (design-app's shared helpers): no `## Ruled out` term anywhere in `milestones.md` or `plan.html`'s text; no quote resting on a line that isn't under `## Wants` or holding `## Replaced` words; no proposal in `decisions.md`.
+- `check-milestones.py <folder> <round> <requirements folder>`: `milestones.md` in the form above, with no `## Cross-cutting` section; each `Not in any milestone yet` line quoting one of its requirement's own `Said:` lines; each Frame line serving placed requirements by id; what stands (design-app's shared helpers): no `## Ruled out` term anywhere in `milestones.md` or `plan.html`'s text; no quote resting on a line that isn't under `## Wants` or holding `## Replaced` words; no proposal in `decisions.md`.
 - `scripts/finish.py <folder> <design round> <requirements folder>` runs the three checks and `plan_page.py`, and prints the reply's fixed lines; the reply's lines are its output, so they can only come from a run after the last change.

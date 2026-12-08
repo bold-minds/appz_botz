@@ -569,6 +569,26 @@ class Trace(unittest.TestCase):
         self.assertIn("GAPS: 2", out, out)
         self.assertNotIn("system.svg", out)
 
+    def test_board_milestones_need_no_cross_cutting(self):
+        # on a board the plan has no Cross-cutting table (owner, December 7th, 2026): none is required and one left
+        # in, N/A row and all, isn't read here (check-milestones.py fails it); the older design index still needs one
+        self.board_args = self.use_board()
+        text = MILESTONES.replace("; the About page shows", "")
+        self.files["milestones.md"] = text[:text.index("## Cross-cutting")] + text[text.index("## Not in any"):]
+        self.write()
+        args = self.board_args + ["--milestones", os.path.join(self.d, "milestones.md")]
+        code, out = self.run_trace("milestones", *args)
+        self.assertIn("GAPS: 0", out, out)
+        self.assertEqual(code, 0, out)
+        self.files["milestones.md"] = text.replace("| start | Milestone 1 |", "| start | N/A |")
+        self.write()
+        code, out = self.run_trace("milestones", *args)
+        self.assertIn("GAPS: 0", out, out)
+        self.files["milestones.md"] = MILESTONES[:MILESTONES.index("## Cross-cutting")] \
+            + MILESTONES[MILESTONES.index("## Not in any"):]
+        self.write()
+        self.assertGaps("milestones", 1, "no `## Cross-cutting` table")
+
     def test_board_row_reached_only_by_a_requirement_placed(self):
         # on a board, a flow naming the row doesn't reach it, nor does its one requirement waiting under Not yet
         self.board_args = self.use_board()

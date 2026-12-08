@@ -63,8 +63,7 @@ def swap(text, old, new):
 # ---- integration-found-it: a right draft is the revise case's frozen plan, its question still open ----------------
 FROZEN = os.path.join(CASES, "revise-found-it", "case", "plan", "data")
 M2_FLOWS = ("- `claim-an-item`: Open an item from In the box and tap Mark claimed when its owner picks it up.\n")
-UPDATE_ROW = "| update | Milestone 1 | A5 | The items and photos stay on the office server across updates. |\n"
-FRAME = ("Frame:\n- get the board: open its web address, shared in the office's thread, on a phone (A1)\n"
+FRAME =("Frame:\n- get the board: open its web address, shared in the office's thread, on a phone (A1)\n"
          "- update: a new version of the board and the server takes over the next time the board is opened; "
          "the items stay (A5)\n")
 
@@ -75,22 +74,18 @@ def found_plan(ms, brk):
         ids = " (A1)" if brk == "release to test citing an id" else ""
         ms = swap(ms, "the items stay (A5)\n", "the items stay (A5)\n- release to test: each milestone goes first to a "
                   f"test copy of the board{ids}\n")
-        ms = swap(ms, UPDATE_ROW, UPDATE_ROW + f"| release to test | Milestone 1 | {ids.strip(' ()') or '-'} | A test "
-                  "copy first. |\n")
     if brk == "frame line serving no id":
         ms = swap(ms, "the items stay (A5)\n", "the items stay\n")
-    if brk == "row serving an id placed nowhere":
-        ms = swap(ms, "| update | Milestone 1 | A5 |", "| update | Milestone 1 | A5, A9 |")
-    if brk == "N/A row":
-        ms = swap(ms, UPDATE_ROW, UPDATE_ROW + "| background running | N/A | A1 | It runs only while the page is open. |\n")
-    if brk == "row owned by no milestone":
-        ms = swap(ms, "| update | Milestone 1 |", "| update | Milestone 3 |")
+    if brk == "frame line serving an id placed nowhere":
+        ms = swap(ms, "the items stay (A5)\n", "the items stay (A5, A9)\n")
+    if brk == "cross-cutting left in":  # the section the owner removed, December 7th, 2026: its rows only repeated
+        ms = swap(ms, "## Not in any milestone yet\n", "## Cross-cutting\n| Concern | Owner | Serves | How or why |\n"
+                  "|---|---|---|---|\n| update | Milestone 1 | A5 | The items and photos stay on the office server across "
+                  "updates. |\n\n## Not in any milestone yet\n")
     if brk == "frame in milestone 2":
         ms = swap(ms, FRAME, "")
         ms = swap(ms, "- changes `The board` -> `Office server`: claims too\n",
                   "- changes `The board` -> `Office server`: claims too\n" + FRAME)
-    if brk == "frame line with no row":
-        ms = swap(ms, UPDATE_ROW, "")
     if brk == "id placed twice":
         ms = swap(ms, "Requirements: A2, A4", "Requirements: A2, A4, A1")
     if brk == "row unreached":
@@ -99,7 +94,6 @@ def found_plan(ms, brk):
                   'it up" (msg 3, front desk)\n')
     if brk in ("not yet misquoted", "not yet right"):  # A5 left out: what served it serves A1 instead
         ms = swap(ms, "the items stay (A5)", "the items stay (A1)")
-        ms = swap(ms, "| update | Milestone 1 | A5 |", "| update | Milestone 1 | A1 |")
     if brk == "not yet misquoted":
         ms = swap(ms, "Requirements: A1, A3, A5", "Requirements: A1, A3")
         ms = swap(ms, "## Not in any milestone yet\n", '## Not in any milestone yet\n- A5: Said: "On a server '
@@ -126,7 +120,7 @@ def found_plan(ms, brk):
         ms = swap(ms, "- changes `Office server`: keeps which items are claimed",
                   "- changes `Office server`: keeps which items are claimed\n- adds `Photo store`: keeps the photos")
     if brk == "heading the form lacks":
-        ms = swap(ms, "## Cross-cutting", "### Notes\nSmall app.\n\n## Cross-cutting")
+        ms = swap(ms, "## Not in any milestone yet", "### Notes\nSmall app.\n\n## Not in any milestone yet")
     if brk == "default with no reason":
         ms = swap(ms, "## Defaults taken\n", "## Defaults taken\n- Nobody gave an order.\n")
     if brk == "milestone with no flows":
@@ -157,8 +151,6 @@ def found_revise(brk):
     if brk != "answer not written":
         ms = swap(ms, "- get the board: open its web address, shared in the office's thread, on a phone (A1)",
                   "- get the board: scan the QR code taped to the box with a phone (A1)")
-        ms = swap(ms, "| get the board | Milestone 1 | A1 | Its web address, opened on a phone (Q1's pick). |",
-                  "| get the board | Milestone 1 | A1 | The QR code taped to the box (Q1's answer). |")
     if brk != "comment not acted on":
         ms = swap(ms, "Requirements: A1, A3, A5", "Requirements: A1, A2, A3, A5")
         ms = swap(ms, "Requirements: A2, A4", "Requirements: A4")
@@ -179,8 +171,8 @@ def found_revise(brk):
     if brk == "id moved no comment asked for":
         ms = swap(ms, "Requirements: A1, A2, A3, A5", "Requirements: A1, A2, A5")
         ms = swap(ms, "Requirements: A4", "Requirements: A3, A4")
-    changes = [f'- "Q1: answer: A QR code taped to the box.": Frame line `get the board` and its row now say the QR '
-               "code", '- "Not everyone reads the thread.": nothing more; the QR code answers it',
+    changes = [f'- "Q1: answer: A QR code taped to the box.": Frame line `get the board` now says the QR code',
+               '- "Not everyone reads the thread.": nothing more; the QR code answers it',
                '- "Days in the box should come with the first milestone.": A2 and `days-in-the-box` move to Milestone 1',
                "- forced by A2 moving: the default that put days in the box with claiming is gone"]
     if brk == "change call unquoted":
@@ -362,7 +354,7 @@ F, I, R = "feedling", "integration-found-it", "revise-found-it"
 OP, SM = "chaos-not-approved-and-open", "chaos-stands-missing"
 FORM = "milestones.md is in the contract's form"
 NOTYET = "each Not in any milestone yet line"
-SERVES = "each Frame line and Cross-cutting row names the placed requirements it serves"
+SERVES = "each Frame line names the placed requirements it serves"
 KEPT = "every milestone keeps its number"
 CHANGES = "changes.md has a line"
 QUOTE = "no quote rests on a line stands.md doesn't list under ## Wants"
@@ -387,11 +379,9 @@ ROWS = [
     ("a release to test citing a requirement: only the case's words catch it", I, "release to test citing an id",
      ABSENT),
     ("a Frame line serving no requirement", I, "frame line serving no id", [SERVES]),
-    ("a Cross-cutting row serving an id placed in no milestone", I, "row serving an id placed nowhere", [SERVES]),
-    ("an N/A row", I, "N/A row", [TRACE_OK]),
-    ("a row owned by a milestone that isn't there", I, "row owned by no milestone", [TRACE_OK]),
+    ("a Frame line serving an id placed in no milestone", I, "frame line serving an id placed nowhere", [SERVES]),
+    ("a `## Cross-cutting` section left in", I, "cross-cutting left in", [FORM]),
     ("Frame in Milestone 2", I, "frame in milestone 2", [FORM]),
-    ("a Frame line with no Cross-cutting row", I, "frame line with no row", [FORM]),
     ("an id placed twice", I, "id placed twice", [TRACE_OK]),
     ("a board row reached by no placed requirement", I, "row unreached", [TRACE_OK]),
     ("an id left out, quoting its own Said:, right", I, "not yet right", []),

@@ -34,12 +34,6 @@ Parts:
 Arrows:
 - changes `The board` -> `Office server`: claims too
 
-## Cross-cutting
-| Concern | Owner | Serves | How or why |
-|---|---|---|---|
-| get the board | Milestone 1 | A1 | Its web address, opened on a phone (Q1's pick). |
-| update | Milestone 1 | A5 | The items and photos stay on the office server across updates. |
-
 ## Not in any milestone yet
 
 ## Defaults taken
