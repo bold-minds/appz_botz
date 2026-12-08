@@ -87,7 +87,7 @@ def render(t, words, app_colour):
         k, label = kind(x)
         lines = f'about {x["lines"]} lines' if x["lines"] is not None else ""
         name = "The app installs, starts and opens at its address" if x["skeleton"] else x["name"]
-        ids_ = ", ".join(x["scenarios"])
+        ids_ = ", ".join(x["scenarios"]) + (f' · part {x["part"][0]} of {x["part"][1]}' if x["part"] else "")
         order.append(f'<li class="{k}"><a class="tid" href="#{e(x["id"].lower())}">{e(x["id"])}</a>'
                      f'<span class="on">{e(cap(name))}</span><span class="ids">{e(ids_)}</span>'
                      f'<span class="ln">{e(lines)}</span></li>')
