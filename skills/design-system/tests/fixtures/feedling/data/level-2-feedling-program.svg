@@ -18,17 +18,17 @@
   <rect x="270" y="150" width="160" height="90" rx="14" fill="#fcf0e6" stroke="#d0661c" stroke-width="2"/>
   <text class="box" x="288" y="180" font-size="17" font-weight="650" fill="#1d2025">Routes</text>
   <text x="288" y="203" font-size="13" fill="#4b5058">page files,</text>
-  <text x="288" y="222" font-size="13" fill="#4b5058">/api routes</text>
+  <text x="288" y="222" font-size="13" fill="#4b5058">the API</text>
 
   <rect x="500" y="60" width="190" height="100" rx="14" fill="#fcf0e6" stroke="#d0661c" stroke-width="2"/>
   <text class="box" x="518" y="90" font-size="17" font-weight="650" fill="#1d2025">Reading</text>
-  <text x="518" y="113" font-size="13" fill="#4b5058">lists, counts, read,</text>
-  <text x="518" y="132" font-size="13" fill="#4b5058">star, undo</text>
+  <text x="518" y="113" font-size="13" fill="#4b5058">items, read batches,</text>
+  <text x="518" y="132" font-size="13" fill="#4b5058">counts, settings</text>
 
   <rect x="500" y="230" width="190" height="100" rx="14" fill="#fcf0e6" stroke="#d0661c" stroke-width="2"/>
   <text class="box" x="518" y="260" font-size="17" font-weight="650" fill="#1d2025">Subscriptions</text>
-  <text x="518" y="283" font-size="13" fill="#4b5058">topics, feeds,</text>
-  <text x="518" y="302" font-size="13" fill="#4b5058">preview</text>
+  <text x="518" y="283" font-size="13" fill="#4b5058">feeds, topics,</text>
+  <text x="518" y="302" font-size="13" fill="#4b5058">previews, articles</text>
 
   <rect x="760" y="140" width="160" height="110" rx="14" fill="#fcf0e6" stroke="#d0661c" stroke-width="2"/>
   <text class="box" x="778" y="170" font-size="17" font-weight="650" fill="#1d2025">Store</text>

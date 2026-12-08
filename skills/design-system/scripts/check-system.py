@@ -3,8 +3,8 @@
 something that stands, each level's drawing naming what system.md names, and the owner's questions in their form.
 
 Usage: python3 check-system.py <folder> <round> <requirements folder> [--ids <A<n>,A<n>,...>]
-  folder:              holds data/system.md, its drawings (data/level-1.svg, data/level-2-<service>.svg), data/system.html
-                       and data/decisions.md
+  folder:              holds data/system.md, its drawings (data/level-1.svg, data/level-2-<service>.svg), each API
+                       design-api wrote (data/api-<service>.md), data/system.html and data/decisions.md
   round:               the approved design round, <design folder>/round-<N>/, holding stands.md; said.md beside it
   requirements folder: holds data/requirements.md, from write-requirements
   --ids:               the requirements added or changed since the system was written, when revising for them
@@ -12,27 +12,21 @@ Usage: python3 check-system.py <folder> <round> <requirements folder> [--ids <A<
 Fails, each FAIL line starting with its kind:
   - form:     system.md not in the contract's form: `# System: <app>`; then `## Level 1: services and infrastructure`,
               one `## Level 2: <service>` or more, `## Built with`, `## Data`, `## How it runs`, `## How it's tested`, in
-              that order and nothing else; each line in its section's form; Level 1 with a service; each Level 2 with a
-              component; at least one Built with line; one How it's tested line; under a component, each endpoint block
-              in its form: `  - `<endpoint>`: <what it's for> (A<n>, …).`, then `    - Request:`, `    - Response:`,
-              `    - Fails:` (each with its lines under it, or ` none.`), `    - Example request: `<JSON>``,
-              `    - Example response: `<JSON>``, in that order; each field `      - `<field>` (<type>,
-              required|optional): <what it is>.`;
-  - endpoints: a component a Level 1 arrow comes into whose Interface names no endpoint in backticks; an endpoint the
-              Interface names (in backticks) with no block under it, a block whose endpoint the Interface doesn't name,
-              two blocks for one endpoint; an HTTP route in an Interface outside backticks; a `{<param>}` in an
-              endpoint that isn't a required request field; an example that isn't a JSON object, that holds a field
-              its request or response doesn't declare (a field in an object is `<parent>.<field>`, in a list
-              `<list>[].<field>`), or leaves out a required one where its parent is; a failure not
-              `<status or error>: <what the caller sees>`;
+              that order and nothing else; each line in its section's form (no line indented under another: an
+              endpoint's block is design-api's, in its API); Level 1 with a service; each Level 2 with a component; at
+              least one Built with line; one How it's tested line;
+  - endpoints: a service a Level 1 arrow brings calls into with no API from design-api (data/api-<the service's name,
+              lower case, each run of other characters a hyphen>.md), or one whose API fails design-api's
+              `check-api.py` (its FAILs given here, each with the API's file and its own kind; its `rests:` and
+              `term:` FAILs given under those kinds); an API of a service no Level 1 arrow brings calls into, or of no
+              service; an HTTP route in system.md, which is the API's to name;
   - levels:   a Level 1 arrow numbered out of turn (1, 2, 3, … once each), a Level 2 arrow lettered twice in its level;
               a `## Level 2:` naming no Level 1 service, or naming one twice; a Level 1 service with no Level 2; in a
               Level 2, a numbered arrow that isn't its Level 1 arrow (the same number, from or to one of the service's
               components, its other end the Level 1 arrow's), or a Level 1 arrow to or from the service that its Level 2
               doesn't carry by its number;
   - rests:    a line resting on nothing: a Built with line not ending `(A<n>, …)`, `(Q<n> picked)`,
-              `(said: "<words>")` or `(default: <why>)`; an Owns rule or an endpoint not ending with its requirement
-              ids; a Data line
+              `(said: "<words>")` or `(default: <why>)`; an Owns rule not ending with its requirement ids; a Data line
               with no `for A<n>, …`; a How it runs line not ending with its ids, picks or `said: "<words>"`; an id that
               is no requirement; a `Q<n> picked` with no Q<n> in decisions.md; with --ids, a named id that is no
               requirement, or that no line of system.md rests on;
@@ -50,16 +44,17 @@ Fails, each FAIL line starting with its kind:
   - tested:   the How it's tested line not `- part, attach and flow tests: <how>; flows run the app as people use it
               (<the tool>)`; chaos or performance tests named with no requirement id asking for them;
   - stands:   no stands.md in the round, or one not in its form; no said.md beside the round;
-  - quote:    a quote in system.md or decisions.md resting on a said.md line stands.md doesn't list under `## Wants`
-              (words `## For the tech design` keeps aside), or holding the words a `## Replaced` entry lists for its
-              line; an endpoint's example JSON is data, never read as a quote;
+  - quote:    a quote in system.md, an API or decisions.md resting on a said.md line stands.md doesn't list under
+              `## Wants` (words `## For the tech design` keeps aside), or holding the words a `## Replaced` entry lists
+              for its line; an API's example and error shape JSON are data, never read as a quote;
   - term:     a `## Ruled out` term, as a whole word or phrase whatever its case, in system.md, in a drawing's text, in
               system.html's text or in decisions.md; no data/system.html;
   - decisions: data/decisions.md not in `decisions.py check`'s form; holding a proposal; a question no line of
               system.md rests on (`Q<n> picked`).
 What stands is read with design-app's own `check-design.py` (parse_stands, said_lines, lines_holding, holders,
-match_line, sort_said, tech_quotes, tech_words, bare, ruled_terms, terms_in, visible), never a copy. The design's
-own board and screens aren't read: how the app is built and runs, and its drawings, are this design's.
+match_line, sort_said, tech_quotes, tech_words, bare, ruled_terms, terms_in, visible), and each API with design-api's
+own `check-api.py` (check, refs, api_name), never a copy. The design's own board and screens aren't read: how the app
+is built and runs, and its drawings, are this design's.
 Prints each FAIL, then `FAILS: <n>` last; exits 1 when n > 0.
 """
 import html
@@ -83,18 +78,11 @@ NUMBERED = re.compile(r"^- \((\d+)\) `([^`]+)` -> `([^`]+)`, ([^:]+?): (\S.*?)\.
 COMPONENT = re.compile(r"^- `([^`]+)`: (\S.*?)\.(?: Owns: (\S.*?)\.)? Interface: (\S.*?)\.?$")
 LETTERED = re.compile(r"^- \(([a-z]{1,2})\) `([^`]+)` -> `([^`]+)`, (calls|events): (\S.*?)\. Fails: (\S.*?)\.?$")
 CARRIED = re.compile(r"^- \((\d+)\) `([^`]+)` -> `([^`]+)`\.?$")
-# an endpoint block, under the component that serves it: the endpoint, then its parts, each field or failure under them
-ENDPOINT = re.compile(r"^  - `([^`]+)`: (\S.*?)\.?$")
-IDS = re.compile(r"^A\d+(?:, A\d+)*$")
-PART = re.compile(r"^    - (Request|Response|Fails):( none\.?)?$")
-FIELD = re.compile(r"^      - `([^`\s]+)` \(([^,()]+), (required|optional)\): (\S.*?)\.?$")
-FAILURE = re.compile(r"^      - (\S.*?)\.?$")
-EXAMPLE = re.compile(r"^    - Example (request|response): `([^`]*)`$")
-PARTS = ("Request", "Response", "Fails", "Example request", "Example response")
-HTTP = re.compile(r"\b(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+/[^\s,;]*")
-TICK = re.compile(r"`([^`]+)`")
-# an endpoint's example, its JSON left out where quotes are read: JSON's strings are data, not anyone's words
-EXAMPLE_JSON = re.compile(r"^(    - Example (?:request|response): )`[^`]*`$", re.M)
+HTTP = re.compile(r"\b(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+/[^\s,;`]*")
+CHECK_API = os.path.join(HERE, "..", "..", "design-api", "scripts", "check-api.py")
+# an API's examples and its error shape, their JSON left out where quotes are read: JSON's strings are data, not
+# anyone's words
+EXAMPLE_JSON = re.compile(r"^(    - Example (?:request|response): |- Shape: )`[^`]*`$", re.M)
 DATA = re.compile(r"^- `([^`]+)`: (\S.*), kept in `?([^`,]+?)`?, for (A\d+(?:, A\d+)*)\.?$")
 RUNS = re.compile(r"^- ([^`:][^:]*): (\S.*)$")
 BUILT = re.compile(r"^- ([^`:][^:]*): (\S.*)$")
@@ -152,68 +140,6 @@ def sections(text):
     return out
 
 
-def parse_endpoints(comp, lines):
-    """The endpoint blocks under a component: ([{name, for, ids, Request, Response, Fails, Example request, Example
-    response}], form and rests FAILs). Request and Response are [fields] (none: []), each field {name, type, required,
-    what}; Fails is [(status, what the caller sees)]."""
-    eps, fails, ep, part = [], [], None, None
-
-    def where():
-        return f"form: `{comp}`'s endpoint `{ep['name']}`" if ep else f"form: `{comp}`'s endpoints"
-
-    for l in lines:
-        e, p, x = ENDPOINT.match(l), PART.match(l), EXAMPLE.match(l)
-        if e:
-            purpose, ids = tail_paren(e.group(2))
-            ep = {"name": e.group(1), "for": purpose, "ids": [], "seen": []}
-            if ids is None or not IDS.match(ids):
-                fails.append(f"rests: `{comp}`'s endpoint `{ep['name']}` doesn't end with the requirement ids it "
-                             f"serves")
-            else:
-                ep["ids"] = ids.split(", ")
-            eps.append(ep)
-            part = None
-        elif ep is None:
-            fails.append(f"{where()}: a line before the first `  - `<endpoint>`: <what it's for> (<ids>).`: "
-                         f"{l.strip()[:60]}")
-        elif p or x:
-            name = p.group(1) if p else f"Example {x.group(1)}"
-            want = PARTS[len(ep["seen"])] if len(ep["seen"]) < len(PARTS) else None
-            if name != want:
-                fails.append(f"{where()}: `{name}` where the form has "
-                             + (f"`{want}`" if want else "nothing more") + f" ({', '.join(PARTS)}, in that order)")
-            ep["seen"].append(name)
-            if p:
-                ep[name], part = [], (name if not p.group(2) else None)
-                if not p.group(2):
-                    ep.setdefault("open", []).append(name)
-            else:
-                ep[name], part = x.group(2), None
-        elif part in ("Request", "Response") and l.startswith("      - "):
-            f = FIELD.match(l)
-            if f:
-                ep[part].append({"name": f.group(1), "type": f.group(2).strip(), "required": f.group(3) == "required",
-                                 "what": f.group(4)})
-            else:
-                fails.append(f"{where()}: a {part.lower()} field not `- `<field>` (<type>, required|optional): <what "
-                             f"it is>.`: {l.strip()[:60]}")
-        elif part == "Fails" and l.startswith("      - "):
-            status, _, sees = FAILURE.match(l).group(1).partition(": ")
-            ep["Fails"].append((status.strip(), sees.strip()))
-        else:
-            fails.append(f"{where()}: a line the form doesn't have: {l.strip()[:60]}")
-    for ep in eps:
-        for name in PARTS:
-            if name not in ep["seen"]:
-                fails.append(f"form: `{comp}`'s endpoint `{ep['name']}` has no `{name}:` line")
-        for name in ep.pop("open", []):
-            if not ep.get(name):
-                fails.append(f"form: `{comp}`'s endpoint `{ep['name']}`: `{name}:` with nothing under it; write "
-                             f"`{name}: none.`")
-        ep.pop("seen")
-    return eps, fails
-
-
 def parse(text):
     """The system as check-system.py reads it, and the form FAILs found reading it."""
     fails = []
@@ -241,22 +167,12 @@ def parse(text):
                      f"{', '.join(AFTER)}")
     for head, body in secs[1:]:
         rows = [l.rstrip() for l in body if l.strip()]
-        level2 = head.startswith("Level 2: ")
         for l in rows:
-            if not l.startswith("- ") and not (level2 and l.startswith("  ")):
-                fails.append(f"form: {head}: a line the form doesn't have: {l[:80]}")
-        # under a Level 2, each run of indented lines is the endpoint blocks of the list line just before it
-        under = []
-        for l in rows:
-            if l.startswith("- "):
-                under.append((l, []))
-            elif level2 and l.startswith("  "):
-                if under:
-                    under[-1][1].append(l)
-                else:
-                    fails.append(f"form: {head}: an endpoint line under no component: {l.strip()[:80]}")
-        rows = [l for l, _ in under]
-        indented = dict(under)
+            if not l.startswith("- "):
+                fails.append(f"form: {head}: a line the form doesn't have: {l[:80]}"
+                             + (" (an endpoint's block is design-api's, in the service's API)"
+                                if l.startswith("  ") and head.startswith("Level 2: ") else ""))
+        rows = [l for l in rows if l.startswith("- ")]
         if head == LEVEL1:
             for l in rows:
                 b, a = BOX.match(l), NUMBERED.match(l)
@@ -275,8 +191,6 @@ def parse(text):
             lv = {"service": head[len("Level 2: "):].strip(), "components": [], "arrows": [], "carried": []}
             for l in rows:
                 c, a, n = COMPONENT.match(l), LETTERED.match(l), CARRIED.match(l)
-                if indented.get(l) and not (c and not a and not n):
-                    fails.append(f"form: {head}: endpoint lines under a line that isn't a component: {l[:60]}")
                 if a:
                     lv["arrows"].append({"mark": a.group(1), "from": a.group(2), "to": a.group(3),
                                          "kind": a.group(4), "what": a.group(5), "fails": a.group(6)})
@@ -291,10 +205,6 @@ def parse(text):
                             continue
                         comp["owns"].append({"rule": r.group(1), "ids": r.group(2).split(", ")})
                         sys_["refs"].append((f"`{comp['name']}`", r.group(2)))
-                    comp["endpoints"], bad = parse_endpoints(comp["name"], indented.get(l, []))
-                    fails += bad
-                    for ep in comp["endpoints"]:
-                        sys_["refs"].append((f"`{comp['name']}`'s `{ep['name']}`", ", ".join(ep["ids"])))
                     lv["components"].append(comp)
                 else:
                     fails.append(f"form: {head}: a line not `- `<component>`: <its one job>. Owns: <rules>. "
@@ -390,86 +300,44 @@ def check_levels(sys_):
     return fails
 
 
-def objects(value, path=""):
-    """Each JSON object in an example, with its path: ("", {...}) for the whole, ("feed", {...}), ("items[]", {...})
-    for each object in a list, ("items[].tags[]", ...) as deep as it goes."""
-    if isinstance(value, dict):
-        yield path, value
-        for k, v in value.items():
-            yield from objects(v, f"{path}.{k}" if path else k)
-    elif isinstance(value, list):
-        for v in value:
-            yield from objects(v, path + "[]")
+def called(sys_):
+    """Each service a Level 1 arrow brings calls into, in Level 1's order."""
+    services = [b["name"] for b in sys_["boxes"] if b["kind"] == "service"]
+    return [s for s in services if any(a["to"] == s for a in sys_["arrows"])]
 
 
-def check_example(where, kind, text, fields):
-    """An example: JSON, an object, holding only the declared fields, and each required one wherever its parent is."""
-    import json
-    try:
-        value = json.loads(text)
-    except ValueError as err:
-        return [f"endpoints: {where}'s example {kind} isn't JSON: {err}"]
-    if not isinstance(value, dict):
-        return [f"endpoints: {where}'s example {kind} isn't a JSON object `{{…}}`"]
-    fails, declared = [], {f["name"]: f for f in fields}
-    for path, obj in objects(value):
-        for k in obj:
-            name = f"{path}.{k}" if path else k
-            if name not in declared:
-                fails.append(f"endpoints: {where}'s example {kind} holds `{name}`, which its {kind} doesn't declare")
-        for f in fields:
-            parent, _, key = f["name"].rpartition(".")
-            if f["required"] and parent == path and key not in obj:
-                fails.append(f"endpoints: {where}'s example {kind} leaves out `{f['name']}`, which is required")
-    return fails
+def check_apis(sys_, text, folder, rnd, req_folder):
+    """Each service other parts call has its API, from design-api, passing design-api's own check; no other API is
+    there; no HTTP route is named in system.md. (FAILs, the APIs' rests, [(file, text)] of each API there)."""
+    fails, rests, texts = [], [], []
+    ca = load("check_api", CHECK_API)
+    data = os.path.join(folder, "data")
+    wanted = {ca.api_name(s): s for s in called(sys_)}
+    services = {ca.api_name(b["name"]): b["name"] for b in sys_["boxes"] if b["kind"] == "service"}
+    for name in sorted(n for n in os.listdir(data) if n.startswith("api-") and n.endswith(".md")) \
+            if os.path.isdir(data) else []:
+        if name not in wanted:
+            fails.append(f"endpoints: data/{name} is the API of " + (f"`{services[name]}`, which no Level 1 arrow "
+                         f"brings calls into" if name in services else "no Level 1 service"))
+    for name, service in wanted.items():
+        found, api = ca.check(folder, service, rnd, req_folder)
+        if api is None:
+            fails.append(f"endpoints: `{service}` takes calls over a Level 1 arrow and has no API: run design-api for "
+                         f"it (data/{name})")
+            continue
+        texts.append((name, read(os.path.join(data, name))))
+        rests += ca.refs(api)
+        for f in found:
+            kind, _, msg = f.partition(": ")
+            fails.append(f"{kind}: {name}: {msg}" if kind in ("rests", "term") else f"endpoints: {name}: {f}")
+    for n, line in enumerate(text.splitlines(), 1):
+        for m in HTTP.finditer(line):
+            fails.append(f"endpoints: system.md line {n} names {m.group(0).rstrip('.')}: an endpoint is its API's to "
+                         f"name, from design-api")
+    return fails, rests, texts
 
 
-def check_endpoints(sys_):
-    """Each endpoint a component serves over a Level 1 arrow has its block, and each block is right in itself."""
-    fails = []
-    for lv in sys_["levels"]:
-        comps = {c["name"] for c in lv["components"]}
-        serving = {}
-        for c in lv["carried"]:
-            if c["to"] in comps:
-                serving.setdefault(c["to"], c["n"])
-        for comp in lv["components"]:
-            name, iface = comp["name"], comp["interface"]
-            named = TICK.findall(iface)
-            for m in HTTP.finditer(TICK.sub("", iface)):
-                fails.append(f"endpoints: `{name}`'s Interface names an endpoint outside backticks "
-                             f"({m.group(0).rstrip('.')}): write each one `<endpoint>`, with its block")
-            if name in serving and not named:
-                fails.append(f"endpoints: `{name}` serves Level 1's ({serving[name]}) and its Interface names no "
-                             f"endpoint in backticks")
-            blocks = [ep["name"] for ep in comp.get("endpoints", [])]
-            for n in named:
-                if n not in blocks:
-                    fails.append(f"endpoints: `{name}`'s Interface names `{n}`, which has no block under it")
-            for n in blocks:
-                if n not in named:
-                    fails.append(f"endpoints: `{name}` has a block for `{n}`, which its Interface doesn't name")
-            for n in sorted({n for n in blocks if blocks.count(n) > 1}):
-                fails.append(f"endpoints: `{name}` has two blocks for `{n}`")
-            for ep in comp.get("endpoints", []):
-                where = f"`{name}`'s `{ep['name']}`"
-                req = {f["name"]: f for f in ep.get("Request", [])}
-                for p in re.findall(r"\{([^{}/]+)\}", ep["name"]):
-                    if not (p in req and req[p]["required"]):
-                        fails.append(f"endpoints: {where} takes `{{{p}}}`, which its request doesn't declare as a "
-                                     f"required field")
-                for kind in ("request", "response"):
-                    text = ep.get(f"Example {kind}")
-                    if text is not None:
-                        fails += check_example(where, kind, text, ep.get(kind.capitalize(), []))
-                for status, sees in ep.get("Fails", []):
-                    if not status or len(sees.split()) < 2:
-                        fails.append(f"endpoints: {where}'s failure `{status}` doesn't say what the caller sees: "
-                                     f"`<status or error>: <what the caller sees>`")
-    return fails
-
-
-def check_system(sys_, req_text, decisions, new_ids=()):
+def check_system(sys_, req_text, decisions, new_ids=(), api_rests=()):
     fails = []
     ids = set(REQ.findall(req_text))
     qs = {q["id"] for q in decisions["questions"]} if decisions else set()
@@ -486,13 +354,19 @@ def check_system(sys_, req_text, decisions, new_ids=()):
                 cited.add(rid)
                 if rid not in qs:
                     fails.append(f"rests: {where} rests on {r}, but decisions.md has no {rid}")
+    # an API's own rests are design-api's check; here they count as lines resting on an id or a question
+    for _, refs in api_rests:
+        for r in split_refs(refs):
+            if not r.startswith("said: "):
+                rested.add(r.split(" ")[0])
+                if r.startswith("Q"):
+                    cited.add(r.split(" ")[0])
     for rid in new_ids:
         if rid not in ids:
             fails.append(f"rests: {rid}, named as new, is no requirement")
         elif rid not in rested:
-            fails.append(f"rests: {rid} is new in the requirements and no line of system.md rests on it")
+            fails.append(f"rests: {rid} is new in the requirements and no line of system.md or an API rests on it")
     fails += check_levels(sys_)
-    fails += check_endpoints(sys_)
     # each rule in exactly one component
     comps = [c for lv in sys_["levels"] for c in lv["components"]]
     owner = {}
@@ -534,7 +408,8 @@ def check_system(sys_, req_text, decisions, new_ids=()):
     if decisions:
         for q in decisions["questions"]:
             if q["id"] not in cited:
-                fails.append(f"decisions: {q['id']} is a question no line of system.md rests on (`{q['id']} picked`)")
+                fails.append(f"decisions: {q['id']} is a question no line of system.md or an API rests on "
+                             f"(`{q['id']} picked`)")
     return fails
 
 
@@ -653,7 +528,7 @@ def check_stands(texts, rnd, cd):
             elif "Wants" not in got:
                 fails.append(f"quote: {name}: \"{q[:60]}\" quotes a line that isn't under stands.md's ## Wants "
                              f"or ## {cd.TECH}")
-        if terms:
+        if terms and not name.startswith("api-"):  # an API's terms are design-api's check, given here as term:
             if name == "system.md":
                 for n, line in enumerate(text.splitlines(), 1):
                     found = cd.terms_in(cd.norm(line), terms)
@@ -690,7 +565,8 @@ def check(folder, rnd, req_folder, new_ids=()):
                          f"owner, as questions")
     except OSError:
         fails.append("decisions: no data/decisions.md: write it even when it holds no question")
-    fails += check_system(sys_, req_text, decisions, new_ids)
+    api_fails, api_rests, apis = check_apis(sys_, text, folder, rnd, req_folder)
+    fails += check_system(sys_, req_text, decisions, new_ids, api_rests) + api_fails
     fails += check_diagrams(sys_, data, cd)
     try:
         page = page_text(read(os.path.join(data, "system.html")), cd)
@@ -703,7 +579,7 @@ def check(folder, rnd, req_folder, new_ids=()):
             drawings.append((f"{name}'s text", svg_text(read(os.path.join(data, name)), cd), False))
         except OSError:
             pass
-    fails += check_stands([("system.md", text, True)] + drawings +
+    fails += check_stands([("system.md", text, True)] + [(n, t, True) for n, t in apis] + drawings +
                           [("system.html's text", page, False), ("decisions.md", dec_text, True)], rnd, cd)
     return fails
 

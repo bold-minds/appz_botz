@@ -16,6 +16,7 @@ SCRIPT = os.path.join(HERE, "..", "scripts", "check-system.py")
 FINISH = os.path.join(HERE, "..", "scripts", "finish.py")
 CASE = os.path.join(HERE, "cases", "revise-found-it", "case")
 MD, DEC, HTML = "system/data/system.md", "system/data/decisions.md", "system/data/system.html"
+API = "system/data/api-items-program.md"
 L1, BOARD, ITEMS = "system/data/level-1.svg", "system/data/level-2-board.svg", "system/data/level-2-items-program.svg"
 STANDS = "design/round-1/stands.md"
 SERVER = "On a small server the office already has"
@@ -185,68 +186,37 @@ ROWS = [
      None),
     ("a said: rest on words no one said", (SERVER_BUILT, SERVER_BUILT.replace("Q2 picked)", 'Q2 picked, said: "Anything goes")')),
      'quote: system.md: said: "Anything goes"'),
-    # endpoints: each endpoint a component serves over a Level 1 arrow, its block under the component
-    ("an endpoint with no example response", ("    - Example response: `{\"id\": \"it-12\", \"claimed\": true}`\n", ""),
-     "form: `routes`'s endpoint `POST /items/{id}/claimed` has no `Example response:` line"),
-    ("an endpoint's parts out of order", ("    - Fails: none.\n    - Example request: `{}`\n",
-                                          "    - Example request: `{}`\n    - Fails: none.\n"),
-     "form: `routes`'s endpoint `GET /items`: `Example request` where the form has `Fails`"),
-    ("a field not in its form", ("`what` (string, required): what it is.", "`what` (string): what it is."),
-     "form: `routes`'s endpoint `POST /items`: a request field not"),
-    ("a Response: with nothing under it", ("      - `id` (string, required): the new item's id.\n", ""),
-     "form: `routes`'s endpoint `POST /items`: `Response:` with nothing under it"),
-    ("endpoint lines under an arrow", ("- (1) `Board` -> `routes`.\n", "- (1) `Board` -> `routes`.\n  - `GET /x`: x "
-                                       "(A1).\n"),
-     "form: Level 2: Items program: endpoint lines under a line that isn't a component"),
-    ("an endpoint resting on nothing", ("one item's photo, for One item (A4).", "one item's photo, for One item."),
-     "rests: `routes`'s endpoint `GET /items/{id}/photo` doesn't end with the requirement ids"),
-    ("an endpoint resting on an id that is no requirement", ("photo if there is one (A3).",
-                                                              "photo if there is one (A9)."),
-     "rests: `routes`'s `POST /items` names A9, which is no requirement"),
-    ("a component a Level 1 arrow comes into naming no endpoint",
-     ("Interface: `GET /items`, `POST /items`, `GET /items/{id}/photo`, `POST /items/{id}/claimed`.",
-      "Interface: what the board asks for."),
-     "endpoints: `routes` serves Level 1's (1) and its Interface names no endpoint in backticks"),
-    ("an endpoint the Interface names with no block", ("`POST /items/{id}/claimed`.",
-                                                       "`POST /items/{id}/claimed`, `DELETE /items/{id}`."),
-     "endpoints: `routes`'s Interface names `DELETE /items/{id}`, which has no block under it"),
-    ("a block the Interface doesn't name", ("Interface: `GET /items`, `POST /items`, ", "Interface: `GET /items`, "),
-     "endpoints: `routes` has a block for `POST /items`, which its Interface doesn't name"),
-    ("an HTTP route in an Interface outside backticks", ("`GET /items/{id}/photo`, `POST", "GET /items/{id}/photo, `POST"),
-     "endpoints: `routes`'s Interface names an endpoint outside backticks (GET /items/{id}/photo)"),
-    ("two blocks for one endpoint", ("- `items`: keeps the items",
-                                     "  - `GET /items`: what's in the box (A1).\n    - Request: none.\n    - Response: "
-                                     "none.\n    - Fails: none.\n    - Example request: `{}`\n    - Example response: "
-                                     "`{}`\n- `items`: keeps the items"),
-     "endpoints: `routes` has two blocks for `GET /items`"),
-    ("a path's {param} not a required request field", ("      - `id` (string, required): the item's id.",
-                                                        "      - `id` (string, optional): the item's id."),
-     "endpoints: `routes`'s `GET /items/{id}/photo` takes `{id}`, which its request doesn't declare as a required"),
-    ("an example that isn't JSON", ('Example response: `{"id": "it-12"}`', "Example response: `{id: it-12}`"),
-     "endpoints: `routes`'s `POST /items`'s example response isn't JSON"),
-    ("an example that isn't an object", ('Example response: `{"id": "it-12"}`', 'Example response: `["it-12"]`'),
-     "endpoints: `routes`'s `POST /items`'s example response isn't a JSON object"),
-    ("an example holding a field its response doesn't declare", ('"what": "A blue umbrella", "where"',
-                                                                  '"what": "A blue umbrella", "colour": "blue", "where"'),
-     "endpoints: `routes`'s `GET /items`'s example response holds `box[].colour`"),
-    ("an example leaving out a required field in a list", ('"where": "Meeting room 2", "added"', '"added"'),
-     "endpoints: `routes`'s `GET /items`'s example response leaves out `box[].where`"),
-    ("an example leaving out a required field", ('{"what": "A blue umbrella", "where": "Meeting room 2", "photo"',
-                                                 '{"what": "A blue umbrella", "photo"'),
-     "endpoints: `routes`'s `POST /items`'s example request leaves out `where`"),
-    ("an example leaving out an optional field, right", (', "photo": "<the photo\'s JPEG bytes>"}`\n    - Example '
-                                                         'response: `{"id": "it-12"}`',
-                                                         '}`\n    - Example response: `{"id": "it-12"}`'), None),
-    ("a failure that doesn't say what the caller sees", ("      - 404: no item of that id, or it has no photo; One item "
-                                                         "shows no photo.", "      - 404."),
-     "endpoints: `routes`'s `GET /items/{id}/photo`'s failure `404` doesn't say what the caller sees"),
-    ("an example's JSON holding replaced words: data, not a quote, right", ('"what": "A blue umbrella"',
-                                                                             '"what": "take it off the board"'), None),
-    ("a field holding a quote of replaced words", ("`what` (string, required): what it is.",
-                                                   '`what` (string, required): what it is, to "take it off the board".'),
-     "quote: system.md: \"take it off the board\" rests on words stands.md lists under ## Replaced"),
-    ("a Ruled out term in an example", ('"what": "A blue umbrella"', '"what": "confirm first"'),
-     "term: system.md line"),
+    # endpoints: each service other parts call has its API, from design-api, passing design-api's own check
+    ("an endpoint's block in system.md", ("as its API sets out.\n", "as its API sets out.\n  - `list()`: the box "
+                                                                     "(A1).\n"),
+     "form: Level 2: Items program: a line the form doesn't have:   - `list()`"),
+    ("an HTTP route in system.md", ("as its API sets out.", "as its API sets out: GET /items."),
+     "endpoints: system.md line 17 names GET /items"),
+    ("a called service with no API", ("rm", API), "endpoints: `Items program` takes calls over a Level 1 arrow and "
+                                                  "has no API"),
+    ("an API of a service no Level 1 arrow calls", ("cp", API, "system/data/api-board.md"),
+     "endpoints: data/api-board.md is the API of `Board`, which no Level 1 arrow brings calls into"),
+    ("an API of no service", ("cp", API, "system/data/api-printer.md"),
+     "endpoints: data/api-printer.md is the API of no Level 1 service"),
+    ("an API failing design-api's check: a POST answering 200", (API, "    - Response (201):", "    - Response (200):"),
+     "endpoints: api-items-program.md: statuses: `POST /items` answers 200"),
+    ("an API naming a component that takes no calls", (API, "- `routes`: the items", "- `items`: the items"),
+     "endpoints: api-items-program.md: service: `items` is no component"),
+    ("an API endpoint resting on an id that is no requirement", (API, "photo if there is one (A3).",
+                                                                 "photo if there is one (A9)."),
+     "rests: api-items-program.md: `routes`'s `POST /items` names A9, which is no requirement"),
+    ("a Ruled out term in an API", (API, '"what": "A blue umbrella", "where"', '"what": "confirm first", "where"'),
+     "term: api-items-program.md: line"),
+    ("an API example's JSON holding replaced words: data, not a quote, right",
+     (API, '"what": "A blue umbrella", "where"', '"what": "take it off the board", "where"'), None),
+    ("an API field holding a quote of replaced words", (API, "`what` (string, required): what it is.",
+                                                        '`what` (string, required): what it is, to "take it off the '
+                                                        'board".'),
+     "quote: api-items-program.md: \"take it off the board\" rests on words stands.md lists under ## Replaced"),
+    ("a question only an API rule rests on, right",
+     [(DEC, "Status: open\n\n### Q2", "Status: open\n\n### Q3\nQuestion: Will the API ever change its paths?\n"
+       "Blocks: Its paths.\nPick: No\nWhy: One caller.\nStatus: open\n\n### Q2"),
+      (API, "\n\n## Errors", "\n- versions: none (Q3 picked)\n\n## Errors")], None),
     # decisions
     ("decisions.md not in its form", (DEC, "Blocks: Every part's code.\n", ""), "decisions: Q1 has no `Blocks:` line"),
     ("a proposal in decisions.md", (DEC, "## Proposals\n", "## Proposals\n\n### P1\nProposal: Items can be printed.\n"
@@ -254,7 +224,7 @@ ROWS = [
      "decisions: decisions.md holds proposal P1"),
     ("a question no line rests on", (DEC, "Status: open\n\n### Q2", "Status: open\n\n### Q3\nQuestion: Which colour?\n"
                                      "Blocks: The page.\nPick: Blue\nWhy: Calm.\nStatus: open\n\n### Q2"),
-     "decisions: Q3 is a question no line of system.md rests on"),
+     "decisions: Q3 is a question no line of system.md or an API rests on"),
     ("no decisions.md", ("rm", DEC), "decisions: no data/decisions.md"),
 ]
 
@@ -279,6 +249,8 @@ class TestCheckSystem(unittest.TestCase):
                 c = built(root)
                 if change and change[0] == "rm":
                     os.remove(os.path.join(c, change[1]))
+                elif change and change[0] == "cp":
+                    shutil.copy(os.path.join(c, change[1]), os.path.join(c, change[2]))
                 elif change:
                     for one in change if isinstance(change, list) else [change]:
                         path, old, new = (MD, *one) if len(one) == 2 else one
@@ -313,6 +285,7 @@ class TestCheckSystem(unittest.TestCase):
     def test_ids(self):
         """--ids: each requirement added or changed since the system was written rests some line of system.md."""
         rows = [("a named id some line rests on, right", "A1", False, None),
+                ("a named id only an API endpoint rests on, right", "A6", "api", None),
                 ("a named id no line rests on", "A6", True, "rests: A6 is new in the requirements and no line"),
                 ("a named id that is no requirement", "A9", False, "rests: A9, named as new, is no requirement")]
         for name, ids, add, want in rows:
@@ -324,6 +297,12 @@ class TestCheckSystem(unittest.TestCase):
                     with open(p, "w", encoding="utf-8") as f:
                         f.write(text.replace("## Not requirements yet", "**A6. Found items wait in the box.**\nFrom: "
                                              "screens/list.html (1. In the box)\n\n## Not requirements yet", 1))
+                if add == "api":  # the new requirement rests only the API's endpoint
+                    p = os.path.join(c, API)
+                    text = read(p)
+                    self.assertIn("for In the box (A1, A2).", text)
+                    with open(p, "w", encoding="utf-8") as f:
+                        f.write(text.replace("for In the box (A1, A2).", "for In the box (A1, A2, A6).", 1))
                 p = subprocess.run([sys.executable, SCRIPT, os.path.join(c, "system"), os.path.join(c, "design", "round-1"),
                                     os.path.join(c, "requirements"), "--ids", ids], capture_output=True, text=True)
                 fails = [l[5:] for l in p.stdout.splitlines() if l.startswith("FAIL ")]

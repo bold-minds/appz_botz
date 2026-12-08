@@ -1,6 +1,7 @@
 """Unit test: system_page.py puts each level's drawing in the page only as an image, so nothing inside a drawing can
 run; it shows Level 1, then each Level 2, each picture before its flow table, then Built with, the data, how it
-runs and how it's tested; and a component's endpoints are tabs in its card."""
+runs and how it's tested; and the endpoints of a service's API, from design-api's api-<service>.md beside system.md,
+are tabs in the card of the component serving them, after the API's rules and its error shape."""
 import os
 import shutil
 import subprocess
@@ -41,6 +42,15 @@ class TestSystemPage(unittest.TestCase):
                 for bad in ("alert(", "onload=", "onclick=", "javascript:", "<foreignObject", "<svg"):
                     self.assertNotIn(bad, page, bad)
 
+    def test_request_example_as_sent(self):
+        """An HTTP example request reads as it is sent: path params filled in, query on the URL, the rest as a body."""
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copy(os.path.join(FEEDLING, "api-feedling-program.md"), tmp)
+            page = build(tmp)
+        self.assertIn('<span class="verb get">GET</span> /api/items?unread=true&amp;sort=newest</code>', page)
+        self.assertIn('<span class="verb delete">DELETE</span> /api/feeds/orbit-notes</code>', page)
+        self.assertRegex(page, r'<span class="verb patch">PATCH</span> /api/items/i-4097\n\n<span class="jp">\{')
+
     def test_order(self):
         """Level 1's picture, its flows; each Level 2's picture, its flows; then the rest, in that order."""
         with tempfile.TemporaryDirectory() as tmp:
@@ -55,16 +65,21 @@ class TestSystemPage(unittest.TestCase):
             at = i + 1
 
 
-def build_found(tmp, md=None):
-    """The revise case's frozen system (its routes serve four endpoints), changed by md when given."""
+def build_found(tmp, api=None):
+    """The revise case's frozen system (its routes serve the four endpoints of its API, from design-api), the API
+    changed by api when given; api returning None takes the API away."""
     src = os.path.join(HERE, "cases", "revise-found-it", "case", "system", "data")
     for n in os.listdir(src):
         shutil.copy(os.path.join(src, n), tmp)
-    if md:
-        with open(os.path.join(tmp, "system.md"), encoding="utf-8") as f:
-            text = md(f.read())
-        with open(os.path.join(tmp, "system.md"), "w", encoding="utf-8") as f:
-            f.write(text)
+    if api:
+        p = os.path.join(tmp, "api-items-program.md")
+        with open(p, encoding="utf-8") as f:
+            text = api(f.read())
+        if text is None:
+            os.remove(p)
+        else:
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(text)
     out = os.path.join(tmp, "system.html")
     subprocess.run([sys.executable, SCRIPT, os.path.join(tmp, "system.md"), out], check=True, capture_output=True)
     with open(out, encoding="utf-8") as f:
@@ -89,7 +104,7 @@ class TestEndpointTabs(unittest.TestCase):
                           r'tabindex="(-?\d)">(.*?)</button>', card)
         self.assertEqual([re.sub(r"<[^>]+>", " ", t[4]).split() for t in tabs],
                          [["GET", "/items"], ["POST", "/items"], ["GET", "/items/{id}/photo"],
-                          ["POST", "/items/{id}/claimed"]])
+                          ["PATCH", "/items/{id}"]])
         self.assertEqual([(t[2], t[3]) for t in tabs], [("true", "0")] + [("false", "-1")] * 3)
         for i, (tid, pid, sel, _, _) in enumerate(tabs):
             panel = re.search(r'<div role="tabpanel" id="' + re.escape(pid) + r'" aria-labelledby="' + re.escape(tid)
@@ -107,9 +122,23 @@ class TestEndpointTabs(unittest.TestCase):
         self.assertIn('<span class="jk">&quot;what&quot;</span>: <span class="js">&quot;A blue umbrella&quot;</span>',
                       card)  # laid out, two spaces a level
         self.assertIn('<span class="jp">{</span>\n  <span class="jk">', card)
-        self.assertIn('<span class="st">400</span>', card)
+        self.assertIn('<span class="st">422</span><code class="ec">invalid</code>', card)  # a failure, its code
+        self.assertIn('<h5>Response <span class="ok">201</span></h5>', card)  # the response's status
         first = self.page[self.page.index('id="panel-items-program-routes-0"'):]
-        self.assertIn('<span class="par">box[].<wbr></span>id', first)  # a nested field under its parent
+        self.assertIn('<span class="par">items[].<wbr></span>id', first)  # a nested field under its parent
+        self.assertIn("Nothing is sent.", first)  # Request: none.
+        photo = self.page[self.page.index('id="panel-items-program-routes-2"'):]
+        self.assertIn('<code>id <span class="loc">in the path</span></code>', photo)  # where a field goes
+
+    def test_api_rules_and_errors_in_the_card(self):
+        """The API's rules, its one error shape and its codes sit in the serving component's card, before its tabs."""
+        card = self.page[self.page.index("<h3>routes</h3>"):]
+        card = card[:card.index("</article>")]
+        at = [card.index(m) for m in ('class="api"', "How its API works", '<ul class="rules">',
+                                      "When something fails", '<code class="ec">not_found</code>', 'role="tablist"')]
+        self.assertEqual(at, sorted(at))
+        self.assertIn('<span class="rest dflt">default</span>', card)  # a rule's rest
+        self.assertNotIn('class="api"', self.page[:self.page.index("<h3>routes</h3>")])
 
     def test_keyboard_script_in_the_page(self):
         """One small script written in the page, nothing fetched; it moves between tabs with the arrow keys, Home and
@@ -121,13 +150,11 @@ class TestEndpointTabs(unittest.TestCase):
             self.assertIn(key, self.page)
 
     def test_no_endpoints_no_tabs(self):
-        """A system with no endpoint block has no tabs and no script."""
-        def drop(md):
-            head, _, rest = md.partition("\n  - `GET /items`")
-            return head + "\n" + rest[rest.index("- `items`: keeps"):]
+        """A system with no API beside it has no tabs, no API rules and no script."""
         with tempfile.TemporaryDirectory() as tmp:
-            page = build_found(tmp, drop)
+            page = build_found(tmp, lambda api: None)
         self.assertNotIn('role="tab', page)
+        self.assertNotIn('class="api"', page)
         self.assertNotIn("<script", page)
 
 

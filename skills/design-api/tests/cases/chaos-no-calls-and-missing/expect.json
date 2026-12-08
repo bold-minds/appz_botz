@@ -1,0 +1,4 @@
+{"kind": "chaos", "timeout_s": 300, "system": "case/system", "service": "Board", "design": "case/design",
+ "round": "round-1", "requirements": "case/requirements",
+ "missing": ["case/requirements/data/requirements.md: ",
+             "case/system/data/system.md: a Level 1 arrow bringing calls into Board"]}

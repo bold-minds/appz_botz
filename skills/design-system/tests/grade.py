@@ -16,17 +16,17 @@ can't see:
               open ones named, each)
   writes      system.md in the contract's form; the levels (Level 1 numbered, a Level 2 for each service, lettered,
               each Level 1 arrow carried by its number); every line resting on requirement ids, a question, the
-              owner's words or a default; every line of ## For the tech design honoured; each endpoint a component
-              serves over a Level 1 arrow with its block (request, response, fails, examples JSON of only its
-              declared fields with every required one, each failure saying what the caller sees), every block named
-              in the Interface; each rule in one component;
+              owner's words or a default; every line of ## For the tech design honoured; each service other parts
+              call with its API from design-api (data/api-<service>.md), passing design-api's check-api.py, no API
+              of a service no one calls, no endpoint named in system.md; each rule in one component;
               arrows joining boxes of their level, data kept in components; each level's drawing SVG, no Mermaid,
               drawing every box and marking every arrow its level names, and no other; the test layers part, attach
               and flow; no quote resting on a line stands.md doesn't list under ## Wants; no ## Ruled out term in
               system.md, a drawing, system.html or decisions.md; decisions.md only questions, each one a line rests
               on, passing `decisions.py check`; decide.html and system.html byte for byte what `decisions.py page` and
               `system_page.py` make; system.html self-contained, nothing fetched from a network; finish.py run after
-              the last change to system.md, a drawing (level-<…>.svg) or decisions.md (transcript.jsonl; a write is
+              the last change to system.md, a drawing (level-<…>.svg), an API (api-<…>.md) or decisions.md
+              (transcript.jsonl; a write is
               an edit, a redirect, cp, mv, tee, `decisions.py apply`, python's open(..., "w"), sed -i or perl -i on a
               command naming the file); the reply's fixed lines are what finish.py prints on the folder as the trial
               left it (`Files:`, `Publish:`, each open question, each service with its components, the check's last
@@ -171,8 +171,8 @@ else:
                         ("levels:",)),
                        ("every line rests on requirement ids, a question or a default", ("rests:",)),
                        ("every line of ## For the tech design is honoured", ("tech:",)),
-                       ("each endpoint served over a Level 1 arrow has its block, its examples JSON of its declared "
-                        "fields, each failure saying what the caller sees", ("endpoints:",)),
+                       ("each service other parts call has its API from design-api, passing design-api's check, and "
+                        "system.md names no endpoint", ("endpoints:",)),
                        ("each rule sits in exactly one component", ("one part:",)),
                        ("arrows join boxes of their level and data is kept in components", ("names:",)),
                        ("each level's drawing is hand-drawn SVG drawing every box and arrow it names, and no other",
@@ -202,7 +202,7 @@ else:
 
     # finish.py ran after the last change to what it reads
     calls = transcript.calls(os.path.join(trial, "transcript.jsonl"))
-    target = r"(system\.md|level-[\w-]+\.svg|decisions\.md)"
+    target = r"(system\.md|level-[\w-]+\.svg|api-[\w-]+\.md|decisions\.md)"
     changes, runs = [(-1, 0)], []
     for i, (k, c, o) in enumerate(calls):
         if k == "edit" and re.search(r"(^|/)data/" + target + "$", c):

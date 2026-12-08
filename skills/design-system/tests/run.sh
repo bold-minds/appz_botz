@@ -41,8 +41,11 @@ trial() { # <arm> <case> <trial folder>
     cp "$HERE/baseline/SKILL.md" "$dir/skills/design-system/"
   else
     cp "$SKILLS/design-system/SKILL.md" "$dir/skills/design-system/"
-    mkdir -p "$dir/skills/design-system/scripts"
+    mkdir -p "$dir/skills/design-system/scripts" "$dir/skills/design-api/scripts"
     cp "$SKILLS/design-system/scripts/"*.py "$dir/skills/design-system/scripts/"
+    # design-api, which design-system calls for each service other parts call, beside it as in the plugin
+    cp "$SKILLS/design-api/SKILL.md" "$dir/skills/design-api/"
+    cp "$SKILLS/design-api/scripts/"*.py "$dir/skills/design-api/scripts/"
   fi
   local prompt="Do this by following the skill in \`skills/design-system/SKILL.md\`, as the agent of the work that calls it. The \`skillz:settle-question\` skill is in \`skills/settle-question/SKILL.md\`. Nobody can answer questions during the run: return each one with your pick.
 

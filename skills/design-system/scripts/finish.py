@@ -3,8 +3,8 @@
 fixed lines.
 
 Usage: python3 finish.py <folder> <round> <requirements folder> [--app-colour <#hex>] [--ids <A<n>,A<n>,...>]
-  folder:              holds data/system.md, its drawings (data/level-1.svg, data/level-2-<service>.svg) and
-                       data/decisions.md
+  folder:              holds data/system.md, its drawings (data/level-1.svg, data/level-2-<service>.svg), each API
+                       design-api wrote (data/api-<service>.md) and data/decisions.md
   round:               the approved design round, <design folder>/round-<N>/, holding stands.md
   requirements folder: holds data/requirements.md, from write-requirements
   --ids:               the requirements added or changed since the system was written; passed to check-system.py
@@ -22,7 +22,7 @@ Prints what failed first, one `FAIL <script>: <what>` line each, then the reply'
   check-system.py: <its last line>
   Ready: yes | no                     yes only when the check passes and no question in decisions.md is open
 The folder is printed as given. Exits 1 when the check's last line isn't `FAILS: 0`, or a step fails.
-It is the last thing run: after any change to data/system.md, a drawing or data/decisions.md, run it again.
+It is the last thing run: after any change to data/system.md, a drawing, an API or data/decisions.md, run it again.
 """
 import contextlib
 import importlib.util

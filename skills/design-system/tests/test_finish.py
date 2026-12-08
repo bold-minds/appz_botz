@@ -96,7 +96,7 @@ ROWS = [
     ("a line resting on nothing: check-system.py's FAILs first, then its last line", "no rests", 1,
      ["FAIL check-system.py: rests: Built with `language` doesn't end `(A<n>, …)`, `(Q<n> picked)`, "
       "`(said: \"<words>\")` or `(default: <why>)`",
-      "FAIL check-system.py: decisions: Q1 is a question no line of system.md rests on (`Q1 picked`)",
+      "FAIL check-system.py: decisions: Q1 is a question no line of system.md or an API rests on (`Q1 picked`)",
       FILES, PUBLISH, Q1, Q2, BOARD, ITEMS, "check-system.py: FAILS: 2", "Ready: no"]),
     ("a Ruled out term: check-system.py's FAILs first", "ruled-out term", 1,
      ["FAIL check-system.py: term: system.md line 11 uses a Ruled out term: confirm first",

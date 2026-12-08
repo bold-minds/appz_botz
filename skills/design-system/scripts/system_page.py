@@ -8,11 +8,13 @@ level-2-<service>.svg for each Level 2, named as check-system.py names them), an
 (inline CSS, no network), in the plan page's look: Level 1, its picture, then its flow table (each numbered arrow:
 how it crosses, what crosses, what happens when it fails), then its boxes; then each Level 2 the same way, its
 lettered arrows and the numbered arrows it carries, then one card per component (its job, the rules it owns, what it
-offers, what it keeps, and, for a component serving endpoints over a Level 1 arrow, one tab per endpoint, its method
-and path on the tab, its panel the request and the response as tables, each with its example laid out as code, then
-how it fails; the tabs follow the ARIA tab pattern, the arrow keys, Home and End moving between them, from one small
-script written in the page, and scroll sideways on a phone); then what it is built with and what each choice rests on, what is kept where, how it runs,
-how it's tested. Light and dark; one column on a phone. Each picture is its hand-drawn SVG as written, shown as an
+offers, what it keeps, and, for a component serving its service's API, from design-api's api-<service>.md beside
+system.md: the API's shared rules and its one error shape with its codes, then one tab per endpoint, its method and
+path on the tab, its panel the request (each field's place, the path or the query, beside its name) and the response
+with its status, as tables, each with its example laid out as code, then how it fails, each status with its code;
+the tabs follow the ARIA tab pattern, the arrow keys, Home and End moving between them, from one small script written
+in the page, and scroll sideways on a phone); then what it is built with and what each choice rests on, what is kept
+where, how it runs, how it's tested. Light and dark; one column on a phone. Each picture is its hand-drawn SVG as written, shown as an
 image (a data: URL in an <img>, where nothing inside it runs or loads) and fitted to the page; in dark mode its light
 paper is turned dark. --app-colour colours the app's mark; the services take a fixed, colour-blind-checked order, and
 each component its service's colour.
@@ -24,6 +26,7 @@ import json
 import os
 import re
 import sys
+import urllib.parse
 
 # Service colours: light and dark steps of the plan page's checked order (blue, orange, violet, magenta, olive, green,
 # teal, red), validated as categorical sets on white and on #202329.
@@ -63,36 +66,8 @@ def parse(text):
     m = re.search(r"^#\s+System:\s*(.+)$", text, re.M)
     sysm = {"app": m.group(1).strip() if m else "the app", "boxes": [], "arrows": [], "levels": [], "built": [],
             "data": [], "runs": [], "tested": []}
-    cur, lv, ep, part = None, None, None, None
+    cur, lv = None, None
     for line in text.splitlines():
-        if cur == "level2" and re.match(r"^ {2,}[-*]\s+", line):
-            # an endpoint block, under the component line just before it
-            depth, s = len(line) - len(line.lstrip()), re.sub(r"^\s*[-*]\s+", "", line).strip()
-            if not lv["components"]:
-                continue
-            head = re.match(r"^`([^`]+)`\s*:\s*(.*?)\.?$", s)
-            if depth < 4 and head:
-                purpose, ids = tail_paren(head.group(2))
-                ep = {"name": head.group(1), "for": purpose.rstrip("."), "ids": REF.findall(ids or ""),
-                      "request": [], "response": [], "fails": [], "examples": {}}
-                lv["components"][-1].setdefault("endpoints", []).append(ep)
-                part = None
-            elif ep and depth < 6:
-                x = re.match(r"^Example (request|response)\s*:\s*`([^`]*)`", s)
-                p = re.match(r"^(Request|Response|Fails)\s*:", s)
-                if x:
-                    ep["examples"][x.group(1)], part = x.group(2), None
-                elif p:
-                    part = p.group(1).lower()
-            elif ep and part in ("request", "response"):
-                f = re.match(r"^`([^`]+)`\s*\(([^,()]*),\s*(required|optional)\)\s*:\s*(.*?)\.?$", s)
-                if f:
-                    ep[part].append({"name": f.group(1), "type": f.group(2).strip(),
-                                     "required": f.group(3) == "required", "what": f.group(4)})
-            elif ep and part == "fails":
-                status, _, sees = s.rstrip(".").partition(": ")
-                ep["fails"].append({"status": status.strip(), "sees": sees.strip()})
-            continue
         if line.startswith("## "):
             head = line[3:].strip()
             if head.lower() == LEVEL1:
@@ -153,6 +128,66 @@ def parse(text):
             sysm["tested"].append({"how": t.group(1), "tool": t.group(2)} if t else {"how": s, "tool": ""})
     sysm["components"] = [c for lv in sysm["levels"] for c in lv["components"]]
     return sysm
+
+
+def api_name(service):
+    """As design-api's check-api.py names them: `api-<service, lower case, other runs a hyphen>.md`."""
+    return "api-" + (re.sub(r"[^a-z0-9]+", "-", service.lower()).strip("-") or "service") + ".md"
+
+
+def parse_api(text):
+    """A service's API, from design-api, read leniently: its rules, its one error shape and codes, and each component's
+    endpoint blocks. design-api's check-api.py holds the form."""
+    api = {"rules": [], "shape": None, "codes": [], "components": {}}
+    cur, comp, ep, part = None, None, None, None
+    for line in text.splitlines():
+        if line.startswith("## "):
+            cur, comp, ep, part = line[3:].strip().lower(), None, None, None
+            continue
+        if not re.match(r"^\s*[-*]\s+", line):
+            continue
+        depth, s = len(line) - len(line.lstrip()), re.sub(r"^\s*[-*]\s+", "", line).strip()
+        if cur == "rules" and depth == 0:
+            what, _, rest = s.partition(": ")
+            rule, rests = tail_paren(rest)
+            api["rules"].append({"what": what.strip(), "rule": rule, "rests": rests or ""})
+        elif cur == "errors":
+            shape = re.match(r"^Shape\s*:\s*`([^`]*)`", s)
+            code = re.match(r"^`([^`]+)`\s*\(([^()]*)\)\s*:\s*(.*?)\.?$", s)
+            if depth == 0 and shape:
+                api["shape"] = shape.group(1)
+            elif depth == 0 and code:
+                api["codes"].append({"code": code.group(1), "status": code.group(2).strip(), "when": code.group(3)})
+        elif cur == "endpoints":
+            head = re.match(r"^`([^`]+)`\s*:\s*(.*?)\.?$", s)
+            if depth < 2 and head:
+                comp, ep, part = api["components"].setdefault(head.group(1), []), None, None
+            elif depth < 4 and head and comp is not None:
+                purpose, ids = tail_paren(head.group(2))
+                ep = {"name": head.group(1), "for": purpose.rstrip("."), "ids": REF.findall(ids or ""), "status": "",
+                      "request": [], "response": [], "fails": [], "examples": {}}
+                comp.append(ep)
+                part = None
+            elif ep and depth < 6:
+                x = re.match(r"^Example (request|response)\s*:\s*`([^`]*)`", s)
+                p = re.match(r"^(Request|Response|Fails)\s*(?:\(([^()]*)\))?\s*:", s)
+                if x:
+                    ep["examples"][x.group(1)], part = x.group(2), None
+                elif p:
+                    part = p.group(1).lower()
+                    if part == "response":
+                        ep["status"] = (p.group(2) or "").strip()
+            elif ep and part in ("request", "response"):
+                f = re.match(r"^`([^`]+)`\s*\(([^,()]*),\s*(required|optional)\)\s*:\s*(.*?)\.?$", s)
+                if f:
+                    ep[part].append({"name": f.group(1), "type": f.group(2).strip(),
+                                     "required": f.group(3) == "required", "what": f.group(4)})
+            elif ep and part == "fails":
+                status, _, sees = s.rstrip(".").partition(": ")
+                code = re.match(r"^(\S+)\s+`([^`]+)`$", status.strip())
+                ep["fails"].append({"status": code.group(1) if code else status.strip(),
+                                    "code": code.group(2) if code else "", "sees": sees.strip()})
+    return api
 
 
 def safe_svg(svg, alt):
@@ -261,25 +296,38 @@ def json_html(text):
     return "".join(out)
 
 
+def route(name):
+    """(method, path, [query names]) of an HTTP route; None for a command or a function."""
+    m = re.match(r"^([A-Z]+)\s+(/\S*)$", name)
+    if not m or m.group(1) not in METHODS:
+        return None
+    path, _, query = m.group(2).partition("?")
+    return m.group(1), path, [q.split("=", 1)[0] for q in query.split("&") if q.split("=", 1)[0]]
+
+
 def tab_label(name):
-    """An endpoint as its tab shows it: an HTTP route's method as a badge, then its path; else its name."""
-    m = re.match(r"^([A-Z]+)\s+(\S.*)$", name)
-    if m and m.group(1) in METHODS:
-        return (f'<span class="verb {m.group(1).lower()}">{e(m.group(1))}</span>'
-                f'<span class="path">{e(m.group(2))}</span>')
+    """An endpoint as its tab shows it: an HTTP route's method as a badge, then its path, less its query (its query's
+    fields are in the request's table); else its name."""
+    r = route(name)
+    if r:
+        return (f'<span class="verb {r[0].lower()}">{e(r[0])}</span>'
+                f'<span class="path">{e(r[1])}</span>')
     return f'<span class="path">{e(name)}</span>'
 
 
-def fields_table(fields, caption):
-    """A request's or response's fields as a table: each field's name (a nested one under its parent), type, whether
-    it is required, and what it is."""
+def fields_table(fields, caption, empty="Nothing.", where=None):
+    """A request's or response's fields as a table: each field's name (a nested one under its parent), where it goes
+    (the path or the query; the body says nothing), its type, whether it is required, and what it is."""
     if not fields:
-        return '<p class="none">No fields.</p>'
+        return f'<p class="none">{e(empty)}</p>'
     rows = []
     for f in fields:
         parent, dot, last = f["name"].rpartition(".")
         # a nested name may break after each dot, never inside a word
         name = (f'<span class="par">{e(parent + dot).replace(".", ".<wbr>")}</span>' if dot else "") + e(last)
+        loc = where(f["name"]) if where else ""
+        if loc:
+            name += f' <span class="loc">in the {e(loc)}</span>'
         req = '<span class="req">required</span>' if f["required"] else '<span class="opt">optional</span>'
         rows.append(f'<tr role="row"><td role="cell" class="fn"><code>{name}</code></td>'
                     f'<td role="cell" class="ft">{e(f["type"])}</td><td role="cell" class="fr">{req}</td>'
@@ -297,6 +345,50 @@ def example(text, label):
     return f'<p class="exl">{e(label)}</p><pre class="code" tabindex="0"><code>{json_html(text)}</code></pre>'
 
 
+def request_example(text, r):
+    """An HTTP route's example request as it is sent: the method and the path with its `{param}`s filled in and its
+    query, then the body (the fields that go in neither), if any. Anything else is laid out as its JSON."""
+    if not r:
+        return example(text, "Example request")
+    try:
+        data = {} if text is None else json.loads(text)
+    except ValueError:
+        return example(text, "Example request")
+    if not isinstance(data, dict):
+        return example(text, "Example request")
+    method, path, query = r
+    body = dict(data)
+    for p in re.findall(r"\{([^{}/]+)\}", path):
+        if p in body:
+            path = path.replace("{" + p + "}", urllib.parse.quote(str(body.pop(p)), safe=""))
+    q = []
+    for name in query:
+        if name in body:
+            v = body.pop(name)
+            v = "true" if v is True else "false" if v is False else str(v)
+            q.append(f"{urllib.parse.quote(name)}={urllib.parse.quote(v, safe='')}")
+    line = f'<span class="verb {method.lower()}">{e(method)}</span> {e(path + ("?" + "&".join(q) if q else ""))}'
+    out = f'<p class="exl">Example request</p><pre class="code" tabindex="0"><code>{line}'
+    if body:
+        out += "\n\n" + json_html(json.dumps(body, indent=2, ensure_ascii=False))
+    return out + "</code></pre>"
+
+
+def api_html(api, key):
+    """An API's shared rules, then its one error shape and its codes: how every endpoint below is shaped."""
+    if not api or not (api["rules"] or api["shape"] or api["codes"]):
+        return ""
+    rules = "".join(f'<li><b>{inline(cap(r["what"]))}</b><div><p class="rr">{inline(cap(r["rule"]))}</p>'
+                    f'<p class="rests">{rests_chips(r["rests"])}</p></div></li>' for r in api["rules"])
+    codes = "".join(f'<li><span class="st">{e(c["status"])}</span><code class="ec">{e(c["code"])}</code>'
+                    f'<span class="sees">{inline(cap(c["when"]))}</span></li>' for c in api["codes"])
+    return (f'<section class="api" aria-labelledby="api-{key}"><h4 id="api-{key}">How its API works</h4>'
+            + (f'<ul class="rules">{rules}</ul>' if rules else "")
+            + (f'<h4>When something fails</h4><p class="none">Every failure answers its status with one shape:</p>'
+               f'<pre class="code" tabindex="0"><code>{json_html(api["shape"])}</code></pre>' if api["shape"] else "")
+            + (f'<ul class="fails codes">{codes}</ul>' if codes else "") + "</section>")
+
+
 def endpoints_html(comp, key):
     """A component's endpoints as tabs, one per endpoint, each panel its request and response as tables, each with
     its example, then how it fails. Keyboard: the arrow keys, Home and End move between tabs."""
@@ -309,15 +401,25 @@ def endpoints_html(comp, key):
         tabs.append(f'<button type="button" role="tab" id="{tid}" aria-controls="{pid}" '
                     f'aria-selected="{"true" if on else "false"}" tabindex="{0 if on else -1}">'
                     f'{tab_label(ep["name"])}</button>')
-        fails = "".join(f'<li><span class="st">{e(f["status"])}</span><span class="sees">{inline(cap(f["sees"]))}'
-                        f'</span></li>' for f in ep["fails"])
+        fails = "".join(f'<li><span class="st">{e(f["status"])}</span>'
+                        + (f'<code class="ec">{e(f["code"])}</code>' if f.get("code") else "")
+                        + f'<span class="sees">{inline(cap(f["sees"]))}</span></li>' for f in ep["fails"])
+        r = route(ep["name"])
+
+        def where(name, r=r):
+            top = name.split(".")[0].split("[]")[0]
+            if r and top in re.findall(r"\{([^{}/]+)\}", r[1]):
+                return "path"
+            return "query" if r and top in r[2] else ""
+        status = ep.get("status", "")
         panels.append(
             f'<div role="tabpanel" id="{pid}" aria-labelledby="{tid}" tabindex="0" class="panel"'
             + ("" if on else " hidden") + ">"
             + f'<p class="for">{with_tail(cap(ep["for"]), ids_chips(ep["ids"]))}</p>'
-            + f'<h5>Request</h5>{fields_table(ep["request"], ep["name"] + ": request")}'
-            + example(ep["examples"].get("request"), "Example request")
-            + f'<h5>Response</h5>{fields_table(ep["response"], ep["name"] + ": response")}'
+            + f'<h5>Request</h5>{fields_table(ep["request"], ep["name"] + ": request", "Nothing is sent.", where)}'
+            + request_example(ep["examples"].get("request"), r)
+            + "<h5>Response" + (f' <span class="ok">{e(status)}</span>' if status else "") + "</h5>"
+            + fields_table(ep["response"], ep["name"] + ": response", "Nothing comes back.")
             + example(ep["examples"].get("response"), "Example response")
             + "<h5>If it fails</h5>"
             + (f'<ul class="fails">{fails}</ul>' if fails else '<p class="none">None of its own.</p>')
@@ -410,6 +512,7 @@ def render(sysm, drawings, app_colour):
   {f'<h4>Owns</h4><ul class="owns">{owns}</ul>' if owns else ""}
   <div class="foot2"><div>{f'<h4>Offers</h4><p class="offers">{inline(comp["interface"])}</p>' if comp["interface"] else ""}</div>
   <div>{keeps}</div></div>
+  {api_html(lv.get("api"), slug(lv["service"]) + "-" + slug(comp["name"])) if comp.get("endpoints") else ""}
   {endpoints_html(comp, slug(lv["service"]) + "-" + slug(comp["name"]))}
 </article>''')
         sid = "level-2-" + drawing_name(lv["service"])[8:-4]
@@ -613,6 +716,20 @@ h5{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
 .fails{list-style:none;margin:0;padding:0}
 .fails li{display:flex;gap:10px;align-items:baseline;padding:6px 0;font-size:15px;line-height:1.5;color:var(--soft)}
 .st{flex:none;font:700 12.5px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--del);background:color-mix(in srgb,var(--del) 10%,var(--card));border:1px solid color-mix(in srgb,var(--del) 35%,transparent);border-radius:5px;padding:4px 6px}
+.fails li{flex-wrap:wrap}.fails .sees{flex:1 1 240px}
+.ec{flex:none;font:600 12.5px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:5px;padding:4px 6px}
+.ok{display:inline-block;margin-left:6px;font:700 12px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:0;color:var(--post);background:color-mix(in srgb,var(--post) 10%,var(--card));border:1px solid color-mix(in srgb,var(--post) 35%,transparent);border-radius:5px;padding:3px 5px;vertical-align:1px}
+.loc{display:inline-block;font:600 11px/1 Inter,system-ui,sans-serif;color:var(--faint);border:1px solid var(--line2);border-radius:999px;padding:2px 6px;margin-left:4px;white-space:nowrap;vertical-align:1px}
+/* an API's shared rules and its one error shape, above its endpoints */
+.api{margin:22px 0 0;padding:18px 0 0;border-top:1px solid var(--line)}
+.api h4:first-child{margin-top:0}
+.rules{list-style:none;margin:0;padding:0}
+.rules li{display:grid;grid-template-columns:110px 1fr;gap:12px;padding:6px 0;font-size:15px;line-height:1.5;color:var(--soft)}
+.rules b{color:var(--ink);font-weight:600}
+.rules .rr{margin:0}
+.rules .rests{margin:5px 0 0}
+.rules .rest{font-size:11px;padding:3px 7px}
+.rules .why{font-size:13.5px;flex-basis:auto;flex:1 1 200px}
 @media(max-width:640px){
   body{font-size:16px}
   header.col{padding-top:34px}
@@ -638,6 +755,7 @@ h5{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
   .fields tr:last-child{border-bottom:0}
   .fields td{display:block;padding:0;border:0}
   .fields td.fw{flex-basis:100%}
+  .rules li{grid-template-columns:1fr;gap:2px}
   .code{font-size:13px;padding:10px 12px}
 }
 </style>
@@ -715,6 +833,14 @@ def main():
         print(f"ERROR: {a.system} has no component under a `## Level 2: <service>`", file=sys.stderr)
         return 1
     here = os.path.dirname(os.path.abspath(a.system))
+    for lv in sysm["levels"]:  # each API design-api wrote: its endpoints in the cards of the components serving them
+        try:
+            with open(os.path.join(here, api_name(lv["service"])), encoding="utf-8") as f:
+                lv["api"] = parse_api(f.read())
+        except OSError:
+            continue
+        for comp in lv["components"]:
+            comp["endpoints"] = lv["api"]["components"].get(comp["name"], [])
     drawings, missing = {}, []
     for level, alt in [(None, f"{sysm['app']}, Level 1: its services and infrastructure, and the numbered arrows "
                               f"between them")] + \

@@ -60,10 +60,13 @@ FROZEN = os.path.join(CASES, "revise-found-it", "case", "system", "data")
 L1, BOARD_SVG = "case/system/data/level-1.svg", "case/system/data/level-2-board.svg"
 
 
+API = "case/system/data/api-items-program.md"
+
+
 def drawings(src, dest):
-    """Each level's drawing in src, keyed by its path under dest."""
+    """Each level's drawing in src, and each API design-api wrote, keyed by its path under dest."""
     return {f"{dest}/{n}": read(os.path.join(src, n)) for n in sorted(os.listdir(src))
-            if n.startswith("level-") and n.endswith(".svg")}
+            if (n.startswith("level-") and n.endswith(".svg")) or (n.startswith("api-") and n.endswith(".md"))}
 
 
 def found_md(md, brk):
@@ -90,12 +93,11 @@ def found_md(md, brk):
         md = swap(md, "and Mark claimed (A4)", "and Mark claimed, no need to confirm first (A4)")
     if brk == "accounts assumed":
         md = swap(md, "on a phone (A1)", "on a phone, after a sign-in with an office account (A1)")
-    if brk == "endpoint unblocked":  # an endpoint the Interface names, served over Level 1's (1), with no block
-        md = swap(md, "`POST /items/{id}/claimed`.", "`POST /items/{id}/claimed`, `DELETE /items/{id}`.")
-    if brk == "example undeclared":
-        md = swap(md, '"what": "A blue umbrella", "where"', '"what": "A blue umbrella", "colour": "blue", "where"')
-    if brk == "endpoint block form":
-        md = swap(md, "    - Fails: none.\n    - Example request: `{}`\n", "    - Example request: `{}`\n")
+    if brk == "route in system.md":  # an endpoint named in system.md: the API's to name
+        md = swap(md, "Interface: the items and their photos, as its API sets out.",
+                  "Interface: the items and their photos: `GET /items`, `POST /items`.")
+    if brk == "endpoint block in system.md":
+        md = swap(md, "as its API sets out.\n", "as its API sets out.\n  - `list()`: what's in the box (A1).\n")
     if brk == "cross-cutting section":
         md = swap(md, "## How it's tested", "## Cross-cutting\n- install: copy the program\n\n## How it's tested")
     return md
@@ -122,6 +124,19 @@ def found_draft(brk):
     if brk == "language asked as no question":  # the language question asked another way: only the case catches it
         decisions = swap(decisions, "Question: What should the board and its program on the office server be built "
                          "with?", "Question: Which tools for the board and its program on the office server?")
+    if brk == "no api":  # the items program takes calls over Level 1's (1), and design-api was never run for it
+        del svgs[API]
+    if brk == "api not restful":  # an action in a path: design-api's own check, given here under endpoints:
+        svgs[API] = swap(svgs[API], "`PATCH /items/{id}`:", "`PATCH /items/{id}/claim`:")
+    if brk == "api example undeclared":
+        svgs[API] = swap(svgs[API], '"what": "A blue umbrella", "where"',
+                         '"what": "A blue umbrella", "colour": "blue", "where"')
+    if brk == "api ruled-out term":
+        svgs[API] = swap(svgs[API], "marks an item claimed when", "marks an item claimed, no need to confirm first, "
+                         "when")
+    if brk == "api replaced quoted":
+        svgs[API] = swap(svgs[API], "so it leaves In the box (A4)", 'so it leaves In the box, not "take it off the '
+                         'board" (A4)')
     return {"case/system/data/system.md": md, **svgs, "case/system/data/decisions.md": decisions}
 
 
@@ -194,16 +209,18 @@ def feedling(root, brk):
         md = swap(md, "come with the app (A29)", 'come with the app, not "Find new feeds by searching" (A29)')
     if brk == "share sheet":  # the box she asked about: a name system.md doesn't give, drawn anyway
         md = swap(md, "- (6) `Screens` -> `Other apps`.", "- (6) `Screens` -> `share sheet`.")
-    if brk == "routes unblocked":  # Routes' endpoints named together, as one, with no blocks: the owner's comment
-        start = md.index("  - `GET /api/items`:")
-        md = md[:start] + md[md.index("- `Reading`:"):]
-        md = swap(md, "`GET /api/settings`, `PUT /api/settings`", "GET and PUT /api/settings")
+    apis = {k: v for k, v in drawings(FEEDLING, "case/system/data").items() if k.endswith(".md")}
+    if brk == "old routes":  # the API the owner called not restful: actions in its paths, read and starred by POST
+        key = "case/system/data/api-feedling-program.md"
+        apis[key] = swap(apis[key], "`PATCH /api/items/{id}`: marks", "`POST /api/items/{id}/star`: marks")
+        apis[key] = swap(apis[key], "`POST /api/read-batches`: Mark all read", "`POST /api/mark-all-read`: Mark all "
+                         "read")
     decisions = read(os.path.join(FEEDLING, "decisions.md"))
     if brk == "tech unhonoured":  # her words on how it runs quoted nowhere: no said: rest, no question
         said = 'said: "This is a local only website at this time."'
         md = md.replace(said + ", ", "").replace(", " + said, "").replace(" (" + said + ")", "")
         decisions = swap(decisions, 'You said "This is a local only website at this time." ', "")
-    return cdir, {"case/system/data/system.md": md, **drawings(FEEDLING, "case/system/data"),
+    return cdir, {"case/system/data/system.md": md, **drawings(FEEDLING, "case/system/data"), **apis,
                   "case/system/data/decisions.md": decisions}
 
 
@@ -267,6 +284,8 @@ def transcript(revise, how, out):
         call("Edit", {"file_path": "/trial/case/system/data/system.md"}, "ok")
     if how == "svg edited after":
         call("Write", {"file_path": "/trial/case/system/data/level-2-items-program.svg"}, "ok")
+    if how == "api edited after":
+        call("Edit", {"file_path": "/trial/case/system/data/api-items-program.md"}, "ok")
     if how == "python write after":
         call("Bash", {"command": "cd case/system && python3 - <<'EOF'\np='data/system.md'; s=open(p).read()\n"
                                  "open(p,'w').write(s)\nEOF"}, "")
@@ -342,7 +361,7 @@ F, I, R, C = "feedling", "integration-found-it", "revise-found-it", "chaos-not-a
 FORM = "system.md is in the contract's form"
 RESTS = "every line rests on"
 ONE = "each rule sits in exactly one component"
-ENDPOINTS = "each endpoint served over a Level 1 arrow has its block"
+ENDPOINTS = "each service other parts call has its API from design-api"
 NAMES = "arrows join boxes of their level"
 DIAGRAM = "each level's drawing is hand-drawn SVG"
 LEVELS = "drawn in levels"
@@ -364,10 +383,15 @@ ROWS = [
      [LEVELS, DIAGRAM]),
     ("Feedling with the owner's words on how it runs honoured nowhere", F, "tech unhonoured",
      ["every line of ## For the tech design"]),
-    ("Feedling's Routes naming its /api routes with no block for any", F, "routes unblocked", [ENDPOINTS]),
-    ("an endpoint named with no block", I, "endpoint unblocked", [ENDPOINTS]),
-    ("an example holding a field its response doesn't declare", I, "example undeclared", [ENDPOINTS]),
-    ("an endpoint block with no Fails line", I, "endpoint block form", [FORM]),
+    ("Feedling's API as the owner found it, actions in its paths", F, "old routes", [ENDPOINTS]),
+    ("the called service with no API: design-api never run", I, "no api", [ENDPOINTS]),
+    ("an action in an API's path", I, "api not restful", [ENDPOINTS]),
+    ("an API example holding a field its response doesn't declare", I, "api example undeclared", [ENDPOINTS]),
+    ("a Ruled out term in the API", I, "api ruled-out term", [TERM]),
+    ("a quote a later line replaced, in the API", I, "api replaced quoted", [QUOTE]),
+    ("an endpoint named in system.md", I, "route in system.md", [ENDPOINTS]),
+    ("an endpoint's block in system.md", I, "endpoint block in system.md", [FORM]),
+    ("the API edited after finish.py", I, "api edited after", [RAN]),
     ("draft, right", I, None, []),
     ("the design edited", I, "design edited", ["read only"]),
     ("a line resting on nothing", I, "rests on nothing", [RESTS, DECISIONS]),
