@@ -35,7 +35,8 @@ see:
 And each case's expect.json facts: words no story may hold, as no requirement or screen gives them (`absent`); words a
 story or a scenario must hold, an answer or a comment written in (`contains`, by `<NN>` or `<NN>-<n>`); words some
 story must hold, a screen's own data a scenario shows (`somewhere`); the ids `whole.md` lists, exactly (`whole`: the
-requirements that are goals, which no behaviour shows).
+requirements that are goals, which no behaviour shows), and the ids some scenario must name (`shown`: a requirement about
+data being kept is shown by an action, so a scenario, never a `whole.md` line).
 INFO lines report the time; they don't fail. Prints PASS or FAIL per check, then `FAILS: <n>` last; exits 1 when
 n > 0.
 """
@@ -171,6 +172,7 @@ else:
                        ("no quote rests on a line stands.md doesn't list under ## Wants", ("quote:", "stands:")),
                        ("no ## Ruled out term in a story", ("term:",)),
                        ("every When is something someone or something does, never only looking", ("action:",)),
+                       ("no Then is only where things sit or how they look", ("layout:",)),
                        ("every Given carries a number, a quoted text or a name from the design", ("concrete:",)),
                        ("no two scenarios share a Given and a When", ("duplicate:",)),
                        ("whole.md lists each requirement no behaviour shows with its id and a reason", ("whole:",))):
@@ -188,6 +190,12 @@ else:
         listed = set(re.findall(r"^- (A\d+): \S", read(os.path.join(out_dir, "whole.md")), re.M))
         check(f"whole.md lists exactly the requirements no behaviour shows: {', '.join(expect['whole'])}",
               listed == set(expect["whole"]), ", ".join(sorted(listed)) or "no whole.md")
+
+    if "shown" in expect:  # a constraint an action can show (data kept) is a scenario, never a whole.md line
+        traces = [tr for s in stories_in(out_dir).values() for _, _, tr, _ in s["scenarios"]]
+        traced = set(re.findall(r"\bA\d+\b", " ".join(traces)))
+        check(f"a scenario shows {', '.join(expect['shown'])}, not whole.md", set(expect["shown"]) <= traced,
+              ", ".join(sorted(set(expect["shown"]) - traced)))
 
     d = dec.parse(read(os.path.join(out_dir, "decisions.md")))
     probs = dec.problems(d) if d["title"] else ["no decisions.md with a `# Decisions: <app>` title"]

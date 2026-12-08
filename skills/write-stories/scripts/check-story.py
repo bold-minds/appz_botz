@@ -29,6 +29,8 @@ Fails, each FAIL line starting with its kind:
   - term:   a `## Ruled out` term, as a whole word or phrase whatever its case, anywhere in a story;
   - action: a When (a scenario's or the Journey's) that only looks: every clause of it is built on a verb of looking
             (LOOKING, below), so nothing is done by anyone or anything;
+  - layout: a Then (a scenario's or the Journey's) every clause of which says only where things sit or how text wraps
+            or looks (PLACEMENT, below): it belongs in the Then of a behaviour scenario on that screen;
   - concrete: a Given with nothing concrete in it: no digit, no quoted text, no name in the design's words (a board
             row's name, or a capitalised word a screen shows that isn't the app's name);
   - duplicate: two scenarios, in one story or two, with the same Given and the same When: one moment is one scenario;
@@ -76,6 +78,11 @@ LOOKING = {"look", "looks", "looked", "looking", "see", "sees", "saw", "view", "
            "watched", "notice", "notices", "noticed", "glance", "glances", "glanced", "peek", "peeks", "observe",
            "observes", "observed"}
 CLAUSE_BREAK = re.compile(r",|;|\band\b|\bor\b|\bthen\b", re.I)
+# Words that say where something sits or how it looks; a Then every clause of which is built on one of these shows no
+# behaviour, only the design's placement (`above` and `below` alone are left out: an order is behaviour).
+PLACEMENT = re.compile(r"\b(?:sits?|sitting|placed|positioned|aligned|wraps?|wrapped|truncated|cut off|bold|italic|"
+                       r"font|colou?rs?)\b|\b(?:at|on|to) the (?:left|right|top|bottom)\b|\b(?:left|right) (?:of|side)\b",
+                       re.I)
 
 
 def load(name, path):
@@ -195,6 +202,12 @@ def only_looks(when):
     clauses = [c for c in clauses if c]
     return bool(clauses) and all(any(w in LOOKING and (i == 0 or c[i - 1] not in NOT_A_VERB_AFTER)
                                      for i, w in enumerate(c)) for c in clauses)
+
+
+def only_placement(then):
+    """True when every clause of a Then says only where things sit or how they look."""
+    clauses = [c for c in CLAUSE_BREAK.split(then) if re.search(r"[a-z]", c, re.I)]
+    return bool(clauses) and all(PLACEMENT.search(c) for c in clauses)
 
 
 def design_words(board, pages, cd):
@@ -418,6 +431,9 @@ def check(folder, plan, n, req_folder, rnd):
             if only_looks(g[1]):
                 fails.append(f"action: {name} {label}: the When \"{g[1][:60]}\" only looks: a When is something "
                              f"someone or something does")
+            if only_placement(g[2]):
+                fails.append(f"layout: {name} {label}: the Then \"{g[2][:60]}\" says only where things sit or how they "
+                             f"look: put it in the Then of a behaviour scenario on that screen")
             if not is_concrete(g[0], phrases, caps):
                 fails.append(f"concrete: {name} {label}: the Given \"{g[0][:60]}\" names nothing: a number, a quoted "
                              f"text or a name from the design's screens")

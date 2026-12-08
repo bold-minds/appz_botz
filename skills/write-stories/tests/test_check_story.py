@@ -179,6 +179,22 @@ ROWS = [
     ("the Journey's When only looks", [(S2, "When someone opens the board on their phone\n",
                                        "When someone looks at the board on their phone\n")], 1,
      ["action: 02-see-whats-in-the-box.md the Journey: the When \"someone looks at the board on their phone\""]),
+    # layout: a Then that is only where things sit or how they look is folded into a behaviour scenario
+    ("a Then that is only where things sit", [(S2, 'Then "Grey wool scarf" is listed above "Blue umbrella"',
+                                               'Then "Grey wool scarf" sits at the top of the list and "Blue umbrella" '
+                                               'sits below it')], 1,
+     ["layout: 02-see-whats-in-the-box.md scenario 2: the Then \"\"Grey wool scarf\" sits at the top"]),
+    ("a Then that is only how text wraps", [(S2, 'Then "Grey wool scarf" is listed above "Blue umbrella"',
+                                             'Then a name longer than the line wraps onto several lines instead of '
+                                             'being cut off')], 1,
+     ["layout: 02-see-whats-in-the-box.md scenario 2: the Then \"a name longer"]),
+    ("a Then with placement and a behaviour, right",
+     [(S2, 'Then "Grey wool scarf" is listed above "Blue umbrella"',
+       'Then "Grey wool scarf" is listed first and sits at the top of the list')], 1, []),
+    ("the Journey's Then only says where things sit",
+     [(S2, "Then In the box shows the three items, each with how long it has waited",
+       "Then the three items sit at the left of the screen")], 1,
+     ["layout: 02-see-whats-in-the-box.md the Journey: the Then \"the three items sit at the left"]),
     # concrete: a Given carries a number, a quoted text or a name from the design
     ("a Given with nothing concrete", [(S2, 'Given "Grey wool scarf" was added today and "Blue umbrella" 3 days ago',
                                        "Given an item was added today")], 1,

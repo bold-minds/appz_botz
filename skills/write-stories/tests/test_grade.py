@@ -98,6 +98,13 @@ def found_draft(brk):
         del f["whole.md"]
     if brk == "goal and a behaviour listed":
         f["whole.md"] += "- A1: the board is a goal too, and nobody does anything\n"
+    if brk == "kept listed in whole":
+        f[S1] = swap(f[S1], KEPT_ON, "kept on the office's server (A1)")
+        f[S3] = swap(f[S3], CLAIMED, "Then the board keeps it as claimed (A4)")
+        f["whole.md"] += "- A5: the items are kept on the office's server, a constraint no action shows\n"
+    if brk == "layout only":
+        f[S2] = swap(f[S2], NEWEST, 'Then "Grey wool scarf" sits at the top of the list and "Blue umbrella" sits below '
+                                    'it (A1)')
     if brk == "whole line badly formed":
         f["whole.md"] = swap(f["whole.md"], "A6: who the board is for is a goal, and nobody does anything that shows "
                                             "it", "A6: goal")
@@ -362,6 +369,7 @@ OFF, CONFIRM = 'no story says "off the board"', 'no story says "confirm"'
 ACTION = "every When is something"
 CONCRETE = "every Given carries"
 DUPLICATE = "no two scenarios share"
+LAYOUT = "no Then is only where things sit"
 WHOLE_FORM = "whole.md lists each requirement"
 WHOLE_EXACT = "whole.md lists exactly"
 SCREEN_DATA = 'some story shows "Blue umbrella"'
@@ -381,7 +389,7 @@ ROWS = [
     ("a quote of words a later line replaced", I, "replaced quoted", [QUOTE, OFF]),
     ("words a later line replaced, unquoted: only the case's words catch it", I, "replaced words unquoted", [OFF]),
     ("an id that is no requirement", I, "id no requirement", [IDS]),
-    ("an id of the milestone named by no scenario", I, "id unnamed", [TRACE_OK]),
+    ("an id of the milestone named by no scenario", I, "id unnamed", [TRACE_OK, "a scenario shows A5"]),
     ("Design: naming another row", I, "design row wrong", [DESIGN]),
     ("a When that only looks", I, "a when that only looks", [ACTION]),
     ("a Given with nothing concrete", I, "a given with nothing concrete", [CONCRETE]),
@@ -389,6 +397,9 @@ ROWS = [
     ("the goal not listed as shown by the whole milestone", I, "goal not listed", [TRACE_OK, WHOLE_EXACT]),
     ("a behaviour listed as shown by the whole milestone", I, "goal and a behaviour listed", [WHOLE_EXACT]),
     ("a whole.md line with a one-word reason", I, "whole line badly formed", [WHOLE_FORM]),
+    ("a requirement about data being kept listed in whole.md: an action shows it", I, "kept listed in whole",
+     [WHOLE_EXACT, "a scenario shows A5"]),
+    ("a scenario whose Then is only where things sit", I, "layout only", [LAYOUT]),
     ("scenarios that name none of the screens' own data", I, "no screen data", [SCREEN_DATA]),
     ("a number no requirement or screen gives", I, "number invented", [NUMBER]),
     ("a ` *` mark", I, "marked", [MARKS]),
