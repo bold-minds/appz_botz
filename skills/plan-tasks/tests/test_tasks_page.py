@@ -45,7 +45,8 @@ class TasksPage(unittest.TestCase):
         self.assertEqual(base64.b64decode(img.group(1)).decode("utf-8"), svg)
         self.assertEqual(len(re.findall(r'<li class="task ', page)), 9)
         self.assertEqual(len(re.findall(r'<span class="sid">', page)), 6)
-        self.assertIn("Given several items are waiting, When anyone opens the board, Then the newest is first", page)
+        self.assertIn("Given &quot;Grey wool scarf&quot; was added after &quot;Blue umbrella&quot;, When anyone opens "
+                      "the board, Then &quot;Grey wool scarf&quot; is listed first", page)
         self.assertIn("See what&#x27;s in the box", page)
         self.assertNotIn("<script", page)
         self.assertNotRegex(page, r"""(?:src|href)\s*=\s*["']?(?:https?:)?//""")

@@ -389,6 +389,26 @@ class Trace(unittest.TestCase):
         self.assertIn("GAPS: 1", out)
         self.assertEqual(code, 1)
 
+    def test_whole_milestone_list_covers_a_requirement_no_scenario_shows(self):
+        # a goal with no action is listed under `## Shown by the whole milestone` with its id and a reason
+        self.change("stories/02-find-after-closing.md", "the Inbox shows it. A3 *", "the Inbox shows it.")
+        self.files["stories/whole.md"] = ("# Whole milestone\n\n## Shown by the whole milestone\n"
+                                          "- A3: a goal, no one does anything to show it\n")
+        self.write()
+        self.assertGaps("scenarios", 0)
+
+    def test_whole_milestone_line_with_no_reason_covers_nothing(self):
+        self.change("stories/02-find-after-closing.md", "the Inbox shows it. A3 *", "the Inbox shows it.")
+        self.files["stories/whole.md"] = "# Whole milestone\n\n## Shown by the whole milestone\n- A3:\n- A3\n"
+        self.write()
+        self.assertGaps("scenarios", 1, "requirement A3 is named by no scenario")
+
+    def test_whole_milestone_list_under_another_heading_covers_nothing(self):
+        self.change("stories/02-find-after-closing.md", "the Inbox shows it. A3 *", "the Inbox shows it.")
+        self.files["stories/whole.md"] = "# Whole milestone\n\n## Notes\n- A3: a goal, no one does anything\n"
+        self.write()
+        self.assertGaps("scenarios", 1, "requirement A3 is named by no scenario")
+
     def test_one_milestone_checks_only_its_ids(self):
         p = lambda n: os.path.join(self.d, n)
         code, out = self.run_trace("scenarios", "--requirements", p("requirements.md"),

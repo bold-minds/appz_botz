@@ -4,13 +4,12 @@ Shows: You subscribe to a feed from a topic, wait while it is added, and its ite
 Design: screens/topic.html (11. One topic)
 
 ## Journey
-Given a topic shows its feeds
-When you subscribe to one
-Then Feedling shows the wait while it fetches the feed's items, and they arrive in All items
+Given Trains & travel shows Branch Line Weekly with Subscribe
+When you choose Subscribe beside Branch Line Weekly
+Then "Subscribing to Branch Line Weekly" shows while its items are fetched, and they arrive in All items
 
 ## Scenarios
-1. Given a topic shows a feed you haven't subscribed to, When you subscribe to it, Then a wait shows while its items are fetched (A30, A32)
-2. Given the wait is over, When you open All items, Then the new feed's items are in the stream and the feed shows its unread count beside it (A5, A25)
-3. Given you already subscribed to a feed, When its topic shows, Then the feed says Subscribed instead of offering Subscribe (A30)
+1. Given Trains & travel shows Branch Line Weekly with Subscribe, When you choose Subscribe beside Branch Line Weekly, Then "Subscribing to Branch Line Weekly" shows while its items are fetched from branchline.example (A30, A32)
+2. Given the wait for Branch Line Weekly is over, When you open All items from the menu, Then Branch Line Weekly's items are in the stream and the menu shows its unread count beside it (A5, A25)
 
 ## Changelog

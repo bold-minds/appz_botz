@@ -35,6 +35,7 @@ TRACE, CHECK = "trace.py scenarios: GAPS: 0", "check-story.py: FAILS: 0"
 OPEN = [FILES, PUBLISH] + STORIES + [P1, Q1, TRACE, CHECK, "Ready: no"]
 DONE = [FILES, NOTHING] + STORIES + [TRACE, CHECK, "Ready: yes"]
 S2 = "02-see-whats-in-the-box.md"
+NEWEST = 'Then "Grey wool scarf" is listed above "Blue umbrella" (A1)'
 
 
 def read(path):
@@ -69,7 +70,7 @@ def change(folder, how):
     if how == "nothing to decide":
         write(decisions, "# Decisions: Found It\n\n## Proposals\n\n## Questions\n")
     if how == "ruled-out term":
-        swap(os.path.join(folder, S2), "Then the newest is first (A1)", "Then the newest is first, confirm first (A1)")
+        swap(os.path.join(folder, S2), NEWEST, NEWEST.replace(" (A1)", ", confirm first (A1)"))
     if how == "id unnamed":
         swap(os.path.join(folder, "01-add-a-found-item.md"), "kept on the office's server (A1, A5)",
              "kept on the office's server (A1)")
@@ -83,9 +84,9 @@ def change(folder, how):
         swap(os.path.join(folder, "..", "plan", "data", "milestones.md"), "- `claim-an-item`: Open an item",
              "- `claim-an-item`: Find an item")
     if how == "scenario added":
-        swap(os.path.join(folder, S2), "Then the newest is first (A1)\n",
-             "Then the newest is first (A1)\n3. Given an item has waited 3 days, When anyone opens the board, Then it "
-             "says 3 days (A2)\n")
+        swap(os.path.join(folder, S2), NEWEST + "\n",
+             NEWEST + '\n3. Given "Blue umbrella" has waited 3 days, When anyone opens the board, Then it says 3 days '
+                      '(A2)\n')
 
 
 # (row, how the folder is changed, exit code, the lines printed)
@@ -103,7 +104,8 @@ ROWS = [
      ["FAIL check-story.py: term: 02-see-whats-in-the-box.md line 13 uses a Ruled out term: confirm first",
       FILES, PUBLISH] + STORIES + [P1, Q1, TRACE, "check-story.py: FAILS: 1", "Ready: no"]),
     ("an id of the milestone named by no scenario", "id unnamed", 1,
-     ["FAIL trace.py scenarios: GAP scenarios: requirement A5 is named by no scenario", FILES, PUBLISH] + STORIES
+     ["FAIL trace.py scenarios: GAP scenarios: requirement A5 is named by no scenario nor by the `## Shown by the whole "
+      "milestone` list", FILES, PUBLISH] + STORIES
      + [P1, Q1, "trace.py scenarios: GAPS: 1", CHECK, "Ready: no"]),
     # the plan's approval as plan-milestones' `check-milestones.py --approved` judges it, not approved.md alone
     ("the plan changed since the owner approved it", "plan changed since approved", 1,

@@ -26,7 +26,16 @@ Fails, each FAIL line starting with its kind:
   - stands: no stands.md in the round, or one not in its form; no said.md beside the round;
   - quote:  a quote resting on a said.md line stands.md doesn't list under `## Wants`, or holding the words a
             `## Replaced` entry lists; a quote on no said.md line (a screen's words) is left alone;
-  - term:   a `## Ruled out` term, as a whole word or phrase whatever its case, anywhere in a story.
+  - term:   a `## Ruled out` term, as a whole word or phrase whatever its case, anywhere in a story;
+  - action: a When (a scenario's or the Journey's) that only looks: every clause of it is built on a verb of looking
+            (LOOKING, below), so nothing is done by anyone or anything;
+  - concrete: a Given with nothing concrete in it: no digit, no quoted text, no name in the design's words (a board
+            row's name, or a capitalised word a screen shows that isn't the app's name);
+  - duplicate: two scenarios, in one story or two, with the same Given and the same When: one moment is one scenario;
+  - whole:  the file `whole.md`, beside the stories, holds a requirement no behaviour can show, in the form `# <title>`,
+            `## Shown by the whole milestone`, then `- A<n>: <why, in a few words>` lines: a line with no id or no
+            reason, an id that is no requirement or sits in a later milestone, an id twice, any other line.
+            trace.py scenarios counts such an id as covered, as if a scenario named it.
 What stands is read with design-app's own `check-design.py` (parse_stands, said_lines, sort_said, match_line,
 lines_holding, holders, ruled_terms, terms_in, visible), the milestones with the chain's `trace.py`, and decisions.md
 with write-requirements' `decisions.py`, never a copy.
@@ -53,6 +62,20 @@ MARK = re.compile(r"(?<=\S) \*(?=[\s,)]|$)")
 DEFAULTS = re.compile(r"defaults taken", re.I)
 QUOTE = r'"((?:[^"\\]|\\.)*)"'
 SECTIONS = ("Journey", "Scenarios", "Changelog")
+GIVEN_WHEN_THEN = re.compile(r"^Given\s+(.*?)[,;]?\s+When\s+(.*?)[,;]?\s+Then\s+(.*)$", re.S)
+WHOLE_FILE = "whole.md"
+WHOLE_HEAD = "Shown by the whole milestone"
+WHOLE_LINE = re.compile(r"^- (A\d+): (\S+(?:\s+\S+)+)$")
+# The one place that lists words, because English has no mark for "a verb that only looks": a clause built on one of
+# these, with nothing else done, is not an action (someone or something has to do something for a behaviour to show).
+# A clause is read for its own words only. Such a word is the verb only when the word before it isn't one that makes it
+# a noun (`out of view`, `a look`) or a purpose (`to see`): that word is read from the grammar of the line.
+NOT_A_VERB_AFTER = {"to", "of", "in", "at", "on", "into", "by", "for", "from", "the", "a", "an", "its", "their", "your",
+                    "my", "our", "his", "her", "this", "that", "no", "each", "every"}
+LOOKING = {"look", "looks", "looked", "looking", "see", "sees", "saw", "view", "views", "viewed", "watch", "watches",
+           "watched", "notice", "notices", "noticed", "glance", "glances", "glanced", "peek", "peeks", "observe",
+           "observes", "observed"}
+CLAUSE_BREAK = re.compile(r",|;|\band\b|\bor\b|\bthen\b", re.I)
 
 
 def load(name, path):
@@ -160,6 +183,86 @@ def board_rows(text):
     return rows
 
 
+def gwt(text):
+    """(Given, When, Then) of a Given … When … Then … text, or None."""
+    m = GIVEN_WHEN_THEN.match(" ".join(text.split()))
+    return m.groups() if m else None
+
+
+def only_looks(when):
+    """True when every clause of a When rests on a verb of looking, so no one does anything."""
+    clauses = [re.findall(r"[a-z']+", c.lower()) for c in CLAUSE_BREAK.split(when)]
+    clauses = [c for c in clauses if c]
+    return bool(clauses) and all(any(w in LOOKING and (i == 0 or c[i - 1] not in NOT_A_VERB_AFTER)
+                                     for i, w in enumerate(c)) for c in clauses)
+
+
+def design_words(board, pages, cd):
+    """(the board rows' names as phrases of two words or more, in lower case; the capitalised words the screens and
+    the rows show, in lower case, less the app's own name): what a Given may name to be concrete."""
+    app = re.match(r"# Board: (.+?)\s*$", board.lstrip().splitlines()[0] if board.strip() else "")
+    own = set(re.findall(r"[a-z0-9]+", (app.group(1) if app else "").lower()))
+    names = [r[0] for r in board_rows(board).values()]
+    phrases = set()
+    for name in names:
+        for part in [name] + name.split(", "):
+            if len(part.split()) >= 2:
+                phrases.add(" ".join(part.lower().split()))
+    shown = " ".join(names + [cd.visible(p) for p in pages])
+    caps = {w.lower() for w in re.findall(r"\b[A-Z][A-Za-z0-9'&]+", shown)} - own
+    return phrases, caps
+
+
+def is_concrete(given, phrases, caps):
+    """A Given names something: a digit, a quoted text, a board row's name, or a capitalised word of the design."""
+    if re.search(r"\d|\"[^\"]+\"|“[^”]+”", given):
+        return True
+    low = " ".join(re.findall(r"[a-z0-9']+", given.lower()))
+    if any(re.search(r"(?<![a-z0-9'])" + re.escape(p) + r"(?![a-z0-9'])", low) for p in phrases):
+        return True
+    return any(w[0].isupper() and w.lower() in caps for w in re.findall(r"[A-Za-z][A-Za-z0-9'&]*", given)[1:])
+
+
+def same_moment(text):
+    """A Given or a When as the duplicate check compares it: lower case, words only."""
+    return " ".join(re.findall(r"[a-z0-9]+", text.lower()))
+
+
+def check_whole(name, text, ms_of, reqs, n):
+    """The FAILs of whole.md, in the form: a title, `## Shown by the whole milestone`, `- A<n>: <why>` lines."""
+    fails, seen, heads, first = [], set(), 0, True
+    for i, raw in enumerate(text.splitlines(), 1):
+        line = raw.rstrip()
+        if not line.strip():
+            continue
+        if first:
+            first = False
+            if re.fullmatch(r"# \S.*", line):
+                continue
+            fails.append(f"whole: {name} line {i}: the first line isn't `# <title>`")
+        if line.startswith("#"):
+            if line == f"## {WHOLE_HEAD}":
+                heads += 1
+            else:
+                fails.append(f"whole: {name} line {i}: a heading the form doesn't have: {line[:60]}")
+            continue
+        m = WHOLE_LINE.match(line)
+        if not m:
+            fails.append(f"whole: {name} line {i}: not `- A<n>: <why>`, an id and a reason: {line[:60]}")
+            continue
+        rid = m.group(1)
+        if rid not in reqs:
+            fails.append(f"whole: {name} line {i}: {rid} is no requirement")
+        elif ms_of.get(rid) is None or ms_of[rid] > n:
+            fails.append(f"whole: {name} line {i}: {rid} isn't one of Milestone {n}'s requirements, nor an earlier one's")
+        if rid in seen:
+            fails.append(f"whole: {name} line {i}: {rid} is listed twice")
+        seen.add(rid)
+    if heads != 1:
+        fails.append(f"whole: {name} has {heads} `## {WHOLE_HEAD}` headings, not one")
+    return fails
+
+
 def digits(s):
     return s.replace(",", "")
 
@@ -250,9 +353,11 @@ def check(folder, plan, n, req_folder, rnd):
     accepted = {p["id"]: p for p in dec["proposals"]
                 if re.fullmatch(r"accepted|changed: .+", p.get("Status", "")) and p.get("Decided")}
     given = [req_text, board] + [p.get("Proposal", "") + " " + p.get("Status", "") for p in accepted.values()]
-    for page in sorted(glob.glob(os.path.join(rnd, "screens", "*.html"))):
-        given.append(cd.visible(read(page)))
+    pages = [read(page) for page in sorted(glob.glob(os.path.join(rnd, "screens", "*.html")))]
+    given += [cd.visible(p) for p in pages]
     allowed = {digits(x) for x in NUMBER.findall("\n".join(given))}
+    phrases, caps = design_words(board, pages, cd)
+    moments = {}
 
     files = story_files(folder)
     if not files:
@@ -305,8 +410,33 @@ def check(folder, plan, n, req_folder, rnd):
             if loose:
                 fails.append(f"number: {name}: {', '.join(loose)} in \"{line[:60]}\": no requirement, screen or "
                              f"accepted proposal gives it")
+        parts = [("the Journey", " ".join(s["journey"]))] + [(f"scenario {k}", t) for k, t, _, _ in s["scenarios"]]
+        for label, t in parts:
+            g = gwt(t)
+            if not g:
+                continue  # not Given … When … Then …: the form's FAIL
+            if only_looks(g[1]):
+                fails.append(f"action: {name} {label}: the When \"{g[1][:60]}\" only looks: a When is something "
+                             f"someone or something does")
+            if not is_concrete(g[0], phrases, caps):
+                fails.append(f"concrete: {name} {label}: the Given \"{g[0][:60]}\" names nothing: a number, a quoted "
+                             f"text or a name from the design's screens")
+        for k, t, _, _ in s["scenarios"]:
+            g = gwt(t)
+            if g:
+                key = (same_moment(g[0]), same_moment(g[1]))
+                if key in moments:
+                    fails.append(f"duplicate: {name} scenario {k} has the Given and the When of {moments[key]}: one "
+                                 f"moment is one scenario")
+                else:
+                    moments[key] = f"{name} scenario {k}"
         if ctx:
             fails += check_stands(name, text, ctx, cd)
+    if os.path.isfile(os.path.join(folder, WHOLE_FILE)):
+        text = read(os.path.join(folder, WHOLE_FILE))
+        fails += check_whole(WHOLE_FILE, text, ms_of, reqs, n)
+        if ctx:
+            fails += check_stands(WHOLE_FILE, text, ctx, cd)
     return fails
 
 

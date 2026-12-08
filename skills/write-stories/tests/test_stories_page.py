@@ -49,7 +49,7 @@ class StoriesPage(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertIn("Wrote", p.stdout)
         self.assertIn("The stories for Found It, Milestone 1", page)
-        self.assertIn("3 stories · 7 scenarios · 5 requirements", page)
+        self.assertIn("3 stories · 7 scenarios · 6 requirements · 1 shown by the whole milestone", page)
         self.assertEqual(re.findall(r'<li class="story" id="story-(\d+)"', page), ["01", "02", "03"])
         self.assertEqual(re.findall(r'<span class="sid">([\d-]+)</span>', page),
                          ["01-1", "01-2", "01-3", "02-1", "02-2", "03-1", "03-2"])
@@ -57,9 +57,11 @@ class StoriesPage(unittest.TestCase):
         self.assertIn("See what&#x27;s in the box", page)
         self.assertIn("Anyone in the office opens the board on their phone", page)
         self.assertIn("<span class=\"v\">1. In the box</span>", page)
-        self.assertIn("<dt>Given</dt><dd>Several items are waiting.</dd>", page)
+        self.assertIn("<dt>Given</dt><dd>&quot;Grey wool scarf&quot; was added today and &quot;Blue umbrella&quot; 3 "
+                      "days ago.</dd>", page)
         self.assertIn("<dt>When</dt><dd>Anyone opens the board.</dd>", page)
-        self.assertIn("<dt>Then</dt><dd>The newest is first.</dd>", page)
+        self.assertIn("<dt>Then</dt><dd>&quot;Grey wool scarf&quot; is listed above &quot;Blue umbrella&quot;.</dd>",
+                      page)
         self.assertEqual(page.count('class="gwt jny"'), 3)
         self.assertNotIn("<script", page)
         self.assertNotRegex(page, r"""(?:src|href)\s*=\s*["']?(?:https?:)?//""")
@@ -77,11 +79,32 @@ class StoriesPage(unittest.TestCase):
     def test_requirement_table(self):
         _, page = self.build()
         table = page[page.index('id="trace"'):]
-        self.assertEqual(re.findall(r'<tr id="req-(a\d)">', table), ["a1", "a2", "a3", "a4", "a5"])
+        self.assertEqual(re.findall(r'<tr id="req-(a\d)">', table), ["a1", "a2", "a3", "a4", "a5", "a6"])
         row = re.search(r'<tr id="req-a2">(.*?)</tr>', table, re.S).group(1)
         self.assertIn("Each item shows how many days it has been in the box.", row)
         self.assertEqual(re.findall(r'href="#s-([\d-]+)"', row), ["02-1", "03-1"])
         self.assertNotIn("no scenario yet", table)
+
+    def test_whole_milestone_list(self):
+        # the requirements no behaviour shows, each with its reason, in a card of their own the table points to
+        _, page = self.build()
+        card = page[page.index('id="whole"'):page.index('id="trace"')]
+        self.assertIn("Shown by the whole milestone", card)
+        self.assertIn("The board is for the office team.", card)
+        self.assertIn("who the board is for is a goal, and nobody does anything that shows it", card)
+        self.assertIn('<a href="#whole">Shown by the whole milestone</a>', page)
+        row = re.search(r'<tr id="req-a6">(.*?)</tr>', page[page.index('id="trace"'):], re.S).group(1)
+        self.assertIn('href="#whole"', row)
+        self.assertNotIn("no scenario yet", row)
+
+    def test_no_whole_milestone_list_no_card(self):
+        def drop(c):
+            os.remove(os.path.join(c, "stories", "whole.md"))
+        _, page = self.build(drop)
+        self.assertNotIn('id="whole"', page)
+        self.assertIn("3 stories · 7 scenarios · 6 requirements<", page)
+        row = re.search(r'<tr id="req-a6">(.*?)</tr>', page, re.S).group(1)
+        self.assertIn("no scenario yet", row)
 
     def test_unproved_requirement_says_so(self):
         def drop(c):
@@ -94,9 +117,10 @@ class StoriesPage(unittest.TestCase):
 
     def test_accepted_proposal_scenario(self):
         def add(c):
-            swap(os.path.join(c, "stories", "02-see-whats-in-the-box.md"), "Then the newest is first (A1)\n",
-                 "Then the newest is first (A1)\n3. Given the server is down, When anyone opens the board, Then it "
-                 "says so (accepted P1, December 9th, 2026)\n")
+            line = 'Then "Grey wool scarf" is listed above "Blue umbrella" (A1)\n'
+            swap(os.path.join(c, "stories", "02-see-whats-in-the-box.md"), line,
+                 line + "3. Given the server is down, When anyone opens the board, Then it "
+                        "says so (accepted P1, December 9th, 2026)\n")
         _, page = self.build(add)
         self.assertIn("Accepted P1", page)
         self.assertIn("December 9th, 2026", page)
@@ -106,7 +130,8 @@ class StoriesPage(unittest.TestCase):
         def evil(c):
             swap(os.path.join(c, "stories", "02-see-whats-in-the-box.md"), "# See what's in the box",
                  "# <script>alert(1)</script> & \"box\"")
-            swap(os.path.join(c, "stories", "02-see-whats-in-the-box.md"), "Then the newest is first (A1)",
+            swap(os.path.join(c, "stories", "02-see-whats-in-the-box.md"),
+                 'Then "Grey wool scarf" is listed above "Blue umbrella" (A1)',
                  "Then <img src=x onerror=alert(2)> is first (A1)")
             swap(os.path.join(c, "requirements", "data", "requirements.md"),
                  "**A1. The board on a phone shows what's in the box.**",

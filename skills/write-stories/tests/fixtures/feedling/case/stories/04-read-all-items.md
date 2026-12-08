@@ -4,15 +4,13 @@ Shows: You scroll through every feed's headlines in one stream, and each one tha
 Design: screens/all-items.html (2. All items, list view)
 
 ## Journey
-Given you have unread items
-When you open All items and scroll through the headlines
-Then each headline that scrolls out of view counts as read, and the unread counts fall
+Given you follow Marrow Garden Journal, The Slow Rail, Kettle & Crumb and Orbit Notes, with 4 unread headlines
+When you scroll "Saving bean seed for next spring" out of view in All items
+Then it counts as read and leaves the list, and 3 unread headlines are left
 
 ## Scenarios
-1. Given you have feeds, When you open All items, Then it shows headlines only, from every feed in one stream, each with its feed and how long ago it came (A5, A7)
-2. Given you are reading All items in list view, When a headline scrolls out of view, Then it counts as read and leaves the list (A11)
-3. Given headlines have counted as read, When you open the menu from the logo line, Then All items' unread total and the unread count beside each feed have fallen by as many (A6, A25, A38)
-4. Given a headline is longer than its line, When it shows, Then it wraps onto more lines and none of it is cut off (A34)
-5. Given you are reading All items, When you look for where you are, Then the All items title sits on the left side (A39)
+1. Given you follow Marrow Garden Journal, The Slow Rail, Kettle & Crumb and Orbit Notes, When you open All items on your phone, Then it shows headlines only, "Saving bean seed for next spring" from Marrow Garden Journal 1 hour ago first and "The night train to the coast is back" from The Slow Rail 2 hours ago next, and a headline longer than its line wraps onto a second line with none of it cut off (A5, A7, A34)
+2. Given All items shows "Saving bean seed for next spring" first of 4 unread headlines, When you scroll it out of view, Then it counts as read and leaves the list, and 3 headlines are left (A11)
+3. Given "Saving bean seed for next spring" has counted as read, When you open the menu from the logo line, Then it opens at the right of the logo line showing All items 3 and Marrow Garden Journal without its 1, while the title All items stays at the left of the line below (A6, A25, A38, A39)
 
 ## Changelog

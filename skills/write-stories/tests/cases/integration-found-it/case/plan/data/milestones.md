@@ -10,7 +10,7 @@ Outside edges:
 
 ## Milestone 1: Add, see and claim what's in the box
 After it, the office can: add a found item with what it is, where it was found and a photo, see everything in the box with its days waited, and mark an item claimed when its owner picks it up.
-Requirements: A1, A2, A3, A4, A5
+Requirements: A1, A2, A3, A4, A5, A6
 Flows:
 - `add-and-see`: Add a found item with its photo, and see it at the top of In the box.
 - `claim-an-item`: Open an item from In the box and tap Mark claimed when its owner picks it up.

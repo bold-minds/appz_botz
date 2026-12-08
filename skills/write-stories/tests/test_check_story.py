@@ -18,18 +18,28 @@ CASE = os.path.join(HERE, "cases", "revise-found-it", "case")
 S1, S2, S3 = "stories/01-add-a-found-item.md", "stories/02-see-whats-in-the-box.md", "stories/03-mark-an-item-claimed.md"
 DEC, MS, REQ = "stories/decisions.md", "plan/data/milestones.md", "requirements/data/requirements.md"
 STANDS, SAID = "design/round-1/stands.md", "design/said.md"
-NEWEST = "Then the newest is first (A1)"
-# a second milestone holding a sixth requirement, and its story
-A6 = ("## Where it's kept", "## Where it's found\n\n**A6. Each item says who found it.**\nFrom: screens/item.html "
+WHEN_2 = "When anyone opens the board,"
+SC_2 = ('Given "Grey wool scarf" was added today and "Blue umbrella" 3 days ago, ' + WHEN_2 +
+        ' Then "Grey wool scarf" is listed above "Blue umbrella"')
+SC_1 = ('1. Given the box holds "Blue umbrella" for 3 days and "Car keys on a red ring" for 1 day, ' + WHEN_2 +
+        ' Then In the box shows "Blue umbrella" with 3 days and "Car keys on a red ring" with 1 day (A1, A2)')
+SC_1_2 = ('Given someone found "Car keys on a red ring" in "Meeting room B" and can\'t take a photo, When they add what '
+          'it is and where they found it, Then "Car keys on a red ring" is added without a photo')
+NEWEST = 'Then "Grey wool scarf" is listed above "Blue umbrella" (A1)'
+UNTRACED = 'Then "Grey wool scarf" is listed above "Blue umbrella"'
+WHOLE = "stories/whole.md"
+WH = "- A6: who the board is for is a goal, no one does anything"
+WHOLE_OK = "# Whole milestone\n\n## Shown by the whole milestone\n" + WH + "\n"
+# a second milestone holding a seventh requirement, and its story
+A7 = ("## Where it's kept", "## Where it's found\n\n**A7. Each item says who found it.**\nFrom: screens/item.html "
                             "(3. One item)\n\n## Where it's kept")
 M2 = ("## Not in any milestone yet", "## Milestone 2: Who found it\nAfter it, the office can: see who found an item.\n"
-                                    "Requirements: A6\nFlows:\n- `who-found-it`: One item says who found it.\nParts:\n"
+                                    "Requirements: A7\nFlows:\n- `who-found-it`: One item says who found it.\nParts:\n"
                                     "- changes `The board`: who found it\n\n## Not in any milestone yet")
-M1_IDS = ("Requirements: A1, A2, A3, A4, A5", "Requirements: A1, A2, A3, A4, A5")
 STORY_4 = ("stories/04-see-who-found-it.md", "# See who found it\n\nShows: One item says who found it.\nDesign: "
-           "screens/item.html (3. One item)\n\n## Journey\nGiven an item is in the box\nWhen someone opens it\nThen it "
-           "says who found it\n\n## Scenarios\n1. Given an item is in the box, When someone opens it, Then it says who "
-           "found it (A6)\n\n## Changelog\n")
+           "screens/item.html (3. One item)\n\n## Journey\nGiven \"Blue umbrella\" is in the box\nWhen someone opens it\n"
+           "Then it says who found it\n\n## Scenarios\n1. Given \"Blue umbrella\" is in the box, When someone opens it, "
+           "Then it says who found it (A7)\n\n## Changelog\n")
 
 
 def accept(d, date):
@@ -45,9 +55,10 @@ def accept(d, date):
         f.write(dec.render(parsed))
 
 
-P1_SCENARIO = ("kept on the office's server (A1, A5)", "kept on the office's server (A1, A5)\n4. Given the board can't reach the office's server, When someone adds an item, "
-                                    "Then it isn't added and the board says so, so they can add it again "
-                                    "(accepted P1, December 9th, 2026)")
+P1_SCENARIO = ("kept on the office's server (A1, A5)",
+               "kept on the office's server (A1, A5)\n4. Given the board can't reach the office's server as someone "
+               "adds \"Blue umbrella\", When they choose \"Add to the board\", Then it isn't added and the board says "
+               "so, so they can add it again (accepted P1, December 9th, 2026)")
 
 # (row, the changes: (file, old, new), ("rename", from, to), ("remove", file), ("write", file, text) or ("accept",
 # date); the milestone checked; the FAILs it must print, each by its start; [] means it passes)
@@ -76,41 +87,32 @@ ROWS = [
      ["form: 01-add-a-found-item.md: no `Design:"]),
     ("a heading the form doesn't have", [(S2, "## Changelog", "## Notes\n\n## Changelog")], 1,
      ["form: 02-see-whats-in-the-box.md: line 15: a heading the form doesn't have"]),
-    ("sections out of order", [(S2, "## Scenarios\n1. Given items are waiting in the box, When anyone opens the board, "
-                                    "Then In the box shows each item with what it is and how many days it has waited "
-                                    "(A1, A2)\n2. Given several items are waiting, When anyone opens the board, Then the "
-                                    "newest is first (A1)\n\n## Changelog\n",
-                               "## Changelog\n\n## Scenarios\n1. Given items are waiting in the box, When anyone opens "
-                               "the board, Then In the box shows each item with what it is and how many days it has "
-                               "waited (A1, A2)\n2. Given several items are waiting, When anyone opens the board, Then "
-                               "the newest is first (A1)\n")], 1,
+    ("sections out of order", [(S2, "## Scenarios\n" + SC_1 + "\n2. " + SC_2 + " (A1)\n\n## Changelog\n",
+                               "## Changelog\n\n## Scenarios\n" + SC_1 + "\n2. " + SC_2 + " (A1)\n")], 1,
      ["form: 02-see-whats-in-the-box.md: the sections are ['Journey', 'Changelog', 'Scenarios']"]),
     ("a Journey with no When", [(S2, "When someone opens the board on their phone\n", "")], 1,
      ["form: 02-see-whats-in-the-box.md: the Journey isn't"]),
-    ("a scenario with no trace", [(S2, NEWEST, "Then the newest is first")], 1,
+    ("a scenario with no trace", [(S2, NEWEST, UNTRACED)], 1,
      ["form: 02-see-whats-in-the-box.md: line 13: not a scenario"]),
-    ("a scenario not Given … When … Then …", [(S2, "2. Given several items are waiting, When anyone opens the board, "
-                                                   "Then the newest is first", "2. The newest is first")], 1,
+    ("a scenario not Given … When … Then …", [(S2, "2. " + SC_2, "2. The scarf is listed first")], 1,
      ["form: 02-see-whats-in-the-box.md: line 13: scenario 2 isn't Given"]),
-    ("scenario numbers not rising", [(S2, "2. Given several", "1. Given several")], 1,
+    ("scenario numbers not rising", [(S2, '2. Given "Grey wool scarf"', '1. Given "Grey wool scarf"')], 1,
      ["form: 02-see-whats-in-the-box.md: line 13: scenario 1 comes after 1"]),
-    ("a scenario number dropped, the rest kept", [(S1, "2. Given someone can't take a photo, When they add what it is "
-                                                       "and where they found it, Then the item is added without a photo "
-                                                       "(A3)\n", "")], 1, []),
+    ("a scenario number dropped, the rest kept", [(S1, "2. " + SC_1_2 + " (A3)\n", "")], 1, []),
     ("a Changelog line not `- <what changed>`", [(S3, "## Changelog\n", "## Changelog\nScenario 2 reworded.\n")], 1,
      ["form: 03-mark-an-item-claimed.md: line 16: a Changelog line"]),
     ("a Changelog line, right", [(S3, "## Changelog\n", "## Changelog\n- December 9th, 2026: scenario 2 says the item "
                                                          "leaves In the box\n")], 1, []),
     # ids
-    ("an id that is no requirement", [(S2, NEWEST, "Then the newest is first (A9)")], 1,
+    ("an id that is no requirement", [(S2, NEWEST, UNTRACED + " (A9)")], 1,
      ["ids: 02-see-whats-in-the-box.md scenario 2: A9 is no requirement"]),
-    ("an id of another milestone", [(REQ,) + A6, (MS,) + M2, (S2, NEWEST, "Then the newest is first (A1, A6)")], 1,
-     ["ids: 02-see-whats-in-the-box.md scenario 2: A6 isn't one of Milestone 1's requirements"]),
-    ("an earlier milestone's stories beside this one's", [(REQ,) + A6, (MS,) + M2, ("write",) + STORY_4], 2, []),
+    ("an id of another milestone", [(REQ,) + A7, (MS,) + M2, (S2, NEWEST, UNTRACED + " (A1, A7)")], 1,
+     ["ids: 02-see-whats-in-the-box.md scenario 2: A7 isn't one of Milestone 1's requirements"]),
+    ("an earlier milestone's stories beside this one's", [(REQ,) + A7, (MS,) + M2, ("write",) + STORY_4], 2, []),
     ("a later milestone's story beside this one's: its ids aren't this milestone's",
-     [(REQ,) + A6, (MS,) + M2, ("write",) + STORY_4], 1,
-     ["ids: 04-see-who-found-it.md scenario 1: A6 isn't one of Milestone 1's requirements"]),
-    ("a trace not `(A<n>, A<n>)`", [(S2, NEWEST, "Then the newest is first (A1 and A2)")], 1,
+     [(REQ,) + A7, (MS,) + M2, ("write",) + STORY_4], 1,
+     ["ids: 04-see-who-found-it.md scenario 1: A7 isn't one of Milestone 1's requirements"]),
+    ("a trace not `(A<n>, A<n>)`", [(S2, NEWEST, UNTRACED + " (A1 and A2)")], 1,
      ["ids: 02-see-whats-in-the-box.md scenario 2: `(A1 and A2)` isn't"]),
     ("a proposal still open, traced as accepted", [(S1,) + P1_SCENARIO], 1,
      ["ids: 01-add-a-found-item.md scenario 4: P1 isn't a proposal the owner accepted on December 9th, 2026"]),
@@ -127,12 +129,11 @@ ROWS = [
     ("Design: naming the row by another name", [(S1, "(2. Add a found item)", "(2. Add an item)")], 1,
      ["design: 01-add-a-found-item.md"]),
     # number
-    ("a number no requirement or screen gives", [(S2, NEWEST, "Then the newest is first, up to 30 items (A1)")], 1,
+    ("a number no requirement or screen gives", [(S2, NEWEST, UNTRACED + ", up to 30 items (A1)")], 1,
      ["number: 02-see-whats-in-the-box.md: 30"]),
-    ("a number a screen gives, right", [(S2, NEWEST, "Then the newest is first, one 3 days old after one 1 day old (A1)")],
-     1, []),
+    ("a number a screen gives, right", [(S2, NEWEST, UNTRACED + ", 3 days after 1 day (A1)")], 1, []),
     # marks
-    ("a ` *` mark on an id", [(S2, NEWEST, "Then the newest is first (A1 *)")], 1,
+    ("a ` *` mark on an id", [(S2, NEWEST, UNTRACED + " (A1 *)")], 1,
      ["marks: 02-see-whats-in-the-box.md line 13: a ` *` mark"]),
     ("a ` *` mark on a scenario", [(S2, NEWEST, NEWEST + " *")], 1,
      ["marks: 02-see-whats-in-the-box.md line 13: a ` *` mark"]),
@@ -156,15 +157,81 @@ ROWS = [
     ("a quote of a Wants line, right", [(S3, "Then the board keeps it as claimed (A4, A5)",
                                          "Then the board keeps it as claimed, as \"Call the button 'Mark claimed'.\" "
                                          "says (A4, A5)")], 1, []),
-    ("a screen's words quoted, right", [(S1, "When they add what it is, where they found it and a photo,",
-                                         'When they add what it is, where they found it and a photo and choose '
-                                         '"Add to the board",')], 1, []),
+    ("a screen's words quoted, right", [(S1, 'and choose "Add to the board", Then',
+                                         'and choose "Add to the board" or "Take a photo", Then')], 1, []),
     ("a Ruled out term", [(S3, "Then the board keeps it as claimed (A4, A5)",
                            "Then the board keeps it as claimed, with no need to confirm first (A4, A5)")], 1,
      ["term: 03-mark-an-item-claimed.md line 13 uses a Ruled out term: confirm first"]),
     ("a Ruled out term in another case, in the title", [(S3, "# Mark an item claimed", "# Mark an item claimed, Confirm "
                                                                                        "First")], 1,
      ["term: 03-mark-an-item-claimed.md line 1 uses a Ruled out term: confirm first"]),
+    # action: a When is something someone or something does, never only looking
+    ("a When that only looks", [(S2, SC_2, SC_2.replace(WHEN_2, "When anyone looks at what the box holds,"))], 1,
+     ["action: 02-see-whats-in-the-box.md scenario 2: the When \"anyone looks at what the box holds\""]),
+    ("a When that only sees", [(S2, SC_2, SC_2.replace(WHEN_2, "When anyone sees the board,"))], 1,
+     ["action: 02-see-whats-in-the-box.md scenario 2: the When \"anyone sees the board\""]),
+    ("a When that does something, then looks, right",
+     [(S2, SC_2, SC_2.replace(WHEN_2, "When anyone opens the board and looks at it,"))], 1, []),
+    ("a When holding `view` as a noun, right",
+     [(S2, SC_2, SC_2.replace(WHEN_2, "When anyone scrolls the scarf out of view,"))], 1, []),
+    ("a When holding `to see` as its purpose, right",
+     [(S2, SC_2, SC_2.replace(WHEN_2, "When anyone opens the board to see it,"))], 1, []),
+    ("the Journey's When only looks", [(S2, "When someone opens the board on their phone\n",
+                                       "When someone looks at the board on their phone\n")], 1,
+     ["action: 02-see-whats-in-the-box.md the Journey: the When \"someone looks at the board on their phone\""]),
+    # concrete: a Given carries a number, a quoted text or a name from the design
+    ("a Given with nothing concrete", [(S2, 'Given "Grey wool scarf" was added today and "Blue umbrella" 3 days ago',
+                                       "Given an item was added today")], 1,
+     ["concrete: 02-see-whats-in-the-box.md scenario 2: the Given \"an item was added today\""]),
+    ("a Given naming only the app", [(S2, 'Given "Grey wool scarf" was added today and "Blue umbrella" 3 days ago',
+                                      "Given Found It is open")], 1,
+     ["concrete: 02-see-whats-in-the-box.md scenario 2: the Given \"Found It is open\""]),
+    ("a Given with a number, right", [(S2, 'Given "Grey wool scarf" was added today and "Blue umbrella" 3 days ago',
+                                      "Given 3 items are waiting")], 1, []),
+    ("a Given with a board row's name, right", [(S2, 'Given "Grey wool scarf" was added today and "Blue umbrella" 3 '
+                                                    'days ago', "Given the board is open on In the box")], 1, []),
+    ("a Given with a name a screen shows, right", [(S2, 'Given "Grey wool scarf" was added today and "Blue umbrella" 3 '
+                                                       'days ago', "Given someone added Blue umbrella today")], 1, []),
+    ("the Journey's Given with nothing concrete",
+     [(S2, 'Given the box holds "Blue umbrella" for 3 days, "Car keys on a red ring" for 1 day and "Grey wool scarf" '
+           'from today', "Given things left behind have been added")], 1,
+     ["concrete: 02-see-whats-in-the-box.md the Journey: the Given \"things left behind have been added\""]),
+    # duplicate: one moment is one scenario
+    ("two scenarios with one Given and one When",
+     [(S2, "2. " + SC_2 + " (A1)", '2. Given the box holds "Blue umbrella" for 3 days and "Car keys on a red ring" for '
+                                   '1 day, ' + WHEN_2 + ' Then "Blue umbrella" is listed above "Car keys on a red '
+                                                        'ring" (A1)')], 1,
+     ["duplicate: 02-see-whats-in-the-box.md scenario 2 has the Given and the When of 02-see-whats-in-the-box.md "
+      "scenario 1"]),
+    ("a scenario of another story with that Given and When",
+     [(S3, "(A4, A5)\n\n## Changelog", '(A4, A5)\n3. Given the box holds "Blue umbrella" for 3 days and "Car keys on a '
+                                      'red ring" for 1 day, ' + WHEN_2 + ' Then it shows the two items (A2, A4)\n\n'
+                                                                         '## Changelog')], 1,
+     ["duplicate: 03-mark-an-item-claimed.md scenario 3 has the Given and the When of 02-see-whats-in-the-box.md "
+      "scenario 1"]),
+    # whole: a requirement no behaviour shows, listed with an id and a reason
+    ("whole.md, right", [("write", WHOLE, WHOLE_OK)], 1, []),
+    ("a whole line with no reason", [("write", WHOLE, WHOLE_OK.replace(WH, "- A6:"))], 1,
+     ["whole: whole.md line 4: not `- A<n>: <why>`"]),
+    ("a whole line with a one-word reason", [("write", WHOLE, WHOLE_OK.replace(WH, "- A6: goal"))], 1,
+     ["whole: whole.md line 4: not `- A<n>: <why>`"]),
+    ("a whole line with no id", [("write", WHOLE, WHOLE_OK.replace(WH, "- who it is for is a goal"))], 1,
+     ["whole: whole.md line 4: not `- A<n>: <why>`"]),
+    ("a whole id that is no requirement", [("write", WHOLE, WHOLE_OK.replace("A6", "A9"))], 1,
+     ["whole: whole.md line 4: A9 is no requirement"]),
+    ("a whole id of a later milestone", [(REQ,) + A7, (MS,) + M2, ("write", WHOLE, WHOLE_OK.replace("A6", "A7"))], 1,
+     ["whole: whole.md line 4: A7 isn't one of Milestone 1's requirements"]),
+    ("a whole id listed twice", [("write", WHOLE, WHOLE_OK + WH + "\n")], 1,
+     ["whole: whole.md line 5: A6 is listed twice"]),
+    ("a whole.md heading the form doesn't have", [("write", WHOLE, WHOLE_OK + "\n## Notes\n")], 1,
+     ["whole: whole.md line 6: a heading the form doesn't have"]),
+    ("a whole.md without its heading", [("write", WHOLE, "# Whole milestone\n\n" + WH + "\n")], 1,
+     ["whole: whole.md has 0 `## Shown by the whole milestone` headings"]),
+    ("a whole.md without a title", [("write", WHOLE, "## Shown by the whole milestone\n" + WH + "\n")], 1,
+     ["whole: whole.md line 1: the first line isn't `# <title>`"]),
+    ("a Ruled out term in a whole reason", [("write", WHOLE, WHOLE_OK.replace("no one does anything",
+                                                                             "no need to confirm first"))], 1,
+     ["term: whole.md line 4 uses a Ruled out term: confirm first"]),
 ]
 
 

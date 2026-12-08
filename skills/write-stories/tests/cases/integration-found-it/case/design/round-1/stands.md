@@ -7,6 +7,7 @@
 - The button is called Mark claimed: "Call the button 'Mark claimed'." (design board comment on One item, phone, December 7th, 2026, owner, replaces "take it off the board")
 - Each item shows its days in the box: "Each item shows how many days it has been in the box." (decision page, December 7th, 2026, owner, accepted P2)
 - Kept on a small server the office already has: "On a small server the office already has" (decision page, December 7th, 2026, owner, Q1 picked)
+- Only the office uses it: "It's only for us in the office." (msg 5, office manager)
 
 ## Ruled out
 - Asking to confirm before an item comes off the board: "Taking an item off the board asks you to confirm first." (decision page, December 7th, 2026, owner, rejected P1)

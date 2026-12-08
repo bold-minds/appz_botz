@@ -28,5 +28,10 @@ From: screens/item.html (3. One item)
 **A5. The items and their photos are kept on a small server the office already has.**
 Said: "On a small server the office already has" (decision page, December 7th, 2026, owner, Q1 picked)
 
+## Who it's for
+
+**A6. The board is for the office team.**
+Said: "It's only for us in the office." (msg 5, office manager)
+
 ## Not requirements yet
 - Texting people when their thing turns up: Said: "Maybe one day it could text people when something of theirs turns up." (msg 4, office manager)

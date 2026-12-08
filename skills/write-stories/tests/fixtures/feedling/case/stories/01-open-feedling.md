@@ -1,17 +1,16 @@
 # Open Feedling
 
-Shows: You go to Feedling's page in the browser and your reader opens, just for you, with what this device keeps.
+Shows: You go to Feedling's page in the browser and your reader opens with what this device keeps.
 Design: screens/no-feeds.html (16. No feeds yet)
 
 ## Journey
-Given you have subscribed to feeds on this device
+Given you follow Marrow Garden Journal and The Slow Rail on this computer
 When you go to Feedling's page in the browser
-Then All items opens with every feed in one stream
+Then All items opens with "Saving bean seed for next spring" from Marrow Garden Journal and "The night train to the coast is back" from The Slow Rail
 
 ## Scenarios
-1. Given you have feeds on this device, When you go to Feedling's page in the browser on a computer or a phone, Then All items opens with every feed in one stream, as the old RSS reader did (A1, A2, A5)
-2. Given you have no feeds yet, When you open Feedling, Then the first screen welcomes you and offers one thing to do, Browse feeds (A33)
-3. Given Feedling is just for you, When you open it, Then your reader opens with nothing asked of you first (A3)
-4. Given you subscribed to feeds on your computer, When you open Feedling on your phone, Then the phone shows only the feeds the phone keeps (A4)
+1. Given you follow Marrow Garden Journal and The Slow Rail on this computer, When you go to Feedling's page in the browser, Then All items opens with "Saving bean seed for next spring" from Marrow Garden Journal and "The night train to the coast is back" from The Slow Rail (A2, A5)
+2. Given you have no feeds yet, When you go to Feedling's page in the browser on your phone, Then "Welcome to Feedling" shows with one button, Browse feeds (A2, A33)
+3. Given you subscribed to Marrow Garden Journal on your computer, When you go to Feedling's page in the browser on your phone, Then the phone shows "Welcome to Feedling" with Browse feeds, as it keeps only what you subscribed to on it (A4)
 
 ## Changelog

@@ -44,7 +44,9 @@ Input formats:
 - Stories: Markdown files named `<number>-<action>.md` with a numbered `## Scenarios` list; scenario 2 of story 03
   is `03-2`. Each scenario line names its requirement ids (write-stories ends each with `(A<n>, A<n>)`, or with
   `(accepted P<n>, <date>)` for a proposal the owner accepted). Other `.md` files beside them (decisions.md,
-  changes.md, what came back) hold no `## Scenarios` and are not stories.
+  changes.md, what came back) hold no `## Scenarios` and are not stories. A requirement no behaviour can show (a goal
+  or a constraint with no action) is covered, in `scenarios`, by a line `- <id>: <why>` under `## Shown by the whole
+  milestone` in any of those files (write-stories keeps it in `whole.md`) as well as by a scenario naming it.
 - Milestone design (the map): a `## Scenario → test` section, one line per scenario:
   ``- `03-2` part `TestStoreCancel` `` (kind `part`, `attach` or `flow`; the last field is the test's name in the repo).
 - Repo: test files are those whose path has `test`, `tests`, `spec`, `e2e` or `flow(s)` as a word. A mapped test
@@ -346,6 +348,25 @@ def parse_stories(paths, gap):
     return scen
 
 
+WHOLE_HEAD = "Shown by the whole milestone"
+WHOLE_LINE = re.compile(r"^\s*[-*]\s+(" + ID_PAT + r")\s*:\s*(\S.*)$")
+
+
+def parse_whole(paths):
+    """{id: reason} for each line `- <id>: <why>` under a `## Shown by the whole milestone` heading of any .md file in
+    the stories: a requirement no behaviour can show, covered by that list instead of a scenario. A line with no reason
+    is no coverage."""
+    out = {}
+    for f in story_files(paths):
+        for head, lines in sections(read(f)):
+            if head == WHOLE_HEAD:
+                for line in lines:
+                    m = WHOLE_LINE.match(line)
+                    if m:
+                        out.setdefault(m.group(1), m.group(2).strip())
+    return out
+
+
 MAP_LINE = re.compile(r"^\s*[-*]\s+`(\d+)-(\d+)`\s+(\S+)\s+`([^`]+)`")
 
 
@@ -589,9 +610,12 @@ def stage_scenarios(req_text, story_paths, ms_text, milestone, gap):
     scen = parse_stories(story_paths, g)
     if not scen:
         g("the stories hold no numbered scenario")
+    whole = parse_whole(story_paths)
     for i in dict.fromkeys(ids):
+        if i in whole:
+            continue
         if not any(re.search(r"(?<![\w\-])" + re.escape(i) + r"(?![\w\-])", t) for _, t in scen.values()):
-            g(f"requirement {i} is named by no scenario")
+            g(f"requirement {i} is named by no scenario nor by the `## {WHOLE_HEAD}` list")
     return scen
 
 

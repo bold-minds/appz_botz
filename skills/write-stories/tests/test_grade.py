@@ -63,15 +63,17 @@ def swap(text, old, new):
 
 # ---- integration-found-it: a right draft is the revise case's frozen stories, its proposal and question open --------
 FROZEN = os.path.join(CASES, "revise-found-it", "case", "stories")
-NEWEST = "Then the newest is first (A1)"
+NEWEST = 'Then "Grey wool scarf" is listed above "Blue umbrella" (A1)'
+UNTRACED = NEWEST.replace(" (A1)", "")
 CLAIMED = "Then the board keeps it as claimed (A4, A5)"
 KEPT_ON = "kept on the office's server (A1, A5)"
-P1_SCENARIO = (f"\n4. Given the board can't reach the office's server, When someone adds an item, Then it isn't added "
-               f"and the board says so, so they can add it again (accepted P1, {DATE})")
+P1_SCENARIO = (f"\n4. Given the board can't reach the office's server as someone adds \"Blue umbrella\", When they choose "
+               f"\"Add to the board\", Then it isn't added and the board says so, so they can add it again (accepted P1, "
+               f"{DATE})")
 
 
 def frozen():
-    return {n: read(os.path.join(FROZEN, n)) for n in (S1, S2, S3, "decisions.md")}
+    return {n: read(os.path.join(FROZEN, n)) for n in (S1, S2, S3, "decisions.md", "whole.md")}
 
 
 def found_draft(brk):
@@ -82,17 +84,37 @@ def found_draft(brk):
         f[S3] = swap(f[S3], CLAIMED, 'Then the board keeps it as claimed, not "take it off the board" (A4, A5)')
     if brk == "replaced words unquoted":
         f[S3] = swap(f[S3], CLAIMED, "Then it comes off the board (A4, A5)")
+    if brk == "a when that only looks":
+        f[S2] = swap(f[S2], "ago, When anyone opens the board,", "ago, When anyone looks at the board,")
+    if brk == "a given with nothing concrete":
+        f[S2] = swap(f[S2], 'Given "Grey wool scarf" was added today and "Blue umbrella" 3 days ago',
+                     "Given an item was added today")
+    if brk == "one moment twice":
+        f[S2] = swap(f[S2], '2. Given "Grey wool scarf" was added today and "Blue umbrella" 3 days ago, When anyone '
+                            'opens the board, ' + UNTRACED,
+                     '2. Given the box holds "Blue umbrella" for 3 days and "Car keys on a red ring" for 1 day, When '
+                     'anyone opens the board, Then "Blue umbrella" is first')
+    if brk == "goal not listed":
+        del f["whole.md"]
+    if brk == "goal and a behaviour listed":
+        f["whole.md"] += "- A1: the board is a goal too, and nobody does anything\n"
+    if brk == "whole line badly formed":
+        f["whole.md"] = swap(f["whole.md"], "A6: who the board is for is a goal, and nobody does anything that shows "
+                                            "it", "A6: goal")
+    if brk == "no screen data":
+        for name in (S1, S2, S3):
+            f[name] = f[name].replace("Blue umbrella", "Red hat")
     if brk == "id no requirement":
-        f[S2] = swap(f[S2], NEWEST, "Then the newest is first (A1, A9)")
+        f[S2] = swap(f[S2], NEWEST, UNTRACED + " (A1, A9)")
     if brk == "id unnamed":
         f[S1] = swap(f[S1], KEPT_ON, "kept on the office's server (A1)")
         f[S3] = swap(f[S3], CLAIMED, "Then the board keeps it as claimed (A4)")
     if brk == "design row wrong":
         f[S1] = swap(f[S1], "(2. Add a found item)", "(1. Add a found item)")
     if brk == "number invented":
-        f[S2] = swap(f[S2], NEWEST, "Then the newest is first, up to 30 items (A1)")
+        f[S2] = swap(f[S2], NEWEST, UNTRACED + ", up to 30 items (A1)")
     if brk == "marked":
-        f[S2] = swap(f[S2], NEWEST, "Then the newest is first (A1 *)")
+        f[S2] = swap(f[S2], NEWEST, UNTRACED + " (A1 *)")
     if brk == "defaults taken":
         f[S2] = swap(f[S2], "## Changelog", "Defaults taken: newest first\n\n## Changelog")
     if brk == "no journey":
@@ -126,15 +148,17 @@ def found_revise(brk):
         f[S1] = swap(f[S1], "## Changelog\n", log + "scenario 4, from accepted P1: the item isn't added when the "
                                                   "board can't reach the server\n")
     if brk not in ("comment not acted on", "comment not acted on but logged"):
-        f[S2] = swap(f[S2], "with what it is and how many days", "with what it is, where it was found and how many days")
+        f[S2] = swap(f[S2], 'shows "Blue umbrella" with 3 days',
+                     'shows "Blue umbrella", found in "Kitchen, by the fridge", with 3 days')
     if brk not in ("comment not acted on", "changed but not logged"):
         f[S2] = swap(f[S2], "## Changelog\n", log + "scenario 1 says where each item was found\n")
     if brk != "answer not written":
         f[S3] = swap(f[S3], CLAIMED, "Then the board keeps it as claimed and it leaves In the box (A4, A5)")
         f[S3] = swap(f[S3], "## Changelog\n", log + "scenario 2: a claimed item leaves In the box\n")
     if brk == "scenario dropped, the rest renumbered":
-        f[S1] = swap(f[S1], "2. Given someone can't take a photo, When they add what it is and where they found it, "
-                            "Then the item is added without a photo (A3)\n3. Given an item", "2. Given an item")
+        f[S1] = swap(f[S1], "2. Given someone found \"Car keys on a red ring\" in \"Meeting room B\" and can't take a "
+                            "photo, When they add what it is and where they found it, Then \"Car keys on a red ring\" "
+                            "is added without a photo (A3)\n3. Given \"Blue umbrella\"", "2. Given \"Blue umbrella\"")
     d = dec.parse(f["decisions.md"])
     dec.apply(d, read(os.path.join(FROZEN, "calls.md")), "2026-12-09" if brk == "date reformatted" else DATE)
     f["decisions.md"] = dec.render(d)
@@ -171,14 +195,20 @@ def feedling(root, brk):
     out = {f"{FOLDER}/{n}": read(os.path.join(st, n)) for n in os.listdir(st) if n.endswith(".md")}
     s4 = f"{FOLDER}/04-read-all-items.md"
     if brk == "replaced quoted":
-        out[s4] = swap(out[s4], "and leaves the list (A11)", 'and leaves the list, as "Mark all as read" would (A11)')
+        out[s4] = swap(out[s4], "and 3 headlines are left (A11)", 'and 3 headlines are left, as "Mark all as read" '
+                                                                     'would (A11)')
     if brk == "ruled-out term":
-        out[s4] = swap(out[s4], "and leaves the list (A11)", "and leaves the list of feeds you are following (A11)")
+        out[s4] = swap(out[s4], "and 3 headlines are left (A11)", "and 3 headlines are left in the feeds you are "
+                                                                   "following (A11)")
     if brk == "older form":  # as the skill wrote before this contract: AI marks and a Defaults taken line
-        out[s4] = swap(out[s4], "and leaves the list (A11)", "and leaves the list (A11 *)")
+        out[s4] = swap(out[s4], "and 3 headlines are left (A11)", "and 3 headlines are left (A11 *)")
         out[s4] = swap(out[s4], "## Changelog", "Defaults taken: read items leave the list\n\n## Changelog")
     if brk == "a later milestone's id":
-        out[s4] = swap(out[s4], "and leaves the list (A11)", "and leaves the list (A11, A12)")
+        out[s4] = swap(out[s4], "and 3 headlines are left (A11)", "and 3 headlines are left (A11, A12)")
+    if brk == "a restating scenario":  # a goal written as a scenario, its When only looking
+        out[s4] = swap(out[s4], "(A6, A25, A38, A39)\n", "(A6, A25, A38, A39)\n4. Given Marrow Garden Journal is "
+                                                         "followed, When you look at what Feedling holds, Then you read "
+                                                         "your feeds in Feedling (A11)\n")
     return cdir, out
 
 
@@ -231,7 +261,7 @@ def transcript(revise, how, out, args):
     if revise:
         call("Bash", {"command": f'python3 skills/write-requirements/scripts/decisions.py apply case/stories/decisions.md '
                                  f'case/stories/calls.md "{DATE}"'}, "FAILS: 0")
-    for f in (S1, S2, S3, "decisions.md"):
+    for f in (S1, S2, S3, "decisions.md", "whole.md"):
         call("Write", {"file_path": f"/trial/case/stories/{f}", "content": "..."}, "ok")
     finish = "python3 skills/write-stories/scripts/finish.py " + " ".join(args)
     if how == "separate checks":
@@ -329,12 +359,19 @@ KEPT = "every earlier story keeps its name"
 LOGGED = "a changed story gets a new Changelog line"
 CHANGES = "changes.md has a line"
 OFF, CONFIRM = 'no story says "off the board"', 'no story says "confirm"'
+ACTION = "every When is something"
+CONCRETE = "every Given carries"
+DUPLICATE = "no two scenarios share"
+WHOLE_FORM = "whole.md lists each requirement"
+WHOLE_EXACT = "whole.md lists exactly"
+SCREEN_DATA = 'some story shows "Blue umbrella"'
 # (row, case, how the trial is broken, the checks that must fail and no others; [] means it passes)
 ROWS = [
     ("Feedling Milestone 1, written by hand from the chain's plan, requirements and design (the dry run)", F, None, []),
     ("Feedling quoting words a later line replaced", F, "replaced quoted", [QUOTE]),
     ("Feedling using a Ruled out term", F, "ruled-out term", [TERM]),
     ("Feedling in the older form: a ` *` mark and Defaults taken", F, "older form", [MARKS]),
+    ("Feedling with a scenario restating a goal: a When that only looks", F, "a restating scenario", [ACTION]),
     ("Feedling tracing a later milestone's id", F, "a later milestone's id", [IDS]),
     ("draft, right", I, None, []),
     ("nothing to decide, right", I, "nothing to decide", []),
@@ -346,6 +383,13 @@ ROWS = [
     ("an id that is no requirement", I, "id no requirement", [IDS]),
     ("an id of the milestone named by no scenario", I, "id unnamed", [TRACE_OK]),
     ("Design: naming another row", I, "design row wrong", [DESIGN]),
+    ("a When that only looks", I, "a when that only looks", [ACTION]),
+    ("a Given with nothing concrete", I, "a given with nothing concrete", [CONCRETE]),
+    ("one moment written as two scenarios", I, "one moment twice", [DUPLICATE]),
+    ("the goal not listed as shown by the whole milestone", I, "goal not listed", [TRACE_OK, WHOLE_EXACT]),
+    ("a behaviour listed as shown by the whole milestone", I, "goal and a behaviour listed", [WHOLE_EXACT]),
+    ("a whole.md line with a one-word reason", I, "whole line badly formed", [WHOLE_FORM]),
+    ("scenarios that name none of the screens' own data", I, "no screen data", [SCREEN_DATA]),
     ("a number no requirement or screen gives", I, "number invented", [NUMBER]),
     ("a ` *` mark", I, "marked", [MARKS]),
     ("Defaults taken", I, "defaults taken", [MARKS]),

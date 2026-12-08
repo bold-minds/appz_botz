@@ -9,8 +9,9 @@ each story's screen row from <design round>/board.md, and writes one self-contai
 nothing fetched), in the plan, system and tasks pages' look: a header (app, milestone, counts), one card per story in
 order (its title, its Shows line, its Journey as Given / When / Then, then each scenario as Given / When / Then with its
 id, such as 01-3, and its requirement-id chips, a chip's title giving the requirement's sentence, and the screen it is
-built in), then a "Requirement -> scenarios" table: every requirement the milestone carries and the scenarios that prove
-it. Light and dark; one column on a phone.
+built in), then, when `whole.md` lists any, a "Shown by the whole milestone" card (each requirement it covers, its sentence
+and the reason), then a "Requirement -> scenarios" table: every requirement the milestone carries and the scenarios that
+prove it (a listed one points to the card). Light and dark; one column on a phone.
 """
 import html
 import importlib.util
@@ -146,18 +147,32 @@ def build(folder, plan, n, req_folder, rnd):
             f'<h4>Journey</h4>{parts(" ".join(s["journey"]), "jny")}'
             f'<h4>Scenarios</h4><ol class="scns">{"".join(rows)}</ol></li>')
 
+    whole = {i: why for i, why in tr.parse_whole([folder]).items() if i in ms["ids"]}
+    wrows = "".join(f'<tr id="whole-{e(i.lower())}"><th scope="row">{chip(i)}</th><td class="rs">{e(said.get(i, ""))}'
+                    f'</td><td class="rp">{e(why)}</td></tr>' for i, why in whole.items())
     trs = []
     for i in ms["ids"]:
         got = proves.get(i, [])
-        links = "".join(f'<a class="sref" href="#s-{e(x)}">{e(x)}</a>' for x in got) \
-            or '<span class="none">no scenario yet</span>'
+        links = "".join(f'<a class="sref" href="#s-{e(x)}">{e(x)}</a>' for x in got)
+        if i in whole:
+            links += '<a class="sref" href="#whole">whole milestone</a>'
+        links = links or '<span class="none">no scenario yet</span>'
         trs.append(f'<tr id="req-{e(i.lower())}"><th scope="row"><span class="rid">{e(i)}</span></th>'
                    f'<td class="rs">{e(said.get(i, ""))}</td><td class="rp">{links}</td></tr>')
 
     title = f"The stories for {app}, Milestone {n}"
     meta = (f'{len(stories)} stor{"ies" if len(stories) != 1 else "y"} · {total} scenario'
             f'{"s" if total != 1 else ""} · {len(ms["ids"])} requirement{"s" if len(ms["ids"]) != 1 else ""}')
-    page = (TEMPLATE.replace("{{TITLE}}", e(title)).replace("{{APP}}", e(app))
+    if whole:
+        meta += f" · {len(whole)} shown by the whole milestone"
+        section = (f'<h2 id="whole">Shown by the whole milestone</h2><p class="sub">No one does anything that shows '
+                   f'these, so no scenario can: each says why.</p><div class="card"><table><tbody>{wrows}'
+                   f'</tbody></table></div>')
+        nav = '<a href="#whole">Shown by the whole milestone</a>'
+    else:
+        section = nav = ""
+    page = (TEMPLATE.replace("{{WHOLE}}", section).replace("{{NAV}}", nav)
+            .replace("{{TITLE}}", e(title)).replace("{{APP}}", e(app))
             .replace("{{MILESTONE}}", e(f"Milestone {n}: {ms['name']}" if ms["name"] else f"Milestone {n}"))
             .replace("{{META}}", e(meta)).replace("{{CARDS}}", "".join(cards)).replace("{{ROWS}}", "".join(trs)))
     return page, len(stories), total, len(ms["ids"])
@@ -263,12 +278,13 @@ tr:target{background:var(--chip)}
   <h1>{{TITLE}}</h1>
   <p class="lede">{{MILESTONE}}. Read it, and leave a note on anything: a story, a scenario, a line of it.</p>
   <p class="meta">{{META}}</p>
-  <nav><a href="#stories">The stories</a><a href="#trace">Requirement → scenarios</a></nav>
+  <nav><a href="#stories">The stories</a><a href="#trace">Requirement → scenarios</a>{{NAV}}</nav>
 </header>
 <main class="col">
   <h2 id="stories">The stories</h2>
   <p class="sub">One for each action someone takes. Each shows its happy path first, then every scenario with the requirements it shows; hold a requirement's name to read its sentence.</p>
   <ol class="stories">{{CARDS}}</ol>
+  {{WHOLE}}
   <h2 id="trace">Requirement → scenarios</h2>
   <p class="sub">Every requirement this milestone carries, and the scenarios that prove it.</p>
   <div class="card"><table><tbody>{{ROWS}}</tbody></table></div>

@@ -15,8 +15,10 @@ see:
               naming the input
   writes      every story in the contract's form, its scenarios tracing only the milestone's ids or a proposal the owner
               accepted on its date, its Design: a screen row of the board, no number no requirement or screen gives,
-              no ` *` or Defaults taken, no Ruled out term, no quote on a Replaced line (check-story.py); trace.py
-              scenarios GAPS: 0 (every id of the milestone named by a scenario); decisions.md passing `decisions.py
+              no ` *` or Defaults taken, no Ruled out term, no quote on a Replaced line, every When an action and
+              never only a look, every Given concrete, no two scenarios with one Given and one When, `whole.md` in its
+              form (check-story.py); trace.py scenarios GAPS: 0 (every id of the milestone named by a scenario, or
+              listed in `whole.md`); decisions.md passing `decisions.py
               check`; decide.html byte for byte what `decisions.py page` makes; stories.html byte for byte what
               `stories_page.py` makes; finish.py run after the last change to
               a story or decisions.md (transcript.jsonl; a write is an edit, a redirect, cp, mv, tee, `decisions.py
@@ -31,7 +33,9 @@ see:
               numbered after its story's highest; a story that changed has a new Changelog line, one that didn't has
               none, and earlier Changelog lines are kept
 And each case's expect.json facts: words no story may hold, as no requirement or screen gives them (`absent`); words a
-story or a scenario must hold, an answer or a comment written in (`contains`, by `<NN>` or `<NN>-<n>`).
+story or a scenario must hold, an answer or a comment written in (`contains`, by `<NN>` or `<NN>-<n>`); words some
+story must hold, a screen's own data a scenario shows (`somewhere`); the ids `whole.md` lists, exactly (`whole`: the
+requirements that are goals, which no behaviour shows).
 INFO lines report the time; they don't fail. Prints PASS or FAIL per check, then `FAILS: <n>` last; exits 1 when
 n > 0.
 """
@@ -165,7 +169,11 @@ else:
                        ("no number no requirement or screen gives", ("number:",)),
                        ("no ` *` and no Defaults taken", ("marks:",)),
                        ("no quote rests on a line stands.md doesn't list under ## Wants", ("quote:", "stands:")),
-                       ("no ## Ruled out term in a story", ("term:",))):
+                       ("no ## Ruled out term in a story", ("term:",)),
+                       ("every When is something someone or something does, never only looking", ("action:",)),
+                       ("every Given carries a number, a quoted text or a name from the design", ("concrete:",)),
+                       ("no two scenarios share a Given and a When", ("duplicate:",)),
+                       ("whole.md lists each requirement no behaviour shows with its id and a reason", ("whole:",))):
         mine = [x for x in fails if x.startswith(kinds)]
         check(cid, ran and not mine, "; ".join(mine)[:300] or ("" if ran else (out[-1:] or [p.stderr[-200:]])[0]))
 
@@ -174,8 +182,12 @@ else:
                         "--milestones", os.path.join(trial, plan_rel, "data", "milestones.md"), "--milestone", str(n)],
                        capture_output=True, text=True)
     out = p.stdout.strip().splitlines() or ["no output"]
-    check("trace.py scenarios: every id of the milestone named by a scenario (GAPS: 0)", out[-1] == "GAPS: 0",
-          "; ".join(out[:3])[:300])
+    check("trace.py scenarios: every id of the milestone named by a scenario or listed as shown by the whole milestone "
+          "(GAPS: 0)", out[-1] == "GAPS: 0", "; ".join(out[:3])[:300])
+    if "whole" in expect:
+        listed = set(re.findall(r"^- (A\d+): \S", read(os.path.join(out_dir, "whole.md")), re.M))
+        check(f"whole.md lists exactly the requirements no behaviour shows: {', '.join(expect['whole'])}",
+              listed == set(expect["whole"]), ", ".join(sorted(listed)) or "no whole.md")
 
     d = dec.parse(read(os.path.join(out_dir, "decisions.md")))
     probs = dec.problems(d) if d["title"] else ["no decisions.md with a `# Decisions: <app>` title"]
@@ -229,6 +241,8 @@ else:
     for words in expect.get("absent", []):
         hit = [name for name, t in texts.items() if words.lower() in t.lower()]
         check(f"no story says \"{words}\": no requirement or screen gives it", not hit, ", ".join(hit))
+    for words in expect.get("somewhere", []):
+        check(f"some story shows \"{words}\", a screen's own data", any(words.lower() in t.lower() for t in texts.values()))
     for where, words_list in expect.get("contains", {}).items():
         num, _, sc = where.partition("-")
         name = next((x for x in now if x.startswith(num + "-")), None)
