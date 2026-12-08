@@ -15,3 +15,7 @@ Kept from build-task's `standard/`: the Taskfile (Taskfile, never Makefile), `sc
 The frame and part cases' right work was done by hand, following the skill, before any trial: the frame (94 lines changed against about 120) and the part (76 against about 90) each pass `task validate` in about 2 seconds and `finish.py` with `Ready: yes`; those trees are the fixtures the unit tests and the next cases build on.
 
 Unit only: `test_check_code.py` (38 rows and 6 tests), `test_finish.py` (8 tests), `test_grade.py` (16 rows and the right trial of each case), 81 s together, most of it each row's Go runs. No trials run yet. One try per case, new arm, is estimated at about $0.80: plan-tasks' writing cases are estimated at $0.15 to $0.20 each; the frame here writes and runs more (the standard installed, three stand-ins, a flow test, the checks), about $0.35; the part about $0.25; the passing-tests chaos case about $0.15; the not-approved case writes nothing, about $0.05. `both` arms, about $1.60.
+
+## 2026-12-08: first trial run
+
+`2026-12-08-v1`, new arm, 1 try per case: 5 of 5 ($1.06): two frame tasks (the first on an empty repo, the second on the first merged), a part, a task whose tests pass before any code (a question, nothing committed), and a task whose inputs aren't approved or merged (four Missing lines).
