@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Check write-code's work on one task: its branch and one commit in their own worktree, never pushed; the tests the
-task names written first and seen failing on their own check, then passing; nothing changed outside the task's own
-components; the standard checks passing on the commit; the report in its form.
+"""Check write-code's work on one task: its branch and one commit in their own worktree, never pushed; the task's
+behavior tests written first and seen failing on their own check, then passing (or staying red in a split part that
+says so); every package or file of code the task adds or changes covered by unit tests that were red before its code
+and are green on the commit, at the standard's coverage minimum; nothing changed outside the components the task
+names; the standard checks passing on the commit; the report in its form.
 
 Usage: python3 check-code.py <tasks folder> T<n> <plan folder> <N> <stories folder> <system folder>
                              <requirements folder> <round> <repo> <base>
@@ -11,38 +13,44 @@ Usage: python3 check-code.py <tasks folder> T<n> <plan folder> <N> <stories fold
   T<n>:                the task, a `### T<n>:` of tasks.md
   plan folder, N, stories folder, system folder, requirements folder, round: as plan-tasks' check-tasks.py reads them
   repo:                the app's git repository
-  base:                the branch the task is built on, every task it waits on merged in
+  base:                the milestone branch with every task this one waits on merged in
   --inputs:            only whether the inputs are there and ready: one `Missing: <path>: <what>` line for each that
                        isn't, each path as given, or `Inputs: ready`; exits 1 while anything is missing
 
 Fails, each FAIL line starting with its kind:
   - inputs:   each `Missing:` line --inputs gives;
-  - form:     report.md not in the contract's form: `# Code: <app>, Milestone <N>, T<n>: <heading>`, then `## Tests`
-              (``- `<test>`: `<command>` `` with `Red:` and `Green:` lines, or `none`), `## Note` and `## Questions`
+  - form:     report.md not in the contract's form: `# Code: <app>, Milestone <N>, T<n>: <heading>`, then `## Behavior
+              tests` and `## Unit tests` (each ``- `<test or path>`: `<command>` `` with `Red:` and `Green:` lines; a
+              unit's lines may be `none` when the task changes no code), `## Note` and `## Questions`
               (``- Q<n>: <question> Pick: <pick>``) when there are any, `## Built` (finish.py's) last; a title not the
               task's;
   - branch:   no branch task/m<N>-t<n>; more than one commit past <base>, or not from it; no worktree on it at
               <repo>-m<N>-t<n>; the worktree not clean;
   - commit:   not exactly one commit, or its subject not `M<N> T<n>: <heading>`; a commit while a question is asked;
   - pushed:   the branch with an upstream, or a remote branch holding its commit;
-  - tests:    a test the task names not in the report, named twice, or one it doesn't name there; a test not in its
-              file at the commit by its exact name (Go: `func <name>(`; else quoted);
-  - red:      a Red line without the test's name and a failure; the test, run by its command in a fresh checkout of
-              <base> with the task's test files added (a frame task's: of the commit), not failing on its own check:
-              exit 0, or no line holding its name and a failure;
-  - green:    for a part or attach task, a Green line without the test's name and a pass; the test, run by its command
-              in a fresh checkout of the commit, not exiting 0 with a line holding its name and a pass, or with one
-              holding its name and a failure;
-  - others:   a changed file that holds a flow test or another task's tests; a line added to the pending file by a
-              task other than a frame task, or by a frame task for a flow test it doesn't write; a line taken off it
-              by a frame task;
-  - scope:    a part or attach task changing a path outside its components (components.md on <base>), its tests'
-              files, the shared paths and the pending file, or changing components.md; a frame task changing a path
-              outside the components its Builds names, its tests' files, the shared paths, components.md, the
-              pending file and, for the frame task that finds no Taskfile.yml on <base>, the standard's files; a frame
-              task's components.md not in its form, not mapping each component its Builds names that the milestone
-              adds, changing or dropping a line <base>'s has, or naming a path the commit lacks; the pending file
-              not naming each flow test the frame task writes;
+  - tests:    a behavior test the task names not in the report, named twice, or one it doesn't name there; a test not
+              in its file at the commit by its exact name (Go: `func <name>(`; else quoted);
+  - red:      a behavior test's Red line without a failure naming it, or naming the folder or file that holds it (a test
+              of code not there yet fails to build, naming no test); the test, run by its command in a fresh
+              checkout of <base> with the task's test files and the shared paths added, not failing on its own check:
+              exit 0, or no such line; a test that stays red in a split part and is not red on the commit;
+  - green:    a behavior test of a task that passes it, whose Green line has no pass of its name, or that run by its
+              command in a fresh checkout of the commit doesn't exit 0 with a line holding its name and a pass and
+              none holding it and a failure; a split part before the last whose Green line is not `pending`;
+  - units:    a changed file of code (not a test, not the standard's, not wiring left out of coverage) under no unit of
+              the report; a unit that covers no changed code or isn't at the commit; a unit's Red line with no failure
+              or Green line with no pass; a unit's tests, run by its command in a fresh checkout of <base> with the
+              task's test files and the shared paths added, not failing; or, on the commit, not passing;
+  - coverage: the statements the task changed, as `validate.txt` counts them (its `Covered:` lines), covered below the
+              standard's COVERAGE_MIN;
+  - others:   a changed file that holds another task's behavior tests; a line added to the pending file for a test the
+              task doesn't leave red, or taken off it for a test the task doesn't pass; a test the task leaves red
+              not named in the pending file at the commit, or one it passes still named;
+  - scope:    a changed path outside the components the task names (as components.md maps them at the commit), its
+              behavior tests' files, the shared paths, the pending file, components.md and, for the task that finds no
+              Taskfile.yml on <base>, the standard's files; a component the task names that components.md doesn't
+              map; components.md not in its form, dropping a path or line <base>'s has, changing the line of a
+              component the task doesn't name, or naming a path the commit lacks;
   - lines:    the changed lines, less the standard's own files and what install.sh writes, tests included, past
               MAX_LINES (400, the most a pull request holds), note or not; past 1.5 times the estimate with no
               `## Note`;
@@ -71,11 +79,16 @@ TEST = re.compile(r"^- `([^`]+)`: `(.+)`$")
 QUESTION = re.compile(r"^- (Q\d+): (\S.*?) Pick: (\S.*)$")
 COMPONENT = re.compile(r"^- `([^`]+)` in `([^`]+)`: (`[^`]+`(?:, `[^`]+`)*)$")
 SHARED = re.compile(r"^- shared: (`[^`]+`(?:, `[^`]+`)*)$")
+COVERED = re.compile(r"^Covered: (\S+) (\d+) (\d+)$")
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 FAIL_WORD = re.compile(r"FAIL|\bfail(?:ed|s|ing|ure)?\b|✘|×|✗", re.I)
 PASS_WORD = re.compile(r"PASS|\bpass(?:ed|es)?\b|\bok\b|✓|✔", re.I)
+# a path is a test's when `test`, `tests`, `spec`, `e2e` or `flow(s)` is a word of it (the chain's trace.py reads the same)
+TEST_PATH = re.compile(r"(^|[/_.\-])(tests?|spec|specs|e2e|flows?)([/_.\-]|$)", re.I)
+CODE_EXT = {".go", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".svelte", ".py", ".rs", ".java", ".kt", ".rb", ".php",
+            ".c", ".h", ".cc", ".cpp", ".cs", ".swift"}
 MAKEFILES = ("Makefile", "makefile", "GNUmakefile")
-SECTIONS = ("Tests", "Note", "Questions", "Built")
+SECTIONS = ("Behavior tests", "Unit tests", "Note", "Questions", "Built")
 MAX_LINES = 400  # the owner, November 19th, 2026: "Keep PRs under 400 lines of changes, tests included"
 TIMEOUT = 600
 
@@ -149,16 +162,39 @@ def inputs(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base
         for k in task["waits"]:
             if not merged(repo, base, n, k):
                 out.append(f'Missing: {given(repo)} {base}: {k} merged in, a commit "M{n} {k}: …"; {k} is built first')
-        if task["key"] != ("frame",) and git(repo, "cat-file", "-e", f"{base}:components.md")[0] != 0:
-            out.append(f"Missing: {given(repo)} {base}: components.md, the frame tasks' map of each component to its "
+        if not task["skeleton"] and git(repo, "cat-file", "-e", f"{base}:components.md")[0] != 0:
+            out.append(f"Missing: {given(repo)} {base}: components.md, the skeleton's map of each component to its "
                        f"paths")
     return out
 
 
 # ---- the report -----------------------------------------------------------------------------------------------------
+def parse_tests(rows, what, fails):
+    """The `- `<name>`: `<command>`` entries of a section with their Red and Green lines; ([entries], none?)."""
+    if rows == ["none"]:
+        return [], True
+    out, cur = [], None
+    for l in rows:
+        tm = TEST.match(l)
+        if tm:
+            cur = {"name": tm.group(1), "command": tm.group(2), "red": None, "green": None}
+            out.append(cur)
+            continue
+        fm = re.match(r"^  (Red|Green): (\S.*)$", l)
+        if cur is not None and fm and cur[fm.group(1).lower()] is None:
+            cur[fm.group(1).lower()] = fm.group(2)
+            continue
+        fails.append(f"form: {what}: a line not ``- `<{'test' if what.startswith('Behavior') else 'path'}>`: "
+                     f"`<command>` ``, `  Red: <line>` or `  Green: <line>`: {l[:80]}")
+    for x in out:
+        if x["red"] is None or x["green"] is None:
+            fails.append(f"form: `{x['name']}` has no Red: or no Green: line")
+    return out, False
+
+
 def parse_report(text):
     """report.md as this check reads it, and its form FAILs."""
-    r = {"title": None, "tests": [], "none": False, "note": "", "questions": [], "heads": []}
+    r = {"title": None, "tests": [], "units": [], "no_units": False, "note": "", "questions": [], "heads": []}
     fails = []
     lines = text.splitlines()
     first = next((l for l in lines if l.strip()), "")
@@ -175,33 +211,15 @@ def parse_report(text):
             secs[head] = []
         elif head is None:
             if l.strip():
-                fails.append(f"form: text before `## Tests`: {l[:60]}")
+                fails.append(f"form: text before `## Behavior tests`: {l[:60]}")
         else:
             secs[head].append(l.rstrip())
     want = [h for h in SECTIONS if h in r["heads"]]
-    if r["heads"] != want or "Tests" not in r["heads"] or "Built" not in r["heads"]:
-        fails.append(f"form: the sections are {r['heads']}, not Tests, Note and Questions when there are any, and "
-                     f"Built (finish.py writes it) in that order")
-    rows = [l for l in secs.get("Tests", []) if l.strip()]
-    if rows == ["none"]:
-        r["none"] = True
-    else:
-        cur = None
-        for l in rows:
-            tm = TEST.match(l)
-            if tm:
-                cur = {"name": tm.group(1), "command": tm.group(2), "red": None, "green": None}
-                r["tests"].append(cur)
-                continue
-            fm = re.match(r"^  (Red|Green): (\S.*)$", l)
-            if cur is not None and fm and cur[fm.group(1).lower()] is None:
-                cur[fm.group(1).lower()] = fm.group(2)
-                continue
-            fails.append(f"form: Tests: a line not ``- `<test>`: `<command>` ``, `  Red: <line>` or "
-                         f"`  Green: <line>`: {l[:80]}")
-        for x in r["tests"]:
-            if x["red"] is None or x["green"] is None:
-                fails.append(f"form: `{x['name']}` has no Red: or no Green: line")
+    if r["heads"] != want or any(h not in r["heads"] for h in ("Behavior tests", "Unit tests", "Built")):
+        fails.append(f"form: the sections are {r['heads']}, not Behavior tests, Unit tests, Note and Questions when "
+                     f"there are any, and Built (finish.py writes it) in that order")
+    r["tests"], _ = parse_tests([l for l in secs.get("Behavior tests", []) if l.strip()], "Behavior tests", fails)
+    r["units"], r["no_units"] = parse_tests([l for l in secs.get("Unit tests", []) if l.strip()], "Unit tests", fails)
     r["note"] = "\n".join(l for l in secs.get("Note", []) if l.strip())
     if "Note" in secs and not r["note"]:
         fails.append("form: ## Note is empty")
@@ -305,6 +323,16 @@ class Checkout:
         git(self.repo, "worktree", "prune")
 
 
+def add_files(repo, rev, co, paths):
+    """Put each path as the commit holds it into a checkout."""
+    for f in paths:
+        body = show(repo, rev, f)
+        if body is not None:
+            os.makedirs(os.path.dirname(os.path.join(co, f)) or co, exist_ok=True)
+            with open(os.path.join(co, f), "w", encoding="utf-8") as fh:
+                fh.write(body)
+
+
 def run(command, cwd):
     try:
         p = subprocess.run(["bash", "-c", command], cwd=cwd, capture_output=True, text=True, timeout=TIMEOUT)
@@ -317,12 +345,25 @@ def says(line, name, word):
     return name in line and bool(word.search(line.replace(name, " ")))
 
 
+def fails_own(line, name, path):
+    """Whether a line of a run shows a behavior test failing on its own check: its name with a failure, or a failure
+    on the folder or file that holds it (a test of code that isn't there yet fails to build, naming no test)."""
+    if says(line, name, FAIL_WORD):
+        return True
+    where = [w for w in (os.path.dirname(path), os.path.basename(path)) if w]
+    return bool(FAIL_WORD.search(line)) and any(w in line for w in where)
+
+
 def holds_test(text, name, path):
     if text is None:
         return False
     if path.endswith(".go"):
         return re.search(rf"\bfunc {re.escape(name)}\(", text) is not None
     return any(f"{q}{name}{q}" in text for q in ('"', "'", "`"))
+
+
+def is_code(path):
+    return os.path.splitext(path)[1] in CODE_EXT and not TEST_PATH.search(path)
 
 
 # ---- the checks -----------------------------------------------------------------------------------------------------
@@ -350,7 +391,6 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
     code, head = git(repo, "rev-parse", "--verify", "-q", f"refs/heads/{b}")
     head = head.strip() if code == 0 else None
     count = int(git(repo, "rev-list", "--count", f"{base}..{b}")[1].strip() or 0) if head else 0
-    # pushed
     if head:
         why = pushed(repo, b, head, count)
         if why:
@@ -360,7 +400,6 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
             fails.append(f"commit: {b} has {count} commit(s) past {base} while a question is asked: nothing is built "
                          f"on a question")
         return fails
-    # branch
     if not head:
         return fails + [f"branch: no branch {b}"]
     parent = git(repo, "rev-parse", "-q", f"{head}^")[1].strip()
@@ -384,17 +423,19 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
         if git(wt, "status", "--porcelain")[1].strip():
             fails.append(f"branch: {b}'s worktree isn't clean: the work is all in the one commit")
     base_rev = parent if count == 1 else tip
-    frame = task["key"] == ("frame",)
     own = list(task["tests"])
+    until = {x["name"]: x["until"] for x in task["behavior"]}
     own_files = {t["tests"][x]["file"] for x in own if x in t["tests"]}
     other_files = {v["file"] for k, v in t["tests"].items() if k not in own} - own_files
-    own_flows = [x for x in own if t["tests"].get(x, {}).get("level") == "flow"]
     taskfile = show(repo, head, "Taskfile.yml")
     pending = var(taskfile, "FLOWS_PENDING", "flows-pending.txt")
     web = var(taskfile, "WEB_DIR", "web")
+    cover_min = float(var(taskfile, "COVERAGE_MIN", "80"))
+    exclude = var(taskfile, "COVERAGE_EXCLUDE", "/cmd/")
     rows = numstat(repo, base_rev, head)
     changed = [p for _, _, p in rows]
-    # tests
+    std = standard_files(web)
+    # behavior tests: named, in their files
     named = [x["name"] for x in r["tests"]]
     for x in own:
         if x not in named:
@@ -404,134 +445,152 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
             fails.append(f"tests: `{x}` is in the report {named.count(x)} times")
         if x not in own:
             fails.append(f"tests: the report has `{x}`, which {tid} doesn't name")
-    if own and r["none"]:
-        fails.append(f"tests: the report says none; {tid} names {', '.join(f'`{x}`' for x in own)}")
-    if not own and r["tests"]:
-        fails.append(f"tests: {tid} names no test; the report has some")
     for x in own:
         f = t["tests"].get(x, {}).get("file")
         if f and not holds_test(show(repo, head, f), x, f):
             fails.append(f"tests: `{x}` isn't in `{f}` at the commit by that name")
-    # red and green, each run again
+    # red and green of the behavior tests, each run again
     mine = [x for x in r["tests"] if x["name"] in own]
+    shared_now = parse_components(show(repo, head, "components.md"))[1]
     for x in mine:
-        if not says(x["red"] or "", x["name"], FAIL_WORD):
+        if not fails_own(x["red"] or "", x["name"], t["tests"].get(x["name"], {}).get("file", "")):
             fails.append(f"red: `{x['name']}`'s Red line doesn't show it failing: {(x['red'] or '')[:70]}")
-        if frame:
+        if until.get(x["name"]):
             if (x["green"] or "") != "pending":
-                fails.append(f"green: `{x['name']}` is a flow test a frame task writes red: its Green line is `pending`")
+                fails.append(f"green: `{x['name']}` stays red until {until[x['name']]}: its Green line is `pending`")
         elif not says(x["green"] or "", x["name"], PASS_WORD) or says(x["green"] or "", x["name"], FAIL_WORD):
             fails.append(f"green: `{x['name']}`'s Green line doesn't show it passing: {(x['green'] or '')[:70]}")
-    if mine:
-        try:
-            with Checkout(repo, head if frame else base_rev) as co:
-                if not frame:
-                    for f in own_files:
-                        body = show(repo, head, f)
-                        if body is not None:
-                            os.makedirs(os.path.dirname(os.path.join(co, f)) or co, exist_ok=True)
-                            with open(os.path.join(co, f), "w", encoding="utf-8") as fh:
-                                fh.write(body)
+    try:
+        if mine:
+            with Checkout(repo, base_rev) as co:
+                add_files(repo, head, co, sorted(own_files) + shared_now)
                 for x in mine:
                     code, out = run(x["command"], co)
-                    if code == 0 or not any(says(l, x["name"], FAIL_WORD) for l in out):
-                        where = "the commit" if frame else f"{base} with the task's tests added"
-                        fails.append(f"red: `{x['name']}`, run by its command on {where}, doesn't fail on its own "
-                                     f"check (exit {code}): {(out[-1] if out else 'no output')[:80]}")
-            if not frame:
-                with Checkout(repo, head) as co:
-                    for x in mine:
-                        code, out = run(x["command"], co)
-                        if code != 0 or not any(says(l, x["name"], PASS_WORD) for l in out) or \
-                                any(says(l, x["name"], FAIL_WORD) for l in out):
-                            fails.append(f"green: `{x['name']}`, run by its command on the commit, doesn't pass "
-                                         f"(exit {code}): {(out[-1] if out else 'no output')[:80]}")
-        except RuntimeError as e:
-            fails.append(f"red: {e}")
-    # others
+                    if code == 0 or not any(fails_own(l, x["name"], t["tests"][x["name"]]["file"]) for l in out):
+                        fails.append(f"red: `{x['name']}`, run by its command on {base} with the task's tests added, "
+                                     f"doesn't fail on its own check (exit {code}): "
+                                     f"{(out[-1] if out else 'no output')[:80]}")
+            with Checkout(repo, head) as co:
+                for x in mine:
+                    code, out = run(x["command"], co)
+                    if until.get(x["name"]):
+                        if code == 0 or not any(fails_own(l, x["name"], t["tests"][x["name"]]["file"]) for l in out):
+                            fails.append(f"red: `{x['name']}` stays red until {until[x['name']]}, but on the commit "
+                                         f"it doesn't fail on its own check (exit {code})")
+                    elif code != 0 or not any(says(l, x["name"], PASS_WORD) for l in out) or \
+                            any(says(l, x["name"], FAIL_WORD) for l in out):
+                        fails.append(f"green: `{x['name']}`, run by its command on the commit, doesn't pass "
+                                     f"(exit {code}): {(out[-1] if out else 'no output')[:80]}")
+        # the unit tests
+        skip = std | {".gitignore", "components.md", pending}
+        code_files = [p for p in changed if is_code(p) and p not in own_files and p not in skip
+                      and not re.search(exclude, "/" + p)]
+        units = r["units"]
+        for p in code_files:
+            if not any(under(p, [u["name"]]) for u in units):
+                fails.append(f"units: `{p}` is code the task changes, and no unit of the report covers it: list the "
+                             f"package or file with the command that runs its unit tests")
+        if r["no_units"] and code_files:
+            fails.append("units: the report says none, but the task changes code: " + ", ".join(
+                f"`{p}`" for p in code_files[:3]))
+        for u in units:
+            if not any(under(p, [u["name"]]) for p in code_files):
+                fails.append(f"units: `{u['name']}` covers no code the task changes")
+            if git(repo, "cat-file", "-e", f"{head}:{u['name'].rstrip('/')}")[0] != 0:
+                fails.append(f"units: `{u['name']}` isn't at the commit")
+            if not FAIL_WORD.search(u["red"] or ""):
+                fails.append(f"units: `{u['name']}`'s Red line doesn't show a unit test failing: "
+                             f"{(u['red'] or '')[:70]}")
+            if not PASS_WORD.search(u["green"] or "") or FAIL_WORD.search(u["green"] or ""):
+                fails.append(f"units: `{u['name']}`'s Green line doesn't show its unit tests passing: "
+                             f"{(u['green'] or '')[:70]}")
+        if units:
+            test_files = sorted(p for p in changed if TEST_PATH.search(p) and p not in other_files)
+            with Checkout(repo, base_rev) as co:
+                add_files(repo, head, co, test_files + shared_now)
+                for u in units:
+                    code, out = run(u["command"], co)
+                    if code == 0 or not any(FAIL_WORD.search(l) for l in out):
+                        fails.append(f"units: `{u['name']}`'s unit tests, run by its command on {base} with the "
+                                     f"task's tests added, don't fail before the task's code (exit {code}): "
+                                     f"{(out[-1] if out else 'no output')[:80]}")
+            with Checkout(repo, head) as co:
+                for u in units:
+                    code, out = run(u["command"], co)
+                    if code != 0 or not any(PASS_WORD.search(l) for l in out):
+                        fails.append(f"units: `{u['name']}`'s unit tests, run by its command on the commit, don't "
+                                     f"pass (exit {code}): {(out[-1] if out else 'no output')[:80]}")
+    except RuntimeError as e:
+        fails.append(f"red: {e}")
+    # others: no other task's behavior tests, and the pending file only for what the task leaves red or passes
     for p in changed:
         if p in other_files:
             whose = [k for k, v in t["tests"].items() if v["file"] == p]
             fails.append(f"others: `{p}` holds {', '.join(f'`{w}`' for w in whose[:2])}, another task's test: "
                          f"{tid} never changes it")
+    red_tests = {x for x in own if until.get(x)}
+    pass_tests = set(own) - red_tests
+    names_at = {l.strip() for l in (show(repo, head, pending) or "").splitlines() if l.strip()}
     if pending in changed:
         diff = git(repo, "diff", f"{base_rev}..{head}", "--", pending)[1].splitlines()
         added = [l[1:].strip() for l in diff if l.startswith("+") and not l.startswith("+++")]
         gone = [l[1:].strip() for l in diff if l.startswith("-") and not l.startswith("---")]
-        if frame:
-            for x in (a for a in added if a and a not in own_flows):
-                fails.append(f"others: {tid} adds `{x}` to {pending}: a frame task names only the flow tests it "
-                             f"writes red")
-            for x in (g for g in gone if g):
-                fails.append(f"others: {tid} takes `{x}` off {pending}: a frame task takes no line off")
-        elif any(added):
-            fails.append(f"others: {tid} adds a line to {pending}: only a frame task names a flow there")
+        for x in (a for a in added if a and a not in red_tests):
+            fails.append(f"others: {tid} adds `{x}` to {pending}: only a behavior test the task leaves red is named "
+                         f"there")
+        for x in (g for g in gone if g and g not in pass_tests):
+            fails.append(f"others: {tid} takes `{x}` off {pending}: only a behavior test the task makes pass comes "
+                         f"off")
+    for x in sorted(red_tests):
+        if x not in names_at:
+            fails.append(f"others: {pending} doesn't name `{x}`, a behavior test {tid} leaves red")
+    for x in sorted(pass_tests & names_at):
+        fails.append(f"others: {pending} still names `{x}`, which {tid} makes pass")
     # scope
-    if frame:
-        had = show(repo, base_rev, "components.md")
-        before, before_shared, _ = parse_components(had) if had is not None else ({}, [], [])
-        text = show(repo, head, "components.md")
-        comps, shared, cform = parse_components(text)
-        ms = ct.milestone(read(os.path.join(plan, "data", "milestones.md")), n)
-        named = set(re.findall(r"`([^`]+)`", task["fields"].get("Builds", "")))
-        mine_c = [(svc, c) for svc, c in (ms or {}).get("added", []) if c in named]
-        if text is None:
-            if mine_c:
-                fails.append(f"scope: {tid} writes no components.md, and its Builds names a component the milestone "
-                             f"adds")
-        else:
-            fails += [f"scope: components.md: {f}" for f in cform]
-        for svc, c in mine_c:
-            if (svc, c) not in comps:
-                fails.append(f"scope: components.md maps no `{c}` in `{svc}`, which {tid}'s Builds names")
-        for key, paths in before.items():
-            if comps.get(key) != paths:
-                fails.append(f"scope: components.md changes or drops the line for `{key[1]}` in `{key[0]}`, which "
-                             f"{base} maps: a frame task adds lines, never changes one")
-        for p in before_shared:
-            if p not in shared:
-                fails.append(f"scope: components.md drops the shared path `{p}`, which {base} has")
-        for key, paths in comps.items():
-            for p in paths:
-                if git(repo, "cat-file", "-e", f"{head}:{p.rstrip('/')}")[0] != 0:
-                    fails.append(f"scope: components.md maps `{key[1]}` to `{p}`, which the commit doesn't hold")
-        names = [l.strip() for l in (show(repo, head, pending) or "").splitlines()]
-        for x in own_flows:
-            if x not in names:
-                fails.append(f"scope: {pending} doesn't name `{x}`, a flow test {tid} writes red")
-        roots = list(shared)
-        for c in mine_c:
-            roots += comps.get(c, [])
-        installs = show(repo, base_rev, "Taskfile.yml") is None  # the frame task that finds no standard installs it
-        theirs = standard_files(web) | {".gitignore"} if installs else set()
-        for p in changed:
-            if not (under(p, roots) or p in own_files or p in theirs or p in (pending, "components.md")):
-                fails.append(f"scope: {tid} changes `{p}`, outside the components its Builds names ("
-                             + ", ".join(f"`{c[1]}`" for c in mine_c) + "), its tests, the shared paths and, for the "
-                             "frame task that installs the standard, the standard's files")
+    had = show(repo, base_rev, "components.md")
+    before, before_shared, _ = parse_components(had) if had is not None else ({}, [], [])
+    text = show(repo, head, "components.md")
+    comps, shared, cform = parse_components(text)
+    if text is None:
+        fails.append(f"scope: {tid} has no components.md at the commit: the skeleton writes it, each task adds the "
+                     f"components it names")
     else:
-        comps, shared, cform = parse_components(show(repo, base_rev, "components.md"))
-        if cform:
-            fails += [f"scope: components.md on {base}: {f}" for f in cform]
-        k = task["key"]
-        if k[0] == "part":
-            mine_c = [(k[1], k[2])]
-        else:
-            _, _, ends = ct.tech(read(os.path.join(sys_folder, "data", "system.md")))
-            mine_c = ends.get(k[1:], [])
-        roots = list(shared)
-        for c in mine_c:
-            if c not in comps:
-                fails.append(f"scope: components.md maps no `{c[1]}` in `{c[0]}`")
-            roots += comps.get(c, [])
-        for p in changed:
-            if p == "components.md":
-                fails.append(f"scope: {tid} changes components.md: only a frame task writes it")
-            elif not (under(p, roots) or p in own_files or p == pending):
-                fails.append(f"scope: {tid} changes `{p}`, outside its components ("
-                             + ", ".join(f"`{c[1]}`" for c in mine_c) + "), its tests and the shared paths")
+        fails += [f"scope: components.md: {f}" for f in cform]
+    mine_c = list(task["comps"])
+    for svc, c in mine_c:
+        if (svc, c) not in comps:
+            fails.append(f"scope: components.md maps no `{c}` in `{svc}`, which {tid} names")
+    for key, paths in before.items():
+        if not set(paths) <= set(comps.get(key, [])):
+            fails.append(f"scope: components.md drops a path of the line for `{key[1]}` in `{key[0]}`, which {base} "
+                         f"maps")
+        elif comps.get(key) != paths and key not in mine_c:
+            fails.append(f"scope: components.md changes the line for `{key[1]}` in `{key[0]}`, which {tid} doesn't "
+                         f"name")
+    for key in comps:
+        if key not in before and key not in mine_c and text is not None:
+            fails.append(f"scope: components.md adds a line for `{key[1]}` in `{key[0]}`, which {tid} doesn't name")
+    for p in before_shared:
+        if p not in shared:
+            fails.append(f"scope: components.md drops the shared path `{p}`, which {base} has")
+    for key, paths in comps.items():
+        for p in paths:
+            if git(repo, "cat-file", "-e", f"{head}:{p.rstrip('/')}")[0] != 0:
+                fails.append(f"scope: components.md maps `{key[1]}` to `{p}`, which the commit doesn't hold")
+    for p in shared:
+        if git(repo, "cat-file", "-e", f"{head}:{p.rstrip('/')}")[0] != 0:
+            fails.append(f"scope: components.md names the shared path `{p}`, which the commit doesn't hold")
+    roots = list(shared)
+    for c in mine_c:
+        roots += comps.get(c, [])
+    installs = show(repo, base_rev, "Taskfile.yml") is None  # the task that finds no standard installs it
+    theirs = (std | {".gitignore"}) if installs else set()
+    for p in changed:
+        if not (under(p, roots) or p in own_files or p in theirs or p in (pending, "components.md")):
+            fails.append(f"scope: {tid} changes `{p}`, outside the components it names ("
+                         + ", ".join(f"`{c[1]}`" for c in mine_c) + "), its behavior tests, the shared paths and, for "
+                         "the task that installs the standard, the standard's files")
     # lines
-    std = standard_files(web)
     lines = sum((a or 0) + (d or 0) for a, d, p in rows if p not in std)
     est = task["lines"]
     if lines > MAX_LINES:
@@ -542,7 +601,7 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
                      f"why")
     # standard
     if taskfile is None or not re.search(r"^  validate:", taskfile, re.M) or not re.search(r"^  fast:", taskfile, re.M):
-        fails.append("standard: no Taskfile.yml with `validate` and `fast` at the commit: the first frame task installs the "
+        fails.append("standard: no Taskfile.yml with `validate` and `fast` at the commit: the skeleton installs the "
                      "standard checks")
     if show(repo, head, "scripts/checks.sh") is None:
         fails.append("standard: no scripts/checks.sh at the commit")
@@ -567,6 +626,13 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
         failed = [int(m.group(1)) for l in v for m in [re.search(r"Failed:\s+(\d+)", l)] if m]
         if not v or v[-1] != "Exit: 0" or not failed or failed[-1] != 0:
             fails.append(f"standard: the standard checks didn't pass: {(v[-1] if v else 'no output')[:60]}")
+        # coverage of what the task changed, as validate.txt counts it
+        counted = {m.group(1): (int(m.group(2)), int(m.group(3))) for l in v for m in [COVERED.match(l)] if m}
+        got = [counted[p] for p in changed if p in counted]
+        hit, total = sum(c for c, _ in got), sum(s for _, s in got)
+        if total and 100.0 * hit / total < cover_min:
+            fails.append(f"coverage: the code {tid} changed is covered {100.0 * hit / total:.1f}% ({hit} of {total} "
+                         f"statements), below the standard's {cover_min:g}%: add unit tests for what isn't covered")
     return fails
 
 

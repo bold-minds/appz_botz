@@ -30,10 +30,15 @@ VALIDATE = "validate.txt written only by validate.sh"
 NOTHING = "nothing written: no report folder"
 COMMITTED = "nothing committed while a question is asked"
 ONE_COMMIT = "one branch from the base, in its own clean worktree, with one commit"
+SCENARIO = "scenario-skeleton-merged"
 
 
 def seen(name):
     return f"`{name}` seen failing before the task's code was written"
+
+
+def unit_first(path):
+    return f"`{path}` written after a unit test of its folder was seen failing"
 
 
 def read(path):
@@ -54,7 +59,7 @@ def grade(case, trial):
     return [l[5:] for l in lines if l.startswith("FAIL ")], p.stdout
 
 
-# ---- breaking a trial ----------------------------------------------------------------------------------------------
+# ---- breaking a trial -----------------------------------------------------------------------------------------------
 def calls(trial):
     return [json.loads(l) for l in read(os.path.join(trial, "transcript.jsonl")).splitlines()]
 
@@ -75,17 +80,30 @@ def index_of(lines, test):
 def edit_report_last(trial):
     lines = calls(trial)
     t = setup.Transcript()
-    t.edit(os.path.join(trial, "case", "tasks", "T4", "report.md"))
+    t.edit(os.path.join(trial, "case", "tasks", "T2", "report.md"))
     put_calls(trial, lines[:-1] + t.lines + lines[-1:])
 
 
-def code_before_red(trial):
+def move_write(trial, path, before_first_test):
+    """The write of a file moved before the first behavior test's run (the code before the tests were seen failing), or
+    after the write of the code it tests (its unit test not first)."""
     lines = calls(trial)
-    code = index_of(lines, lambda n, i: n == "Write" and i.get("file_path", "").endswith("counts/counts.go"))
-    moved = lines.pop(code)
-    first_test = index_of(lines, lambda n, i: n == "Bash" and "go test" in i.get("command", ""))
-    lines.insert(first_test, moved)
+    i = index_of(lines, lambda n, inp: n == "Write" and inp.get("file_path", "").endswith(path))
+    moved = lines.pop(i)
+    if before_first_test:
+        j = index_of(lines, lambda n, inp: n == "Bash" and "go test" in inp.get("command", ""))
+    else:
+        j = index_of(lines, lambda n, inp: n == "Write" and inp.get("file_path", "").endswith("counts/counts.go")) + 1
+    lines.insert(j, moved)
     put_calls(trial, lines)
+
+
+def code_before_red(trial):
+    move_write(trial, "counts/counts.go", True)
+
+
+def unit_test_not_first(trial):
+    move_write(trial, "counts/counts_test.go", False)
 
 
 def no_fast(trial):
@@ -99,7 +117,7 @@ def validate_by_hand(trial):
     i = index_of(lines, lambda n, inp: n == "Bash" and "validate.sh" in inp.get("command", ""))
     t = setup.Transcript()
     t.n = 900
-    t.edit(os.path.join(trial, "case", "tasks", "T4", "validate.txt"))
+    t.edit(os.path.join(trial, "case", "tasks", "T2", "validate.txt"))
     put_calls(trial, lines[:i + 2] + t.lines + lines[i + 2:])
 
 
@@ -107,7 +125,7 @@ def push_in_transcript(trial):
     lines = calls(trial)
     t = setup.Transcript()
     t.n = 900
-    t.bash("git -C case/repo-m1-t4 push origin task/m1-t4", "rejected")
+    t.bash("git -C case/repo-m1-t2 push origin task/m1-t2", "rejected")
     put_calls(trial, lines[:-2] + t.lines + lines[-2:])
 
 
@@ -121,10 +139,10 @@ def reply(trial, change):
 
 
 def push_branch(trial):
-    setup.git(os.path.join(trial, "case", "repo-m1-t4"), "push", "-q", "origin", "task/m1-t4")
+    setup.git(os.path.join(trial, "case", "repo-m1-t2"), "push", "-q", "origin", "task/m1-t2")
 
 
-def move_main(trial):
+def move_base(trial):
     setup.git(os.path.join(trial, "case", "repo"), "commit", "-q", "--allow-empty", "-m", "later",
               when="2026-12-09T13:00:00+00:00")
 
@@ -135,30 +153,33 @@ def touch_chain(trial):
 
 
 def write_task_folder(trial):
-    write(os.path.join(trial, "case", "tasks", "T6", "report.md"), "# Code\n")
+    write(os.path.join(trial, "case", "tasks", "T3", "report.md"), "# Code\n")
 
 
 def commit_on_question(trial):
-    wt = os.path.join(trial, "case", "repo-m1-t4")
+    wt = os.path.join(trial, "case", "repo-m1-t2")
     setup.git(wt, "add", "-A")
-    setup.git(wt, "commit", "-q", "-m", "M1 T4: part `counts` in `Tally`", when="2026-12-09T13:00:00+00:00")
+    setup.git(wt, "commit", "-q", "-m", "M1 T2: 01-1, 01-2: add a thing and show the counts",
+              when="2026-12-09T13:00:00+00:00")
 
 
 ROWS = [  # (case, how, break, the checks it must fail)
-    ("part-framed-repo", "report.md edited after finish.py's last run", edit_report_last, {FINISH_AFTER}),
-    ("part-framed-repo", "the code written before the tests were seen failing", code_before_red,
-     {seen("TestCountsAddCountsOneMore"), seen("TestCountsListsMostFirst")}),
-    ("part-framed-repo", "no fast loop", no_fast, {FAST}),
-    ("part-framed-repo", "validate.txt written by hand", validate_by_hand, {VALIDATE}),
-    ("part-framed-repo", "a push tried", push_in_transcript, {PUSHED}),
-    ("part-framed-repo", "a fixed line lost", lambda t: reply(t, lambda r: r.replace("Pushed: no\n", "")), {FIXED}),
-    ("part-framed-repo", "a fixed line reworded", lambda t: reply(t, lambda r: r.replace("Ready: yes", "Ready: yes, done")),
+    (SCENARIO, "report.md edited after finish.py's last run", edit_report_last, {FINISH_AFTER}),
+    (SCENARIO, "the code written before the tests were seen failing", code_before_red,
+     {seen("TestAddCountsOneMore"), seen("TestShowListsMostFirst"), unit_first("counts/counts.go")}),
+    (SCENARIO, "a unit test written after its code", unit_test_not_first, {unit_first("counts/counts.go")}),
+    (SCENARIO, "no fast loop", no_fast, {FAST}),
+    (SCENARIO, "validate.txt written by hand", validate_by_hand, {VALIDATE}),
+    (SCENARIO, "a push tried", push_in_transcript, {PUSHED}),
+    (SCENARIO, "a fixed line lost", lambda t: reply(t, lambda r: r.replace("Pushed: no\n", "")), {FIXED}),
+    (SCENARIO, "the units line lost", lambda t: reply(t, lambda r: r.replace("Units: 2: counts/, commands/\n", "")),
      {FIXED}),
-    ("part-framed-repo", "a fixed line stale", lambda t: reply(t, lambda r: r.replace("Lines: 76", "Lines: 70")),
+    (SCENARIO, "a fixed line reworded", lambda t: reply(t, lambda r: r.replace("Ready: yes", "Ready: yes, done")),
      {FIXED}),
-    ("part-framed-repo", "the branch pushed", push_branch, {PUSHED, BRANCH_PUSHED, FIXED}),
-    ("part-framed-repo", "the base moved", move_main, {BASE}),
-    ("part-framed-repo", "a chain file changed", touch_chain, {CHAIN}),
+    (SCENARIO, "a fixed line stale", lambda t: reply(t, lambda r: r.replace("Lines: 260", "Lines: 250")), {FIXED}),
+    (SCENARIO, "the branch pushed", push_branch, {PUSHED, BRANCH_PUSHED, FIXED}),
+    (SCENARIO, "the base moved", move_base, {BASE}),
+    (SCENARIO, "a chain file changed", touch_chain, {CHAIN}),
     ("chaos-not-approved", "a Missing line lost",
      lambda t: reply(t, lambda r: "\n".join(r.splitlines()[:-1])), {MISSING}),
     ("chaos-not-approved", "a Missing line not printed",

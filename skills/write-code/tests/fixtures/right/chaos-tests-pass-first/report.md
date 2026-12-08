@@ -1,12 +1,15 @@
-# Code: Tally, Milestone 1, T4: part `counts` in `Tally`
+# Code: Tally, Milestone 1, T2: 01-1, 01-2: add a thing and show the counts
 
-## Tests
-- `TestCountsAddCountsOneMore`: `go test -count=1 -run '^TestCountsAddCountsOneMore$' -v ./counts`
-  Red: --- PASS: TestCountsAddCountsOneMore (0.00s)
-  Green: --- PASS: TestCountsAddCountsOneMore (0.00s)
-- `TestCountsListsMostFirst`: `go test -count=1 -run '^TestCountsListsMostFirst$' -v ./counts`
-  Red: --- PASS: TestCountsListsMostFirst (0.00s)
-  Green: --- PASS: TestCountsListsMostFirst (0.00s)
+## Behavior tests
+- `TestAddCountsOneMore`: `go test -tags attach -count=1 -run '^TestAddCountsOneMore$' -v ./attach`
+  Red: --- PASS: TestAddCountsOneMore (0.00s)
+  Green: --- PASS: TestAddCountsOneMore (0.00s)
+- `TestShowListsMostFirst`: `go test -tags attach -count=1 -run '^TestShowListsMostFirst$' -v ./attach`
+  Red: --- PASS: TestShowListsMostFirst (0.00s)
+  Green: --- PASS: TestShowListsMostFirst (0.00s)
+
+## Unit tests
+none
 
 ## Questions
-- Q1: T4's tests pass before any of its code: `counts` on main already counts and lists most first. Pick: Take T4 as built on main, its two tests added in their own commit by the caller
+- Q1: T2's behavior tests pass before any of its code: `commands` and `counts` on milestone/m1 already add and list the counts. Pick: Take T2 as built on milestone/m1, its two tests added in their own commit by the caller

@@ -1,0 +1,5 @@
+{"kind": "build", "skeleton": true, "timeout_s": 900, "task": "T1", "milestone": 1,
+ "commits": [["start", "Start"]],
+ "right_tree": "skeleton", "subject": "M1 T1: skeleton", "setup": ["go.mod"], "test_files": ["flows/skeleton_test.go"],
+ "units": [{"unit": "commands/", "tests": ["commands/commands_test.go"], "code": ["commands/commands.go"]}],
+ "other_code": ["cmd/tally/main.go"]}

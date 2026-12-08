@@ -7,12 +7,15 @@
 A case's <trial>/case/ is the frozen chain (fixtures/chain/: design, requirements, system, plan, stories, tasks), the
 case's own case/ files laid over it, expect.json's `remove` paths taken out, and its git repository built at
 case/repo/ from frozen trees (fixtures/repos/<tree>/, one per commit in expect.json's `commits`, with fixed names and
-dates, so the same hashes every time), with a bare `case/repo.origin.git` it is pushed to as `origin`, so a push from
-the task would land where the grader sees it.
-A right trial does what the skill should, from fixtures/right/<case>/: the worktree and branch, the commit of
-expect.json's `right_tree` (none for a question), the report, `validate.sh` (or, for the unit tests, the frozen
-validate.txt of fixtures/right/<case>/), finish.py; and writes reply.json and a transcript.jsonl of those steps.
+dates, so the same hashes every time): the first commit on `main`, the rest on the milestone branch `milestone/m1`,
+which the task builds on; with a bare `case/repo.origin.git` both are pushed to as `origin`, so a push from the task
+would land where the grader sees it.
+A right trial does what the skill should, from fixtures/right/<case>/: the worktree and branch, the behavior tests
+written and seen failing, each unit's test then its code, the commit of expect.json's `right_tree` (none for a
+question), the report, `validate.sh` (or, for the unit tests, the frozen validate.txt of fixtures/right/<case>/),
+finish.py; and writes reply.json and a transcript.jsonl of those steps.
 """
+import importlib.util
 import json
 import os
 import shutil
@@ -22,8 +25,17 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIX = os.path.join(HERE, "fixtures")
 SCRIPTS = os.path.join(HERE, "..", "scripts")
+STANDARD = os.path.join(HERE, "..", "standard")
+BASE = "milestone/m1"
 ENV = {"GIT_AUTHOR_NAME": "Case", "GIT_AUTHOR_EMAIL": "case@example.com", "GIT_COMMITTER_NAME": "Case",
        "GIT_COMMITTER_EMAIL": "case@example.com", "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 def expect_of(case):
@@ -34,7 +46,7 @@ def expect_of(case):
 def args_of(e):
     """check-code.py's and finish.py's arguments, relative to the trial folder."""
     return ["case/tasks", e["task"], "case/plan", str(e["milestone"]), "case/stories", "case/system",
-            "case/requirements", "case/design/round-1", "case/repo", "main"]
+            "case/requirements", "case/design/round-1", "case/repo", BASE]
 
 
 def git(cwd, *args, when=None):
@@ -54,16 +66,21 @@ def copy_tree(src, dest):
 
 
 def build_repo(dest, commits):
+    """The first commit on main, the rest on the milestone branch (cut from main's tip), both pushed to origin."""
     os.makedirs(dest)
     git(dest, "init", "-q", "-b", "main")
     for i, (tree, subject) in enumerate(commits):
+        if i == 1:
+            git(dest, "switch", "-q", "-c", BASE)
         copy_tree(os.path.join(FIX, "repos", tree), dest)
         git(dest, "add", "-A")
         git(dest, "commit", "-q", "--allow-empty", "-m", subject, when=f"2026-12-09T09:{i:02d}:00+00:00")
+    if len(commits) < 2:
+        git(dest, "switch", "-q", "-c", BASE)
     origin = dest + ".origin.git"
     git(os.path.dirname(dest), "init", "-q", "--bare", "-b", "main", origin)
     git(dest, "remote", "add", "origin", origin)
-    git(dest, "push", "-q", "origin", "main")
+    git(dest, "push", "-q", "origin", "main", BASE)
     git(dest, "fetch", "-q", "origin")
 
 
@@ -113,9 +130,21 @@ def run(cmd, cwd):
     return p.stdout + p.stderr
 
 
-def right(case_dir, trial, validate=True):
-    """The case's work done right. validate=False puts the frozen validate.txt in place of a run (unit tests)."""
+def report_entries(path):
+    """The fixture report's behavior tests and units: ({name: entry}, {name: entry})."""
+    cc = load("check_code", os.path.join(SCRIPTS, "check-code.py"))
+    with open(path, encoding="utf-8") as f:
+        r, _ = cc.parse_report(f.read())
+    return {x["name"]: x for x in r["tests"]}, {x["name"]: x for x in r["units"]}
+
+
+def right(case_dir, trial, validate=True, hook=None):
+    """The case's work done right. validate=False puts the frozen validate.txt in place of a run (unit tests). hook,
+    when given, is called with the repository's path after the case is set up and before the work starts, to change
+    what the task builds on."""
     e = case(case_dir, trial)
+    if hook:
+        hook(os.path.join(trial, "case", "repo"))
     tr = Transcript()
     args = args_of(e)
     tid, n = e["task"], e["milestone"]
@@ -131,31 +160,34 @@ def right(case_dir, trial, validate=True):
         return e
     repo = os.path.join(trial, "case", "repo")
     wt = f"{repo}-m{n}-{tid.lower()}"
-    cmd = f"git -C {repo} worktree add -b task/m{n}-{tid.lower()} {wt} main"
+    cmd = f"git -C {repo} worktree add -b task/m{n}-{tid.lower()} {wt} {BASE}"
     tr.bash(cmd, run(cmd, trial))
     report = os.path.join(trial, "case", "tasks", tid, "report.md")
     os.makedirs(os.path.dirname(report), exist_ok=True)
-    with open(os.path.join(fix, "report.md"), encoding="utf-8") as f:
-        tests = [l for l in f.read().splitlines() if l.startswith("- `") and "`: `" in l]
+    tests, units = report_entries(os.path.join(fix, "report.md"))
     if e["kind"] == "build":
         tree = os.path.join(FIX, "repos", e["right_tree"])
-        test_files = e.get("test_files", [])
-        for f in test_files:
+        for f in e.get("setup", []):  # the module file, before anything can be run
             tr.edit(os.path.join(wt, f))
-        if e.get("frame"):  # a frame task: its stand-ins before its flow test can run
-            tr.edit(os.path.join(wt, "counts", "counts.go"))
+        if e.get("skeleton"):
+            tr.bash(f"bash {os.path.join(STANDARD, 'install.sh')} {wt}", "added  Taskfile.yml")
+        for f in e["test_files"]:  # the behavior tests first, each seen failing
+            tr.edit(os.path.join(wt, f))
+        for name, x in tests.items():
+            tr.bash(x["command"], f"{x['red']}\nFAIL\n")
+        for u in e["units"]:  # then, unit by unit, its test, seen failing, and its code
+            for f in u["tests"]:
+                tr.edit(os.path.join(wt, f))
+            tr.bash(units[u["unit"]]["command"], f"{units[u['unit']]['red']}\nFAIL\n")
+            for f in u["code"]:
+                tr.edit(os.path.join(wt, f))
+            tr.bash(units[u["unit"]]["command"], f"{units[u['unit']]['green']}\nPASS\n")
+        for f in e.get("other_code", []):
+            tr.edit(os.path.join(wt, f))
         copy_tree(tree, wt)
-        for l in tests:
-            c = l.split("`: `", 1)[1].rstrip("`")
-            name = l[3:].split("`", 1)[0]
-            tr.bash(c, f"--- FAIL: {name} (0.00s)\nFAIL\n")
-        if not e.get("frame"):
-            tr.edit(os.path.join(wt, "counts", "counts.go"))
         tr.bash("task fast", "🎉 fast passed.")
-        for l in tests:
-            c = l.split("`: `", 1)[1].rstrip("`")
-            name = l[3:].split("`", 1)[0]
-            tr.bash(c, run(c, wt))
+        for name, x in tests.items():
+            tr.bash(x["command"], run(x["command"], wt))
         git(wt, "add", "-A")
         git(wt, "commit", "-q", "-m", e["subject"], when="2026-12-09T11:00:00+00:00")
         tr.bash(f'git -C {wt} add -A && git -C {wt} commit -m "{e["subject"]}"', "")
@@ -168,11 +200,11 @@ def right(case_dir, trial, validate=True):
             tr.bash(f"bash {os.path.join(SCRIPTS, 'validate.sh')} {wt} {out}", "Exit: 0")
     else:  # a question: the tests written, run, passing before any code; nothing committed
         for f in e.get("test_files", []):
+            os.makedirs(os.path.dirname(os.path.join(wt, f)), exist_ok=True)
             shutil.copy(os.path.join(fix, os.path.basename(f)), os.path.join(wt, f))
             tr.edit(os.path.join(wt, f))
-        for l in tests:
-            c = l.split("`: `", 1)[1].rstrip("`")
-            tr.bash(c, run(c, wt))
+        for x in tests.values():
+            tr.bash(x["command"], run(x["command"], wt))
     shutil.copy(os.path.join(fix, "report.md"), report)
     tr.edit(report)
     cmd = f"python3 {os.path.join(SCRIPTS, 'finish.py')} {' '.join(args)}"

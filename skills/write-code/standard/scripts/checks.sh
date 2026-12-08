@@ -4,7 +4,7 @@
 # The same script runs on a laptop and in CI.
 #
 #   scripts/checks.sh <step>...   run these steps in order: env lint build part attach flows coverage docs
-#   scripts/checks.sh fast        the inner loop, in seconds: format, vet, build, part tests without race or coverage
+#   scripts/checks.sh fast        the inner loop, in seconds: format, vet, build, unit tests without race or coverage
 #   scripts/checks.sh pins        print the pinned web tools, one name@version per line
 #
 # Settings come from the environment; the Taskfile passes its vars (`task validate COVERAGE_MIN=85`):
@@ -13,13 +13,15 @@
 #   TEST_TIMEOUT      the longest a Go test run may take
 #   WEB_DIR           the folder holding the web page's package.json
 #   COVERAGE_EXCLUDE  a regex of Go file paths left out of the coverage number (wiring with no behaviour)
-#   FLOWS_PENDING     a file naming the flow tests still expected to fail, one per line (the frame writes them red)
+#   FLOWS_PENDING     a file naming the behavior tests (attach or flow) still expected to fail, one per line: a split
+#                     task's first part writes them red, its last part takes them off
 #   CHECKS_TOOLS      where pinned tools are installed when not already on the PATH
 #
 # Stacks: Go when go.mod is at the root; web (TypeScript and Svelte) when $WEB_DIR/package.json exists. A step
 # runs only the checks of the stacks the repo has, and shows each missing stack as skipped, with the reason.
-# Test kinds: part tests carry no build tag; attach tests start with `//go:build attach`, flow tests with
-# `//go:build flow`; web part tests are *.test.ts under tests/ or src/, web flows run under the
+# Test kinds: unit tests carry no build tag; behavior tests of real components together start with
+# `//go:build attach`, of the installed app with `//go:build flow`; web unit tests are *.test.ts under tests/ or
+# src/, web behavior tests run under the
 # playwright.config.ts in $WEB_DIR. Flows run the build `task install` puts in a folder of this run's own, its
 # bin/ first on the PATH; Go code is built with coverage, so the coverage step counts flow runs too.
 set -u
@@ -355,18 +357,27 @@ step_part() {
   fi
 }
 
+# A behavior test of real components together (a Go test file tagged attach) that a split task leaves red is named in
+# $FLOWS_PENDING like a flow test: here it must still fail, and once it passes the step fails until its line is taken
+# off (judge_flows, below).
 go_attach() {
-  local pkgs log rc
+  local pkgs log rc results
   mkdir -p "$STATE"
   pkgs="$(tagged_pkgs attach)"
-  log="$(mktemp)"
+  log="$(mktemp)" results="$STATE/go-attach.results"
   # shellcheck disable=SC2086  # one package per word on purpose
-  go test -race -shuffle=on -count=1 -timeout "$TEST_TIMEOUT" -tags attach -covermode=atomic -coverpkg=./... \
+  go test -race -shuffle=on -count=1 -v -timeout "$TEST_TIMEOUT" -tags attach -covermode=atomic -coverpkg=./... \
     -coverprofile="$STATE/go-attach.out" $pkgs 2>&1 | tee "$log"
   rc="${PIPESTATUS[0]}"
-  [ "$rc" -eq 0 ] && echo "$RUN_ID" >"$STATE/go-attach.run" && go_test_notes "$log"
+  sed -nE 's/^--- (PASS|FAIL): ([^ ]+).*/\1 \2/p' "$log" >"$results"
+  if [ "$rc" -ne 0 ] && ! grep -q '^FAIL ' "$results"; then
+    echo "the attach tests did not run (a build error or a panic): see the output above"
+    rm -f "$log"
+    return 1
+  fi
+  judge_flows "$results" || { rm -f "$log"; return 1; }
+  echo "$RUN_ID" >"$STATE/go-attach.run" && go_test_notes "$log"
   rm -f "$log"
-  return "$rc"
 }
 
 step_attach() {
@@ -382,8 +393,8 @@ step_attach() {
 }
 
 # ---- flows --------------------------------------------------------------------------------------------------------
-# A flow test the frame wrote red is named in $FLOWS_PENDING: there it must still fail, and once it passes the
-# step fails until its line is taken off, so the list only ever names flows that are red.
+# A behavior test a split task left red is named in $FLOWS_PENDING: there it must still fail, and once it passes the
+# step fails until its line is taken off, so the list only ever names tests that are red.
 
 pending_names() { [ -f "$FLOWS_PENDING" ] && grep -vE '^\s*(#|$)' "$FLOWS_PENDING" | sed 's/[[:space:]]*$//'; }
 is_pending() { pending_names | grep -qxF "$1"; }
@@ -443,29 +454,33 @@ web_flows() {
   judge_flows "$results"
 }
 
-# Every name in $FLOWS_PENDING is a flow test this run ran.
+# Every name in $FLOWS_PENDING is a behavior test (attach or flow) this run ran.
 pending_known() {
   local name bad=0
   while IFS= read -r name; do
-    cat "$STATE"/*-flow.results 2>/dev/null | grep -qE "^(PASS|FAIL) $(printf '%s' "$name" | sed 's/[][\.*^$/]/\\&/g')$" ||
-      { echo "$FLOWS_PENDING names $name, which no flow test is"; bad=1; }
+    cat "$STATE"/*.results 2>/dev/null | grep -qE "^(PASS|FAIL) $(printf '%s' "$name" | sed 's/[][\.*^$/]/\\&/g')$" ||
+      { echo "$FLOWS_PENDING names $name, which no behavior test is"; bad=1; }
   done < <(pending_names)
   return "$bad"
 }
 
 step_flows() {
   local any=""
-  rm -f "$STATE"/*-flow.results
+  rm -f "$STATE/go-flow.results" "$STATE/web-flow.results"
   has_go && [ -n "$(tagged_pkgs flow)" ] && any=1
   has_web && [ -n "$(playwright_config)" ] && any=1
   if [ -z "$any" ]; then
-    skip "flows" "no Go test file starts with //go:build flow and no playwright.config in $WEB_DIR"
+    if [ -n "$(pending_names)" ]; then
+      check "flows: $FLOWS_PENDING names only behavior tests" pending_known
+    else
+      skip "flows" "no Go test file starts with //go:build flow and no playwright.config in $WEB_DIR"
+    fi
     return
   fi
   check "flows: the build installed with coverage (task install)" flows_install
   if has_go && [ -n "$(tagged_pkgs flow)" ]; then check "go: flows (-tags flow, on the installed build)" go_flows; fi
   if has_web && [ -n "$(playwright_config)" ]; then check "web: flows (playwright, on the installed build)" web_flows; fi
-  check "flows: $FLOWS_PENDING names only flow tests" pending_known
+  check "flows: $FLOWS_PENDING names only behavior tests" pending_known
 }
 
 # ---- fast ---------------------------------------------------------------------------------------------------------
@@ -524,10 +539,6 @@ go_coverage() {
   total="$(go tool cover -func="$counted" | awk '/^total:/ { sub("%", "", $3); print $3 }')"
   info "Go coverage ${total}% (needs ${COVERAGE_MIN}%; leaves out $COVERAGE_EXCLUDE)"
   if ! awk -v t="$total" -v m="$COVERAGE_MIN" 'BEGIN { exit !(t >= m) }'; then
-    if building; then
-      warn "Go coverage ${total}% is below ${COVERAGE_MIN}%; held back while $FLOWS_PENDING names a flow"
-      return 0
-    fi
     echo "Go coverage ${total}% is below ${COVERAGE_MIN}%. The least-covered functions:"
     go tool cover -func="$counted" | grep -v '^total:' |
       awk '{ p = $NF; sub("%", "", p); if (p + 0 < 100) print p "\t" $0 }' | sort -n | head -10 | cut -f2-
@@ -551,10 +562,6 @@ web_coverage() {
   ' "$STATE/web-coverage/coverage-summary.json" "$COVERAGE_MIN")" || return 1
   info "web coverage $(echo "$report" | sed -n 's/^NOTE //p' | paste -sd, - | sed 's/,/, /g') (needs ${COVERAGE_MIN}% each)"
   if echo "$report" | grep -q '^LOW'; then
-    if building; then
-      warn "web coverage: $(echo "$report" | sed -n 's/^LOW //p'); held back while $FLOWS_PENDING names a flow"
-      return 0
-    fi
     echo "web coverage: $(echo "$report" | sed -n 's/^LOW //p'). The least-covered files:"
     node -e '
       const s = require(process.argv[1]);
@@ -565,10 +572,6 @@ web_coverage() {
     return 1
   fi
 }
-
-# While the pending file names a flow, the milestone is being built: its stand-ins have no tests until their part
-# tasks, so coverage below COVERAGE_MIN is a warning; once every flow passes, it fails.
-building() { [ -n "$(pending_names)" ]; }
 
 step_coverage() {
   if has_go; then check "go: coverage ≥ ${COVERAGE_MIN}%" go_coverage; else skip "go" "$NO_GO"; fi

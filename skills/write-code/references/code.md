@@ -1,10 +1,10 @@
 # How the code is written
 
-What the standard checks can check, they do: `standard/.golangci.yml` (function length, line length, complexity, parameters, file length, wrapped errors, contexts, closed bodies, test helpers, snake_case JSON tags) and `standard/web/eslint.config.js` (nesting, file length, exhaustive switches, no enums, no barrels), with `task validate`'s tests, race detector and coverage; `check-code.py` holds a task's commit to 400 changed lines. A gate is never lowered to pass: a threshold changes only by the owner's word, before the work. What follows is what no tool checks, and the owner's rulings those tools hold.
+What the standard checks can check, they do: `standard/.golangci.yml` (function length, line length, complexity, parameters, file length, wrapped errors, contexts, closed bodies, test helpers, snake_case JSON tags) and `standard/web/eslint.config.js` (nesting, file length, exhaustive switches, no enums, no barrels), with `task validate`'s tests, race detector and coverage; `check-code.py` holds a task's commit to 400 changed lines and the code it changed to the coverage minimum. A gate is never lowered to pass: a threshold changes only by the owner's word, before the work. What follows is what no tool checks, and the owner's rulings those tools hold.
 
 ## The change
-- The smallest change that makes the task's tests pass and nothing more: no abstraction for a case the tests don't have (an interface with one implementation is a guess), no refactor of code the task doesn't own.
-- A stand-in is the simplest answer its interface allows: real names and types, a fixed or empty result, no rule of its own.
+- The smallest change that makes the task's behavior tests pass and nothing more: no abstraction for a case the tests don't have (an interface with one implementation is a guess), no refactor of code the task doesn't own.
+- Only the code a behavior test needs, bit by bit, each bit after a unit test that failed for it; no code for a scenario a later task owns, no stand-in for a component a later task builds.
 - The tech design's names, as it gives them: a component's package, its interface's functions, commands or screens.
 - At most 400 changed lines in the task's commit, tests included: the owner, November 19th, 2026, "Keep PRs under 400 lines of changes, tests included". `check-code.py` fails past it, a note or not.
 
@@ -17,7 +17,8 @@ What the standard checks can check, they do: `standard/.golangci.yml` (function 
 - Every call that leaves the program (a network call, a child process) has a time limit.
 
 ## Tests
-- A test checks what its scenario or arrow says, through the package's exported surface only: what a caller gets back or sees, never how it is done inside.
+- A behavior test proves a scenario by running the real app, or real components together, and checks what a person or a caller sees, never how it is done inside; it is never changed to pass, and never another task's.
+- A unit test checks one package or file through its exported surface: what a caller gets back or sees, never how it is done inside. Every bit of code has one, written first and seen failing.
 - A real component or a hand-written fake behind its interface over a stub; a stub over a mock.
 - A temporary folder per test (`t.TempDir()` or its kind), no shared state between tests, no sleeps to wait for something: wait on the thing itself.
 

@@ -1,6 +1,7 @@
-"""Unit test: the standard checks' coverage default (contract, `standard/`): while the pending file names a flow, the
-milestone is being built and coverage below COVERAGE_MIN is a warning; once no flow is pending, it fails. On a tiny Go
-module at 66.7%, with `standard/scripts/checks.sh coverage`. No model; the module's own Go run, a second or two.
+"""Unit test: the standard checks' defaults (contract, `standard/`): coverage below COVERAGE_MIN always fails, a
+pending file naming a behavior test or not; a behavior test of real components together (tagged attach) that the pending
+file names must still fail, and one it doesn't name must pass. On a tiny Go module at 66.7%, with
+`standard/scripts/checks.sh coverage` and `attach`. No model; the module's own Go run, a second or two.
 
 Run: python3 -m unittest discover -s <this folder> -p 'test_*.py'
 """
@@ -37,17 +38,60 @@ class Coverage(unittest.TestCase):
                                env={**os.environ, "NO_COLOR": "1"})
             return p.returncode, p.stdout
 
-    def test_warning_while_a_flow_is_pending(self):
-        code, out = self.coverage("TestAddAndSee\n")
-        self.assertEqual(code, 0, out)
-        self.assertIn("Go coverage 66.7% is below 80%; held back while flows-pending.txt names a flow", out)
-
-    def test_failure_once_no_flow_is_pending(self):
-        for pending in (None, "# every flow passes\n"):
+    def test_failure_whatever_is_pending(self):
+        for pending in (None, "# every behavior test passes\n", "TestAddAndSee\n"):
             with self.subTest(pending=pending):
                 code, out = self.coverage(pending)
                 self.assertEqual(code, 1, out)
                 self.assertIn("Go coverage 66.7% is below 80%. The least-covered functions:", out)
+
+
+ATTACH = {
+    "go.mod": "module example.com/m\n\ngo 1.24\n",
+    "calc/calc.go": "package calc\n\n// Add adds.\nfunc Add(a, b int) int {\n\treturn a + b\n}\n",
+    "calc/calc_test.go": "package calc\n\nimport \"testing\"\n\nfunc TestAdd(t *testing.T) {\n\tif Add(1, 2) != 3 {\n"
+                         "\t\tt.Fatal(\"1 + 2\")\n\t}\n}\n",
+    "attach/calc_test.go": "//go:build attach\n\npackage attach_test\n\nimport (\n\t\"testing\"\n\n\t\"example.com/m/calc\"\n)\n\n"
+                           "func TestAddsLikeTheOffice(t *testing.T) {\n\tif calc.Add(2, 2) != {sum} {\n"
+                           "\t\tt.Fatal(\"2 + 2\")\n\t}\n}\n",
+}
+
+
+class Attach(unittest.TestCase):
+    def attach(self, sum_, pending):
+        with tempfile.TemporaryDirectory() as tmp:
+            for rel, text in ATTACH.items():
+                os.makedirs(os.path.dirname(os.path.join(tmp, rel)), exist_ok=True)
+                with open(os.path.join(tmp, rel), "w", encoding="utf-8") as f:
+                    f.write(text.replace("{sum}", sum_))
+            os.makedirs(os.path.join(tmp, "scripts"))
+            shutil.copy(CHECKS, os.path.join(tmp, "scripts", "checks.sh"))
+            if pending:
+                with open(os.path.join(tmp, "flows-pending.txt"), "w", encoding="utf-8") as f:
+                    f.write(pending)
+            subprocess.run(["git", "init", "-q"], cwd=tmp, check=True)
+            p = subprocess.run(["bash", "scripts/checks.sh", "attach"], cwd=tmp, capture_output=True, text=True,
+                               env={**os.environ, "NO_COLOR": "1"})
+            return p.returncode, p.stdout
+
+    def test_a_passing_test_passes(self):
+        code, out = self.attach("4", None)
+        self.assertEqual(code, 0, out)
+
+    def test_a_failing_test_fails(self):
+        code, out = self.attach("5", None)
+        self.assertEqual(code, 1, out)
+        self.assertIn("TestAddsLikeTheOffice fails", out)
+
+    def test_a_failing_test_the_pending_file_names_is_expected(self):
+        code, out = self.attach("5", "TestAddsLikeTheOffice\n")
+        self.assertEqual(code, 0, out)
+        self.assertIn("red, as flows-pending.txt expects: TestAddsLikeTheOffice", out)
+
+    def test_a_passing_test_the_pending_file_names_fails(self):
+        code, out = self.attach("4", "TestAddsLikeTheOffice\n")
+        self.assertEqual(code, 1, out)
+        self.assertIn("TestAddsLikeTheOffice passes now: take it off flows-pending.txt", out)
 
 
 LINT = os.path.join(HERE, "..", "standard", ".golangci.yml")

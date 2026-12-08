@@ -3,19 +3,19 @@
 # Override a setting on the command line, for example `task validate COVERAGE_MIN=85` or `task part TEST_TIMEOUT=2m`.
 #
 # Where each kind of test goes, so its step finds it:
-#   Go part tests      no build tag: a part's own rules at its interface
-#   Go attach tests    files starting `//go:build attach`: two real parts across one arrow
-#   Go flow tests      files starting `//go:build flow`: the installed build from the outside; the flows step
-#                      installs it with `task install` into a folder of its own and puts that folder's bin/ first
-#                      on the PATH, so a flow starts the app the way people do
-#   web part tests     *.test.ts under WEB_DIR's tests/ or src/
-#   web flows          run by the playwright.config.ts in WEB_DIR
-# Coverage counts part, attach and flow runs together: the flows step builds the Go code with `-cover` and runs
+#   Go unit tests      no build tag: one package's own code, written beside it, for all code
+#   Go behavior tests  of real components together: files starting `//go:build attach`
+#   Go behavior tests  of the installed app: files starting `//go:build flow`; the flows step installs it with
+#                      `task install` into a folder of its own and puts that folder's bin/ first on the PATH, so a
+#                      flow starts the app the way people do
+#   web unit tests     *.test.ts under WEB_DIR's tests/ or src/
+#   web behavior tests run by the playwright.config.ts in WEB_DIR
+# Coverage counts unit, attach and flow runs together: the flows step builds the Go code with `-cover` and runs
 # the flows with GOCOVERDIR set. An app writes its coverage only when it exits cleanly: a flow stops a server with
 # an interrupt (Ctrl-C), and the app returns from main on one.
-# A flow written red before its parts exist is named in FLOWS_PENDING, one test name per line; the flows step
-# expects it to fail, and fails once it passes until its line is taken off. While it names any flow, the milestone is
-# being built and coverage below COVERAGE_MIN is a warning (a stand-in has no tests until its part task).
+# A behavior test a split task leaves red until its last part is named in FLOWS_PENDING, one test name per line; its
+# step (attach or flows) expects it to fail, and fails once it passes until its line is taken off. Coverage below
+# COVERAGE_MIN always fails.
 version: '3'
 
 silent: true
@@ -26,7 +26,7 @@ vars:
   TEST_TIMEOUT: 10m
   WEB_DIR: web # the folder holding the web page's package.json
   COVERAGE_EXCLUDE: /cmd/ # Go file paths left out of the coverage number: wiring with no behaviour
-  FLOWS_PENDING: flows-pending.txt # flow tests still expected to fail
+  FLOWS_PENDING: flows-pending.txt # behavior tests a split task leaves red until its last part
 
 env:
   MODE: '{{.MODE}}'
@@ -38,7 +38,7 @@ env:
 
 tasks:
   fast:
-    desc: 'The inner loop, in seconds: format, vet, build, part tests without race or coverage'
+    desc: 'The inner loop, in seconds: format, vet, build, unit tests without race or coverage'
     cmds: [scripts/checks.sh fast]
 
   env:
@@ -54,19 +54,19 @@ tasks:
     cmds: [scripts/checks.sh build]
 
   part:
-    desc: 'Part tests: go test -race, vitest'
+    desc: 'Unit tests: go test -race, vitest'
     cmds: [scripts/checks.sh part]
 
   attach:
-    desc: 'Attach tests: Go test files tagged attach'
+    desc: 'Behavior tests of real components together: Go test files tagged attach'
     cmds: [scripts/checks.sh attach]
 
   flows:
-    desc: 'Flows: the build installed with coverage, then Go test files tagged flow and Playwright, run on it'
+    desc: 'Behavior tests of the installed app: the build installed with coverage, then Go test files tagged flow and Playwright, run on it'
     cmds: [scripts/checks.sh flows]
 
   coverage:
-    desc: 'Coverage: Go part, attach and flow runs together, and web part tests, at or above COVERAGE_MIN'
+    desc: 'Coverage: Go unit, attach and flow runs together, and web unit tests, at or above COVERAGE_MIN'
     cmds: [scripts/checks.sh coverage]
 
   docs:

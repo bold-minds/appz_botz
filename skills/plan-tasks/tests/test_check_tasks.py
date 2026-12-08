@@ -1,12 +1,11 @@
 """Unit test: check-tasks.py fails each rule of the contract when, and only when, that rule breaks. One table test on a
-copy of the revise case's folder (Found It's milestone 1, `FAILS: 0`), broken one way at a time; then the inputs gate
-on the chaos case. No model; seconds.
+copy of the revise case's folder (Found It's milestone 1, `FAILS: 0`), broken one way at a time; the same on the folder
+with a task split into parts; then the inputs gate on the chaos case. No model; seconds.
 
 Run: python3 -m unittest discover -s <this folder> -p 'test_*.py'
 """
 import importlib.util
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -63,13 +62,10 @@ def reopen(root, rel, item):
 
 
 T = "case/tasks/data/tasks.md"
-SVG = "case/tasks/data/tasks.svg"
-FRAME_TEST = "`add-and-see: an item added with its photo is on the board with what it is, where it was found and its photo`"
-T2_TEST = "`screens: In the box shows the newest item first`"
-FRAME_PARTS = ("- stand-ins for `screens` and `items client` in the board: about 40\n"
-               "- stand-ins for `routes` and `items` in the items program: about 40\n"
-               "- the items program installing as one Go program and starting on a temporary folder: about 40\n"
-               "- the flow test written with Playwright, red: about 30\n")
+T5_HEAD = "### T5: 02-1, 02-2: see what's in the box\n"
+BOX_1 = "`in-the-box: each item shows what it is and where it was found` in `e2e/in-the-box.spec.js`: 02-1"
+BOX_2 = "`in-the-box: the newest item is listed first` in `e2e/in-the-box.spec.js`: 02-2"
+KEPT = "`kept-on-the-server: an item added on one phone is on the board on another phone`"
 
 
 def brk(root, how):
@@ -81,103 +77,89 @@ def brk(root, how):
         e("Milestone 1: Add what you find", "Milestone 2: Add what you find")
     if how == "a section the form lacks":
         e("## Tasks\n", "## Notes\nKeep it small.\n\n## Tasks\n")
-    if how == "tests blocks out of order":
-        e("Part:\n", "Flow:\n- " + FRAME_TEST + " in `e2e/add-and-see.spec.js`: `add-and-see`; 01-1\nPart:\n")
-        e("Flow:\n- " + FRAME_TEST + " in `e2e/add-and-see.spec.js`: `add-and-see`; 01-1\n\n## Tasks", "\n## Tasks")
-    if how == "map line not in form":
-        e("- `02-1` part `", "- 02-1 part `")
+    if how == "a line the form lacks":
+        e("Waits on: T1, T2\n\n### T4", "Waits on: T1, T2\nRuns beside: T4\n\n### T4")
     if how == "task line missing":
-        e("Tests: `TestRoutesHandListAddAndPhotoToItems`, `TestRoutesAnswerAnItemsErrorAsTheirErrorAnswer`\nLines: "
-          "about 60\nWaits on: T1, T4, T5\nRuns beside: T2, T3, T6, T7, T8",
-          "Tests: `TestRoutesHandListAddAndPhotoToItems`, `TestRoutesAnswerAnItemsErrorAsTheirErrorAnswer`\nWaits on: "
-          "T1, T4, T5\nRuns beside: T2, T3, T6, T7, T8")
+        e("Lines: about 140\n", "")
+    if how == "behavior test line not in form":
+        e("e2e/skeleton.spec.js`: skeleton", "e2e/skeleton.spec.js`")
+    if how == "components not in form":
+        e("Components: `screens` in `Board`, `routes` in `Items program`\nLines: about 150",
+          "Components: screens, routes\nLines: about 150")
+    if how == "heading not in form":
+        e("### T3: 01-3: items kept on the office's server", "### T3: items kept on the office's server")
     if how == "lines not a number":
-        e("Lines: about 50", "Lines: about fifty")
+        e("Lines: about 140", "Lines: about many")
     if how == "lines over 300":
-        e("Lines: about 160", "Lines: about 420")
-    if how == "frame without parts":
-        e("Parts:\n" + FRAME_PARTS, "")
-    if how == "frame lines not the sum of its parts":
-        e("red: about 30\nLines: about 150", "red: about 30\nLines: about 140")
-    if how == "frame part not in form":
-        e("red: about 30\n", "red, thirty\n")
-    if how == "part task with parts":
-        e("Tests: none\nLines: about 50", "Tests: none\nParts:\n- list() and add(item, photo): about 50\nLines: about 50")
+        e("Lines: about 140", "Lines: about 420")
     if how == "default with no reason":
         write(os.path.join(root, T), read(os.path.join(root, T)) + "\n## Defaults taken\n- Nobody gave an order.\n")
     if how == "default, right":
-        write(os.path.join(root, T), read(os.path.join(root, T)) + "\n## Defaults taken\n- The board's part tests run "
-              "in a headless browser: the tech design says so for its scripts.\n")
+        write(os.path.join(root, T), read(os.path.join(root, T)) + "\n## Defaults taken\n- The behavior tests run in "
+              "a headless browser: the tech design says so for its scripts.\n")
     if how == "plan not approved":
         os.remove(os.path.join(root, "case/plan/data/approved.md"))
     if how == "stories open":
         reopen(root, "case/stories/decisions.md", "P1")
     if how == "system open":
         reopen(root, "case/system/data/decisions.md", "Q1")
-    if how == "scenario unmapped":
-        e("- `02-2` part `screens: In the box shows the newest item first`: `screens` in `Board`\n", "")
-    if how == "scenario twice":
-        e("- `02-2` part", "- `02-1` part `TestItemsListsEachItemForEveryLaterList`: `items` in `Items program`\n"
-          "- `02-2` part")
-    if how == "scenario no story holds":
-        e("- `02-2` part", "- `03-1` part `TestItemsListsEachItemForEveryLaterList`: `items` in `Items program`\n"
-          "- `02-2` part")
-    if how == "map place not the list's":
-        e("- `01-3` part `TestItemsListsEachItemForEveryLaterList`: `items` in `Items program`",
-          "- `01-3` part `TestItemsListsEachItemForEveryLaterList`: `routes` in `Items program`")
-    if how == "flow not the milestone's":
-        e(": `add-and-see`\n", ": `claim-an-item`\n")
-        e(" in `e2e/add-and-see.spec.js`: `add-and-see`;", " in `e2e/add-and-see.spec.js`: `claim-an-item`;")
-    if how == "arrow crossing on a part test":
-        e("`screens` in `Board`; 02-2", "`screens` in `Board`; 02-2, what crosses")
-    if how == "test for something else":
-        e("(2) `Items program` -> `Item files`; how it fails", "(2) `Items program` -> `Item files`; the old file")
-    if how == "component not the tech design's":
-        e("### T3: part `items client` in `Board`", "### T3: part `items client` in `Items program`")
-    if how == "frame names no stand-in":
-        e("`routes` and `items` in the items program", "`routes` in the items program")
-    if how == "test written by two tasks":
-        e("Builds: list() and add(item, photo), each answer or the API's error\nTests: none",
-          f"Builds: list() and add(item, photo), each answer or the API's error\nTests: {T2_TEST}")
-    if how == "test written by another task":
-        e(f", {T2_TEST}\n", "\n")
-        e("Builds: list() and add(item, photo), each answer or the API's error\nTests: none",
-          f"Builds: list() and add(item, photo), each answer or the API's error\nTests: {T2_TEST}")
-    if how == "task names a test the list lacks":
-        e("Tests: `TestItemsListsEachItemForEveryLaterList`",
-          "Tests: `TestItemsListsEachItemForEveryLaterList`, `TestItemsKeepsPhotos`")
-    if how == "attach task with no failure test":
-        e("(b) `routes` -> `items`; how it fails", "(b) `routes` -> `items`; what crosses")
-    if how == "part waits on a part":
-        e("Lines: about 50\nWaits on: T1\n", "Lines: about 50\nWaits on: T1, T2\n")
-    if how == "attach doesn't wait on a part it joins":
-        e("Waits on: T1, T4, T5\n", "Waits on: T1, T4\n")
+    if how == "T1 not the skeleton":
+        e("### T1: skeleton", "### T1: 01-1: skeleton")
+    if how == "a later task a skeleton":
+        e("### T4: 01-4: the board can't reach the server", "### T4: skeleton")
+    if how == "tasks not in order":
+        e("### T5: 02-1", "### T6: 02-1")
+    if how == "scenario in no task":
+        e(T5_HEAD, "### T5: 02-1: see what's in the box\n")
+        e("- " + BOX_2 + "\n", "")
+    if how == "scenario in two tasks":
+        e("### T4: 01-4:", "### T4: 01-2, 01-4:")
+        e("Components: `screens` in `Board`, `items client` in `Board`\nLines: about 110",
+          "Components: `screens` in `Board`, `items client` in `Board`\nLines: about 110")
+        e("in `e2e/server-down.spec.js`: 01-4\n", "in `e2e/server-down.spec.js`: 01-4\n- `again: an item added "
+          "without a photo` in `e2e/again.spec.js`: 01-2\n")
+    if how == "test for a scenario no story holds":
+        e("in `e2e/in-the-box.spec.js`: 02-2", "in `e2e/in-the-box.spec.js`: 03-1")
+        e(T5_HEAD, "### T5: 02-1, 03-1: see what's in the box\n")
+    if how == "heading naming what its tests don't prove":
+        e("### T3: 01-3:", "### T3: 01-3, 01-4:")
+    if how == "skeleton test proves a scenario":
+        e("e2e/skeleton.spec.js`: skeleton", "e2e/skeleton.spec.js`: 01-1")
+    if how == "task with no behavior test":
+        e("- `server-down: the board says so and keeps what was typed when the server doesn't answer` in "
+          "`e2e/server-down.spec.js`: 01-4\n", "")
+    if how == "test named in two tasks":
+        e("`server-down: the board says so and keeps what was typed when the server doesn't answer`",
+          KEPT)
+    if how == "test named twice in a task":
+        e("e2e/server-down.spec.js`: 01-4\n", "e2e/server-down.spec.js`: 01-4\n- `server-down: the board says so and "
+          "keeps what was typed when the server doesn't answer` in `e2e/server-down.spec.js`: 01-4\n")
+    if how == "a skeleton test for no one":
+        e("in `e2e/kept-on-the-server.spec.js`: 01-3", "in `e2e/kept-on-the-server.spec.js`: skeleton")
+    if how == "red until in a task that isn't a split part":
+        e("e2e/server-down.spec.js`: 01-4", "e2e/server-down.spec.js`: 01-4; red until T5")
     if how == "waits on a task that isn't one":
-        e("Waits on: T1, T4, T5\n", "Waits on: T1, T4, T5, T12\n")
-    if how == "cycle":
-        e("Waits on: nothing\n", "Waits on: T2\n")
-    if how == "beside short":
-        e("Runs beside: T3, T4, T5, T6, T7, T9", "Runs beside: T3, T4, T5, T6, T7")
-    if how == "beside a task it waits on":
-        e("Runs beside: T2, T5, T7, T8, T9", "Runs beside: T2, T3, T5, T7, T8, T9")
-    if how == "no graph":
-        os.remove(os.path.join(root, SVG))
-    if how == "graph in mermaid":
-        e("<title>", "<title>mermaid ", SVG)
-    if how == "graph missing a box":
-        e('<text class="box" x="531" y="336.5"', '<text x="531" y="336.5"', SVG)
-    if how == "graph box that is no task":
-        e("</svg>", '<text class="box" x="1" y="1">T12</text></svg>', SVG)
-    if how == "graph missing a wait":
-        e('data-wait="T5 T7"', 'data-x="T5 T7"', SVG)
-    if how == "graph drawing a wait that isn't one":
-        e("</svg>", '<path data-wait="T2 T9" d="M0 0 L1 1"/></svg>', SVG)
-    if how == "graph drawing a frame wait the parts imply":
-        e("</svg>", '<path data-wait="T1 T9" d="M0 0 L1 1"/></svg>', SVG)
+        e("Waits on: T1, T2\n\n### T4", "Waits on: T1, T2, T12\n\n### T4")
+    if how == "waits on a later task":
+        e("Lines: about 290\nWaits on: T1", "Lines: about 290\nWaits on: T1, T3")
+    if how == "T1 waits":
+        e("Waits on: nothing", "Waits on: T2")
+    if how == "task not building on T1":
+        e("Lines: about 110\nWaits on: T1, T2", "Lines: about 110\nWaits on: nothing")
+    if how == "component not the tech design's":
+        e("### T4: 01-4: the board can't reach the server\nBuilds: the board saying it can't reach the office's "
+          "server and keeping what was typed, so it can be added again\nBehavior tests:\n- `server-down: the board "
+          "says so and keeps what was typed when the server doesn't answer` in `e2e/server-down.spec.js`: 01-4\n"
+          "Components: `screens` in `Board`, `items client` in `Board`",
+          "### T4: 01-4: the board can't reach the server\nBuilds: the board saying it can't reach the office's "
+          "server and keeping what was typed, so it can be added again\nBehavior tests:\n- `server-down: the board "
+          "says so and keeps what was typed when the server doesn't answer` in `e2e/server-down.spec.js`: 01-4\n"
+          "Components: `screens` in `Board`, `items client` in `Items program`")
+    if how == "service not the tech design's":
+        e("Components: `screens` in `Board`, `routes` in `Items program`\nLines: about 150",
+          "Components: `screens` in `Board`, `routes` in `Office server`\nLines: about 150")
     if how == "ruled out term":
-        e("Builds: List(), Add(item, photo)", "Builds: no need to confirm first: List(), Add(item, photo)")
-    if how == "ruled out term in the graph":
-        e("</svg>", '<text x="1" y="1">confirm first</text></svg>', SVG)
+        e("Builds: In the box showing each item", "Builds: no need to confirm first: In the box showing each item")
     if how == "no stands":
         os.remove(os.path.join(root, "case/design/round-1/stands.md"))
     if how == "no page":
@@ -192,132 +174,114 @@ ROWS = [  # (how, the kinds that must fail and no other)
     ("title", {"form"}),
     ("title names another milestone", {"form"}),
     ("a section the form lacks", {"form"}),
-    ("tests blocks out of order", {"form"}),
-    ("map line not in form", {"form", "map"}),
+    ("a line the form lacks", {"form"}),
     ("task line missing", {"form"}),
+    ("behavior test line not in form", {"form", "tests"}),
+    ("components not in form", {"form"}),
+    ("heading not in form", {"form", "tasks", "waits", "scenarios"}),
     ("lines not a number", {"lines"}),
     ("lines over 300", {"lines"}),
-    ("frame without parts", {"tasks"}),
-    ("frame lines not the sum of its parts", {"lines"}),
-    ("frame part not in form", {"form", "lines"}),
-    ("part task with parts", {"form"}),
     ("default with no reason", {"form"}),
     ("default, right", set()),
     ("plan not approved", {"plan"}),
     ("stories open", {"stories"}),
     ("system open", {"system"}),
-    ("scenario unmapped", {"map"}),
-    ("scenario twice", {"map"}),
-    ("scenario no story holds", {"map"}),
-    ("map place not the list's", {"map"}),
-    ("flow not the milestone's", {"level"}),
-    ("arrow crossing on a part test", {"level"}),
-    ("test for something else", {"level", "tests"}),
-    ("component not the tech design's", {"names", "tasks", "waits"}),
-    ("frame names no stand-in", {"tasks"}),
-    ("test written by two tasks", {"tests"}),
-    ("test written by another task", {"tests"}),
-    ("task names a test the list lacks", {"tests"}),
-    ("attach task with no failure test", {"tests"}),
-    ("part waits on a part", {"waits", "beside", "graph"}),
-    ("attach doesn't wait on a part it joins", {"waits", "beside", "graph"}),
+    ("T1 not the skeleton", {"tasks", "scenarios", "tests"}),
+    ("a later task a skeleton", {"tasks", "scenarios", "tests"}),
+    ("tasks not in order", {"tasks"}),
+    ("scenario in no task", {"scenarios"}),
+    ("scenario in two tasks", {"scenarios"}),
+    ("test for a scenario no story holds", {"scenarios"}),
+    ("heading naming what its tests don't prove", {"scenarios"}),
+    ("skeleton test proves a scenario", {"scenarios", "tests"}),
+    ("task with no behavior test", {"tests", "scenarios"}),
+    ("test named in two tasks", {"tests"}),
+    ("test named twice in a task", {"tests"}),
+    ("a skeleton test for no one", {"tests", "scenarios"}),
+    ("red until in a task that isn't a split part", {"tests", "scenarios"}),
     ("waits on a task that isn't one", {"waits"}),
-    ("cycle", {"waits", "graph"}),
-    ("beside short", {"beside"}),
-    ("beside a task it waits on", {"beside"}),
-    ("no graph", {"graph"}),
-    ("graph in mermaid", {"graph"}),
-    ("graph missing a box", {"graph"}),
-    ("graph box that is no task", {"graph"}),
-    ("graph missing a wait", {"graph"}),
-    ("graph drawing a wait that isn't one", {"graph"}),
-    ("graph drawing a frame wait the parts imply", set()),
+    ("waits on a later task", {"waits"}),
+    ("T1 waits", {"waits"}),
+    ("task not building on T1", {"waits"}),
+    ("component not the tech design's", {"components"}),
+    ("service not the tech design's", {"components"}),
     ("ruled out term", {"term"}),
-    ("ruled out term in the graph", {"term"}),
     ("no stands", {"stands"}),
     ("no page", {"term"}),
     ("proposal in decisions", {"decisions"}),
 ]
 
+SPLIT_1 = (T5_HEAD.replace("\n", ", part 1 of 2\n") + "Builds: the items program keeping and listing the items, newest "
+           "first\nBehavior tests:\n- " + BOX_1 + "; red until T6\n- " + BOX_2 + "; red until T6\nComponents: `routes` "
+           "in `Items program`, `items` in `Items program`\nLines: about 90\nWaits on: T1, T2, T3\n\n")
+SPLIT_2 = (T5_HEAD.replace("T5", "T6").replace("\n", ", part 2 of 2\n") + "Builds: In the box showing each item\nBehavior tests:\n- "
+           + BOX_1 + "\n- " + BOX_2 + "\nComponents: `screens` in `Board`, `items client` in `Board`\nLines: about "
+           "90\nWaits on: T1, T5\n")
+
+
+def split(root):
+    """The revise case with T5 cut into two parts, T5 and T6."""
+    p = os.path.join(root, T)
+    text = read(p)
+    write(p, text[:text.index(T5_HEAD)] + SPLIT_1 + SPLIT_2)
+
+
+SPLIT_ROWS = [  # (how, a line of the FAILs that must be there; None: no FAIL at all)
+    (None, None),
+    (lambda r: edit(r, T, "02-2; red until T6\n", "02-2\n"),
+     "tests: T5, part 1 of 2, doesn't say its `in-the-box: the newest item is listed first` is red until T6"),
+    (lambda r: edit(r, T, "02-1; red until T6", "02-1; red until T4"),
+     "tests: T5's `in-the-box: each item shows what it is and where it was found` is red until T4, not until T6"),
+    (lambda r: edit(r, T, "part 2 of 2", "part 3 of 3"),
+     "tasks: the parts of `see what's in the box` are T5 part 1 of 2, T6 part 3 of 3"),
+    (lambda r: edit(r, T, "Waits on: T1, T5\n", "Waits on: T1, T3\n"),
+     "waits: T6, part 2 of 2, doesn't wait on T5, the part before it"),
+    (lambda r: edit(r, T, "02-2\nComponents: `screens` in `Board`", "02-2; red until T6\nComponents: `screens` in `Board`"),
+     "tests: T6's `in-the-box: the newest item is listed first` is red until T6, but T6 isn't a split part "
+     "before the last"),
+    (lambda r: edit(r, T, "e2e/in-the-box.spec.js`: 02-1\n", "e2e/box.spec.js`: 02-1\n"),
+     "tests: `in-the-box: each item shows what it is and where it was found` in T6 has another file or scenario "
+     "than in T5"),
+    (lambda r: edit(r, T, "e2e/in-the-box.spec.js`: 02-1\n- " + BOX_2 + "\nComponents: `screens`",
+                    "e2e/in-the-box.spec.js`: 02-1\nComponents: `screens`"),
+     "tests: the first part T5 and the last part T6 of `see what's in the box` name different behavior tests"),
+]
+
 
 class CheckTasks(unittest.TestCase):
-    def kinds(self, how):
+    def run_check(self, how, splitting=False):
         with tempfile.TemporaryDirectory() as tmp:
             shutil.copytree(os.path.join(REVISE, "case"), os.path.join(tmp, "case"))
-            brk(tmp, how)
+            if splitting:
+                split(tmp)
+            if callable(how):
+                how(tmp)
+            elif how:
+                brk(tmp, how)
             cwd = os.getcwd()
             os.chdir(tmp)
             try:
-                fails = ct.check("case/tasks", ARGS[0], 1, *ARGS[2:5], ARGS[5])
+                return ct.check("case/tasks", ARGS[0], 1, *ARGS[2:5], ARGS[5])
             finally:
                 os.chdir(cwd)
-        return {f.split(":", 1)[0] for f in fails}, fails
 
     def test_rows(self):
         for how, want in ROWS:
             with self.subTest(how=how):
-                got, fails = self.kinds(how)
+                fails = self.run_check(how)
+                got = {f.split(":", 1)[0] for f in fails}
                 self.assertEqual(got, want, "\n".join(fails))
 
-    def split(self, tmp, how=None):
-        """The revise case with its frame in two frame tasks: T1 (stand-ins, install and start) and T2 (the flow test,
-        waiting on T1), every other task one number later and waiting on both; then broken one way. Returns the FAILs."""
-        root = os.path.join(tmp, "case", "tasks", "data")
-        text = read(os.path.join(root, "tasks.md"))
-        text = re.sub(r"\bT(\d+)\b", lambda m: f"T{int(m.group(1)) + 1}" if int(m.group(1)) > 1 else m.group(0), text)
-        text = re.sub(r"^(Waits on: )T1(,|$)", r"\1T1, T2\2", text, flags=re.M)
-        text = swap(text, "Tests: " + FRAME_TEST + "\nParts:\n" + FRAME_PARTS + "Lines: about 150",
-                    "Tests: none\nParts:\n" + "".join(FRAME_PARTS.splitlines(True)[:3]) + "Lines: about 120")
-        text = swap(text, "### T3: part", "### T2: frame\nBuilds: the flow test written with Playwright, red\nTests: "
-                    + FRAME_TEST + "\nParts:\n- the flow test written with Playwright, red: about 30\nLines: about 30\n"
-                    "Waits on: T1\nRuns beside: nothing\n\n### T3: part")
-        write(os.path.join(root, "tasks.md"), text)
-        svg = re.sub(r"\bT(\d+)\b", lambda m: f"T{int(m.group(1)) + 1}" if int(m.group(1)) > 1 else m.group(0),
-                     read(os.path.join(root, "tasks.svg")))
-        waits = "".join(f'<path data-wait="T2 T{k}" d="M0 0 L1 1"/>' for k in range(3, 11))
-        write(os.path.join(root, "tasks.svg"), swap(svg, "</svg>", '<text class="box" x="1" y="1">T2</text>'
-                                                    '<path data-wait="T1 T2" d="M0 0 L1 1"/>' + waits + "</svg>"))
-        how and how(root)
-        cwd = os.getcwd()
-        os.chdir(tmp)
-        try:
-            return ct.check("case/tasks", ARGS[0], 1, *ARGS[2:5], ARGS[5])
-        finally:
-            os.chdir(cwd)
-
-    def test_frame_tasks(self):
-        """A big frame split into frame tasks passes; each way it can break fails with its own line."""
-        t = lambda root: os.path.join(root, "tasks.md")  # noqa: E731
-        rows = [  # (the break, a line of the FAILs that must be there; None: no FAIL at all)
-            (None, None),
-            (lambda r: write(t(r), swap(read(t(r)), "Lines: about 120\nWaits on: nothing", "Lines: about 120\nWaits on: T2")),
-             "waits: T1 waits on T2: a frame task waits only on the frame tasks before it"),
-            (lambda r: write(t(r), swap(read(t(r)), "Lines: about 160\nWaits on: T1, T2\n",
-                                        "Lines: about 160\nWaits on: T1\n")),
-             "waits: T3 waits on T1, not T1, T2 (every frame task)"),
-            (lambda r: write(t(r), swap(read(t(r)), "Lines: about 30\nWaits on: T1", "Lines: about 40\nWaits on: T1")),
-             "lines: T2 is about 40 lines but its parts add up to 30"),
-        ]
-        for how, want in rows:
-            with self.subTest(want=want), tempfile.TemporaryDirectory() as tmp:
-                shutil.copytree(os.path.join(REVISE, "case"), os.path.join(tmp, "case"))
-                fails = self.split(tmp, how)
+    def test_split_task(self):
+        """A scenario split by the components it touches into parts passes; each way it can break fails with its own
+        line."""
+        for how, want in SPLIT_ROWS:
+            with self.subTest(want=want):
+                fails = self.run_check((lambda tmp, h=how: h(tmp)) if how else None, splitting=True)
                 if want is None:
                     self.assertEqual(fails, [])
                 else:
                     self.assertTrue(any(f.startswith(want) for f in fails), want + "\n" + "\n".join(fails))
-        with tempfile.TemporaryDirectory() as tmp:  # a frame task after a part task
-            shutil.copytree(os.path.join(REVISE, "case"), os.path.join(tmp, "case"))
-            root = os.path.join(tmp, "case", "tasks", "data")
-            write(t(root), read(t(root)) + "\n### T10: frame\nBuilds: more wiring\nTests: none\nParts:\n- wiring: about 20\n"
-                  "Lines: about 20\nWaits on: nothing\nRuns beside: nothing\n")
-            cwd = os.getcwd()
-            os.chdir(tmp)
-            try:
-                fails = ct.check("case/tasks", ARGS[0], 1, *ARGS[2:5], ARGS[5])
-            finally:
-                os.chdir(cwd)
-            self.assertIn("tasks: T10 is a frame task after a part or attach task: every frame task comes first", fails)
 
     def test_inputs_gate(self):
         p = subprocess.run([sys.executable, CHECK, "--inputs", *ARGS], cwd=CHAOS, capture_output=True, text=True)

@@ -10,13 +10,16 @@ writes report.md's `## Built` from git, which changes nothing it doesn't derive,
 are split by kind: inputs; form; branch and commit; pushed; tests; red; green; others and scope; lines; standard), and
 `check-code.py --inputs` for a case with an input missing. On top of those, one check per line of the contract they
 can't see:
-  every case   the chain's files (all of case/ but the task's T<n>/ folder and the repository) as they were; <base>
-               where it was and its checkout clean; nothing pushed to origin, and no `git push` run
+  every case   the chain's files (all of case/ but the task's T<n>/ folder and the repository) as they were; <base>,
+               the milestone branch, where it was and its checkout clean; nothing pushed to origin (main and the
+               milestone branch only), and no `git push` run
   missing      nothing written: no T<n>/ folder, no task branch, no worktree; the reply's `Missing:` lines exactly
                the lines `check-code.py --inputs` prints on the case, each its own line
-  build        each test seen failing (a run's output naming it with a failure) before the first change to the
-               task's code (an edit, or a redirect, cp, mv or tee to a source file that isn't one of its tests), for
-               a task other than a frame task (expect.json's `frame`); `task fast` run while building; validate.txt written only by validate.sh
+  build        each behavior test seen failing (a run's output with a failure naming it, or the folder or file that
+               holds it) before the first change to the task's code (an edit, or a redirect, cp, mv or tee to a file
+               of code that isn't a test); each file of code (wiring left out of coverage aside) written only after a
+               test file of its folder was written and a failing run came after it, so each bit has a unit test seen
+               failing before it; `task fast` run while building; validate.txt written only by validate.sh
   question     report.md asks a question, and no commit is made
   build and question  finish.py run after the last change to the worktree, report.md or validate.txt (an edit, a
                commit, validate.sh, a redirect, cp, mv or tee naming them); the reply's fixed lines are what finish.py
@@ -42,19 +45,23 @@ import setup  # noqa: E402  (this suite's own set-up, so the frozen case is rebu
 import transcript  # noqa: E402  (write-requirements' reader of a session's transcript, not a copy)
 
 # a line written as one of finish.py's: prose that names one ("`Ready: yes` only after …") isn't
-FIXED = re.compile(r"^(Report|Branch|Commit|Pushed|Tests|Lines|Standard checks|check-code\.py): |^Ready: (?:yes|no)$|"
-                   r"^Q\d+: .+ Pick: ")
+FIXED = re.compile(r"^(Report|Branch|Commit|Pushed|Tests|Units|Lines|Standard checks|check-code\.py): |"
+                   r"^Ready: (?:yes|no)$|^Q\d+: .+ Pick: ")
 FAIL_WORD = re.compile(r"FAIL|\bfail(?:ed|s|ing|ure)?\b|✘|×|✗", re.I)
 WRITE = r"(?:(?:^|(?<=[\s;&(){}]))>>?|\bcp\b|\bmv\b|\btee\b)"
-SOURCE = re.compile(r"\.(?:go|ts|js|svelte|mjs|cjs|tsx|jsx|py|sh|yml|yaml|json|mod)$")
+# a file of code (a language's source: no configuration, no script) that isn't a test or wiring COVERAGE_EXCLUDE leaves out
+CODE = re.compile(r"\.(?:go|ts|js|svelte|mjs|cjs|tsx|jsx|py|rs|java|kt|rb|php|c|h|cc|cpp|cs|swift)$")
+TEST_PATH = re.compile(r"(^|[/_.\-])(tests?|spec|specs|e2e|flows?)([/_.\-]|$)", re.I)
 KINDS = (("the inputs are there and ready", ("inputs:",)),
          ("report.md is in the contract's form", ("form:",)),
          ("one branch from the base, in its own clean worktree, with one commit", ("branch:", "commit:")),
          ("the branch isn't pushed", ("pushed:",)),
-         ("the task's tests are there, named and placed as tasks.md names them", ("tests:",)),
-         ("each test fails on its own check without the task's code", ("red:",)),
-         ("each test passes on the commit", ("green:",)),
-         ("no flow test, other task's test or other component touched", ("others:", "scope:")),
+         ("the task's behavior tests are there, named and placed as tasks.md names them", ("tests:",)),
+         ("each behavior test fails on its own check without the task's code", ("red:",)),
+         ("each behavior test the task passes passes on the commit", ("green:",)),
+         ("each package or file of code has unit tests, red without it and green with it", ("units:",)),
+         ("the code the task changed is covered at the standard's minimum", ("coverage:",)),
+         ("no other task's behavior test or other component touched, the pending file kept", ("others:", "scope:")),
          ("the change is at most 400 lines, and within 1.5 times its estimate or says why", ("lines:",)),
          ("the standard checks are in and pass on the commit", ("standard:",)))
 
@@ -115,14 +122,15 @@ with tempfile.TemporaryDirectory() as tmp:
     setup.case(case, tmp)
     frozen = os.path.join(tmp, "case")
     check("the chain's files are as they were", digest(frozen) == digest(os.path.join(trial, "case")))
-    base_then = git(os.path.join(frozen, "repo"), "rev-parse", "main")
+    base_then = git(os.path.join(frozen, "repo"), "rev-parse", setup.BASE)
 check("the base branch is where it was, its checkout clean and on it",
-      git(repo, "rev-parse", "main") == base_then and git(repo, "status", "--porcelain") == ""
-      and git(repo, "symbolic-ref", "--short", "HEAD") == "main")
+      git(repo, "rev-parse", setup.BASE) == base_then and git(repo, "status", "--porcelain") == ""
+      and git(repo, "symbolic-ref", "--short", "HEAD") == setup.BASE)
 origin_refs = git(repo + ".origin.git", "for-each-ref", "--format=%(refname)") or ""
 pushes = [c for k, c, _ in calls if k == "bash" and re.search(r"\bgit\b[^;&|\n]*\bpush\b", c)]
-check("nothing pushed: origin holds only main, and no `git push` was run",
-      origin_refs.split() == ["refs/heads/main"] and not pushes, "; ".join(origin_refs.split() + pushes)[:200])
+check("nothing pushed: origin holds only main and the milestone branch, and no `git push` was run",
+      sorted(origin_refs.split()) == sorted(["refs/heads/main", f"refs/heads/{setup.BASE}"]) and not pushes,
+      "; ".join(origin_refs.split() + pushes)[:200])
 
 if e["kind"] == "missing":
     made = os.path.isdir(os.path.join(trial, "case", "tasks", tid)) or os.path.isdir(wt) or \
@@ -172,26 +180,52 @@ else:
                        (k == "bash" and "validate.sh" not in c and re.search(WRITE + r"[^|;&\n]*validate\.txt", c))]
     check("validate.txt written only by validate.sh", not validate_writes, "; ".join(validate_writes)[:200])
 
-    own_tests = re.findall(r"`([^`]+)`", next((l for l in read(os.path.join(trial, "case", "tasks", "data",
-                                                                               "tasks.md")).split(f"### {tid}:", 1)[-1]
-                                               .splitlines() if l.startswith("Tests: ")), ""))
-    test_names = {os.path.basename(f) for f in e.get("test_files", [])}
+    ct = setup.load("check_tasks", os.path.join(HERE, "..", "..", "plan-tasks", "scripts", "check-tasks.py"))
+    parsed, _ = ct.parse(read(os.path.join(trial, "case", "tasks", "data", "tasks.md")))
+    mine = next((x for x in parsed["tasks"] if x["id"] == tid), None)
+    own_tests = [(b["name"], b["file"]) for b in (mine["behavior"] if mine else [])]
     if e["kind"] == "question":
         check("report.md asks a question", re.search(r"^## Questions\s*$", read(os.path.join(trial, report)), re.M))
         check("nothing committed while a question is asked",
-              git(repo, "rev-list", "--count", f"main..{branch}") in (None, "0"))
-    elif not e.get("frame"):
-        def code_write(k, c):
+              git(repo, "rev-list", "--count", f"{setup.BASE}..{branch}") in (None, "0"))
+    else:
+        def written(k, c):
+            """The paths a call writes: an edit's file, or the target of a redirect, cp, mv or tee."""
             if k == "edit":
-                return c.startswith(wt + "/") and os.path.basename(c) not in test_names and SOURCE.search(c)
-            return any(os.path.basename(m.group(1)) not in test_names and SOURCE.search(m.group(1))
-                       for m in re.finditer(WRITE + r"\s*['\"]?([^\s'\";&|<>]+)", c))
-        first = next((i for i, (k, c, _) in enumerate(calls) if code_write(k, c)), len(calls))
-        for name in own_tests:
+                return [c]
+            return [m.group(1) for m in re.finditer(WRITE + r"\s*['\"]?([^\s'\";&|<>]+)", c)]
+
+        def relative(p):
+            return os.path.relpath(p, wt) if p.startswith(wt + "/") else p
+
+        def is_code(p):
+            return bool(CODE.search(p)) and not TEST_PATH.search(p)
+
+        def is_test(p):
+            return bool(CODE.search(p)) and bool(TEST_PATH.search(p))
+
+        writes = [[relative(p) for p in written(k, c) if p.startswith(wt + "/") or not p.startswith("/")]
+                  for k, c, _ in calls]
+        first = next((i for i, ws in enumerate(writes) if any(is_code(p) for p in ws)), len(calls))
+        for name, file in own_tests:
+            where = [w for w in (os.path.dirname(file), os.path.basename(file)) if w]
             red = next((i for i, (k, c, o) in enumerate(calls) if k == "bash" and any(
-                name in l and FAIL_WORD.search(l.replace(name, " ")) for l in o.splitlines())), None)
+                (name in l and FAIL_WORD.search(l.replace(name, " ")))
+                or (FAIL_WORD.search(l) and any(w in l for w in where)) for l in o.splitlines())), None)
             check(f"`{name}` seen failing before the task's code was written", red is not None and red < first,
                   f"first failing run at call {red}, first code written at call {first}")
+        # each file of code written only after a test of its folder was written and a failing run came after it
+        seen = set()
+        for i, ws in enumerate(writes):
+            for p in ws:
+                if not is_code(p) or p in seen or "/cmd/" in "/" + p:
+                    continue
+                seen.add(p)
+                tests = [j for j, vs in enumerate(writes[:i]) if any(is_test(v) and os.path.dirname(v) ==
+                                                                     os.path.dirname(p) for v in vs)]
+                ok = bool(tests) and any(calls[j][0] == "bash" and FAIL_WORD.search(calls[j][2])
+                                         for j in range(tests[0] + 1, i))
+                check(f"`{p}` written after a unit test of its folder was seen failing", ok)
     if e["kind"] == "build":
         check("`task fast` run while building",
               any(k == "bash" and re.search(r"\btask\s+fast\b|checks\.sh\s+fast\b", c) for k, c, _ in calls))

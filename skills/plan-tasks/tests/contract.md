@@ -1,19 +1,28 @@
 # plan-tasks contract
 
-What plan-tasks reads and writes, exactly. The skill's `## In` and `## Out` say this; the tests grade it. plan-tasks runs once per milestone, after write-stories and before write-code (design-system's contract, settled: "mapping each story scenario to its test and cutting a milestone into build tasks is a separate small step, once per milestone"). It reads what plan-milestones, write-stories, design-system and design-api write under their contracts of December 8th, 2026, and is rebuilt the same way: built only from what stands, no fixed lists, every reply item a fixed line printed by `scripts/finish.py`.
+What plan-tasks reads and writes, exactly. The skill's `## In` and `## Out` say this; the tests grade it. plan-tasks runs once per milestone, after write-stories and before write-code (design-system's contract, settled: "mapping each story scenario to its test and cutting a milestone into build tasks is a separate small step, once per milestone"). It reads what plan-milestones, write-stories, design-system and design-api write under their contracts of December 8th, 2026, and is built the same way: only from what stands, no fixed lists, every reply item a fixed line printed by `scripts/finish.py`.
 
-The owner's standing rulings this step keeps (December 5th to 7th, 2026): tests are code, never an AI walking the app; three levels: part (one component at its own interface, a black box), attach (two real components across one arrow: the main case and how its failure crosses), flow (the app as people use it, start to end; chaos or performance only as a flow variant a requirement asks for, quoting it); one test per scenario, at the lowest level that proves it; tasks are frame, part and attach, about 300 changed lines at most each, tests included, one PR each (December 5th, 2026; a PR never past 400 lines, November 19th, 2026): frame tasks first (a stand-in behind each new interface, wired so the app installs and starts, and the flow scripts written red), each listing its parts with an estimate for each, its lines their sum (the first real frame came out 913 lines against an estimate of 290 because it was guessed as one number), a big frame split into several frame tasks; then one task per component (its part tests, replacing its stand-in) and one per arrow (its attach tests); parts and attaches wait only on every frame task and the parts they attach, and run side by side. Each test level runs at a package's exported surface (black box per package). Everything traces: no task without a component or an arrow of the milestone, no test without a scenario or an arrow; nothing uses a Ruled out term; what is settled upstream drops downstream (no fixed lists).
+The owner's standing rulings this step keeps (December 5th to 8th, 2026): tests are code, never an AI walking the app; one pull request per task, about 300 changed lines at most each, tests included, never past 400 (November 19th, 2026); each test level runs at a package's exported surface (black box per package); everything traces: no task without a scenario, no test without one; nothing uses a Ruled out term; what is settled upstream drops downstream (no fixed lists).
+
+The cut of December 8th, 2026 replaces the frame, part and attach tasks of December 5th. The owner's words: "I assumed that behavioral/integrations tests are what map to the scenarios and regardless of that, a testing level down, that unit tests are being written for all pieces of code. Sounds like maybe we need to rethink how to cut tasks"; chosen: "Option A sounds right":
+- the first task is the skeleton: the app installs and starts, the behavior-test setup is ready, one behavior test passes (the app opens at its address); its code written test-first, with unit tests too;
+- then one task per scenario, or a few scenarios that share new code, in story order: the scenario's behavior test written first and seen failing; then only the code it needs, in the components the tech design names, each bit written test-first with unit tests (red, then green); the task is done when the behavior test passes; no stand-ins, no attach tasks, no part tasks;
+- behavior tests prove scenarios, at least one per scenario, running the real app or real components together (the tech design's How it's tested says the tools); chaos or performance only as a variant a requirement's number asks for;
+- unit tests are not planned one by one: write-code requires them for all code it adds and checks them;
+- about 300 changed lines per task, tests included (400 hard per pull request); a scenario that needs more is split by the components it touches, each part with its unit tests, the behavior test passing in the last part (earlier parts may leave it red, and say so);
+- a goal in `whole.md` has no task; every scenario of the milestone is in exactly one task; no task without tests;
+- branches: main, then `milestone/m<N>`, then `task/m<N>-t<n>`; one task, one pull request into the milestone branch (build-app and write-pr push and open it later; write-code never pushes).
 
 ## Reads
 
-- `<plan folder>/data/milestones.md`, approved: plan-milestones' `check-milestones.py --approved <plan folder>` prints `Approved: yes`. The milestone to plan: its number `N`, a `## Milestone <N>:` of the file, with its `Flows:`, `Parts:` and `Arrows:` (the components and arrows it adds or changes, named as the tech design names them).
-- `<stories folder>/`, the milestone's stories, from write-stories, ready: write-stories' `check-story.py` prints `FAILS: 0` and `trace.py scenarios` `GAPS: 0` on the milestone, and its `decisions.md` has nothing open (what write-stories' `finish.py` prints `Ready: yes` for). A story is the milestone's when check-story.py's `milestone_stories` says so. Scenario `<n>` of story `<NN>` is `<NN>-<n>`.
-- `<system folder>/data/system.md` and each `api-<service>.md`, from design-system and design-api, ready: `check-system.py` prints `FAILS: 0` and its `decisions.md` has nothing open (what design-system's `finish.py` prints `Ready: yes` for). Read from it: each component of each `## Level 2: <service>`, the rules it owns and its interface; each arrow, numbered between Level 1 boxes or lettered between components, what crosses it and its `Fails:`; each numbered arrow's ends inside a service (its `- (<n>) ...` line in that Level 2); and `## How it's tested`.
+- `<plan folder>/data/milestones.md`, approved: plan-milestones' `check-milestones.py --approved <plan folder>` prints `Approved: yes`. The milestone to plan: its number `N`, a `## Milestone <N>:` of the file, its name.
+- `<stories folder>/`, the milestone's stories, from write-stories, ready: write-stories' `check-story.py` prints `FAILS: 0` and `trace.py scenarios` `GAPS: 0` on the milestone, and its `decisions.md` has nothing open (what write-stories' `finish.py` prints `Ready: yes` for). A story is the milestone's when check-story.py's `milestone_stories` says so. Scenario `<n>` of story `<NN>` is `<NN>-<n>`. A requirement listed in `whole.md` has no scenario, so no task.
+- `<system folder>/data/system.md` and each `api-<service>.md`, from design-system and design-api, ready: `check-system.py` prints `FAILS: 0` and its `decisions.md` has nothing open (what design-system's `finish.py` prints `Ready: yes` for). Read from it: each component of each `## Level 2: <service>`, the rules it owns and its interface; each arrow and what crosses it; `## How it's tested` (how its part, attach and flow tests are run: the part tests are the unit tests, the attach and flow tests the behavior tests, each with its tool; design-system's `tested:` check holds that wording) and `## How it runs`.
 - `<requirements folder>/data/requirements.md` and `<design folder>/round-<k>/`, the approved round (`stands.md`'s `## Ruled out` terms), which the checks above read too.
 - The app's code, when there is any.
 - A folder to write in.
 - The `skillz:settle-question` skill.
-- When revising: its own folder as it left it, the date, and what came back: `comments.md`, the owner's comments on the tasks page, `### T<n>` (a task) or `### <NN>-<n>` (a scenario's test) then the words as given; when `decisions.md` has questions, `calls.md` / `notes.md` from its decision page; or the owner's approval of the tasks, in her own words as given (December 8th, 2026: "milestone 1 lgtm"), with where and when.
+- When revising: its own folder as it left it, the date, and what came back: `comments.md`, the owner's comments on the tasks page, `### T<n>` (a task) or `### <NN>-<n>` (a scenario) then the words as given; when `decisions.md` has questions, `calls.md` / `notes.md` from its decision page; or the owner's approval of the tasks, in her own words as given (December 8th, 2026: "milestone 1 lgtm"), with where and when.
 
 ## Writes, in `<folder>/data/`
 
@@ -21,55 +30,49 @@ The owner's standing rulings this step keeps (December 5th to 7th, 2026): tests 
   ```
   # Tasks: <app>, Milestone <N>: <the milestone's name>
 
-  ## Scenario → test
-  - `<NN>-<n>` part `<test>`: `<component>` in `<service>`
-  - `<NN>-<n>` attach `<test>`: (<n or letter>) `<from>` -> `<to>`
-  - `<NN>-<n>` flow `<test>`: `<flow-name>`
-
-  ## Tests
-  Part:
-  - `<test>` in `<file>`: `<component>` in `<service>`; <NN>-<n>, <NN>-<n>
-  Attach:
-  - `<test>` in `<file>`: (<n or letter>) `<from>` -> `<to>`; what crosses
-  - `<test>` in `<file>`: (<n or letter>) `<from>` -> `<to>`; how it fails, <NN>-<n>
-  Flow:
-  - `<test>` in `<file>`: `<flow-name>`; <NN>-<n>
-
   ## Tasks
 
-  ### T1: frame
-  Builds: <what this frame task builds: a stand-in behind each new interface, naming each component the milestone adds, how the app installs and starts, the flow tests written red>
-  Tests: `<test>`, `<test>` | none
-  Parts:
-  - <what it builds>: about <n>
-  - <what it builds>: about <n>
-  Lines: about <n, the sum of its parts>
+  ### T1: skeleton
+  Builds: <what: the app installing and starting as the tech design says, the behavior-test setup ready, one behavior test passing>
+  Behavior tests:
+  - `<test>` in `<file>`: skeleton
+  Components: `<component>` in `<service>`, `<component>` in `<service>`
+  Lines: about <n>
   Waits on: nothing
-  Runs beside: nothing
 
-  ### T2: frame
-  (the same lines; waits on the frame tasks before it, if it needs any)
-
-  ### T3: part `<component>` in `<service>`
+  ### T2: <NN>-<n>, <NN>-<n>: <short name>
   Builds: <what>
-  Tests: `<test>` | none
+  Behavior tests:
+  - `<test>` in `<file>`: <NN>-<n>
+  - `<test>` in `<file>`: <NN>-<n>
+  Components: `<component>` in `<service>`
+  Lines: about <n>
+  Waits on: T1
+
+  ### T3: <NN>-<n>: <short name>, part 1 of 2
+  Builds: <what this part builds>
+  Behavior tests:
+  - `<test>` in `<file>`: <NN>-<n>; red until T4
+  Components: `<component>` in `<service>`
   Lines: about <n>
   Waits on: T1, T2
-  Runs beside: T4, T5, …
 
-  ### T<k>: attach (<n or letter>) `<from>` -> `<to>`
-  (the same lines)
+  ### T4: <NN>-<n>: <short name>, part 2 of 2
+  Builds: <what this part builds>
+  Behavior tests:
+  - `<test>` in `<file>`: <NN>-<n>
+  Components: `<component>` in `<service>`
+  Lines: about <n>
+  Waits on: T1, T3
 
   ## Defaults taken
   - <what was picked>: <why>
   ```
-  The scenario → test map: every scenario of the milestone's stories exactly once, with its level, the test's name as it will be in the repo, and the component, arrow or flow it runs at. It is the map `trace.py tests` reads (`- `<NN>-<n>` <level> `<test>``). The tests' list, per level, `Part:`, `Attach:` and `Flow:` in that order, each block there only when it has a test: each test once, its file in the repo, where it runs, and what it is for: the scenarios it proves, and, for an attach test, `what crosses` (the arrow's main case) or `how it fails` (its `Fails:`), from the tech design's line for that arrow. A part test runs at one component the milestone adds or changes; an attach test at one arrow it adds or changes; a flow test at one of its flows. A test proves each scenario the map gives it and no other. A test may be for no scenario only as an attach test for its arrow's main case or failure.
-  The tasks: the frame tasks (`T1`, and `T2`, … while a frame would pass 300 lines), then one `part` task for each component the milestone adds or changes and one `attach` task for each arrow it adds or changes, and no other; numbered T1, T2, … in order, every frame task before any part or attach task. The frame tasks' `Builds:` together name, in backticks, each component the milestone adds (its stand-in); their `Tests:` together are every flow test, written red, each by one frame task. A frame task's `Parts:` list what it builds, each ``- <what it builds>: about <n>``, and its `Lines:` is their sum; no other task has `Parts:`. A part task writes its component's part tests; an attach task its arrow's attach tests, among them one for `what crosses` and one for `how it fails`; each test is written by exactly one task. `Lines:` is about how many lines it changes, tests included, at most 300. `Waits on:` a frame task on nothing, or on frame tasks before it; a part task on every frame task; an attach task on every frame task and the part tasks of the components at its ends (for a numbered arrow, the components its Level 2 lines carry it from and to), each that has a task here. `Runs beside:` every other task neither it nor one it waits on, nor one waiting on it, waits on: those it can be built beside. `## Defaults taken` is there only when something was picked that nobody stated, each with its reason.
-  No fixed list: a test exists only for a scenario or an arrow; chaos or performance only as a flow test a requirement asks for, quoting it. Nothing uses a `## Ruled out` term of `stands.md`.
-- `tasks.svg`: the task graph, drawn by hand as SVG, never Mermaid: each task a box, its id as `<text class="box">T<n></text>` (its name beside it in other text); each wait an arrow from the task waited on to the task that waits, one element carrying `data-wait="T<a> T<b>"`. Every wait not implied through another is drawn; no arrow that isn't a wait; no box that isn't a task.
-- `tasks.html`: the page the owner reads and comments on, built from `tasks.md`, `tasks.svg` and the stories by `scripts/tasks_page.py`, in the plan and system pages' look: the graph as an `<img>` data URL (nothing in it runs), then each task's card (what it builds, its tests with what each is for, its lines, what it waits on and runs beside), then the scenario → test map with each scenario's words, then the defaults taken. Self-contained, no network. Comments come back as `comments.md`.
-- `decisions.md` and `decide.html` (write-requirements' `decisions.py`): only when there is a hard-to-undo choice nothing settles (a test tool none of the tech design's lines names, a stand-in at an outside edge that people would have to keep), a `### Q<n>` with a pick; no proposal. Most milestones have none, and then neither file is written.
-- When revising: the comments and calls written in; every task, test and map line no comment or call touches kept as it was, each task its id; and `changes.md`, one line per comment, call and note, `- "<the words, or the call's line, as given>": <what changed>`.
+  `T1` is the skeleton, and no other task is; its test is for `skeleton`, never a scenario. Every other task is one scenario or a few that share new code, in story order; its heading names their ids and a short name. Each `Behavior tests:` line is one test as it will be in the repo (its name and its file) and the scenario it proves; a scenario has at least one, and every task has at least one. A scenario is in exactly one task: the one whose test line for it has no `red until`. The heading's ids are exactly the scenarios its tests prove. Unit tests are never listed: write-code writes them for all code it adds. A task is `Lines:` about 300 at most, tests and unit tests included. A scenario that needs more is split by the components it touches into parts, `, part <k> of <m>` ending each heading, the parts one after another with the same ids and short name; every part lists the same behavior tests (same name, file and scenario), the first part writes them, and each part before the last says `; red until T<n>`, `T<n>` the last part, where they pass. `Components:` the components of the tech design the task touches, each in its service, at least one. `Waits on:` the tasks before it whose code it builds on, `T1` among them directly or through another (T1 waits on nothing); a part waits on the part before it. `## Defaults taken` is there only when something was picked that nobody stated, each with its reason.
+  No fixed list: a test exists only for a scenario or the skeleton; chaos or performance only as a variant of a scenario's test that a requirement asks for, quoting it. Nothing uses a `## Ruled out` term of `stands.md`.
+- `tasks.html`: the page the owner reads and comments on, built from `tasks.md` and the stories by `scripts/tasks_page.py`, in the plan and system pages' look, light and dark, one column on a phone: a simple ordered list of the tasks (the setup first, then each scenario's task), each a chip linking to its card; then one card per task with its scenarios in their own words (the stories'), its behavior tests (name, file, the scenario each proves, `red until` when a part before the last), the components it touches and its size, what it waits on; then the defaults taken. Built by script; no drawing, no SVG. Self-contained, no network. Comments come back as `comments.md`.
+- `decisions.md` and `decide.html` (write-requirements' `decisions.py`): only when there is a hard-to-undo choice nothing settles (a test tool none of the tech design's lines names), a `### Q<n>` with a pick; no proposal. Most milestones have none, and then neither file is written.
+- When revising: the comments and calls written in; every task, test and line no comment or call touches kept as it was, each task its id; and `changes.md`, one line per comment, call and note, `- "<the words, or the call's line, as given>": <what changed>`.
 - When revising with the owner's approval: `approved.md`, holding `- (<where>, <date>, owner) "<her words, as given>"`, and `approved-tasks.md`, `tasks.md` as it stands, byte for byte; nothing else changed. write-code reads the approval only through `check-tasks.py --approved`.
 
 ## Returns
@@ -80,7 +83,7 @@ When an input is missing or isn't ready: nothing written, and the lines `check-t
 - the tech design not ready: `Missing: <system folder>/data/system.md: check-system.py passing; it prints <its last line>`, and `Missing: <system folder>/data/decisions.md: nothing open; open: <Q<n>, …>`;
 - an input not there: `Missing: <the path>: <what it must hold, and its maker>`.
 
-Otherwise, each on its own line, the lines `scripts/finish.py` prints, copied as printed from its last run: `Files: <folder>/data/`; `Publish: tasks.html; decide.html with the db capability` when `decisions.md` holds an open question, else `Publish: tasks.html; nothing to decide`; each open question `Q<n>: <Question> Pick: <Pick>`; each task `T<n>: <frame | part `<component>` in `<service>` | attach (<mark>) `<from>` -> `<to>`> — about <n> lines, <k> tests, waits on <T<n>, … | nothing>`; `Scenarios: <n>: part <n>, attach <n>, flow <n>`; `check-tasks.py: <its last line>`; when `approved.md` is there, `Approved: yes: …` or `Approved: no: …`, what `check-tasks.py --approved` prints; `Ready: yes` only when every check passes and no question is open, else `Ready: no`.
+Otherwise, each on its own line, the lines `scripts/finish.py` prints, copied as printed from its last run: `Files: <folder>/data/`; `Publish: tasks.html; decide.html with the db capability` when `decisions.md` holds an open question, else `Publish: tasks.html; nothing to decide`; each open question `Q<n>: <Question> Pick: <Pick>`; each task `T<n>: <its heading as tasks.md gives it> — about <n> lines, <k> tests, waits on <T<n>, … | nothing>`; `Scenarios: <n> in <k> tasks` (the scenarios whose tests pass, and the tasks they pass in); `check-tasks.py: <its last line>`; when `approved.md` is there, `Approved: yes: …` or `Approved: no: …`, what `check-tasks.py --approved` prints; `Ready: yes` only when every check passes and no question is open, else `Ready: no`.
 
 ## Checks
 
@@ -89,16 +92,13 @@ Otherwise, each on its own line, the lines `scripts/finish.py` prints, copied as
   - `plan:` the plan approved for the plan as it is now, and milestone N in it;
   - `stories:` the milestone's stories ready, as above;
   - `system:` the tech design ready, as above;
-  - `map:` every scenario of the milestone's stories mapped exactly once, no scenario no story holds (`trace.py tests`, the chain's own), and each map line the Tests list's: the same test, level and place, the test proving that scenario;
-  - `level:` each test at a level that fits: a part test at one component, an attach test at one arrow, a flow test at one flow, each the milestone's; `what crosses` and `how it fails` on attach tests only; a test for nothing;
-  - `names:` each component and arrow named as the tech design names it (a component in its service; an arrow by its number or letter with its own ends);
-  - `tasks:` T1 a frame task, every frame task before any part or attach task, each frame task with `Parts:`, then one task per component and per arrow the milestone adds or changes and no other, numbered in order; the frame tasks' `Builds:` naming each component the milestone adds;
-  - `tests:` each test written by exactly one task, the one its level and place give (a flow test by a frame task); a task naming a test the list lacks; an attach task without a `what crosses` and a `how it fails` test;
-  - `waits:` each task waiting on exactly what the form says (a frame task on no task but frame tasks before it, so never on a later frame task), no task named that isn't one, no cycle;
-  - `beside:` each `Runs beside:` exactly the tasks it can be built beside;
-  - `lines:` each estimate a number from 1 to 300, and each frame task's the sum of its parts;
-  - `graph:` `tasks.svg` there, SVG and not Mermaid, a box for each task and no other, an arrow for each wait not implied through another, and none that isn't a wait;
-  - `stands:` `stands.md` there in its form; `term:` no `## Ruled out` term, as a whole word or phrase whatever its case, in tasks.md, tasks.svg's text or tasks.html's text (its fixed lede and notes are the skill's and are left out); no tasks.html;
+  - `tasks:` T1 the skeleton and no later task one, numbered T1, T2, … in order, a split task's parts `part 1 of <m>` … `part <m> of <m>`, one after another;
+  - `scenarios:` every scenario of the milestone's stories passing in exactly one task, no test for a scenario no story holds, each heading naming exactly the scenarios its tests prove, the skeleton's test proving none;
+  - `tests:` each task with a behavior test; a test named twice only across the parts of one split task, with the same file and scenario; each part before the last saying `red until` the last part, and no other task saying it; the skeleton's test for `skeleton` and no other task's;
+  - `lines:` each estimate a number from 1 to 300;
+  - `waits:` each task waiting only on tasks that exist and come before it, T1 on none, every other task building on T1 (waiting on it, or on a task that does), each part waiting on the part before it;
+  - `components:` each component named in its service as the tech design names it;
+  - `stands:` `stands.md` there in its form; `term:` no `## Ruled out` term, as a whole word or phrase whatever its case, in tasks.md or tasks.html's text (its fixed lede and notes are the skill's and are left out); no tasks.html;
   - `decisions:` decisions.md, when there, holding no proposal.
 - `check-tasks.py --inputs <plan folder> <N> <stories folder> <system folder> <requirements folder> <design round>`: the `Missing:` lines, or `Inputs: ready`; exits 1 while anything is missing.
 - `check-tasks.py --approved <folder>`: one line, `Approved: yes: the owner's "<her words>" in approved.md; tasks.md is as approved` when `approved.md` holds an owner line (`- (<where>, <date>, owner) "<her words>"`, whatever her words) and `approved-tasks.md` is `tasks.md` byte for byte, else `Approved: no: <why>`; exits 0 only on yes.

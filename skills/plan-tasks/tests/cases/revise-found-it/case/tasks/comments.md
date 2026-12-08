@@ -1,5 +1,5 @@
-### 02-2
-Prove newest first in the add-and-see flow, where people see it on their phones.
+### T3
+Call the behavior test file e2e/kept.spec.js, short like the others.
 
-### T2
-Call the file board/screens.spec.js, as the board's other tests are named.
+### 02-2
+Say the newest-first test as "In the box lists the newest item first".

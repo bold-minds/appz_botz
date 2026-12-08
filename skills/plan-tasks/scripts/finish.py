@@ -3,7 +3,7 @@
 
 Usage: python3 finish.py <folder> <plan folder> <N> <stories folder> <system folder> <requirements folder> <round>
                          [--app-colour #hex]
-  folder:              holds data/tasks.md and data/tasks.svg (and data/decisions.md, when there are questions)
+  folder:              holds data/tasks.md (and data/decisions.md, when there are questions)
   plan folder:         holds data/milestones.md, from plan-milestones, approved
   N:                   the milestone the tasks are for
   stories folder:      the stories, from write-stories
@@ -22,15 +22,16 @@ Prints what failed first, one `FAIL <script>: <what>` line each, then the reply'
   Publish: tasks.html; decide.html with the db capability   when decisions.md holds an open question;
   Publish: tasks.html; nothing to decide                     when it holds none, or isn't there
   Q<n>: <Question> Pick: <Pick>                              one per open question, in file order
-  T<n>: <frame | part `<c>` in `<s>` | attach (<m>) `<a>` -> `<b>`> — about <n> lines, <k> tests, waits on <…>
+  T<n>: <skeleton | <NN>-<n>, …: <short name>[, part <k> of <m>]> — about <n> lines, <k> tests, waits on <…>
                                                              one per task, in order
-  Scenarios: <n>: part <n>, attach <n>, flow <n>             the scenario → test map's lines, by level
+  Scenarios: <n> in <k> tasks                                the scenarios whose behavior tests pass, and the
+                                                             tasks they pass in
   check-tasks.py: <its last line>
   Approved: yes: … | Approved: no: …  the line `check-tasks.py --approved` prints, only when data/approved.md is
                                      there: whether the owner's approval stands for tasks.md as it is now
   Ready: yes | no                    yes only when every check passes and no question is open
 The folder is printed as given. Exits 1 when a check's last line isn't `FAILS: 0`, or a step fails.
-It is the last thing run: after any change to tasks.md, tasks.svg or decisions.md, run it again.
+It is the last thing run: after any change to tasks.md or decisions.md, run it again.
 """
 import contextlib
 import importlib.util
@@ -74,7 +75,7 @@ def run(script, *args):
 
 
 def task_lines(path):
-    """One line per task, and the map's count by level, as check-tasks.py reads tasks.md."""
+    """One line per task, and the count of scenarios and the tasks they pass in, as check-tasks.py reads tasks.md."""
     try:
         with open(path, encoding="utf-8") as f:
             t, _ = load("check_tasks", CHECK_PY).parse(f.read())
@@ -86,8 +87,8 @@ def task_lines(path):
         k = len(x["tests"])
         out.append(f"{x['id']}: {x['head']} — {lines}, {k} test{'s' if k != 1 else ''}, waits on "
                    f"{', '.join(x['waits']) or 'nothing'}")
-    count = {lv: sum(1 for r in t["map"] if r["level"] == lv) for lv in ("part", "attach", "flow")}
-    return out, f"Scenarios: {len(t['map'])}: " + ", ".join(f"{k} {v}" for k, v in count.items())
+    passing = {b["for"]: x["id"] for x in t["tasks"] for b in x["behavior"] if b["for"] != "skeleton" and not b["until"]}
+    return out, f"Scenarios: {len(passing)} in {len(set(passing.values()))} tasks"
 
 
 def finish(folder, plan, n, stories, sys_folder, req_folder, rnd, colour=None):

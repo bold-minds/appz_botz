@@ -15,16 +15,12 @@ FINISH = os.path.join(HERE, "..", "scripts", "finish.py")
 REVISE = os.path.join(HERE, "cases", "revise-found-it")
 ARGS = ["case/plan", "1", "case/stories", "case/system", "case/requirements", "case/design/round-1"]
 TASKS = [
-    "T1: frame — about 150 lines, 1 test, waits on nothing",
-    "T2: part `screens` in `Board` — about 160 lines, 3 tests, waits on T1",
-    "T3: part `items client` in `Board` — about 50 lines, 0 tests, waits on T1",
-    "T4: part `routes` in `Items program` — about 90 lines, 0 tests, waits on T1",
-    "T5: part `items` in `Items program` — about 120 lines, 1 test, waits on T1",
-    "T6: attach (1) `Board` -> `Items program` — about 80 lines, 2 tests, waits on T1, T3, T4",
-    "T7: attach (2) `Items program` -> `Item files` — about 70 lines, 2 tests, waits on T1, T5",
-    "T8: attach (a) `screens` -> `items client` — about 60 lines, 2 tests, waits on T1, T2, T3",
-    "T9: attach (b) `routes` -> `items` — about 60 lines, 2 tests, waits on T1, T4, T5",
-    "Scenarios: 6: part 4, attach 1, flow 1",
+    "T1: skeleton — about 150 lines, 1 test, waits on nothing",
+    "T2: 01-1, 01-2: add a found item — about 290 lines, 2 tests, waits on T1",
+    "T3: 01-3: items kept on the office's server — about 140 lines, 1 test, waits on T1, T2",
+    "T4: 01-4: the board can't reach the server — about 110 lines, 1 test, waits on T1, T2",
+    "T5: 02-1, 02-2: see what's in the box — about 170 lines, 2 tests, waits on T1, T2, T3",
+    "Scenarios: 6 in 4 tasks",
 ]
 Q = ("# Decisions: Found It\n\n## Proposals\n\n## Questions\n\n### Q1\nQuestion: Which phone browser do the flows run in?\n"
      "Blocks: The flow tests.\nPick: The phones' own browser engine\nWhy: The office's phones are one kind.\n"
@@ -100,19 +96,20 @@ class Finish(unittest.TestCase):
 
     def test_fail_first(self):
         def brk(d):
-            write(os.path.join(d, "tasks.md"), read(os.path.join(d, "tasks.md")).replace("Lines: about 50",
+            write(os.path.join(d, "tasks.md"), read(os.path.join(d, "tasks.md")).replace("Lines: about 140",
                                                                                          "Lines: about 500"))
         code, out, _, _, _ = self.run_finish(brk)
         self.assertEqual(out[0], "FAIL check-tasks.py: lines: T3 is about 500 lines: each task is about 300 at most, "
                                  "tests included")
-        self.assertIn("T3: part `items client` in `Board` — about 500 lines, 0 tests, waits on T1", out)
+        self.assertIn("T3: 01-3: items kept on the office's server — about 500 lines, 1 test, waits on T1, T2", out)
         self.assertEqual(out[-2:], ["check-tasks.py: FAILS: 1", "Ready: no"])
         self.assertEqual(code, 1)
 
     def test_page_rebuilt_from_the_file_as_it_is(self):
         def brk(d):
             write(os.path.join(d, "tasks.md"), read(os.path.join(d, "tasks.md")).replace(
-                "list() and add(item, photo), each answer", "list() and add(item, photo) and nothing else, each answer"))
+                "In the box showing each item with what it is", "In the box showing each item and nothing else with what "
+                "it is"))
         _, _, _, page, _ = self.run_finish(brk)
         self.assertIn("and nothing else", page)
 

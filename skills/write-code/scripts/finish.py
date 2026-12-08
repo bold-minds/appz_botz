@@ -14,7 +14,9 @@ result), runs check-code.py, and prints what failed first, one `FAIL check-code.
   Branch: task/m<N>-t<n> in <worktree>, from <base> at <short sha>     or  Branch: none
   Commit: <short sha> <subject>                                        or  Commit: none
   Pushed: no | yes
-  Tests: <k>: <test>, <test>                                           or  Tests: none
+  Tests: <k>: <test>, <test>                                           the task's behavior tests
+  Units: <k>: <path>, <path>                                           the units of code its unit tests cover, or
+                                                                       Units: none
   Lines: <n> changed, estimate about <e>                               `; noted` added when the report has a note
   Standard checks: passed on <short sha> | failed on <short sha> | not run
   Q<n>: <question> Pick: <pick>                                        one per question, in the report's order
@@ -116,7 +118,7 @@ def finish(args):
         _, task = cc.the_task(ct, f.read(), tid)
     report = os.path.join(tasks, tid, "report.md")
     s, built = state(tasks, tid, n, repo, base, task)
-    r = {"note": "", "questions": []}
+    r = {"note": "", "questions": [], "units": []}
     if os.path.isfile(report):
         write_built(report, built)
         with open(report, encoding="utf-8") as f:
@@ -135,6 +137,8 @@ def finish(args):
     out.append(f"Pushed: {'yes' if s['pushed'] else 'no'}")
     tests = task["tests"] if task else []
     out.append(f"Tests: {len(tests)}: {', '.join(tests)}" if tests else "Tests: none")
+    units = [u["name"] for u in r["units"]]
+    out.append(f"Units: {len(units)}: {', '.join(units)}" if units else "Units: none")
     out.append(f"Lines: {s['lines'] or 0} changed, estimate about {task['lines'] if task else '?'}"
                + ("; noted" if r["note"] else ""))
     out.append(f"Standard checks: {s['validate']} on {s['validate_sha'][:12]}" if s["validate_sha"]

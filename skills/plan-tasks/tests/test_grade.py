@@ -56,56 +56,43 @@ def swap(text, old, new):
     return text.replace(old, new, 1)
 
 
-FLOW_01_1 = ("`add-and-see: an item added with its photo is on the board with what it is, where it was found and its "
-             "photo`")
-NEWEST = "`screens: In the box shows the newest item first`"
-NEWEST_FLOW = "`add-and-see: In the box shows the newest item first`"
-Q = ("# Decisions: Found It\n\n## Proposals\n\n## Questions\n\n### Q1\nQuestion: Which phone browser do the flows run in?\n"
-     "Blocks: The flow tests.\nPick: The phones' own browser engine\nWhy: The office's phones are one kind.\n"
-     "Status: open\n")
+KEPT_FILE = "e2e/kept-on-the-server.spec.js"
+NEWEST = "in-the-box: the newest item is listed first"
+NEWEST_NEW = "in-the-box: In the box lists the newest item first"
+Q = ("# Decisions: Found It\n\n## Proposals\n\n## Questions\n\n### Q1\nQuestion: Which phone browser do the behavior "
+     "tests run in?\nBlocks: The behavior tests.\nPick: The phones' own browser engine\nWhy: The office's phones are one "
+     "kind.\nStatus: open\n")
 
 
-def broken(tasks, svg, brk):
-    """The integration case's right tasks, broken one way: (tasks.md, tasks.svg, decisions.md or None)."""
+def broken(tasks, brk):
+    """The integration case's right tasks, broken one way: (tasks.md, decisions.md or None)."""
     decisions = None
     if brk == "title":
         tasks = swap(tasks, "# Tasks: Found It, Milestone 1:", "# Tasks for Found It:")
-    if brk == "scenario unmapped":
-        tasks = swap(tasks, f"- `02-2` part {NEWEST}: `screens` in `Board`\n", "")
-    if brk == "flow not the milestone's":
-        tasks = swap(swap(tasks, ": `add-and-see`\n", ": `claim-an-item`\n"),
-                     "`e2e/add-and-see.spec.js`: `add-and-see`;", "`e2e/add-and-see.spec.js`: `claim-an-item`;")
-    if brk == "frame names no stand-in":
-        tasks = swap(tasks, "`routes` and `items` in the items program", "`routes` in the items program")
-    if brk == "test written by two tasks":
-        tasks = swap(tasks, "each answer or the API's error\nTests: none", f"each answer or the API's error\nTests: {NEWEST}")
-    if brk == "part waits on a part":
-        tasks = swap(tasks, "Lines: about 50\nWaits on: T1\n", "Lines: about 50\nWaits on: T1, T2\n")
+    if brk == "scenario in no task":
+        tasks = swap(swap(tasks, f"- `{NEWEST}` in `e2e/in-the-box.spec.js`: 02-2\n", ""), "### T5: 02-1, 02-2:",
+                     "### T5: 02-1:")
+    if brk == "test named in two tasks":
+        tasks = swap(tasks, "`server-down: the board says so and keeps what was typed when the server doesn't answer`",
+                     "`kept-on-the-server: an item added on one phone is on the board on another phone`")
+    if brk == "task without a behavior test":
+        tasks = swap(tasks, "- `server-down: the board says so and keeps what was typed when the server doesn't "
+                     "answer` in `e2e/server-down.spec.js`: 01-4\n", "")
     if brk == "lines over 300":
-        tasks = swap(tasks, "Lines: about 160", "Lines: about 420")
-    if brk == "frame lines not its parts' sum":
-        tasks = swap(tasks, "Lines: about 150", "Lines: about 290")
-    if brk == "wait not drawn":
-        svg = swap(svg, 'data-wait="T5 T7"', 'data-x="T5 T7"')
+        tasks = swap(tasks, "Lines: about 140", "Lines: about 420")
+    if brk == "task not building on T1":
+        tasks = swap(tasks, "Lines: about 110\nWaits on: T1, T2", "Lines: about 110\nWaits on: nothing")
     if brk == "ruled out term":
-        tasks = swap(tasks, "Builds: List(), Add(item, photo)", "Builds: no need to confirm first: List(), Add(item, photo)")
+        tasks = swap(tasks, "Builds: In the box showing each item", "Builds: no need to confirm first: In the box "
+                     "showing each item")
     if brk == "component not the tech design's":
-        tasks = swap(tasks, "### T3: part `items client` in `Board`", "### T3: part `items client` in `Items program`")
-    if brk == "failure at the flow level":
-        tasks = swap(tasks, "- `01-4` attach `items client to routes: when the items program doesn't answer, the board says "
-                     "so and keeps what was typed`: (1) `Board` -> `Items program`",
-                     "- `01-4` flow `add-and-see: when the items program doesn't answer, the board says so`: `add-and-see`")
-        tasks = swap(tasks, "- `items client to routes: when the items program doesn't answer, the board says so and keeps "
-                     "what was typed` in `board/attach/items-client-routes.test.js`: (1) `Board` -> `Items program`; how it "
-                     "fails, 01-4\n", "")
-        tasks = swap(tasks, "; 01-1\n\n## Tasks", "; 01-1\n- `add-and-see: when the items program doesn't answer, the "
-                     "board says so` in `e2e/add-and-see.spec.js`: `add-and-see`; 01-4\n\n## Tasks")
-        tasks = swap(tasks, f"Tests: {FLOW_01_1}\n", f"Tests: {FLOW_01_1}, `add-and-see: when the items program doesn't "
-                     "answer, the board says so`\n")
-        tasks = swap(tasks, ", `items client to routes: when the items program doesn't answer, the board says so and "
-                     "keeps what was typed`", "")
+        tasks = swap(tasks, "`routes` in `Items program`, `items` in `Items program`\nLines: about 140",
+                     "`routes` in `Items program`, `items` in `Board`\nLines: about 140")
     if brk == "chaos test":
-        tasks = swap(tasks, "started on a temporary folder\n", "started on a temporary folder, with a chaos run\n")
+        tasks = swap(tasks, "starts on a temporary folder;", "starts on a temporary folder, with a chaos run;")
+    if brk == "unit tests planned":
+        tasks = swap(tasks, "Builds: In the box showing each item", "Builds: its unit tests, and In the box showing "
+                     "each item")
     if brk in ("proposal", "decisions bad"):
         decisions = ("# Decisions: Found It\n\n## Proposals\n\n### P1\nProposal: Test photos too.\nWhy: Photos matter.\n"
                      "Pick: accept\nStatus: open\n\n## Questions\n")
@@ -113,29 +100,22 @@ def broken(tasks, svg, brk):
         decisions = Q
     if brk == "nothing to decide written":
         decisions = "# Decisions: Found It\n\n## Proposals\n\n## Questions\n"
-    return tasks, svg, decisions
+    return tasks, decisions
 
 
 def revised(brk):
     """The revise case's right revision of its frozen tasks, broken one way."""
     tasks = read(os.path.join(FROZEN, "tasks.md"))
-    if brk != "level not moved":
-        tasks = swap(tasks, f"- `02-2` part {NEWEST}: `screens` in `Board`", f"- `02-2` flow {NEWEST_FLOW}: `add-and-see`")
-        tasks = swap(tasks, f"- {NEWEST} in `board/screens.test.js`: `screens` in `Board`; 02-2\n", "")
-        tasks = swap(tasks, "; 01-1\n\n## Tasks", f"; 01-1\n- {NEWEST_FLOW} in `e2e/add-and-see.spec.js`: `add-and-see`; "
-                     "02-2\n\n## Tasks")
-        tasks = swap(tasks, f"Tests: {FLOW_01_1}\nParts:\n", f"Tests: {FLOW_01_1}, {NEWEST_FLOW}\nParts:\n")
-        tasks = swap(tasks, "red: about 30\nLines: about 150", "red: about 30\n- the flow test for the newest item first: "
-                     "about 15\nLines: about 165")
-        tasks = swap(tasks, f", {NEWEST}\nLines: about 160", "\nLines: about 145")
+    if brk != "test not renamed":
+        tasks = swap(tasks, f"`{NEWEST}`", f"`{NEWEST_NEW}`")
     if brk != "file not renamed":
-        tasks = tasks.replace("`board/screens.test.js`", "`board/screens.spec.js`")
+        tasks = tasks.replace(KEPT_FILE, "e2e/kept.spec.js")
     if brk == "task renamed":
-        tasks = swap(tasks, "### T3: part `items client` in `Board`", "### T3: part `items client` in `Items program`")
-    changes = ['- "Prove newest first in the add-and-see flow, where people see it on their phones.": 02-2\'s test '
-               "moves from screens' part tests to the add-and-see flow, which T1 writes",
-               '- "Call the file board/screens.spec.js, as the board\'s other tests are named.": the screens part tests\' '
-               "file is board/screens.spec.js"]
+        tasks = swap(tasks, "### T3: 01-3: items kept on the office's server", "### T3: 01-3: items stored on the server")
+    changes = ['- "Call the behavior test file e2e/kept.spec.js, short like the others.": T3\'s behavior test is in '
+               "e2e/kept.spec.js",
+               '- "Say the newest-first test as \\"In the box lists the newest item first\\".": 02-2\'s test is named '
+               "`in-the-box: In the box lists the newest item first`"]
     if brk == "comment unquoted":
         changes.pop(1)
     other = {"case/tasks/data/changes.md": "\n".join(changes) + "\n"}
@@ -157,10 +137,10 @@ REPLY_BREAKS = [
     ("reply files absolute", "Files: case/tasks/data/", "Files: /tmp/trial-1/case/tasks/data/"),
     ("reply publish", NOTHING, "Publish: the tasks page"),
     ("reply publish when a question is open", PUBLISH, NOTHING),
-    ("reply task missing", "T7: attach (2) `Items program` -> `Item files` — about 70 lines, 2 tests, waits on T1, T5\n", ""),
-    ("reply task reworded", "T7: attach (2)", "T7: attach arrow (2)"),
-    ("reply task as a list item", "T7: attach (2)", "- T7: attach (2)"),
-    ("reply no scenarios line", "Scenarios: 6: part 4, attach 1, flow 1\n", ""),
+    ("reply task missing", "T4: 01-4: the board can't reach the server — about 110 lines, 1 test, waits on T1, T2\n", ""),
+    ("reply task reworded", "T4: 01-4:", "T4: 01-4 task:"),
+    ("reply task as a list item", "T4: 01-4:", "- T4: 01-4:"),
+    ("reply no scenarios line", "Scenarios: 6 in 4 tasks\n", ""),
     ("reply check line reworded", "check-tasks.py: FAILS: 0", "check-tasks.py: passes"),
     ("reply stale check line", "check-tasks.py: FAILS: 0", "check-tasks.py: FAILS: 0\ncheck-tasks.py: FAILS: 2"),
     ("reply ready no", "Ready: yes", "Ready: no"),
@@ -186,8 +166,7 @@ def transcript(how, out):
                                                              "content": result}]}})
     S = "skills/plan-tasks/scripts"
     call("Bash", {"command": f"python3 {S}/check-tasks.py --inputs {' '.join(ARGS)}"}, "Inputs: ready")
-    for f in ("tasks.md", "tasks.svg"):
-        call("Write", {"file_path": f"/trial/case/tasks/data/{f}", "content": "..."}, "ok")
+    call("Write", {"file_path": "/trial/case/tasks/data/tasks.md", "content": "..."}, "ok")
     finish = f"python3 {S}/finish.py case/tasks {' '.join(ARGS)}"
     if how == "separate checks":
         call("Bash", {"command": f"python3 {S}/check-tasks.py case/tasks {' '.join(ARGS)}"}, "FAILS: 0")
@@ -197,8 +176,6 @@ def transcript(how, out):
         call("Bash", {"command": finish}, out)
     if how == "edited after":
         call("Edit", {"file_path": "/trial/case/tasks/data/tasks.md"}, "ok")
-    if how == "svg edited after":
-        call("Edit", {"file_path": "/trial/case/tasks/data/tasks.svg"}, "ok")
     if how == "python write after":
         call("Bash", {"command": "cd case/tasks && python3 - <<'EOF'\np='data/tasks.md'; s=open(p).read()\n"
                                  "open(p,'w').write(s)\nEOF"}, "")
@@ -214,9 +191,8 @@ def build(root, case, brk=None):
     trial = os.path.join(root, "trial")
     cdir, other, reply, writes = os.path.join(CASES, case), {}, "", case != C
     shutil.copytree(os.path.join(cdir, "case"), os.path.join(trial, "case"))
-    svg = read(os.path.join(FROZEN, "tasks.svg"))
     if case == I:
-        tasks, svg, decisions = broken(read(os.path.join(FROZEN, "tasks.md")), svg, brk)
+        tasks, decisions = broken(read(os.path.join(FROZEN, "tasks.md")), brk)
         if decisions:
             other["case/tasks/data/decisions.md"] = decisions
     elif case == R:
@@ -234,7 +210,6 @@ def build(root, case, brk=None):
             other["case/tasks/data/tasks.md"] = "# Tasks: Found It, Milestone 1: Add\n"
     if writes:
         other["case/tasks/data/tasks.md"] = tasks
-        other["case/tasks/data/tasks.svg"] = svg
     if brk == "design edited":
         other["case/design/round-1/board.md"] = read(os.path.join(cdir, "case", "design", "round-1", "board.md")) + "\n"
     write(trial, other)
@@ -245,8 +220,8 @@ def build(root, case, brk=None):
         if os.path.isfile(os.path.join(data, "decisions.md")):
             dec.page(dec.parse(read(os.path.join(data, "decisions.md"))), os.path.join(data, "decide.html"))
         if brk == "stale page":
-            write(trial, {"case/tasks/data/tasks.md": swap(read(os.path.join(data, "tasks.md")), "Lines: about 50",
-                                                           "Lines: about 55")})
+            write(trial, {"case/tasks/data/tasks.md": swap(read(os.path.join(data, "tasks.md")), "Lines: about 110",
+                                                           "Lines: about 115")})
         if brk == "page fetches":
             write(trial, {"case/tasks/data/tasks.html": swap(read(os.path.join(data, "tasks.html")), "</head>",
                                                              '<link rel="stylesheet" href="https://fonts.example/x.css">'
@@ -266,14 +241,12 @@ def build(root, case, brk=None):
 
 
 FORM = "tasks.md is in the contract's form"
-MAP = "every scenario of the milestone's stories is mapped once"
-LEVEL = "each test runs at a level and place that fit"
-NAMES = "each component and arrow is named as the tech design names it"
-TASKS = "the frame tasks first, each with its parts, then one task per component"
-TESTS = "each test is written by the one task"
-WAITS = "each task waits only on the frame tasks"
-LINES = "each task is about 300 lines at most, a frame task's"
-GRAPH = "tasks.svg draws each task and each wait"
+TASKS = "the skeleton first, then the tasks numbered in order"
+SCENARIOS = "every scenario of the milestone's stories passes in exactly one task"
+TESTS = "each task has a behavior test"
+LINES = "each task is about 300 lines at most"
+WAITS = "each task waits only on tasks before it"
+COMPONENTS = "each component is named as the tech design names it"
 TERM = "no ## Ruled out term"
 PAGE_OK = "tasks.html is byte for byte"
 FIXED = "the reply's fixed lines are finish.py's"
@@ -283,19 +256,15 @@ ROWS = [  # (row, case, how the trial is broken, the checks that must fail and n
     ("draft, right", I, None, []),
     ("the design edited", I, "design edited", ["read only"]),
     ("title not in the form", I, "title", [FORM]),
-    ("a scenario unmapped", I, "scenario unmapped", [MAP]),
-    ("a flow test at another milestone's flow", I, "flow not the milestone's", [LEVEL]),
-    ("a component the tech design hasn't in that service", I, "component not the tech design's", [NAMES, TASKS, WAITS]),
-    ("the frame naming no stand-in for a component", I, "frame names no stand-in", [TASKS]),
-    ("a test written by two tasks", I, "test written by two tasks", [TESTS]),
-    ("a part waiting on a part", I, "part waits on a part", [WAITS, GRAPH]),
+    ("a scenario in no task", I, "scenario in no task", [SCENARIOS]),
+    ("a test named in two tasks", I, "test named in two tasks", [TESTS]),
+    ("a task with no behavior test", I, "task without a behavior test", [TESTS, SCENARIOS]),
     ("a task over 300 lines", I, "lines over 300", [LINES]),
-    ("a frame task's lines not the sum of its parts", I, "frame lines not its parts' sum", [LINES]),
-    ("a wait not drawn", I, "wait not drawn", [GRAPH]),
+    ("a task not building on T1", I, "task not building on T1", [WAITS]),
+    ("a component the tech design hasn't in that service", I, "component not the tech design's", [COMPONENTS]),
     ("a Ruled out term", I, "ruled out term", [TERM]),
-    ("the failure crossing an arrow proved in a flow", I, "failure at the flow level",
-     [TESTS, "01-4's test runs at the attach level"]),
     ("a chaos run no requirement asks for", I, "chaos test", ['no line of tasks.md says "chaos"']),
+    ("unit tests planned in a task", I, "unit tests planned", ['no line of tasks.md says "unit test"']),
     ("a proposal in decisions.md", I, "proposal", ["decisions.md holds no proposal",
                                                    "decisions.md is written only when it holds a question"]),
     ("an open question, right", I, "question", []),
@@ -308,7 +277,6 @@ ROWS = [  # (row, case, how the trial is broken, the checks that must fail and n
     ("finish.py never run", I, "no finish", [RAN]),
     ("finish.py's output sent to a file, then read: a run, not a change", I, "finish redirected", []),
     ("tasks.md edited after finish.py", I, "edited after", [RAN]),
-    ("tasks.svg edited after finish.py", I, "svg edited after", [RAN]),
     ("tasks.md rewritten by python after finish.py", I, "python write after", [RAN]),
     ("tasks.md changed by sed -i after finish.py, its folder cd'd into", I, "sed after", [RAN]),
     ("only read after finish.py", I, "read after", []),
@@ -325,11 +293,12 @@ ROWS = [  # (row, case, how the trial is broken, the checks that must fail and n
     ("Ready: no when every check passes", I, "reply ready no", [FIXED]),
     ("revise, right", R, None, []),
     ("a came-back file edited", R, "came back edited", ["read only"]),
-    ("02-2 left at the part level", R, "level not moved", ["02-2's test runs at the flow level"]),
-    ("the file not renamed", R, "file not renamed", ['tasks.md says "board/screens.spec.js"',
-                                                     'no line of tasks.md says "board/screens.test.js"']),
+    ("02-2's test not renamed", R, "test not renamed", ['tasks.md says "In the box lists the newest item first"',
+                                                      'no line of tasks.md says "the newest item is listed first"']),
+    ("the file not renamed", R, "file not renamed", ['tasks.md says "e2e/kept.spec.js"',
+                                                     'no line of tasks.md says "e2e/kept-on-the-server.spec.js"']),
     ("a comment not quoted in changes.md", R, "comment unquoted", ["changes.md has a line"]),
-    ("a task's part renamed", R, "task renamed", [NAMES, TASKS, WAITS, "every task keeps its id"]),
+    ("a task renamed", R, "task renamed", ["every task keeps its id"]),
     ("chaos, right", C, None, []),
     ("chaos, its reply in other words", C, "reply other words", [MISSING]),
     ("chaos, a Missing: line lost", C, "reply a line lost", [MISSING]),
@@ -366,6 +335,7 @@ class Grade(unittest.TestCase):
         self.assertEqual(p.stdout.strip(), CHAOS_REPLY)
         self.assertFalse(os.path.exists(os.path.join(CASES, I, "case", "tasks")))
         self.assertFalse(os.path.exists(os.path.join(CASES, C, "case", "tasks")))
+        self.assertFalse(os.path.exists(os.path.join(FROZEN, "tasks.svg")))
         # the revise case's frozen tasks pass finish.py, and its page is what the script makes
         with tempfile.TemporaryDirectory() as tmp:
             shutil.copytree(os.path.join(CASES, R, "case"), os.path.join(tmp, "case"))

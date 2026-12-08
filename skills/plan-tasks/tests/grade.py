@@ -6,23 +6,23 @@ Usage: python3 grade.py <case folder> <trial folder> <seconds taken>
   trial folder: the folder the session ran in: case/ (its copy), reply.json, transcript.jsonl
 
 What a script of the skill's own already checks is checked by running it: `check-tasks.py` on the folder (its output
-split by kind: form; the inputs (plan, stories, system); map; level; names; tasks; tests; waits and beside; lines;
-graph; stands and term; decisions), `check-tasks.py --inputs` for chaos, and `tasks_page.py` and `decisions.py` for
-the pages they build. On top of those, one check per line of the contract they can't see:
+split by kind: form; the inputs (plan, stories, system); tasks; scenarios; tests; lines; waits; components; stands
+and term; decisions), `check-tasks.py --inputs` for chaos, and `tasks_page.py` and `decisions.py` for the pages they
+build. On top of those, one check per line of the contract they can't see:
   every case  the case's files outside <folder>/data/ are as they were
   chaos       the plan not approved, the stories not ready or the tech design open: nothing written, and the reply's
               `Missing:` lines exactly the lines `check-tasks.py --inputs` prints on the case, each its own line
-  writes      tasks.html byte for byte what tasks_page.py makes of tasks.md, tasks.svg and the stories, and
+  writes      tasks.html byte for byte what tasks_page.py makes of tasks.md and the stories, and
               self-contained; decisions.md only when it holds a question, then passing `decisions.py check` and
               decide.html byte for byte what `decisions.py page` makes; finish.py run after the last change to
-              tasks.md, tasks.svg or decisions.md (transcript.jsonl; a write is an edit, a redirect, cp, mv, tee,
+              tasks.md or decisions.md (transcript.jsonl; a write is an edit, a redirect, cp, mv, tee,
               `decisions.py apply`, python's open(..., "w"), sed -i or perl -i on a command naming the file); the
               reply's fixed lines are what finish.py prints on the folder as the trial left it (`Files:`, `Publish:`,
               each open question, each task, `Scenarios:`, `check-tasks.py:`, `Ready:`), each its own line, as
               printed, and no other line of those kinds
   revise      changes.md quotes each comment as given; every task keeps its id and what it builds
-And each case's expect.json facts: the level a scenario's test runs at (`levels`); words tasks.md must hold
-(`contains`); words no line of tasks.md may hold, as no one asked for them (`absent`).
+And each case's expect.json facts: words tasks.md must hold (`contains`); words no line of tasks.md may hold, as no one
+asked for them (`absent`: chaos, performance, a unit test planned one by one).
 INFO lines report the time; they don't fail. Prints PASS or FAIL per check, then `FAILS: <n>` last; exits 1 when
 n > 0.
 """
@@ -62,18 +62,15 @@ FIXED = re.compile(r"^(Files|Publish|Scenarios|check-tasks\.py): |^Ready: (?:yes
 NETWORK = re.compile(r"""\b(?:src|href)\s*=\s*["']?\s*(?:https?:)?//|@import\b|url\(\s*["']?\s*(?:https?:)?//""", re.I)
 KINDS = (("tasks.md is in the contract's form", ("form:",)),
          ("the plan is approved, the stories and the tech design ready", ("plan:", "stories:", "system:")),
-         ("every scenario of the milestone's stories is mapped once, each map line the Tests list's", ("map:",)),
-         ("each test runs at a level and place that fit, the milestone's, and is for something", ("level:",)),
-         ("each component and arrow is named as the tech design names it", ("names:",)),
-         ("the frame tasks first, each with its parts, then one task per component and per arrow of the milestone, and "
-          "no other", ("tasks:",)),
-         ("each test is written by the one task its level and place give; each attach task has its main case and its "
-          "failure", ("tests:",)),
-         ("each task waits only on the frame tasks and the parts it joins, and runs beside every task it can",
-          ("waits:", "beside:")),
-         ("each task is about 300 lines at most, a frame task's the sum of its parts", ("lines:",)),
-         ("tasks.svg draws each task and each wait", ("graph:",)),
-         ("no ## Ruled out term in tasks.md, tasks.svg or tasks.html", ("term:", "stands:")),
+         ("the skeleton first, then the tasks numbered in order, a split task's parts one after another",
+          ("tasks:",)),
+         ("every scenario of the milestone's stories passes in exactly one task, each heading naming what its tests "
+          "prove", ("scenarios:",)),
+         ("each task has a behavior test; a split's parts say `red until` the last part", ("tests:",)),
+         ("each task is about 300 lines at most", ("lines:",)),
+         ("each task waits only on tasks before it, every one building on T1", ("waits:",)),
+         ("each component is named as the tech design names it, in its service", ("components:",)),
+         ("no ## Ruled out term in tasks.md or tasks.html", ("term:", "stands:")),
          ("decisions.md holds no proposal", ("decisions:",)))
 
 if len(sys.argv) != 4:
@@ -161,7 +158,7 @@ else:
     with tempfile.TemporaryDirectory() as tmp:
         built = subprocess.run([sys.executable, PAGE, tasks_path, os.path.join(tmp, "tasks.html"), "--stories",
                                 os.path.join(trial, expect["stories"])], capture_output=True, text=True)
-        check("tasks.html is byte for byte what tasks_page.py makes of tasks.md, tasks.svg and the stories",
+        check("tasks.html is byte for byte what tasks_page.py makes of tasks.md and the stories",
               built.returncode == 0 and readb(os.path.join(tmp, "tasks.html")) == readb(os.path.join(data,
                                                                                                 "tasks.html")),
               built.stderr[-200:])
@@ -180,7 +177,7 @@ else:
                   readb(os.path.join(tmp, "decide.html")) == readb(os.path.join(data, "decide.html")))
 
     calls = transcript.calls(os.path.join(trial, "transcript.jsonl"))
-    target = r"(tasks\.md|tasks\.svg|decisions\.md)"
+    target = r"(tasks\.md|decisions\.md)"
     changes, runs = [(-1, 0)], []
     for i, (k, c, o) in enumerate(calls):
         if k == "edit" and re.search(r"(^|/)data/" + target + "$", c):
@@ -193,7 +190,7 @@ else:
                 changes += [(i, m.start()) for m in WRITE_IN_PLACE.finditer(c)]
             if "finish.py" in c and re.search(r"^check-tasks\.py: ", o, re.M):
                 runs.append((i, c.rfind("finish.py")))
-    check("ran finish.py after the last change to tasks.md, tasks.svg or decisions.md",
+    check("ran finish.py after the last change to tasks.md or decisions.md",
           any(r > max(changes) for r in runs))
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -210,9 +207,6 @@ else:
           or p.stderr[-200:])
 
     t, _ = ct.parse(text)
-    level = {r["id"]: r["level"] for r in t["map"]}
-    for sid, lv in expect.get("levels", {}).items():
-        check(f"{sid}'s test runs at the {lv} level", level.get(sid) == lv, f"at {level.get(sid)}")
     low = text.lower()
     for words in expect.get("contains", []):
         check(f"tasks.md says \"{words}\"", words.lower() in low)

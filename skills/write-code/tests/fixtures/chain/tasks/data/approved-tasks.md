@@ -1,68 +1,28 @@
 # Tasks: Tally, Milestone 1: Count things and see them
 
-## Scenario → test
-- `01-1` part `TestCountsAddCountsOneMore`: `counts` in `Tally`
-- `01-2` part `TestCountsListsMostFirst`: `counts` in `Tally`
-- `01-3` flow `TestAddAndShow`: `add-and-show`
-
-## Tests
-Part:
-- `TestCountsAddCountsOneMore` in `counts/counts_test.go`: `counts` in `Tally`; 01-1
-- `TestCountsListsMostFirst` in `counts/counts_test.go`: `counts` in `Tally`; 01-2
-Attach:
-- `TestCountsKeepsEachCountInTheFile` in `attach/counts_file_test.go`: (1) `Tally` -> `Tally file`; what crosses
-- `TestCountsNotKeptWhenTheFileCantBeWritten` in `attach/counts_file_test.go`: (1) `Tally` -> `Tally file`; how it fails
-- `TestCommandsAddAndShowCallCounts` in `attach/commands_counts_test.go`: (a) `commands` -> `counts`; what crosses
-- `TestCommandsPrintACountsErrorAndExitOne` in `attach/commands_counts_test.go`: (a) `commands` -> `counts`; how it fails
-Flow:
-- `TestAddAndShow` in `flows/add_and_show_test.go`: `add-and-show`; 01-3
-
 ## Tasks
 
-### T1: frame
-Builds: the stand-in behind `commands` in Tally; the tally command installs with go install and starts by its name; the flow test written red
-Tests: `TestAddAndShow`
-Parts:
-- the stand-in for `commands`: about 20
-- the tally command installing with go install and starting by its name: about 50
-- the flow test written red: about 30
-Lines: about 100
+### T1: skeleton
+Builds: the tally command installs with go install and starts by its name; the behavior tests run the installed command; one behavior test passes, tally show running
+Behavior tests:
+- `TestTallyOpens` in `flows/skeleton_test.go`: skeleton
+Components: `commands` in `Tally`
+Lines: about 70
 Waits on: nothing
-Runs beside: nothing
 
-### T2: frame
-Builds: the stand-in behind `counts` in Tally
-Tests: none
-Parts:
-- the stand-in for `counts`: about 30
-Lines: about 30
+### T2: 01-1, 01-2: add a thing and show the counts
+Builds: tally add counting one more of a thing, tally show listing each thing with its count, the most counted first
+Behavior tests:
+- `TestAddCountsOneMore` in `attach/add_and_show_test.go`: 01-1
+- `TestShowListsMostFirst` in `attach/add_and_show_test.go`: 01-2
+Components: `commands` in `Tally`, `counts` in `Tally`
+Lines: about 250
 Waits on: T1
-Runs beside: nothing
 
-### T3: part `commands` in `Tally`
-Builds: tally add and tally show
-Tests: none
-Lines: about 60
-Waits on: T1, T2
-Runs beside: T4, T5
-
-### T4: part `counts` in `Tally`
-Builds: Open(file), Add(thing) and List(), most first
-Tests: `TestCountsAddCountsOneMore`, `TestCountsListsMostFirst`
+### T3: 01-3: counts kept between runs
+Builds: the counts kept in one file, so tally show still lists them the next time it is run
+Behavior tests:
+- `TestAddAndShow` in `flows/add_and_show_test.go`: 01-3
+Components: `counts` in `Tally`
 Lines: about 90
 Waits on: T1, T2
-Runs beside: T3
-
-### T5: attach (1) `Tally` -> `Tally file`
-Builds: counts on a temporary folder: each count saved in the file, and a file that can't be written
-Tests: `TestCountsKeepsEachCountInTheFile`, `TestCountsNotKeptWhenTheFileCantBeWritten`
-Lines: about 70
-Waits on: T1, T2, T4
-Runs beside: T3, T6
-
-### T6: attach (a) `commands` -> `counts`
-Builds: commands calling Open(file), Add(thing) and List() on counts, and printing an error from counts and exiting 1
-Tests: `TestCommandsAddAndShowCallCounts`, `TestCommandsPrintACountsErrorAndExitOne`
-Lines: about 70
-Waits on: T1, T2, T3, T4
-Runs beside: T5
