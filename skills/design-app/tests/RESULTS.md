@@ -62,3 +62,7 @@ design-app rewritten by write-skill (`claude-opus-5-5`, 269 s, $1.31) from the o
 | Chaos: what people said missing | 3 of 3 | 0 of 3: Think answers returned |
 
 Grader fixes during the run: the markup case's round 1 rewritten in the new form; the library case asks for the in-process decision, not the `-2, -3` rule, which is none of the four kinds; a `>` inside `<script>` in a read-only command no longer counts as a write.
+
+## 2026-12-08: re-run after UX, requirements and tech were kept apart
+
+`2026-12-08-v1`, new arm, 1 try per case: 5 of 6 ($2.38). revise-answer-carries failed one fact: round 3's `## Decisions` named `decide.html` where round 2's named the published page's address. The skill said to use an address only "if the caller gave one"; the page is updated in place, so a revision now keeps round N's address (SKILL step 7, step 10, contract). `2026-12-08-v2`, that case alone: PASS ($0.24).

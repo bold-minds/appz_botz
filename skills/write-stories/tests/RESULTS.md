@@ -43,3 +43,7 @@ Latest full round: round 10 of 10. It is the last round run; it had two with-ski
 **Script change, Nov 26, 2026:** `check-story.py` now reads ids like `A1` (the format write-requirements writes), and `--named` is split from `--broad`: a broad scenario opens with people's words only when people named the trouble (Act 9), so the script no longer pushes a quote onto a trouble nobody named. Check run on claude-sonnet-5-5, 1 run per case: go-function-interface-stories 9/9; signed-out-failure-stories 8/9 (the Think-answers assertion, the same open miss as above; the broad sign-in scenario passed); revises-approved-story-keeps-numbers 7/8 (the Changelog assertion), then 8/8 and 8/8 on two re-runs.
 
 **Grader notes left open:** the revise case does not separate the two versions; the Think-answers assertion is loose on what "what it led the skill to do" means and on whether settle-question's answers are in scope; no assertion checks that each returned question carries a pick.
+
+## 2026-12-08: re-run after the plan's approval gate
+
+`2026-12-08-v1`, new arm, 1 try per case: 3 of 3 ($0.58).

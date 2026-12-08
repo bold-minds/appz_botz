@@ -63,3 +63,7 @@ Latest round: round 3 of 3, every with-skill run passed every assertion.
 - Baseline misses the skill removes (round 1, no skill): wrong file place and heading form, the same requirement listed in several milestones, no `After it,` lines, no `Defaults taken` section, no Think answers, and a milestone plan written when requirements were missing.
 
 **Grader notes left open:** the missing-requirements and revise cases do not separate the two versions; the reply assertion cannot tell a short recap with ids from a pasted outline; no assertion checks the sign-in and roles question some runs raise.
+
+## 2026-12-08: re-run after milestones were cut against the tech design
+
+`2026-12-08-v1`, new arm, 1 try per case: 5 of 5 ($0.51), the new chaos-system-open case included.

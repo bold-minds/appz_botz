@@ -50,3 +50,7 @@ Three trials each on `claude-sonnet-5-5`, both arms (`2026-12-06-v1`), 109 s wal
 | Chaos: design missing | 3 of 3 | 0 of 3: Think answers returned |
 
 The revise case failed only on the date: trials wrote `2026-12-06` where the caller gave `December 6th, 2026`, and the contract hadn't said. The contract and the skill now say the date is written word for word as given.
+
+## 2026-12-08: re-run after the tech design's words were kept out of requirements
+
+`2026-12-08-v1`, new arm, 1 try per case: 6 of 6 ($0.68).

@@ -7,7 +7,7 @@ What design-app reads and writes, exactly. The skill's `## In` and `## Out` say 
 - What people said: their words, each with where it was said, apart from anything AI added.
 - A folder to write the design in.
 - The `skillz:settle-question` skill.
-- Optional: the decision page's address, once the caller has published it; without one, `board.md`'s `## Decisions` names `decide.html`, and the caller puts the address in with `board.py --decisions-link` when it publishes.
+- Optional: the decision page's address, once the caller has published it; without one, a revision keeps the address under round N's `## Decisions` (the page is updated in place), and a first design names `decide.html`, the caller putting the address in with `board.py --decisions-link` when it publishes.
 - When revising: the latest round, `round-<N>/`, and what came back on it, with the date:
   - `comments.md`: one block per board comment, `### <row n>. <name> — <phone|computer>` then the owner's words as given; an answer to a question in the thread follows as `Answer: <words>`.
   - `calls.md`: the decision page's saved `lines` (`P1: accept`, `P2: change: <sentence>`, `P3: reject`, `Q1: pick`, `Q2: answer: <text>`), as `scripts/decisions.py apply` reads them.
@@ -90,7 +90,7 @@ When an input is missing: nothing written, and one line per missing input, `Miss
 
 Otherwise:
 
-The reply's fixed lines, which are what `scripts/finish.py <round>` (with `--decisions-link <address>` when the caller gave one) prints on the round as the skill leaves it, copied as printed from its last run, never written by hand (owner, December 7th, 2026: the checks "have to run after any change"), each its own line:
+The reply's fixed lines, which are what `scripts/finish.py <round>` (with `--decisions-link <address>` when `## Decisions` holds an address) prints on the round as the skill leaves it, copied as printed from its last run, never written by hand (owner, December 7th, 2026: the checks "have to run after any change"), each its own line:
 - `Round: <round>/`, `Board: <round>/board-writes.json` and `Decision page: <round>/decide.html`, for the caller to publish (the board's db and a page with the `db` capability);
 - each open proposal and question, `<P<n>|Q<n>>: <Proposal or Question> Pick: <Pick>`, the pick word for word as `decisions.md` gives it;
 - `Approved: <yes|no>: <why>`, `check-design.py --approved`'s line;
