@@ -76,7 +76,9 @@ plan_page = load("plan_page", PLAN_PAGE)
 REDIRECT = r"((?:^|(?<=[\s;&(){}]))>>?|\bcp\b|\bmv\b|\btee\b)"
 WRITE_IN_PLACE = re.compile(r"\bopen\([^)\n]*,\s*(?:mode\s*=\s*)?['\"][wa]|\.write_text\(|\bsed\s+(?:-\w+\s+)*-i|\bperl\s+-\w*i")
 # the reply's fixed lines, as finish.py prints them
-FIXED = re.compile(r"^(Files|Publish|Approved|Ready|trace\.py milestones|decisions\.py check|check-milestones\.py): |"
+# a line written as one of finish.py's: prose that names one ("`Ready: yes` only after …") isn't
+FIXED = re.compile(r"^(Files|Publish|Approved|trace\.py milestones|decisions\.py check|check-milestones\.py): |"
+                   r"^Ready: (?:yes|no)$|"
                    r"^Q\d+: .+ Pick: |^M\d+: ")
 # something a page fetches: a src or href to another host, a CSS import or url() to one
 NETWORK = re.compile(r"""\b(?:src|href)\s*=\s*["']?\s*(?:https?:)?//|@import\b|url\(\s*["']?\s*(?:https?:)?//""", re.I)

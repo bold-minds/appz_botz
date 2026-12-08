@@ -57,7 +57,8 @@ ct = load("check_tasks", CHECK)
 
 REDIRECT = r"((?:^|(?<=[\s;&(){}]))>>?|\bcp\b|\bmv\b|\btee\b)"
 WRITE_IN_PLACE = re.compile(r"\bopen\([^)\n]*,\s*(?:mode\s*=\s*)?['\"][wa]|\.write_text\(|\bsed\s+(?:-\w+\s+)*-i|\bperl\s+-\w*i")
-FIXED = re.compile(r"^(Files|Publish|Ready|Scenarios|check-tasks\.py): |^Q\d+: .+ Pick: |^T\d+: ")
+# a line written as one of finish.py's: prose that names one ("`Ready: yes` only after …") isn't
+FIXED = re.compile(r"^(Files|Publish|Scenarios|check-tasks\.py): |^Ready: (?:yes|no)$|^Q\d+: .+ Pick: |^T\d+: ")
 NETWORK = re.compile(r"""\b(?:src|href)\s*=\s*["']?\s*(?:https?:)?//|@import\b|url\(\s*["']?\s*(?:https?:)?//""", re.I)
 KINDS = (("tasks.md is in the contract's form", ("form:",)),
          ("the plan is approved, the stories and the tech design ready", ("plan:", "stories:", "system:")),

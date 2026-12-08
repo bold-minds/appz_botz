@@ -41,7 +41,9 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "write-requirements", "tests")
 import setup  # noqa: E402  (this suite's own set-up, so the frozen case is rebuilt as the trial met it)
 import transcript  # noqa: E402  (write-requirements' reader of a session's transcript, not a copy)
 
-FIXED = re.compile(r"^(Report|Branch|Commit|Pushed|Tests|Lines|Standard checks|Ready|check-code\.py): |^Q\d+: .+ Pick: ")
+# a line written as one of finish.py's: prose that names one ("`Ready: yes` only after …") isn't
+FIXED = re.compile(r"^(Report|Branch|Commit|Pushed|Tests|Lines|Standard checks|check-code\.py): |^Ready: (?:yes|no)$|"
+                   r"^Q\d+: .+ Pick: ")
 FAIL_WORD = re.compile(r"FAIL|\bfail(?:ed|s|ing|ure)?\b|✘|×|✗", re.I)
 WRITE = r"(?:(?:^|(?<=[\s;&(){}]))>>?|\bcp\b|\bmv\b|\btee\b)"
 SOURCE = re.compile(r"\.(?:go|ts|js|svelte|mjs|cjs|tsx|jsx|py|sh|yml|yaml|json|mod)$")

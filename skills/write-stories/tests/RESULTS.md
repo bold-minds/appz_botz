@@ -55,3 +55,5 @@ Latest full round: round 10 of 10. It is the last round run; it had two with-ski
 ## 2026-12-08: scenarios as moments of behavior
 
 `2026-12-08-v2`, new arm, 1 try per case: 2 of 3 ($0.85). revise-found-it missed one fact that was the grader's: the comment asked 02-1 to say where each item was found; the trial wrote "Kitchen, by the fridge" into it, but the grader looked for the word "found". The fact now looks for the place the screen shows. Regraded on the saved trial: FAILS: 0.
+
+`2026-12-08-v3`, after the layout-only and observable-constraint fixes, new arm, 1 try per case: 2 of 3 ($0.79). integration-found-it missed one fact, the grader's: it added prose under its fixed lines ("`Ready: yes` only after the proposals are decided"), which the grader took for a fixed line once it stripped the backticks. Every skill's grader now counts `Ready:` as fixed only when written `Ready: yes` or `Ready: no` alone (design-api's already did). Regraded on the saved trial: FAILS: 0.

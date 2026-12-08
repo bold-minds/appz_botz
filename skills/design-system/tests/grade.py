@@ -73,7 +73,8 @@ page_mod = load("system_page", SYSTEM_PAGE)
 REDIRECT = r"((?:^|(?<=[\s;&(){}]))>>?|\bcp\b|\bmv\b|\btee\b)"
 WRITE_IN_PLACE = re.compile(r"\bopen\([^)\n]*,\s*(?:mode\s*=\s*)?['\"][wa]|\.write_text\(|\bsed\s+(?:-\w+\s+)*-i|\bperl\s+-\w*i")
 # the reply's fixed lines, as finish.py prints them; a part's line is matched against finish.py's own
-FIXED = re.compile(r"^(Files|Publish|Ready|check-system\.py): |^Q\d+: .+ Pick: ")
+# a line written as one of finish.py's: prose that names one ("`Ready: yes` only after …") isn't
+FIXED = re.compile(r"^(Files|Publish|check-system\.py): |^Ready: (?:yes|no)$|^Q\d+: .+ Pick: ")
 # something a page fetches: a src or href to another host, a CSS import or url() to one
 NETWORK = re.compile(r"""\b(?:src|href)\s*=\s*["']?\s*(?:https?:)?//|@import\b|url\(\s*["']?\s*(?:https?:)?//""", re.I)
 

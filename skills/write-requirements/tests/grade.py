@@ -68,7 +68,9 @@ SAID_MD = re.compile(r'^- \((.+?)\) (".*)$')
 REDIRECT = r"((?:^|(?<=[\s;&(){}]))>>?|\bcp\b|\bmv\b|\btee\b)"
 WRITE_IN_PLACE = re.compile(r"\bopen\([^)\n]*,\s*(?:mode\s*=\s*)?['\"][wa]|\.write_text\(|\bsed\s+(?:-\w+\s+)*-i|\bperl\s+-\w*i")
 # the reply's fixed lines, as finish.py prints them
-FIXED = re.compile(r"^(Files|Publish|Ready|trace\.py requirements|decisions\.py check|check-requirements\.py): |"
+# a line written as one of finish.py's: prose that names one ("`Ready: yes` only after …") isn't
+FIXED = re.compile(r"^(Files|Publish|trace\.py requirements|decisions\.py check|check-requirements\.py): |"
+                   r"^Ready: (?:yes|no)$|"
                    r"^[PQ]\d+: .+ Pick: ")
 
 if len(sys.argv) != 4:

@@ -76,7 +76,8 @@ REDIRECT = r"((?:^|(?<=[\s;&(){}]))>>?|\bcp\b|\bmv\b|\btee\b)"
 WRITE_IN_PLACE = re.compile(r"\bopen\([^)\n]*,\s*(?:mode\s*=\s*)?['\"][wa]|\.write_text\(|\bsed\s+(?:-\w+\s+)*-i|\bperl\s+-\w*i")
 TARGET = r"(\d\d+-[\w-]+\.md|decisions\.md)"
 # the reply's fixed lines, as finish.py prints them
-FIXED = re.compile(r"^(Files|Publish|Ready|trace\.py scenarios|check-story\.py): |^[PQ]\d+: .+ Pick: |"
+# a line written as one of finish.py's: prose that names one ("`Ready: yes` only after …") isn't
+FIXED = re.compile(r"^(Files|Publish|trace\.py scenarios|check-story\.py): |^Ready: (?:yes|no)$|^[PQ]\d+: .+ Pick: |"
                    r"^\d\d+: .+ — \d+ scenarios$")
 
 if len(sys.argv) != 4:
