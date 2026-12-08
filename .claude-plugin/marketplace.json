@@ -1,0 +1,15 @@
+{
+  "name": "appz",
+  "description": "Skills that take an app from what people said to shipped code: design, requirements, the tech design and its APIs, milestones, stories, tasks, and the code itself, each checked by script.",
+  "owner": {
+    "name": "Bold Minds"
+  },
+  "plugins": [
+    {
+      "name": "appz",
+      "description": "Design an app, write its requirements, design its system and APIs, plan milestones, write stories, cut tasks and write the code test-first, each step checked by script.",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}

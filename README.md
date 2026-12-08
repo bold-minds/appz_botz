@@ -23,6 +23,14 @@ In chain order. `build-app` runs the others, one subagent per step.
 ## Install
 
 ```
-claude plugin install skillz@bots
-claude plugin install appz@bots
+claude plugin marketplace add bold-minds/skillz_botz
+claude plugin install skillz@skillz
+claude plugin marketplace add bold-minds/appz_botz
+claude plugin install appz@appz
 ```
+
+The tests reach `skillz` as a sibling checkout: clone this repo and `skillz_botz` side by side, as `appz` and `skillz`.
+
+## License
+
+MIT
