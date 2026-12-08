@@ -20,40 +20,49 @@ Flow:
 ## Tasks
 
 ### T1: frame
-Builds: a stand-in behind each new interface: `commands` and `counts` in Tally; the tally command installs with go install and starts by its name; the flow test written red
+Builds: the stand-in behind `commands` in Tally; the tally command installs with go install and starts by its name; the flow test written red
 Tests: `TestAddAndShow`
 Parts:
-- stand-ins for `commands` and `counts`: about 40
+- the stand-in for `commands`: about 20
 - the tally command installing with go install and starting by its name: about 50
 - the flow test written red: about 30
-Lines: about 120
+Lines: about 100
 Waits on: nothing
 Runs beside: nothing
 
-### T2: part `commands` in `Tally`
+### T2: frame
+Builds: the stand-in behind `counts` in Tally
+Tests: none
+Parts:
+- the stand-in for `counts`: about 30
+Lines: about 30
+Waits on: T1
+Runs beside: nothing
+
+### T3: part `commands` in `Tally`
 Builds: tally add and tally show
 Tests: none
 Lines: about 60
-Waits on: T1
-Runs beside: T3, T4
+Waits on: T1, T2
+Runs beside: T4, T5
 
-### T3: part `counts` in `Tally`
+### T4: part `counts` in `Tally`
 Builds: Open(file), Add(thing) and List(), most first
 Tests: `TestCountsAddCountsOneMore`, `TestCountsListsMostFirst`
 Lines: about 90
-Waits on: T1
-Runs beside: T2
+Waits on: T1, T2
+Runs beside: T3
 
-### T4: attach (1) `Tally` -> `Tally file`
+### T5: attach (1) `Tally` -> `Tally file`
 Builds: counts on a temporary folder: each count saved in the file, and a file that can't be written
 Tests: `TestCountsKeepsEachCountInTheFile`, `TestCountsNotKeptWhenTheFileCantBeWritten`
 Lines: about 70
-Waits on: T1, T3
-Runs beside: T2, T5
+Waits on: T1, T2, T4
+Runs beside: T3, T6
 
-### T5: attach (a) `commands` -> `counts`
+### T6: attach (a) `commands` -> `counts`
 Builds: commands calling Open(file), Add(thing) and List() on counts, and printing an error from counts and exiting 1
 Tests: `TestCommandsAddAndShowCallCounts`, `TestCommandsPrintACountsErrorAndExitOne`
 Lines: about 70
-Waits on: T1, T2, T3
-Runs beside: T4
+Waits on: T1, T2, T3, T4
+Runs beside: T5

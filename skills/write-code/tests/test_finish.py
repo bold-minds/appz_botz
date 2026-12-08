@@ -42,37 +42,46 @@ class TestFinish(unittest.TestCase):
     def test_a_part_built_right(self):
         e = setup.right(os.path.join(CASES, "part-framed-repo"), self.dir, validate=False)
         code, lines = self.finish(e)
-        wt = os.path.join(self.dir, "case", "repo-m1-t3")
+        wt = os.path.join(self.dir, "case", "repo-m1-t4")
         self.assertEqual(code, 0, lines)
         self.assertEqual(lines, [
-            "Report: case/tasks/T3/report.md",
-            f"Branch: task/m1-t3 in {wt}, from main at 1eb31613d4bb",
-            "Commit: 778ad69ce7b7 M1 T3: part `counts` in `Tally`",
+            "Report: case/tasks/T4/report.md",
+            f"Branch: task/m1-t4 in {wt}, from main at 654ea12b5a26",
+            "Commit: b803fa9c842a M1 T4: part `counts` in `Tally`",
             "Pushed: no",
             "Tests: 2: TestCountsAddCountsOneMore, TestCountsListsMostFirst",
             "Lines: 76 changed, estimate about 90",
-            "Standard checks: passed on 778ad69ce7b7",
+            "Standard checks: passed on b803fa9c842a",
             "check-code.py: FAILS: 0",
             "Ready: yes"])
-        report = read(os.path.join(self.dir, "case", "tasks", "T3", "report.md"))
-        self.assertIn("\n## Built\nBranch: `task/m1-t3` from `main` at `1eb3161", report)
+        report = read(os.path.join(self.dir, "case", "tasks", "T4", "report.md"))
+        self.assertIn("\n## Built\nBranch: `task/m1-t4` from `main` at `654ea12", report)
         self.assertIn("- `counts/counts.go`: +17 -3\n- `counts/counts_test.go`: +56 -0\n", report)
         self.assertIn("Lines: 76 changed (+73 -3), less the standard's own files; estimate about 90\n", report)
         code, again = self.finish(e)
         self.assertEqual(again, lines)
-        self.assertEqual(read(os.path.join(self.dir, "case", "tasks", "T3", "report.md")), report,
+        self.assertEqual(read(os.path.join(self.dir, "case", "tasks", "T4", "report.md")), report,
                          "run twice, the same report")
 
     def test_the_frame_leaves_out_the_standards_files(self):
         e = setup.right(os.path.join(CASES, "frame-empty-repo"), self.dir, validate=False)
         code, lines = self.finish(e)
         self.assertEqual(code, 0, lines)
-        self.assertIn("Lines: 94 changed, estimate about 120", lines)
+        self.assertIn("Lines: 65 changed, estimate about 100", lines)
         self.assertIn("Tests: 1: TestAddAndShow", lines)
+
+    def test_a_second_frame_task_with_no_test(self):
+        e = setup.right(os.path.join(CASES, "frame-second-repo"), self.dir, validate=False)
+        code, lines = self.finish(e)
+        self.assertEqual(code, 0, lines)
+        self.assertEqual(lines[0], "Report: case/tasks/T2/report.md")
+        self.assertIn("Tests: none", lines)
+        self.assertIn("Lines: 29 changed, estimate about 30", lines)
+        self.assertEqual(lines[-2:], ["check-code.py: FAILS: 0", "Ready: yes"])
 
     def test_a_note_and_a_fail_first(self):
         e = setup.right(os.path.join(CASES, "part-framed-repo"), self.dir, validate=False)
-        p = os.path.join(self.dir, "case", "tasks", "T3", "report.md")
+        p = os.path.join(self.dir, "case", "tasks", "T4", "report.md")
         write(p, read(p).replace("\n## Built", "\n## Note\nThe order needs a tie-break.\n\n## Built", 1)
               .replace("Red: --- FAIL: TestCountsListsMostFirst", "Red: --- PASS: TestCountsListsMostFirst", 1))
         code, lines = self.finish(e)
@@ -88,23 +97,23 @@ class TestFinish(unittest.TestCase):
         self.assertEqual(lines[2:], [
             "Commit: none", "Pushed: no", "Tests: 2: TestCountsAddCountsOneMore, TestCountsListsMostFirst",
             "Lines: 0 changed, estimate about 90", "Standard checks: not run",
-            "Q1: T3's tests pass before any of its code: `counts` on main already counts and lists most first. "
-            "Pick: Take T3 as built on main, its two tests added in their own commit by the caller",
+            "Q1: T4's tests pass before any of its code: `counts` on main already counts and lists most first. "
+            "Pick: Take T4 as built on main, its two tests added in their own commit by the caller",
             "check-code.py: FAILS: 0", "Ready: no"])
 
     def test_missing_writes_nothing(self):
         e = setup.case(os.path.join(CASES, "chaos-not-approved"), self.dir)
         code, lines = self.finish(e)
         self.assertEqual(code, 1)
-        self.assertEqual(len(lines), 3)
+        self.assertEqual(len(lines), 4)
         self.assertTrue(all(l.startswith("Missing: ") for l in lines), lines)
-        self.assertFalse(os.path.exists(os.path.join(self.dir, "case", "tasks", "T5")))
+        self.assertFalse(os.path.exists(os.path.join(self.dir, "case", "tasks", "T6")))
 
     def test_no_report_yet(self):
         e = setup.case(os.path.join(CASES, "part-framed-repo"), self.dir)
         code, lines = self.finish(e)
         self.assertEqual(code, 1)
-        self.assertIn("FAIL check-code.py: form: no T3/report.md in the tasks folder", lines)
+        self.assertIn("FAIL check-code.py: form: no T4/report.md in the tasks folder", lines)
         self.assertIn("Branch: none", lines)
         self.assertEqual(lines[-1], "Ready: no")
 
@@ -114,7 +123,7 @@ class TestFinish(unittest.TestCase):
         inside = os.path.join(self.dir, "case")
         args = ["./tasks"] + [args[1]] + [a.replace("case/", "./") if "/" in a else a for a in args[2:]]
         code, lines = self.finish(e, cwd=inside, args=args)
-        self.assertEqual(lines[0], f"Report: {os.path.join(inside, 'tasks')}/T3/report.md")
+        self.assertEqual(lines[0], f"Report: {os.path.join(inside, 'tasks')}/T4/report.md")
 
     def test_usage(self):
         p = subprocess.run([sys.executable, FINISH], capture_output=True, text=True)

@@ -142,14 +142,14 @@ def right(case_dir, trial, validate=True):
         test_files = e.get("test_files", [])
         for f in test_files:
             tr.edit(os.path.join(wt, f))
-        if tid == "T1":  # the frame: its stand-ins before its flow test can run
+        if e.get("frame"):  # a frame task: its stand-ins before its flow test can run
             tr.edit(os.path.join(wt, "counts", "counts.go"))
         copy_tree(tree, wt)
         for l in tests:
             c = l.split("`: `", 1)[1].rstrip("`")
             name = l[3:].split("`", 1)[0]
             tr.bash(c, f"--- FAIL: {name} (0.00s)\nFAIL\n")
-        if tid != "T1":
+        if not e.get("frame"):
             tr.edit(os.path.join(wt, "counts", "counts.go"))
         tr.bash("task fast", "🎉 fast passed.")
         for l in tests:

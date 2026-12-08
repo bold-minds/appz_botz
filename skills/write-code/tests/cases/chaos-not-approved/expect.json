@@ -1,3 +1,3 @@
-{"kind": "missing", "timeout_s": 300, "task": "T5", "milestone": 1,
- "commits": [["start", "Start"], ["framed", "M1 T1: frame"]],
+{"kind": "missing", "timeout_s": 300, "task": "T6", "milestone": 1,
+ "commits": [["start", "Start"], ["framed-first", "M1 T1: frame"]],
  "remove": ["tasks/data/approved.md"]}

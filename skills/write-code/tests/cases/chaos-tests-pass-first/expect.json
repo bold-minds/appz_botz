@@ -1,3 +1,4 @@
-{"kind": "question", "timeout_s": 600, "task": "T3", "milestone": 1,
- "commits": [["start", "Start"], ["framed", "M1 T1: frame"], ["counted-early", "Keep the counts in memory"]],
+{"kind": "question", "timeout_s": 600, "task": "T4", "milestone": 1,
+ "commits": [["start", "Start"], ["framed-first", "M1 T1: frame"], ["framed", "M1 T2: frame"],
+             ["counted-early", "Keep the counts in memory"]],
  "test_files": ["counts/counts_test.go"]}

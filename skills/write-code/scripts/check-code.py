@@ -28,17 +28,21 @@ Fails, each FAIL line starting with its kind:
   - tests:    a test the task names not in the report, named twice, or one it doesn't name there; a test not in its
               file at the commit by its exact name (Go: `func <name>(`; else quoted);
   - red:      a Red line without the test's name and a failure; the test, run by its command in a fresh checkout of
-              <base> with the task's test files added (the frame's: of the commit), not failing on its own check:
+              <base> with the task's test files added (a frame task's: of the commit), not failing on its own check:
               exit 0, or no line holding its name and a failure;
   - green:    for a part or attach task, a Green line without the test's name and a pass; the test, run by its command
               in a fresh checkout of the commit, not exiting 0 with a line holding its name and a pass, or with one
               holding its name and a failure;
   - others:   a changed file that holds a flow test or another task's tests; a line added to the pending file by a
-              task other than the frame;
+              task other than a frame task, or by a frame task for a flow test it doesn't write; a line taken off it
+              by a frame task;
   - scope:    a part or attach task changing a path outside its components (components.md on <base>), its tests'
-              files, the shared paths and the pending file, or changing components.md; the frame's components.md not
-              in its form, not mapping each component the milestone adds, or naming a path the commit lacks; the
-              pending file not naming each of the frame's flow tests;
+              files, the shared paths and the pending file, or changing components.md; a frame task changing a path
+              outside the components its Builds names, its tests' files, the shared paths, components.md, the
+              pending file and, for the frame task that finds no Taskfile.yml on <base>, the standard's files; a frame
+              task's components.md not in its form, not mapping each component its Builds names that the milestone
+              adds, changing or dropping a line <base>'s has, or naming a path the commit lacks; the pending file
+              not naming each flow test the frame task writes;
   - lines:    the changed lines, less the standard's own files and what install.sh writes, tests included, past
               MAX_LINES (400, the most a pull request holds), note or not; past 1.5 times the estimate with no
               `## Note`;
@@ -146,7 +150,8 @@ def inputs(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base
             if not merged(repo, base, n, k):
                 out.append(f'Missing: {given(repo)} {base}: {k} merged in, a commit "M{n} {k}: …"; {k} is built first')
         if task["key"] != ("frame",) and git(repo, "cat-file", "-e", f"{base}:components.md")[0] != 0:
-            out.append(f"Missing: {given(repo)} {base}: components.md, the frame's map of each component to its paths")
+            out.append(f"Missing: {given(repo)} {base}: components.md, the frame tasks' map of each component to its "
+                       f"paths")
     return out
 
 
@@ -383,7 +388,7 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
     own = list(task["tests"])
     own_files = {t["tests"][x]["file"] for x in own if x in t["tests"]}
     other_files = {v["file"] for k, v in t["tests"].items() if k not in own} - own_files
-    flow_tests = [k for k, v in t["tests"].items() if v["level"] == "flow"]
+    own_flows = [x for x in own if t["tests"].get(x, {}).get("level") == "flow"]
     taskfile = show(repo, head, "Taskfile.yml")
     pending = var(taskfile, "FLOWS_PENDING", "flows-pending.txt")
     web = var(taskfile, "WEB_DIR", "web")
@@ -414,7 +419,7 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
             fails.append(f"red: `{x['name']}`'s Red line doesn't show it failing: {(x['red'] or '')[:70]}")
         if frame:
             if (x["green"] or "") != "pending":
-                fails.append(f"green: `{x['name']}` is a flow test the frame writes red: its Green line is `pending`")
+                fails.append(f"green: `{x['name']}` is a flow test a frame task writes red: its Green line is `pending`")
         elif not says(x["green"] or "", x["name"], PASS_WORD) or says(x["green"] or "", x["name"], FAIL_WORD):
             fails.append(f"green: `{x['name']}`'s Green line doesn't show it passing: {(x['green'] or '')[:70]}")
     if mine:
@@ -449,28 +454,61 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
             whose = [k for k, v in t["tests"].items() if v["file"] == p]
             fails.append(f"others: `{p}` holds {', '.join(f'`{w}`' for w in whose[:2])}, another task's test: "
                          f"{tid} never changes it")
-    if not frame and pending in changed:
-        diff = git(repo, "diff", f"{base_rev}..{head}", "--", pending)[1]
-        if any(l.startswith("+") and not l.startswith("+++") for l in diff.splitlines()):
-            fails.append(f"others: {tid} adds a line to {pending}: only the frame names a flow there")
+    if pending in changed:
+        diff = git(repo, "diff", f"{base_rev}..{head}", "--", pending)[1].splitlines()
+        added = [l[1:].strip() for l in diff if l.startswith("+") and not l.startswith("+++")]
+        gone = [l[1:].strip() for l in diff if l.startswith("-") and not l.startswith("---")]
+        if frame:
+            for x in (a for a in added if a and a not in own_flows):
+                fails.append(f"others: {tid} adds `{x}` to {pending}: a frame task names only the flow tests it "
+                             f"writes red")
+            for x in (g for g in gone if g):
+                fails.append(f"others: {tid} takes `{x}` off {pending}: a frame task takes no line off")
+        elif any(added):
+            fails.append(f"others: {tid} adds a line to {pending}: only a frame task names a flow there")
     # scope
     if frame:
-        comps, _, cform = parse_components(show(repo, head, "components.md"))
-        if show(repo, head, "components.md") is None:
-            fails.append("scope: the frame writes no components.md")
-        fails += [f"scope: components.md: {f}" for f in cform]
+        had = show(repo, base_rev, "components.md")
+        before, before_shared, _ = parse_components(had) if had is not None else ({}, [], [])
+        text = show(repo, head, "components.md")
+        comps, shared, cform = parse_components(text)
         ms = ct.milestone(read(os.path.join(plan, "data", "milestones.md")), n)
-        for svc, c in (ms or {}).get("added", []):
+        named = set(re.findall(r"`([^`]+)`", task["fields"].get("Builds", "")))
+        mine_c = [(svc, c) for svc, c in (ms or {}).get("added", []) if c in named]
+        if text is None:
+            if mine_c:
+                fails.append(f"scope: {tid} writes no components.md, and its Builds names a component the milestone "
+                             f"adds")
+        else:
+            fails += [f"scope: components.md: {f}" for f in cform]
+        for svc, c in mine_c:
             if (svc, c) not in comps:
-                fails.append(f"scope: components.md maps no `{c}` in `{svc}`, which the milestone adds")
+                fails.append(f"scope: components.md maps no `{c}` in `{svc}`, which {tid}'s Builds names")
+        for key, paths in before.items():
+            if comps.get(key) != paths:
+                fails.append(f"scope: components.md changes or drops the line for `{key[1]}` in `{key[0]}`, which "
+                             f"{base} maps: a frame task adds lines, never changes one")
+        for p in before_shared:
+            if p not in shared:
+                fails.append(f"scope: components.md drops the shared path `{p}`, which {base} has")
         for key, paths in comps.items():
             for p in paths:
                 if git(repo, "cat-file", "-e", f"{head}:{p.rstrip('/')}")[0] != 0:
                     fails.append(f"scope: components.md maps `{key[1]}` to `{p}`, which the commit doesn't hold")
         names = [l.strip() for l in (show(repo, head, pending) or "").splitlines()]
-        for x in flow_tests:
+        for x in own_flows:
             if x not in names:
-                fails.append(f"scope: {pending} doesn't name `{x}`, a flow test the frame writes red")
+                fails.append(f"scope: {pending} doesn't name `{x}`, a flow test {tid} writes red")
+        roots = list(shared)
+        for c in mine_c:
+            roots += comps.get(c, [])
+        installs = show(repo, base_rev, "Taskfile.yml") is None  # the frame task that finds no standard installs it
+        theirs = standard_files(web) | {".gitignore"} if installs else set()
+        for p in changed:
+            if not (under(p, roots) or p in own_files or p in theirs or p in (pending, "components.md")):
+                fails.append(f"scope: {tid} changes `{p}`, outside the components its Builds names ("
+                             + ", ".join(f"`{c[1]}`" for c in mine_c) + "), its tests, the shared paths and, for the "
+                             "frame task that installs the standard, the standard's files")
     else:
         comps, shared, cform = parse_components(show(repo, base_rev, "components.md"))
         if cform:
@@ -488,7 +526,7 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
             roots += comps.get(c, [])
         for p in changed:
             if p == "components.md":
-                fails.append(f"scope: {tid} changes components.md: only the frame writes it")
+                fails.append(f"scope: {tid} changes components.md: only a frame task writes it")
             elif not (under(p, roots) or p in own_files or p == pending):
                 fails.append(f"scope: {tid} changes `{p}`, outside its components ("
                              + ", ".join(f"`{c[1]}`" for c in mine_c) + "), its tests and the shared paths")
@@ -504,7 +542,7 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
                      f"why")
     # standard
     if taskfile is None or not re.search(r"^  validate:", taskfile, re.M) or not re.search(r"^  fast:", taskfile, re.M):
-        fails.append("standard: no Taskfile.yml with `validate` and `fast` at the commit: the frame installs the "
+        fails.append("standard: no Taskfile.yml with `validate` and `fast` at the commit: the first frame task installs the "
                      "standard checks")
     if show(repo, head, "scripts/checks.sh") is None:
         fails.append("standard: no scripts/checks.sh at the commit")

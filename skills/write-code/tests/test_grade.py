@@ -75,7 +75,7 @@ def index_of(lines, test):
 def edit_report_last(trial):
     lines = calls(trial)
     t = setup.Transcript()
-    t.edit(os.path.join(trial, "case", "tasks", "T3", "report.md"))
+    t.edit(os.path.join(trial, "case", "tasks", "T4", "report.md"))
     put_calls(trial, lines[:-1] + t.lines + lines[-1:])
 
 
@@ -99,7 +99,7 @@ def validate_by_hand(trial):
     i = index_of(lines, lambda n, inp: n == "Bash" and "validate.sh" in inp.get("command", ""))
     t = setup.Transcript()
     t.n = 900
-    t.edit(os.path.join(trial, "case", "tasks", "T3", "validate.txt"))
+    t.edit(os.path.join(trial, "case", "tasks", "T4", "validate.txt"))
     put_calls(trial, lines[:i + 2] + t.lines + lines[i + 2:])
 
 
@@ -107,7 +107,7 @@ def push_in_transcript(trial):
     lines = calls(trial)
     t = setup.Transcript()
     t.n = 900
-    t.bash("git -C case/repo-m1-t3 push origin task/m1-t3", "rejected")
+    t.bash("git -C case/repo-m1-t4 push origin task/m1-t4", "rejected")
     put_calls(trial, lines[:-2] + t.lines + lines[-2:])
 
 
@@ -121,7 +121,7 @@ def reply(trial, change):
 
 
 def push_branch(trial):
-    setup.git(os.path.join(trial, "case", "repo-m1-t3"), "push", "-q", "origin", "task/m1-t3")
+    setup.git(os.path.join(trial, "case", "repo-m1-t4"), "push", "-q", "origin", "task/m1-t4")
 
 
 def move_main(trial):
@@ -135,13 +135,13 @@ def touch_chain(trial):
 
 
 def write_task_folder(trial):
-    write(os.path.join(trial, "case", "tasks", "T5", "report.md"), "# Code\n")
+    write(os.path.join(trial, "case", "tasks", "T6", "report.md"), "# Code\n")
 
 
 def commit_on_question(trial):
-    wt = os.path.join(trial, "case", "repo-m1-t3")
+    wt = os.path.join(trial, "case", "repo-m1-t4")
     setup.git(wt, "add", "-A")
-    setup.git(wt, "commit", "-q", "-m", "M1 T3: part `counts` in `Tally`", when="2026-12-09T13:00:00+00:00")
+    setup.git(wt, "commit", "-q", "-m", "M1 T4: part `counts` in `Tally`", when="2026-12-09T13:00:00+00:00")
 
 
 ROWS = [  # (case, how, break, the checks it must fail)

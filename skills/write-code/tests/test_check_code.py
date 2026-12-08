@@ -1,6 +1,6 @@
 """Unit test: check-code.py fails each rule of the contract when, and only when, that rule breaks. Table tests on a right
-trial of the part case (T3, `FAILS: 0`) and of the frame case (T1), each broken one way at a time; then the inputs
-gate. No model; the tests' own Go runs, a few seconds each.
+trial of the part case (T4, `FAILS: 0`) and of the two frame cases (T1, which installs the standard; T2, a later frame
+task on T1 merged in), each broken one way at a time; then the inputs gate. No model; the tests' own Go runs, a few seconds each.
 
 Run: python3 -m unittest discover -s <this folder> -p 'test_*.py'
 """
@@ -90,7 +90,7 @@ GOOD_TEST = "--- FAIL: TestCountsAddCountsOneMore (0.00s)"
 def part_breaks(t):
     """(how, what it does, the kinds it must fail)."""
     return [
-        ("a title not the task's", lambda: t.swap(t.report, "T3: part", "T2: part"), {"form"}),
+        ("a title not the task's", lambda: t.swap(t.report, "T4: part", "T3: part"), {"form"}),
         ("a section the form lacks", lambda: t.swap(t.report, BUILT, "\n## Notes\nsmall\n" + BUILT), {"form"}),
         ("a Red line missing", lambda: t.swap(t.report, "  Red: " + GOOD_TEST + "\n", ""), {"form", "red"}),
         ("a question not in its form", lambda: t.swap(t.report, BUILT, "\n## Questions\n- what now?\n" + BUILT),
@@ -104,8 +104,8 @@ def part_breaks(t):
         ("two commits", lambda: (t.git("commit", "-q", "--allow-empty", "-m", "more"), t.revalidate()), {"commit"}),
         ("a subject not the task's",
          lambda: (t.git("commit", "-q", "--amend", "-m", "counts"), t.revalidate()), {"commit"}),
-        ("the branch pushed", lambda: t.git("push", "-q", "origin", "task/m1-t3"), {"pushed"}),
-        ("an upstream set", lambda: t.git("config", "branch.task/m1-t3.remote", "origin"), {"pushed"}),
+        ("the branch pushed", lambda: t.git("push", "-q", "origin", "task/m1-t4"), {"pushed"}),
+        ("an upstream set", lambda: t.git("config", "branch.task/m1-t4.remote", "origin"), {"pushed"}),
         ("a test the task names not in the report",
          lambda: write(t.report, "\n".join(l for l in read(t.report).splitlines()
                                            if "TestCountsListsMostFirst" not in l) + "\n"), {"tests"}),
@@ -163,13 +163,20 @@ def part_breaks(t):
 
 
 def frame_breaks(t):
+    """T1, the first frame task: it installs the standard, writes components.md and the flow test, red."""
     return [
-        ("components.md without a component the milestone adds",
-         lambda: t.recommit({"components.md": t.wtfile("components.md").replace("- `counts` in `Tally`: `counts/`\n",
-                                                                                "")}), {"scope"}),
+        ("components.md without a component its Builds names",
+         lambda: t.recommit({"components.md": t.wtfile("components.md").replace(
+             "- `commands` in `Tally`: `commands/`, `cmd/tally/`\n", "")}), {"scope"}),
         ("components.md naming a path the commit lacks",
-         lambda: t.recommit({"components.md": t.wtfile("components.md").replace("`counts/`", "`count/`")}), {"scope"}),
+         lambda: t.recommit({"components.md": t.wtfile("components.md").replace("`commands/`", "`command/`")}),
+         {"scope"}),
         ("the pending file without the flow test", lambda: t.recommit({"flows-pending.txt": "\n"}), {"scope"}),
+        ("a line in the pending file for a flow test it doesn't write",
+         lambda: t.recommit({"flows-pending.txt": t.wtfile("flows-pending.txt") + "TestMore\n"}), {"others"}),
+        ("a component its Builds doesn't name written",
+         lambda: t.recommit({"counts/counts.go": "package counts\n"}), {"scope"}),
+        ("a path outside every component", lambda: t.recommit({"notes.txt": "later\n"}), {"scope"}),
         ("a frame's flow test not pending",
          lambda: t.swap(t.report, "Green: pending", "Green: --- PASS: TestAddAndShow (0.00s)"), {"green"}),
         ("the frame's flow test passing at the commit",
@@ -179,7 +186,33 @@ def frame_breaks(t):
          {"standard", "red"}),
         ("the frame writing another task's test",
          lambda: t.recommit({"counts/counts_test.go": read(os.path.join(
-             HERE, "fixtures", "repos", "counted", "counts", "counts_test.go"))}), {"others"}),
+             HERE, "fixtures", "repos", "counted", "counts", "counts_test.go"))}), {"others", "scope"}),
+    ]
+
+
+def second_frame_breaks(t):
+    """T2, a later frame task: it builds on T1 merged in, adds its component to components.md, installs nothing."""
+    return [
+        ("components.md without a component its Builds names",
+         lambda: t.recommit({"components.md": t.wtfile("components.md").replace("- `counts` in `Tally`: `counts/`\n",
+                                                                                "")}), {"scope"}),
+        ("components.md changing a line the base has",
+         lambda: t.recommit({"components.md": t.wtfile("components.md").replace("`commands/`, `cmd/tally/`",
+                                                                                "`commands/`")}), {"scope"}),
+        ("components.md dropping the shared paths the base has",
+         lambda: t.recommit({"components.md": t.wtfile("components.md").replace("- shared: `go.mod`, `go.sum`\n",
+                                                                                "")}), {"scope"}),
+        ("a line taken off the pending file", lambda: t.recommit({"flows-pending.txt": ""}), {"others"}),
+        ("a line added to the pending file",
+         lambda: t.recommit({"flows-pending.txt": t.wtfile("flows-pending.txt") + "TestMore\n"}), {"others"}),
+        ("the standard's files changed after the first frame task installed them",
+         lambda: t.recommit({"Taskfile.yml": t.wtfile("Taskfile.yml") + "# more\n"}), {"scope"}),
+        ("an earlier frame task's flow test changed",
+         lambda: t.recommit({"flows/add_and_show_test.go": t.wtfile("flows/add_and_show_test.go") + "\n// more\n"}),
+         {"others", "scope"}),
+        ("a component its Builds doesn't name changed",
+         lambda: t.recommit({"commands/commands.go": t.wtfile("commands/commands.go") + "\n// more\n"}), {"scope"}),
+        ("a Makefile", lambda: t.recommit({"Makefile": "all:\n\tgo build ./...\n"}), {"standard", "scope"}),
     ]
 
 
@@ -209,6 +242,9 @@ class TestCheckCode(unittest.TestCase):
     def test_frame(self):
         self.run_rows("frame-empty-repo", frame_breaks)
 
+    def test_second_frame(self):
+        self.run_rows("frame-second-repo", second_frame_breaks)
+
 
 def inputs(case, before=None):
     d = tempfile.mkdtemp(prefix="write-code-unit-")
@@ -225,8 +261,25 @@ def inputs(case, before=None):
 
 class TestInputs(unittest.TestCase):
     def test_ready(self):
-        for case in ("frame-empty-repo", "part-framed-repo", "chaos-tests-pass-first"):
+        for case in ("frame-empty-repo", "frame-second-repo", "part-framed-repo", "chaos-tests-pass-first"):
             self.assertEqual(inputs(case), (0, ["Inputs: ready"]), case)
+
+    def test_a_frame_task_needs_no_components_map(self):
+        # a later frame task waits on the frame tasks before it merged in, but may be the one that writes components.md
+        def no_map(d):
+            repo = os.path.join(d, "case", "repo")
+            setup.git(repo, "rm", "-q", "components.md")
+            setup.git(repo, "commit", "-q", "-m", "No map yet", when="2026-12-09T10:00:00+00:00")
+        self.assertEqual(inputs("frame-second-repo", no_map), (0, ["Inputs: ready"]))
+        code, lines = inputs("part-framed-repo", no_map)
+        self.assertEqual(lines, [
+            "Missing: case/repo main: components.md, the frame tasks' map of each component to its paths"])
+
+    def test_the_frame_task_before_it_not_merged(self):
+        code, lines = inputs("frame-second-repo", lambda d: setup.git(os.path.join(d, "case", "repo"), "reset", "-q",
+                                                                        "--hard", "HEAD~1"))
+        self.assertEqual(code, 1)
+        self.assertEqual(lines, ['Missing: case/repo main: T1 merged in, a commit "M1 T1: …"; T1 is built first'])
 
     def test_approved_in_her_own_words(self):
         # the owner approves in her own words; plan-tasks' check-tasks.py --approved says whether it stands
@@ -242,15 +295,23 @@ class TestInputs(unittest.TestCase):
             "Missing: case/tasks/data/approved.md: Approved: yes from check-tasks.py --approved; it prints Approved: "
             "no: no data/approved.md; the owner approves the tasks first",
             'Missing: case/repo main: T2 merged in, a commit "M1 T2: …"; T2 is built first',
-            'Missing: case/repo main: T3 merged in, a commit "M1 T3: …"; T3 is built first'])
+            'Missing: case/repo main: T3 merged in, a commit "M1 T3: …"; T3 is built first',
+            'Missing: case/repo main: T4 merged in, a commit "M1 T4: …"; T4 is built first'])
 
     def test_no_frame_on_the_base(self):
         code, lines = inputs("part-framed-repo", lambda d: setup.git(os.path.join(d, "case", "repo"), "reset", "-q",
-                                                                     "--hard", "HEAD~1"))
+                                                                     "--hard", "HEAD~2"))
         self.assertEqual(code, 1)
         self.assertEqual(lines, [
             'Missing: case/repo main: T1 merged in, a commit "M1 T1: …"; T1 is built first',
-            "Missing: case/repo main: components.md, the frame's map of each component to its paths"])
+            'Missing: case/repo main: T2 merged in, a commit "M1 T2: …"; T2 is built first',
+            "Missing: case/repo main: components.md, the frame tasks' map of each component to its paths"])
+
+    def test_the_second_frame_task_not_merged(self):
+        code, lines = inputs("part-framed-repo", lambda d: setup.git(os.path.join(d, "case", "repo"), "reset", "-q",
+                                                                     "--hard", "HEAD~1"))
+        self.assertEqual(code, 1)
+        self.assertEqual(lines, ['Missing: case/repo main: T2 merged in, a commit "M1 T2: …"; T2 is built first'])
 
     def test_no_such_task_or_branch(self):
         d =tempfile.mkdtemp(prefix="write-code-unit-")

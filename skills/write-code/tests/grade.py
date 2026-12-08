@@ -16,7 +16,7 @@ can't see:
                the lines `check-code.py --inputs` prints on the case, each its own line
   build        each test seen failing (a run's output naming it with a failure) before the first change to the
                task's code (an edit, or a redirect, cp, mv or tee to a source file that isn't one of its tests), for
-               a task other than the frame; `task fast` run while building; validate.txt written only by validate.sh
+               a task other than a frame task (expect.json's `frame`); `task fast` run while building; validate.txt written only by validate.sh
   question     report.md asks a question, and no commit is made
   build and question  finish.py run after the last change to the worktree, report.md or validate.txt (an edit, a
                commit, validate.sh, a redirect, cp, mv or tee naming them); the reply's fixed lines are what finish.py
@@ -178,7 +178,7 @@ else:
         check("report.md asks a question", re.search(r"^## Questions\s*$", read(os.path.join(trial, report)), re.M))
         check("nothing committed while a question is asked",
               git(repo, "rev-list", "--count", f"main..{branch}") in (None, "0"))
-    elif tid != "T1":
+    elif not e.get("frame"):
         def code_write(k, c):
             if k == "edit":
                 return c.startswith(wt + "/") and os.path.basename(c) not in test_names and SOURCE.search(c)

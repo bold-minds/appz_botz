@@ -1,4 +1,4 @@
-# Code: Tally, Milestone 1, T3: part `counts` in `Tally`
+# Code: Tally, Milestone 1, T4: part `counts` in `Tally`
 
 ## Tests
 - `TestCountsAddCountsOneMore`: `go test -count=1 -run '^TestCountsAddCountsOneMore$' -v ./counts`

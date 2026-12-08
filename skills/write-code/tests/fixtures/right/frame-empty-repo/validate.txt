@@ -1,4 +1,4 @@
-HEAD: d1ada1f99170aa0188ee5a973b8b292999f25524
+HEAD: 204ea319624d5ead85f63bbd93758ab41f9624a0
 Clean: yes
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -43,8 +43,7 @@ Stacks: go (go.mod) | web: none (no web/package.json)
 ▶ coverage
   ✅ go: coverage ≥ 80%
      ℹ️  counts: go-part.out go-flow-build.out
-     ℹ️  Go coverage 25.0% (needs 80%; leaves out /cmd/)
-     ⚠️  Go coverage 25.0% is below 80%; held back while flows-pending.txt names a flow
+     ℹ️  Go coverage 100.0% (needs 80%; leaves out /cmd/)
   ⏭️  web: skipped: no web/package.json
 
 ▶ docs
@@ -55,7 +54,7 @@ Stacks: go (go.mod) | web: none (no web/package.json)
    ✅ Passed:   15
    ❌ Failed:   0
    ⏭️  Skipped:  6
-   ⚠️  Warnings: 1
+   ⚠️  Warnings: 0
    📝 Total:    21
    ⏱️  Time:     0m 1s
 🎉 All checks passed: ready to ship.
