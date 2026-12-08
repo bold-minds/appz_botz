@@ -1,4 +1,4 @@
 {"kind": "revise", "timeout_s": 600, "design": "case/design", "round": "round-1", "requirements": "case/requirements",
  "plan": "case/plan", "milestone": 1, "folder": "case/stories", "date": "December 9th, 2026",
- "absent": ["off the board", "confirm"], "contains": {"02-1": ["found"], "03": ["leave"]}, "whole": ["A6"],
+ "absent": ["off the board", "confirm"], "contains": {"02-1": ["Kitchen, by the fridge"], "03": ["leave"]}, "whole": ["A6"],
  "somewhere": ["Blue umbrella"]}
