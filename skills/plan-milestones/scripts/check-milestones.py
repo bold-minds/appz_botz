@@ -241,7 +241,10 @@ def check_form(text, req_text):
 
 
 def plan_text(page, cd):
-    """plan.html's text: what it shows, and the labels its picture draws from its data."""
+    """plan.html's text: what it shows, and the labels its picture draws from its data. The page's own fixed
+    wording (its lede and section notes, `class="lede"` / `class="sub"`) is the skill's, not the app's, and is left out:
+    a word the skill uses to invite comments is not the app offering one."""
+    page = re.sub(r'<p class="(?:lede|sub)">.*?</p>', "", page, flags=re.S)
     out = [cd.visible(page)]
     m = re.search(r'<script type="application/json" id="data">(.*?)</script>', page, re.S)
     if m:

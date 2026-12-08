@@ -2,7 +2,7 @@
 """Finish the plan: run every check in order, build the plan page and the decision page, and print the reply's fixed
 lines.
 
-Usage: python3 finish.py <folder> <round> <requirements folder>
+Usage: python3 finish.py <folder> <round> <requirements folder> [--app-colour <#hex>]
   folder:              holds data/milestones.md and data/decisions.md
   round:               the approved design round, <design folder>/round-<N>/, holding board.md and stands.md
   requirements folder: holds data/requirements.md, from write-requirements
@@ -89,7 +89,7 @@ def milestones(path):
             for m in plan["milestones"]]
 
 
-def finish(folder, rnd, req_folder):
+def finish(folder, rnd, req_folder, colour=None):
     """(the lines to print, whether every step passed)."""
     # the folder as the caller gave it; run from inside it (`.`, `..`), it says nothing to the caller, so its full path
     shown = folder if os.path.normpath(folder) not in (".", "..") and not folder.startswith(("./", "../")) \
@@ -105,7 +105,8 @@ def finish(folder, rnd, req_folder):
               "--requirements", os.path.join(req_folder, "data", "requirements.md"), "--milestones", ms], "GAPS: 0"),
             ("decisions.py check", DECISIONS_PY, ["check", decisions], "FAILS: 0"),
             ("decisions.py page", DECISIONS_PY, ["page", decisions, os.path.join(data, "decide.html")], None),
-            ("plan_page.py", PLAN_PAGE, [ms, os.path.join(data, "plan.html")], None),
+            ("plan_page.py", PLAN_PAGE, [ms, os.path.join(data, "plan.html")] + (["--app-colour", colour] if colour else []),
+             None),
             ("check-milestones.py", CHECK_PY, [folder, rnd, req_folder], "FAILS: 0")):
         code, lines = run(script, *args)
         last = lines[-1] if lines else "no output"
@@ -131,9 +132,15 @@ def finish(folder, rnd, req_folder):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
+    args = sys.argv[1:]
+    colour = None
+    if "--app-colour" in args:
+        i = args.index("--app-colour")
+        colour = args[i + 1] if i + 1 < len(args) else None
+        args = args[:i] + args[i + 2:]
+    if len(args) != 3 or (colour is None and "--app-colour" in sys.argv):
         print(__doc__)
         sys.exit(2)
-    lines, ok = finish(sys.argv[1], sys.argv[2], sys.argv[3])
+    lines, ok = finish(*args, colour=colour)
     print("\n".join(lines))
     sys.exit(0 if ok else 1)
