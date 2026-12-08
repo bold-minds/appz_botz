@@ -6,8 +6,8 @@
 Reads tasks.md in the plan-tasks contract's form (as check-tasks.py reads it) and tasks.svg beside it, and writes one
 self-contained page (inline CSS, no script, nothing fetched), in the plan and system pages' look: the task graph, its
 hand-drawn SVG as written, shown as an image (a data: URL in an <img>, where nothing inside it runs or loads), fitted
-to the page and slid sideways on a phone; then one card per task: what it builds, the tests it writes with what each
-is for, about how many lines, what it waits on and what it runs beside; then the scenario → test map, story by story,
+to the page and slid sideways on a phone; then one card per task: what it builds (a frame task, its parts with their
+own estimates), the tests it writes with what each is for, about how many lines, what it waits on and what it runs beside; then the scenario → test map, story by story,
 each scenario's words beside its test when the stories are given; then the defaults taken. Light and dark; one column
 on a phone. --app-colour colours the app's mark and the frame; parts and attaches take fixed, colour-blind-checked
 colours, and each test level its task's.
@@ -138,11 +138,17 @@ def render(t, svg_path, words, titles, app_colour):
         tests = (f'<ul class="tests">{"".join(rows)}</ul>' if rows
                  else '<p class="none">No test of its own: its arrows and the flows prove it.</p>')
         lines = f'about {x["lines"]} lines' if x["lines"] is not None else ""
+        parts = ""
+        if x["parts"]:
+            items = "".join(f'<li><span class="pw">{inline(cap(p["what"]))}</span><span class="pn">about {p["lines"]} '
+                            f'lines</span></li>' for p in x["parts"])
+            parts = f'<h4>Its parts</h4><ul class="parts">{items}</ul>'
         cards.append(f'''
 <li class="task {kind}" id="{e(x["id"].lower())}">
   <p class="tag"><span class="pill">{e(x["id"])}</span>{KIND[kind]}<span class="ln">{e(lines)}</span></p>
   <h3>{where(x["key"])}</h3>
   <p class="builds">{inline(cap(x["fields"].get("Builds", "")))}</p>
+  {parts}
   <h4>Tests it writes</h4>
   {tests}
   <dl class="wb"><div><dt>Waits on</dt><dd>{chips(x["waits"])}</dd></div><div><dt>Runs beside</dt><dd>{chips(x["beside"])}</dd></div></dl>
@@ -239,6 +245,10 @@ h3 .in{font-weight:400;color:var(--faint)}
 .fl{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-weight:600}
 .builds{margin:0 0 6px;font-size:16px;line-height:1.55;color:var(--soft)}
 h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);margin:16px 0 6px}
+.parts{list-style:none;margin:0;padding:0}
+.parts li{display:flex;justify-content:space-between;gap:16px;padding:6px 0;border-top:1px solid var(--line);font-size:15px;color:var(--soft)}
+.parts li:first-child{border-top:0}
+.pn{flex:none;color:var(--faint);font-size:14px}
 .tests{list-style:none;margin:0;padding:0}
 .tests li{display:grid;grid-template-columns:64px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 .tests li:first-child{border-top:0;padding-top:2px}
@@ -308,7 +318,7 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
 </header>
 <main class="col">
   <h2 id="graph">How they wait</h2>
-  <p class="sub">The frame comes first. Each part then waits only on it, and each attach only on the parts it joins: whatever has no arrow between them is built side by side.</p>
+  <p class="sub">The frame tasks come first. Each part then waits only on them, and each attach only on the parts it joins: whatever has no arrow between them is built side by side.</p>
   {{GRAPH}}
   <h2 id="tasks">Each task</h2>
   <p class="sub">What it builds, the tests it writes and what each proves, about how many lines it changes with its tests.</p>

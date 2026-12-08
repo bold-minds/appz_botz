@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check plan-tasks' output: data/tasks.md in the contract's form, every scenario of the milestone's stories proved by
-one test at a level that fits, and the milestone cut into a frame, one task per component and one per arrow, each
-waiting only on what it joins; the task graph drawn; nothing resting on what no longer stands.
+one test at a level that fits, and the milestone cut into frame tasks (each listing its parts, each with its own
+estimate), one task per component and one per arrow, each waiting only on what it joins; the task graph drawn; nothing resting on what no longer stands.
 
 Usage: python3 check-tasks.py <folder> <plan folder> <N> <stories folder> <system folder> <requirements folder> <round>
        python3 check-tasks.py --inputs <plan folder> <N> <stories folder> <system folder> <requirements folder> <round>
@@ -27,7 +27,8 @@ Fails, each FAIL line starting with its kind:
                (``- `<NN>-<n>` <part|attach|flow> `<test>`: <where>``); `## Tests` (blocks `Part:`, `Attach:`,
                `Flow:`, in that order, each ``- `<test>` in `<file>`: <where>; <what it is for>``); `## Tasks`
                (`### T<n>: frame | part `<c>` in `<s>` | attach (<m>) `<a>` -> `<b>``, each with `Builds:`, `Tests:`,
-               `Lines: about <n>`, `Waits on:`, `Runs beside:`); an optional `## Defaults taken` (`- <what>: <why>`);
+               `Lines: about <n>`, `Waits on:`, `Runs beside:`; a frame task also `Parts:` after `Tests:`, each
+               line ``- <what it builds>: about <n>``); an optional `## Defaults taken` (`- <what>: <why>`);
                nothing else;
   - plan:      the plan not approved as it is now (check-milestones.py --approved), or no Milestone N in it;
   - stories:   the milestone's stories not ready: none of them, check-story.py or trace.py scenarios failing, or
@@ -41,17 +42,18 @@ Fails, each FAIL line starting with its kind:
                `how it fails` on a test that isn't an attach test; a test for nothing; a test named twice;
   - names:     a component not the tech design's in that service, an arrow not the tech design's by its number or
                letter and its ends;
-  - tasks:     T1 not the frame, a second frame, tasks not numbered T1, T2, … in order; a component or arrow the
-               milestone adds or changes with no task, or with two; a task for one it doesn't; the frame's Builds not
-               naming each component the milestone adds, in backticks;
-  - tests:     a test written by no task, by two, or by a task its level and place don't give (a flow test by the
-               frame, a part test by its component's task, an attach test by its arrow's task); a task naming a test
-               the list lacks; an attach task with no `what crosses` or no `how it fails` test;
-  - waits:     the frame waiting on anything; a part task waiting on anything but T1; an attach task waiting on
-               anything but T1 and the part tasks of the components at its ends, or not on each of them; a task id
-               that isn't one; a cycle;
+  - tasks:     T1 not a frame task, a frame task after a part or attach task, tasks not numbered T1, T2, … in order; a
+               frame task with no Parts; a component or arrow the milestone adds or changes with no task, or with two;
+               a task for one it doesn't; the frame tasks' Builds not naming each component the milestone adds, in
+               backticks;
+  - tests:     a test written by no task, by two, or by a task its level and place don't give (a flow test by a
+               frame task, a part test by its component's task, an attach test by its arrow's task); a task naming a
+               test the list lacks; an attach task with no `what crosses` or no `how it fails` test;
+  - waits:     a frame task waiting on anything but a frame task before it; a part task waiting on anything but every
+               frame task; an attach task waiting on anything but every frame task and the part tasks of the
+               components at its ends, or not on each of them; a task id that isn't one; a cycle;
   - beside:    a `Runs beside:` not exactly the tasks neither ordered before nor after it;
-  - lines:     an estimate not a whole number from 1 to 300;
+  - lines:     an estimate not a whole number from 1 to 300; a frame task's Lines not the sum of its parts;
   - graph:     no data/tasks.svg, or not SVG, or Mermaid; a task with no box (`<text class="box">T<n></text>`), a box
                that is no task; a wait not implied through another that isn't drawn (`data-wait="T<a> T<b>"`), a drawn
                wait that isn't one;
@@ -90,6 +92,8 @@ ARROW = re.compile(r"^\((\d+|[a-z]{1,2})\) `([^`]+)` -> `([^`]+)`$")
 FLOW = re.compile(r"^`([^`]+)`$")
 HEAD = re.compile(r"^### (T\d+): (frame|part (`[^`]+` in `[^`]+`)|attach (\((?:\d+|[a-z]{1,2})\) `[^`]+` -> `[^`]+`))$")
 FIELDS = ("Builds", "Tests", "Lines", "Waits on", "Runs beside")
+FRAME_FIELDS = ("Builds", "Tests", "Parts", "Lines", "Waits on", "Runs beside")
+PART_LINE = re.compile(r"^- (\S.*): about (\d+)$")
 SCEN = re.compile(r"^(\d+)-(\d+)$")
 ARROW_FOR = ("what crosses", "how it fails")
 MAX_LINES = 300
@@ -224,8 +228,19 @@ def parse(text):
                                      f"`<service>`` or `### T<n>: attach (<mark>) `<from>` -> `<to>``: {l[:90]}")
                         cur = None
                         continue
-                    cur = {"id": l[4:].split(":", 1)[0], "key": key, "head": l[4:].split(": ", 1)[1], "fields": {}}
+                    cur = {"id": l[4:].split(":", 1)[0], "key": key, "head": l[4:].split(": ", 1)[1], "fields": {},
+                           "parts": []}
                     t["tasks"].append(cur)
+                    continue
+                if cur is not None and l == "Parts:" and "Parts" not in cur["fields"]:
+                    cur["fields"]["Parts"] = ""
+                    continue
+                if cur is not None and l.startswith("- ") and list(cur["fields"])[-1:] == ["Parts"]:
+                    pm = PART_LINE.match(l)
+                    if not pm:
+                        fails.append(f"form: {cur['id']}'s Parts: a line not `- <what it builds>: about <n>`: {l[:90]}")
+                        continue
+                    cur["parts"].append({"what": pm.group(1), "lines": int(pm.group(2))})
                     continue
                 f = re.match(r"^(Builds|Tests|Lines|Waits on|Runs beside): (\S.*)$", l)
                 if cur is None or not f or f.group(1) in cur["fields"]:
@@ -234,8 +249,10 @@ def parse(text):
                 cur["fields"][f.group(1)] = f.group(2).strip()
             for task in t["tasks"]:
                 got = list(task["fields"])
-                if got != list(FIELDS):
-                    fails.append(f"form: {task['id']}'s lines are {got}, not {', '.join(FIELDS)} in that order")
+                frame = task["key"] == ("frame",)
+                if got != list(FIELDS) and not (frame and got == list(FRAME_FIELDS)):
+                    want = FRAME_FIELDS if frame else FIELDS
+                    fails.append(f"form: {task['id']}'s lines are {got}, not {', '.join(want)} in that order")
                 tests = task["fields"].get("Tests", "none")
                 task["tests"] = [] if tests == "none" else re.findall(r"`([^`]+)`", tests)
                 if tests != "none" and not re.fullmatch(r"`[^`]+`(?:, `[^`]+`)*", tests):
@@ -472,14 +489,18 @@ def check_names(t, comps, arrows):
     return fails
 
 
+def frames(t):
+    """The frame tasks' ids, in order."""
+    return [x["id"] for x in t["tasks"] if x["key"] == ("frame",)]
+
+
 def needs(task, t, ms, ends, by_key):
-    """What a task must wait on, as the form says."""
+    """What a task must wait on, as the form says: a part task on every frame task; an attach task on every frame task
+    and the part tasks of the components at its ends. A frame task has no must: it may wait on frame tasks before it."""
     k = task["key"]
     if k[0] == "frame":
         return set()
-    if k[0] == "part":
-        return {"T1"}
-    out = {"T1"}
+    out = set(frames(t))
     for svc, comp in ends.get(k[1:], []):
         other = by_key.get(("part", svc, comp))
         if other:
@@ -516,10 +537,23 @@ def check_tasks(t, ms, ends):
     if ids_ != [f"T{i}" for i in range(1, len(ids_) + 1)]:
         fails.append(f"tasks: the tasks are {', '.join(ids_)}, not T1, T2, … in order")
     if t["tasks"] and t["tasks"][0]["key"] != ("frame",):
-        fails.append("tasks: T1 isn't the frame")
-    frames = [x["id"] for x in t["tasks"] if x["key"] == ("frame",)]
-    if len(frames) > 1:
-        fails.append(f"tasks: {', '.join(frames)} are frames: there is one, T1")
+        fails.append("tasks: T1 isn't a frame task")
+    fs = frames(t)
+    late = [x["id"] for n, x in enumerate(t["tasks"]) if x["key"] == ("frame",)
+            and any(y["key"] != ("frame",) for y in t["tasks"][:n])]
+    if late:
+        fails.append(f"tasks: {', '.join(late)} {'is a frame task' if len(late) == 1 else 'are frame tasks'} after a "
+                     f"part or attach task: every frame task comes first")
+    for x in t["tasks"]:
+        if x["key"] == ("frame",):
+            if not x["parts"]:
+                fails.append(f"tasks: {x['id']}, a frame task, has no Parts: each with its own estimate")
+            elif x["lines"] is not None and sum(p["lines"] for p in x["parts"]) != x["lines"]:
+                fails.append(f"lines: {x['id']} is about {x['lines']} lines but its parts add up to "
+                             f"{sum(p['lines'] for p in x['parts'])}: a frame task's Lines is the sum of its parts")
+            for p in x["parts"]:
+                if p["lines"] < 1:
+                    fails.append(f"lines: {x['id']}'s part `{p['what'][:40]}` is about {p['lines']} lines")
     want = [("part", s, c) for s, c in ms["parts"]] + [("attach",) + a for a in ms["arrows"]]
     got = {}
     for x in t["tasks"]:
@@ -533,12 +567,14 @@ def check_tasks(t, ms, ends):
     for k, which in got.items():
         if k not in want:
             fails.append(f"tasks: {', '.join(which)} builds {show(k)}, which Milestone {t['n']} doesn't add or change")
-    frame = next((x for x in t["tasks"] if x["key"] == ("frame",)), None)
-    if frame:
-        builds = set(re.findall(r"`([^`]+)`", frame["fields"].get("Builds", "")))
+    if fs:
+        builds = set()
+        for x in t["tasks"]:
+            if x["key"] == ("frame",):
+                builds |= set(re.findall(r"`([^`]+)`", x["fields"].get("Builds", "")))
         loose = [c for _, c in ms["added"] if c not in builds]
         if loose:
-            fails.append(f"tasks: {frame['id']}'s Builds names no stand-in for " + ", ".join(f"`{c}`" for c in loose)
+            fails.append(f"tasks: the frame tasks' Builds name no stand-in for " + ", ".join(f"`{c}`" for c in loose)
                          + f", which Milestone {t['n']} adds")
     # the tests each task writes
     by_key = {x["key"]: x["id"] for x in t["tasks"]}
@@ -550,14 +586,15 @@ def check_tasks(t, ms, ends):
                 fails.append(f"tests: {x['id']} writes `{name}`, which the Tests list lacks")
     for name, test in t["tests"].items():
         k = test["key"]
-        own = "T1" if k[0] == "flow" else by_key.get(k)
+        flow = k[0] == "flow"
+        own = "a frame task" if flow else by_key.get(k)
         who = writer.get(name, [])
         if not who:
             fails.append(f"tests: `{name}` is written by no task" + (f"; {own} writes it" if own else ""))
         elif len(who) > 1:
             fails.append(f"tests: `{name}` is written by {', '.join(w['id'] for w in who)}")
-        elif own and who[0]["id"] != own:
-            fails.append(f"tests: `{name}`, a {k[0]} test at {show(k) if k[0] != 'flow' else 'a flow'}, is written by "
+        elif own and (who[0]["id"] not in fs if flow else who[0]["id"] != own):
+            fails.append(f"tests: `{name}`, a {k[0]} test at {show(k) if not flow else 'a flow'}, is written by "
                          f"{who[0]['id']}, not {own}")
     for x in t["tasks"]:
         if x["key"][0] == "attach":
@@ -573,8 +610,13 @@ def check_tasks(t, ms, ends):
             fails.append(f"waits: {x['id']} names {', '.join(loose)}, which is no task")
         need = needs(x, t, ms, ends, by_key)
         have = set(x["waits"]) & known
-        if have != need:
-            what = {"frame": "nothing", "part": "T1 alone"}.get(x["key"][0], "T1 and the part tasks at its ends")
+        if x["key"] == ("frame",):
+            bad = sorted((w for w in have if w not in fs or tid(w) >= tid(x["id"])), key=tid)
+            if bad:
+                fails.append(f"waits: {x['id']} waits on {', '.join(bad)}: a frame task waits only on the frame tasks "
+                             f"before it")
+        elif have != need:
+            what = "every frame task" + ("" if x["key"][0] == "part" else " and the part tasks at its ends")
             fails.append(f"waits: {x['id']} waits on {', '.join(sorted(have, key=tid)) or 'nothing'}, not "
                          f"{', '.join(sorted(need, key=tid)) or 'nothing'} ({what})")
         if x["lines"] is not None and not 1 <= x["lines"] <= MAX_LINES:

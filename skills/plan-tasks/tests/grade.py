@@ -64,12 +64,13 @@ KINDS = (("tasks.md is in the contract's form", ("form:",)),
          ("every scenario of the milestone's stories is mapped once, each map line the Tests list's", ("map:",)),
          ("each test runs at a level and place that fit, the milestone's, and is for something", ("level:",)),
          ("each component and arrow is named as the tech design names it", ("names:",)),
-         ("the frame first, then one task per component and per arrow of the milestone, and no other", ("tasks:",)),
+         ("the frame tasks first, each with its parts, then one task per component and per arrow of the milestone, and "
+          "no other", ("tasks:",)),
          ("each test is written by the one task its level and place give; each attach task has its main case and its "
           "failure", ("tests:",)),
-         ("each task waits only on the frame and the parts it joins, and runs beside every task it can",
+         ("each task waits only on the frame tasks and the parts it joins, and runs beside every task it can",
           ("waits:", "beside:")),
-         ("each task is about 300 lines at most", ("lines:",)),
+         ("each task is about 300 lines at most, a frame task's the sum of its parts", ("lines:",)),
          ("tasks.svg draws each task and each wait", ("graph:",)),
          ("no ## Ruled out term in tasks.md, tasks.svg or tasks.html", ("term:", "stands:")),
          ("decisions.md holds no proposal", ("decisions:",)))

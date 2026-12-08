@@ -6,6 +6,7 @@ Run: python3 -m unittest discover -s <this folder> -p 'test_*.py'
 """
 import importlib.util
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -65,6 +66,10 @@ T = "case/tasks/data/tasks.md"
 SVG = "case/tasks/data/tasks.svg"
 FRAME_TEST = "`add-and-see: an item added with its photo is on the board with what it is, where it was found and its photo`"
 T2_TEST = "`screens: In the box shows the newest item first`"
+FRAME_PARTS = ("- stand-ins for `screens` and `items client` in the board: about 40\n"
+               "- stand-ins for `routes` and `items` in the items program: about 40\n"
+               "- the items program installing as one Go program and starting on a temporary folder: about 40\n"
+               "- the flow test written with Playwright, red: about 30\n")
 
 
 def brk(root, how):
@@ -90,6 +95,14 @@ def brk(root, how):
         e("Lines: about 50", "Lines: about fifty")
     if how == "lines over 300":
         e("Lines: about 160", "Lines: about 420")
+    if how == "frame without parts":
+        e("Parts:\n" + FRAME_PARTS, "")
+    if how == "frame lines not the sum of its parts":
+        e("red: about 30\nLines: about 150", "red: about 30\nLines: about 140")
+    if how == "frame part not in form":
+        e("red: about 30\n", "red, thirty\n")
+    if how == "part task with parts":
+        e("Tests: none\nLines: about 50", "Tests: none\nParts:\n- list() and add(item, photo): about 50\nLines: about 50")
     if how == "default with no reason":
         write(os.path.join(root, T), read(os.path.join(root, T)) + "\n## Defaults taken\n- Nobody gave an order.\n")
     if how == "default, right":
@@ -184,6 +197,10 @@ ROWS = [  # (how, the kinds that must fail and no other)
     ("task line missing", {"form"}),
     ("lines not a number", {"lines"}),
     ("lines over 300", {"lines"}),
+    ("frame without parts", {"tasks"}),
+    ("frame lines not the sum of its parts", {"lines"}),
+    ("frame part not in form", {"form", "lines"}),
+    ("part task with parts", {"form"}),
     ("default with no reason", {"form"}),
     ("default, right", set()),
     ("plan not approved", {"plan"}),
@@ -241,6 +258,66 @@ class CheckTasks(unittest.TestCase):
             with self.subTest(how=how):
                 got, fails = self.kinds(how)
                 self.assertEqual(got, want, "\n".join(fails))
+
+    def split(self, tmp, how=None):
+        """The revise case with its frame in two frame tasks: T1 (stand-ins, install and start) and T2 (the flow test,
+        waiting on T1), every other task one number later and waiting on both; then broken one way. Returns the FAILs."""
+        root = os.path.join(tmp, "case", "tasks", "data")
+        text = read(os.path.join(root, "tasks.md"))
+        text = re.sub(r"\bT(\d+)\b", lambda m: f"T{int(m.group(1)) + 1}" if int(m.group(1)) > 1 else m.group(0), text)
+        text = re.sub(r"^(Waits on: )T1(,|$)", r"\1T1, T2\2", text, flags=re.M)
+        text = swap(text, "Tests: " + FRAME_TEST + "\nParts:\n" + FRAME_PARTS + "Lines: about 150",
+                    "Tests: none\nParts:\n" + "".join(FRAME_PARTS.splitlines(True)[:3]) + "Lines: about 120")
+        text = swap(text, "### T3: part", "### T2: frame\nBuilds: the flow test written with Playwright, red\nTests: "
+                    + FRAME_TEST + "\nParts:\n- the flow test written with Playwright, red: about 30\nLines: about 30\n"
+                    "Waits on: T1\nRuns beside: nothing\n\n### T3: part")
+        write(os.path.join(root, "tasks.md"), text)
+        svg = re.sub(r"\bT(\d+)\b", lambda m: f"T{int(m.group(1)) + 1}" if int(m.group(1)) > 1 else m.group(0),
+                     read(os.path.join(root, "tasks.svg")))
+        waits = "".join(f'<path data-wait="T2 T{k}" d="M0 0 L1 1"/>' for k in range(3, 11))
+        write(os.path.join(root, "tasks.svg"), swap(svg, "</svg>", '<text class="box" x="1" y="1">T2</text>'
+                                                    '<path data-wait="T1 T2" d="M0 0 L1 1"/>' + waits + "</svg>"))
+        how and how(root)
+        cwd = os.getcwd()
+        os.chdir(tmp)
+        try:
+            return ct.check("case/tasks", ARGS[0], 1, *ARGS[2:5], ARGS[5])
+        finally:
+            os.chdir(cwd)
+
+    def test_frame_tasks(self):
+        """A big frame split into frame tasks passes; each way it can break fails with its own line."""
+        t = lambda root: os.path.join(root, "tasks.md")  # noqa: E731
+        rows = [  # (the break, a line of the FAILs that must be there; None: no FAIL at all)
+            (None, None),
+            (lambda r: write(t(r), swap(read(t(r)), "Lines: about 120\nWaits on: nothing", "Lines: about 120\nWaits on: T2")),
+             "waits: T1 waits on T2: a frame task waits only on the frame tasks before it"),
+            (lambda r: write(t(r), swap(read(t(r)), "Lines: about 160\nWaits on: T1, T2\n",
+                                        "Lines: about 160\nWaits on: T1\n")),
+             "waits: T3 waits on T1, not T1, T2 (every frame task)"),
+            (lambda r: write(t(r), swap(read(t(r)), "Lines: about 30\nWaits on: T1", "Lines: about 40\nWaits on: T1")),
+             "lines: T2 is about 40 lines but its parts add up to 30"),
+        ]
+        for how, want in rows:
+            with self.subTest(want=want), tempfile.TemporaryDirectory() as tmp:
+                shutil.copytree(os.path.join(REVISE, "case"), os.path.join(tmp, "case"))
+                fails = self.split(tmp, how)
+                if want is None:
+                    self.assertEqual(fails, [])
+                else:
+                    self.assertTrue(any(f.startswith(want) for f in fails), want + "\n" + "\n".join(fails))
+        with tempfile.TemporaryDirectory() as tmp:  # a frame task after a part task
+            shutil.copytree(os.path.join(REVISE, "case"), os.path.join(tmp, "case"))
+            root = os.path.join(tmp, "case", "tasks", "data")
+            write(t(root), read(t(root)) + "\n### T10: frame\nBuilds: more wiring\nTests: none\nParts:\n- wiring: about 20\n"
+                  "Lines: about 20\nWaits on: nothing\nRuns beside: nothing\n")
+            cwd = os.getcwd()
+            os.chdir(tmp)
+            try:
+                fails = ct.check("case/tasks", ARGS[0], 1, *ARGS[2:5], ARGS[5])
+            finally:
+                os.chdir(cwd)
+            self.assertIn("tasks: T10 is a frame task after a part or attach task: every frame task comes first", fails)
 
     def test_inputs_gate(self):
         p = subprocess.run([sys.executable, CHECK, "--inputs", *ARGS], cwd=CHAOS, capture_output=True, text=True)

@@ -59,6 +59,14 @@ class TasksPage(unittest.TestCase):
         self.assertIn("how it fails", card)
         self.assertIn('href="#t5"', card)
 
+    def test_frame_parts_shown(self):
+        _, page, _ = self.build()
+        card = re.search(r'<li class="task frame" id="t1">(.*?)</li>\n', page, re.S).group(1)
+        self.assertEqual(len(re.findall(r'<li><span class="pw">', card)), 4)
+        self.assertIn("The flow test written with Playwright, red", card)
+        self.assertIn("about 30 lines", card)
+        self.assertNotIn("Its parts", re.search(r'<li class="task part" id="t2">(.*?)</li>\n', page, re.S).group(1))
+
     def test_defaults_shown(self):
         def add(d):
             with open(os.path.join(d, "tasks.md"), "a", encoding="utf-8") as f:

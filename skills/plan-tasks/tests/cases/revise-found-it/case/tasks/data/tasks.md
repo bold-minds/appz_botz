@@ -31,6 +31,11 @@ Flow:
 ### T1: frame
 Builds: a stand-in behind each new interface: `screens` and `items client` in the board, `routes` and `items` in the items program; the items program installs as one Go program on the office's small server, gives the board's pages and starts on a temporary folder; the flow test written with Playwright, red
 Tests: `add-and-see: an item added with its photo is on the board with what it is, where it was found and its photo`
+Parts:
+- stand-ins for `screens` and `items client` in the board: about 40
+- stand-ins for `routes` and `items` in the items program: about 40
+- the items program installing as one Go program and starting on a temporary folder: about 40
+- the flow test written with Playwright, red: about 30
 Lines: about 150
 Waits on: nothing
 Runs beside: nothing

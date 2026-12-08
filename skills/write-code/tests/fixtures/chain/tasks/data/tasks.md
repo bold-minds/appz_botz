@@ -22,6 +22,10 @@ Flow:
 ### T1: frame
 Builds: a stand-in behind each new interface: `commands` and `counts` in Tally; the tally command installs with go install and starts by its name; the flow test written red
 Tests: `TestAddAndShow`
+Parts:
+- stand-ins for `commands` and `counts`: about 40
+- the tally command installing with go install and starting by its name: about 50
+- the flow test written red: about 30
 Lines: about 120
 Waits on: nothing
 Runs beside: nothing

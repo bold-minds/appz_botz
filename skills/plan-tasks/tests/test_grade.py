@@ -83,6 +83,8 @@ def broken(tasks, svg, brk):
         tasks = swap(tasks, "Lines: about 50\nWaits on: T1\n", "Lines: about 50\nWaits on: T1, T2\n")
     if brk == "lines over 300":
         tasks = swap(tasks, "Lines: about 160", "Lines: about 420")
+    if brk == "frame lines not its parts' sum":
+        tasks = swap(tasks, "Lines: about 150", "Lines: about 290")
     if brk == "wait not drawn":
         svg = swap(svg, 'data-wait="T5 T7"', 'data-x="T5 T7"')
     if brk == "ruled out term":
@@ -122,7 +124,9 @@ def revised(brk):
         tasks = swap(tasks, f"- {NEWEST} in `board/screens.test.js`: `screens` in `Board`; 02-2\n", "")
         tasks = swap(tasks, "; 01-1\n\n## Tasks", f"; 01-1\n- {NEWEST_FLOW} in `e2e/add-and-see.spec.js`: `add-and-see`; "
                      "02-2\n\n## Tasks")
-        tasks = swap(tasks, f"Tests: {FLOW_01_1}\nLines: about 150", f"Tests: {FLOW_01_1}, {NEWEST_FLOW}\nLines: about 165")
+        tasks = swap(tasks, f"Tests: {FLOW_01_1}\nParts:\n", f"Tests: {FLOW_01_1}, {NEWEST_FLOW}\nParts:\n")
+        tasks = swap(tasks, "red: about 30\nLines: about 150", "red: about 30\n- the flow test for the newest item first: "
+                     "about 15\nLines: about 165")
         tasks = swap(tasks, f", {NEWEST}\nLines: about 160", "\nLines: about 145")
     if brk != "file not renamed":
         tasks = tasks.replace("`board/screens.test.js`", "`board/screens.spec.js`")
@@ -265,10 +269,10 @@ FORM = "tasks.md is in the contract's form"
 MAP = "every scenario of the milestone's stories is mapped once"
 LEVEL = "each test runs at a level and place that fit"
 NAMES = "each component and arrow is named as the tech design names it"
-TASKS = "the frame first, then one task per component"
+TASKS = "the frame tasks first, each with its parts, then one task per component"
 TESTS = "each test is written by the one task"
-WAITS = "each task waits only on the frame"
-LINES = "each task is about 300 lines at most"
+WAITS = "each task waits only on the frame tasks"
+LINES = "each task is about 300 lines at most, a frame task's"
 GRAPH = "tasks.svg draws each task and each wait"
 TERM = "no ## Ruled out term"
 PAGE_OK = "tasks.html is byte for byte"
@@ -286,6 +290,7 @@ ROWS = [  # (row, case, how the trial is broken, the checks that must fail and n
     ("a test written by two tasks", I, "test written by two tasks", [TESTS]),
     ("a part waiting on a part", I, "part waits on a part", [WAITS, GRAPH]),
     ("a task over 300 lines", I, "lines over 300", [LINES]),
+    ("a frame task's lines not the sum of its parts", I, "frame lines not its parts' sum", [LINES]),
     ("a wait not drawn", I, "wait not drawn", [GRAPH]),
     ("a Ruled out term", I, "ruled out term", [TERM]),
     ("the failure crossing an arrow proved in a flow", I, "failure at the flow level",
