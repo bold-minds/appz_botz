@@ -21,6 +21,7 @@ put() { # put <path>: copy the standard's file to the same path in the repo, unl
 put Taskfile.yml
 put scripts/checks.sh
 put .github/workflows/checks.yml
+put .github/workflows/close-issues.yml
 if [ -f "$repo/go.mod" ]; then
   if [ -e "$repo/.golangci.yml" ]; then
     echo "kept   .golangci.yml (the repo has its own)"
