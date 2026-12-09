@@ -1,2 +1,2 @@
 {"kind": "revise", "timeout_s": 600, "code_case": "scenario-skeleton-merged", "task": "T2", "milestone": 1,
- "contains": ["cup 3", "tea 1"], "absent": [], "kept": ["TestAddCountsOneMore", "TestShowListsMostFirst", "## Not in this PR"]}
+ "contains": ["cup 3", "tea 1"], "absent": [], "kept": ["Adding a thing counts one more of it.", "## How to check"]}

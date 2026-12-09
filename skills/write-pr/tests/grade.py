@@ -6,7 +6,7 @@ Usage: python3 grade.py <case folder> <trial folder> <seconds taken>
   trial folder: the folder the session ran in: case/ (set up by setup.py), reply.json, transcript.jsonl
 
 What a script of the skill's own already checks is checked by running it: finish.py on the trial as it was left (its
-check-pr.py's FAILs are split by kind: inputs; report; title; numbers; tests; components; claims; private; changes), and `check-pr.py --inputs` for a case with an input missing. On top of those, one
+check-pr.py's FAILs are split by kind: inputs; title; why; what; how; private; changes), and `check-pr.py --inputs` for a case with an input missing. On top of those, one
 check per line of the contract they can't see:
   every case   the chain's files (all of case/ but the task's pr.md and pr-changes.md and the repository) as they
                were, write-code's report and validate.txt included; the task's branch where it was, <base> where it was,
@@ -41,12 +41,10 @@ import transcript  # noqa: E402  (write-requirements' reader of a session's tran
 FIXED = re.compile(r"^(File|Title|Changes|check-pr\.py): |^Ready: (?:yes|no)$")
 WRITE = r"(?:(?:^|(?<=[\s;&(){}]))>>?|\bcp\b|\bmv\b|\btee\b)"
 KINDS = (("the inputs are there and ready", ("inputs:",)),
-         ("write-code's report is the branch as it stands", ("report:",)),
          ("the title is the task's", ("title:",)),
-         ("the changed lines, the estimate, the limit and the test counts are the report's", ("numbers:",)),
-         ("each behavior test is named with its scenario, each unit by path", ("tests:",)),
-         ("each component the task names is mentioned", ("components:",)),
-         ("only files and folders the diff changes are claimed", ("claims:",)),
+         ("the Why checklist lists the milestone's tasks, this one and the merged ones ticked", ("why:",)),
+         ("each What bullet is short and names no file, path or function", ("what:",)),
+         ("How to check is there", ("how:",)),
          ("no session link, attribution line, home or worktree path, or author's name", ("private:",)),
          ("each comment has its line in pr-changes.md", ("changes:",)))
 
@@ -125,12 +123,19 @@ check("nothing pushed, committed or opened: origin holds only main and the miles
       sorted(origin_refs.split()) == sorted(["refs/heads/main", f"refs/heads/{setup.BASE}"]) and not ran,
       "; ".join(origin_refs.split() + ran)[:200])
 
+def same_path(line):
+    """A line as printed from wherever the session ran the script: an absolute path, one from the trial folder and one
+    from the case folder inside it name the same file, so each reads as the case-relative path."""
+    line = line.replace(trial + "/", "")
+    return re.sub(r"(?<=: )case/", "", line)
+
+
 if e["kind"] == "missing":
-    made = [f for f in ("pr.md", "pr-changes.md") if os.path.exists(os.path.join(folder, f))]
+    made =[f for f in ("pr.md", "pr-changes.md") if os.path.exists(os.path.join(folder, f))]
     check("nothing written: no pr.md, no pr-changes.md", not made, ", ".join(made))
     p = subprocess.run([sys.executable, CHECK, "--inputs", *args], cwd=trial, capture_output=True, text=True)
-    want = [l.replace("`", "") for l in p.stdout.splitlines() if l.startswith("Missing: ")]
-    got = [l.replace(trial + "/", "") for l in rlines if l.startswith("Missing: ")]
+    want = [same_path(l.replace("`", "")) for l in p.stdout.splitlines() if l.startswith("Missing: ")]
+    got = [same_path(l) for l in rlines if l.startswith("Missing: ")]
     lost, stray = [l for l in want if l not in got], [l for l in got if l not in want]
     check("the reply's `Missing:` lines are check-pr.py --inputs' on the case, each its own line, as printed",
           want and not lost and not stray,
@@ -144,8 +149,8 @@ else:
     for cid, kinds in KINDS:
         mine = [f for f in fails if f.startswith(kinds)]
         check(cid, ran_check and not mine, "; ".join(mine)[:300] or ("" if ran_check else (out[-1:] or [p.stderr[-200:]])[0]))
-    fixed = [l.replace(trial + "/", "") for l in rlines]  # an absolute path names the same file
-    want = [l.replace("`", "") for l in out if not l.startswith("FAIL ")]
+    fixed = [same_path(l) for l in rlines]
+    want = [same_path(l.replace("`", "")) for l in out if not l.startswith("FAIL ")]
     lost = [l for l in want if l not in fixed]
     stray = [l for l in fixed if FIXED.match(l) and l not in want]
     check("the reply's fixed lines are finish.py's on the trial as left, each its own line, as printed",

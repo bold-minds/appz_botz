@@ -50,12 +50,12 @@ class TestFinish(unittest.TestCase):
     def test_a_failure_comes_first_and_the_task_isnt_ready(self):
         e = setup.right(os.path.join(CASES, "scenario"), self.dir)
         pr = os.path.join(self.dir, "case", "tasks", "T2", "pr.md")
-        text = read(pr).replace("264 changed lines", "265 changed lines")
+        text = read(pr).replace("M1 T2: add a thing", "M1 T3: add a thing")
         with open(pr, "w", encoding="utf-8") as f:
             f.write(text)
         code, lines = self.finish(e)
         self.assertEqual(code, 1)
-        self.assertTrue(lines[0].startswith("FAIL check-pr.py: numbers: "), lines)
+        self.assertTrue(lines[0].startswith("FAIL check-pr.py: title: "), lines)
         self.assertEqual(lines[-2:], ["check-pr.py: FAILS: 1", "Ready: no"])
 
     def test_a_missing_input_prints_only_its_lines(self):

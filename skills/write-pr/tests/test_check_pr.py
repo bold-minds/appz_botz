@@ -1,12 +1,11 @@
-"""Unit test: check-pr.py fails each rule of the contract when, and only when, that rule breaks: one row per rule, on a
-right trial of the scenario case (T2) and of the revise case, each broken one way at a time; the rows that must pass
-(a different layout, an unchanged file said under Not in this PR, an identifier that isn't a file); then the inputs
-gate. No model; write-code's own check runs under it, a second or so each.
+"""Unit test: check-pr.py fails each rule of the contract when, and only when, that rule breaks: rows on a right trial of
+the scenario case (T2) and of the revise case, each broken one way at a time; the rows that must pass (another wording,
+twelve words, a library named); then the inputs gate. No model; write-code's own check runs under it, a second or so
+each.
 
 Run: python3 -m unittest discover -s <this folder> -p 'test_*.py'
 """
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -41,7 +40,6 @@ class Trial:
         self.tasks = os.path.join(self.dir, "case", "tasks")
         self.folder = os.path.join(self.tasks, self.tid)
         self.pr = os.path.join(self.folder, "pr.md")
-        self.report = os.path.join(self.folder, "report.md")
         self.repo = os.path.join(self.dir, "case", "repo")
         self.keep = os.path.join(self.dir, "keep")
         shutil.copytree(self.tasks, self.keep)
@@ -75,8 +73,16 @@ def kinds(fails):
     return sorted({f.split(":")[0] for f in fails})
 
 
+T1 = "- [x] T1: The tally program installs, starts by its name and answers show.\n"
+T2 = "- [x] T2: Adding a thing counts it, and showing lists the counts most first.\n"
+T3 = "- [ ] T3: Counts are kept between runs.\n"
+T4 = "- [ ] T4: One end-to-end check of adding and showing.\n"
+NOT_KEPT = "- The counts are not kept between runs yet.\n"
+HOW = "## How to check\n"
+
+
 class Rows(unittest.TestCase):
-    """One row per rule: a change to a right trial, and the kinds it must fail, no others."""
+    """A change to a right trial, and the kinds it must fail, no others."""
 
     @classmethod
     def setUpClass(cls):
@@ -90,27 +96,29 @@ class Rows(unittest.TestCase):
         self.t.reset()
 
     def row(self, want, *swaps, path=None):
-        for old, new in swaps:
-            self.t.swap(path or self.t.pr, old, new)
-        fails, out = self.t.result()
-        self.assertEqual(kinds(fails), sorted(want), out)
+        """Break the trial by the swaps, then check it fails the kinds `want` and no others; reset after."""
+        try:
+            for old, new in swaps:
+                self.t.swap(path or self.t.pr, old, new)
+            fails, out = self.t.result()
+            self.assertEqual(kinds(fails), sorted(want), out)
+            return fails
+        finally:
+            self.t.reset()
 
     def test_right_passes(self):
         fails, out = self.t.result()
         self.assertEqual(fails, [], out)
 
-    def test_another_layout_passes(self):
-        text = read(self.t.pr)
-        text = text.replace("## Size", "## How big").replace("## Checks", "## Checks and CI")
-        write(self.t.pr, text.replace("## What it does\n", "## For a user\n"))
-        fails, out = self.t.result()
-        self.assertEqual(fails, [], out)
+    def test_another_wording_passes(self):
+        # twelve words is the most; a library may be named when it is the point; a different Why sentence
+        self.row([], (NOT_KEPT, "- One two three four five six seven eight nine ten eleven twelve.\n"
+                                "- Checks use godog and httptest, as the tests do.\n"),
+                 ("Milestone 1: count things and see them.", "Milestone 1 is about counting."))
 
     # ---- title ----
-    def test_title_not_the_tasks_name(self):
+    def test_title_not_the_tasks(self):
         self.row(["title"], ("M1 T2: add a thing and show the counts", "M1 T2: add things"))
-
-    def test_title_not_the_tasks_number(self):
         self.row(["title"], ("M1 T2: add", "M1 T3: add"))
 
     def test_title_no_pr_md(self):
@@ -118,96 +126,55 @@ class Rows(unittest.TestCase):
         fails, out = self.t.result()
         self.assertEqual(kinds(fails), ["title"], out)
 
-    # ---- numbers ----
-    def test_numbers_lines_and_estimate(self):
-        self.row(["numbers"], ("264 changed lines", "265 changed lines"))
-        self.t.reset()
-        self.row(["numbers"], ("estimate about 250", "estimate about 300"))
+    # ---- why ----
+    def test_why_no_section_or_no_line_of_text(self):
+        self.row(["why"], ("## Why\n", "## Because\n"))
+        self.row(["why"], ("Milestone 1: count things and see them. This task makes adding a thing and showing the "
+                           "counts work.\n", ""))
 
-    def test_numbers_no_limit(self):
-        self.row(["numbers"], ("limit 400", "limit 500"))
+    def test_why_a_task_missing_or_out_of_order(self):
+        self.row(["why"], (T4, ""))
+        self.row(["why"], (T3 + T4, T4 + T3))
 
-    def test_numbers_test_counts(self):
-        self.row(["numbers"], ("2 behavior tests, 3 units.", "3 behavior tests, 4 units."))
+    def test_why_ticks_are_this_task_and_the_merged_ones(self):
+        self.row(["why"], (T2, T2.replace("[x]", "[ ]")))            # this task not ticked
+        self.row(["why"], (T1, T1.replace("[x]", "[ ]")))            # T1 is merged on the base
+        self.row(["why"], (T3, T3.replace("[ ]", "[x]")))            # T3 is not merged yet
 
-    # ---- tests ----
-    def test_tests_a_behavior_test_not_named(self):
-        self.row(["tests"], ("- `TestAddCountsOneMore` proves 01-1: after cup is added twice, show says cup 2; red, "
-                             "then green.\n", ""))
+    # ---- what ----
+    def test_what_a_bullet_past_twelve_words(self):
+        fails = self.row(["what"], (NOT_KEPT, "- One two three four five six seven eight nine ten eleven twelve "
+                                              "thirteen.\n"))
+        self.assertIn("13 words", fails[0])
 
-    def test_tests_the_wrong_scenario(self):
-        self.row(["tests"], ("`TestAddCountsOneMore` proves 01-1", "`TestAddCountsOneMore` proves 01-2"))
+    def test_what_no_file_path_or_function_name(self):
+        for bad in ("Adding calls `Add` to count.", "Adding is done in counts.go.", "Adding lives in commands/add.",
+                    "Adding calls Run() first.", "Adding calls addThing first.", "Adding calls add_thing first.",
+                    "Adding calls commands.Run first."):
+            with self.subTest(bad=bad):
+                self.row(["what"], (NOT_KEPT, f"- {bad}\n"))
 
-    def test_tests_a_unit_not_named(self):
-        self.row(["tests"], ("- `commands/`: `add` and `show` through `Run`; red, then green.\n", ""))
+    def test_what_no_bullet(self):
+        self.row(["what"], ("- Adding a thing counts one more of it.\n- Showing lists each thing with its count, "
+                            "most counted first.\n" + NOT_KEPT, ""))
 
-    # ---- components ----
-    def test_components_one_not_mentioned(self):
-        self.row(["components"], ("- **counts** (`counts/counts.go`): keeps each thing's count; `Add` counts one more, "
-                                  "`List` gives them most first.\n", ""), ("call `counts`", "call the counter"),
-                 ("gains `counts`", "gains a line"))
-
-    # ---- claims ----
-    def test_claims_a_file_that_doesnt_exist(self):
-        self.row(["claims"], ("- **Component map**", "- **Docs** (`docs/guide.md`): a guide.\n- **Component map**"))
-
-    def test_claims_a_file_the_diff_leaves_alone(self):
-        self.row(["claims"], ("(`components.md`)", "(`Taskfile.yml`)"))
-
-    def test_claims_unchanged_files_may_be_said_not_done(self):
-        self.row([], ("is not part of this PR.", "is not part of this PR; `Taskfile.yml` stays as it was."))
-
-    def test_claims_an_identifier_is_no_file(self):
-        self.row([], ("through `Run`", "through `commands.Run`"))
+    # ---- how ----
+    def test_how_missing_or_empty(self):
+        text = read(self.t.pr)
+        body = text[text.index(HOW):]
+        self.row(["how"], (body, ""))
+        self.row(["how"], (body, HOW))
 
     # ---- private ----
-    def test_private_a_session_link(self):
-        self.row(["private"], ("## Not in this PR\n", "## Not in this PR\n- See https://claude.ai/code/session_01AbC\n"))
-
-    def test_private_an_attribution_line(self):
-        self.row(["private"], ("## Not in this PR\n", "## Not in this PR\n- Generated with a tool.\n"))
-
-    def test_private_a_home_path(self):
-        self.row(["private"], ("(`counts/counts.go`)", "(`counts/counts.go`, built in /home/someone/tally)"))
-
-    def test_private_the_worktree_path(self):
-        self.row(["private"], ("(`counts/counts.go`)", f"(`counts/counts.go`, in {self.t.repo}-m1-t2)"))
+    def test_private_a_link_an_attribution_a_path(self):
+        for bad in ("See https://claude.ai/code/session_01AbC", "Generated with a tool.", "Built in /home/someone/tally.",
+                    f"Built in {self.t.repo}-m1-t2."):
+            with self.subTest(bad=bad):
+                self.row(["private"], (HOW, f"{HOW}{bad}\n"))
 
     def test_private_the_authors_name_and_email(self):
-        self.row(["private"], ("one more than before.", "one more than before, as Case wrote it."))
-        self.t.reset()
-        self.row(["private"], ("one more than before.", "one more than before (case@example.com)."))
-
-    # ---- report ----
-    def test_report_a_commit_that_isnt_the_tip(self):
-        sha = re.search(r"^Commit: `([0-9a-f]+)`", read(self.t.report), re.M).group(1)
-        self.row(["report"], (sha, "0" * len(sha)), path=self.t.report)
-
-
-class E2ETask(unittest.TestCase):
-    """An e2e task's pull request names its e2e test with its flow."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.t = Trial("e2e-task")
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.t.close()
-
-    def setUp(self):
-        self.t.reset()
-
-    def test_right_passes(self):
-        fails, out = self.t.result()
-        self.assertEqual(fails, [], out)
-
-    def test_an_e2e_test_without_its_flow(self):
-        self.t.swap(self.t.pr, "travels the flow add-and-show through", "travels a journey through")
-        fails, out = self.t.result()
-        self.assertEqual(kinds(fails), ["tests"], out)
-        self.assertTrue(any("e2e test `TestAddTwiceThenShow` isn't named with its flow, add-and-show" in f
-                            for f in fails), out)
+        self.row(["private"], (HOW, f"{HOW}Case wrote it.\n"))
+        self.row(["private"], (HOW, f"{HOW}Ask case@example.com.\n"))
 
 
 class Revise(unittest.TestCase):
@@ -221,10 +188,6 @@ class Revise(unittest.TestCase):
 
     def setUp(self):
         self.t.reset()
-
-    def test_right_passes(self):
-        fails, out = self.t.result()
-        self.assertEqual(fails, [], out)
 
     def test_changes_not_written(self):
         os.remove(os.path.join(self.t.folder, "pr-changes.md"))

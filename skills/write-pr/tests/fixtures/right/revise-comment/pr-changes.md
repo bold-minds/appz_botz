@@ -1,2 +1,2 @@
-- "Say in What it does what tally show prints when cup was counted three times and tea once.": the `tally show` bullet now says it lists cup 3, then tea 1
-- "Why is the limit 400?": nothing changed; the limit is the owner's ruling for every PR, tests included, and the Size section already states it
+- "Say in What what tally show prints when cup was counted three times and tea once.": a What bullet now says show lists cup 3, then tea 1
+- "Why is this task separate from the one that keeps the counts?": nothing changed; the Why checklist already shows the counts kept between runs are T3

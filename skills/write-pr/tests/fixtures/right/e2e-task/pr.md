@@ -1,23 +1,16 @@
 M1 T4: add and show
 
-This adds the one e2e test of the add-and-show flow, written last once every scenario works: a person adds cup twice and shows the counts, running the installed command each time. No app code changes.
+## Why
+Milestone 1: count things and see them. This last task proves the whole journey once, from the installed program.
 
-## What it does
-- `tally add cup`, twice, then `tally show` run from the installed command, as a person does.
+- [x] T1: The tally program installs, starts by its name and answers show.
+- [x] T2: Adding a thing counts it, and showing lists the counts most first.
+- [x] T3: Counts are kept between runs.
+- [x] T4: One end-to-end check of adding and showing.
 
-## What's new
-- **commands** (`flows/journey_test.go`): the e2e test runs the installed `tally` in a temporary home folder.
+## What
+- One test adds cup twice, then shows the counts end to end.
+- No program changes: only the test is new.
 
-## Tests
-0 behavior tests, 0 units.
-- `TestAddTwiceThenShow` travels the flow add-and-show through 01-1 and 01-2; written after the code, so no red first; green.
-
-## Size
-{lines} changed lines, estimate about {estimate}, limit 400.
-Left out of the count: nothing.
-
-## Checks
-`task validate` passed in {took}s; CI runs the same checks on every pull request.
-
-## Not in this PR
-- App code: it does not change.
+## How to check
+Run `task validate`: the new test passes along with the others.

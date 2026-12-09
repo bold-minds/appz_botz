@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Check a task's pr.md for what would mislead a reviewer if it were wrong: its numbers, tests, components, files and
-anything private. Its sections and wording are the writer's.
+"""Check a task's pr.md for what would mislead a reader if it were wrong: its title, the task checklist, the length and
+form of each What bullet, and anything private. Its wording is the writer's.
 
 Usage: python3 check-pr.py <tasks folder> T<n> <plan folder> <N> <stories folder> <system folder>
                            <requirements folder> <round> <repo> <base>
@@ -13,19 +13,17 @@ open in the report; no commit.
 
 Otherwise reads <tasks folder>/T<n>/pr.md and prints each FAIL, one check per rule, each starting with its kind, then
 `FAILS: <n>` last; exits 1 when n > 0:
-  inputs:      each Missing: line
-  report:      the report's `## Built` is the branch as it stands: its commit is the branch's tip, its files and lines
-               are git's against the base it names
-  title:       pr.md is there and its first line is `M<N> T<n>: <the task's name>` (`, part <k> of <m>` for a part)
-  numbers:     the changed lines and the estimate are said and are the report's, 400 is said as the limit; any
-               `<k> behavior tests` or `<j> units` said are the report's counts
-  tests:       each behavior test of the report is named on a line with the scenario tasks.md gives it, each e2e test
-               with its flow, each chaos test with its scenario; each unit by path
-  components:  each component the task names is mentioned
-  claims:      each file or folder named in backticks (outside Not in this PR) is one the diff changes
-  private:     no session link, no attribution line, no home-folder or worktree path, no name or email of a commit's
-               author
-  changes:     when comments.md is there, pr-changes.md has one line `- "<comment>": <what changed>` for each comment
+  inputs:   each Missing: line
+  title:    pr.md is there and its first line is `M<N> T<n>: <the task's name>` (`, part <k> of <m>` for a part)
+  why:      `## Why` has a line of text, then one `- [ ] T<n>: <text>` line for every task of tasks.md, in its order;
+            this task and each task already merged (a commit on <base> whose subject starts `M<N> T<k>`) ticked, the
+            rest not
+  what:     `## What` has bullets; each at most 12 words, with no backticks, no file name or path (a word with a
+            slash, or name.ext) and no function name (`f()`, camelCase, snake_case, `pkg.Func`)
+  how:      `## How to check` has a line of text
+  private:  no session link, no attribution line, no home-folder or worktree path, no name or email of a commit's
+            author
+  changes:  when comments.md is there, pr-changes.md has one line `- "<comment>": <what changed>` for each comment
 """
 import importlib.util
 import os
@@ -37,11 +35,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CHECK_CODE = os.path.join(HERE, "..", "..", "write-code", "scripts", "check-code.py")
 CHECK_TASKS = os.path.join(HERE, "..", "..", "plan-tasks", "scripts", "check-tasks.py")
 
-LIMIT = 400  # the owner, November 19th, 2026: "Keep PRs under 400 lines of changes, tests included"
-NOT = "Not in this PR"
+MAX_WORDS = 12
 SESSION = re.compile(r"claude\.ai/|session_[A-Za-z0-9]|Claude-Session|Co-Authored-By|Generated with|🤖", re.I)
 HOME = re.compile(r"(?<![\w.])(?:/home/|/Users/|/root/|/tmp/|~/|[A-Za-z]:\\)")
-PATHLIKE = re.compile(r"^(?:[\w.@+-]+/)+[\w.@+-]*$|^[\w.+-]+\.[a-z][a-z0-9]{0,5}$")  # a name.ext, never pkg.Func
+BOX = re.compile(r"^- \[([ xX])\] (T\d+)(?:: (\S.*))?$")
+EXT = r"(?:go|py|md|js|jsx|ts|tsx|json|ya?ml|sh|toml|txt|html|css|sql|mod|sum|lock|cfg|ini|rs|rb|java|c|h)"
+FILE = re.compile(rf"^[\w.@+-]*\w\.{EXT}$", re.I)
+CODE_NAME = re.compile(r"\w\(\)|^[a-z]+[A-Z]\w*$|^\w+_\w+$|^[a-z]\w*\.[A-Z]\w*$")
 
 
 def load(name, path):
@@ -95,22 +95,13 @@ def inputs(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base
 
 # ---- the report -----------------------------------------------------------------------------------------------------
 def report_of(text):
-    """What pr.md's numbers rest on, from write-code's report.md: tests, units, note, built."""
-    r = {"tests": [], "late": [], "units": [], "note": False, "commit": None, "base": None, "branch": None, "rows": [],
-         "lines": None, "estimate": None, "worktree": None}
+    """What the private check and the trial set-up read from write-code's report.md: the branch, its base, the worktree,
+    the changed files, the lines against the estimate."""
+    r = {"commit": None, "base": None, "branch": None, "rows": [], "lines": None, "estimate": None, "worktree": None}
     head = None
     for l in text.splitlines():
         if l.startswith("## "):
             head = l[3:].strip()
-            r["note"] = r["note"] or head == "Note"
-            continue
-        m = re.match(r"^- `([^`]+)`: ", l)
-        if m and head == "Behavior tests":
-            r["tests"].append(m.group(1))
-        elif m and head in ("E2E tests", "Chaos tests"):
-            r["late"].append(m.group(1))
-        elif m and head == "Unit tests" and m.group(1) != "none":
-            r["units"].append(m.group(1))
         elif head == "Built":
             if (m := re.match(r"^Branch: `([^`]+)` from `[^`]+` at `([0-9a-f]+)`", l)):
                 r["branch"], r["base"] = m.group(1), m.group(2)
@@ -125,29 +116,42 @@ def report_of(text):
     return r
 
 
-def diff_rows(repo, base, branch):
-    code, out = git(repo, "diff", "--numstat", f"{base}..{branch}")
-    rows = []
-    for l in out.splitlines():
-        a, d, p = l.split("\t", 2)
-        rows.append((p, int(a) if a.isdigit() else 0, int(d) if d.isdigit() else 0))
-    return sorted(rows)
-
-
 def authors(repo, base, branch):
     code, out = git(repo, "log", "--format=%an%n%ae%n%cn%n%ce", f"{base}..{branch}")
     return sorted({x.strip() for x in out.splitlines() if len(x.strip()) >= 3})
 
 
-def without_not(text):
-    """pr.md less its `Not in this PR` section: what it doesn't change may be named there."""
-    out, skip = [], False
+def sections(text):
+    """pr.md's `## <heading>` sections: heading -> its lines."""
+    out, cur = {}, None
     for l in text.splitlines():
-        if l.startswith("#"):
-            skip = l.lstrip("# ").strip().lower() == NOT.lower()
-        if not skip:
-            out.append(l)
-    return "\n".join(out)
+        m = re.match(r"^## (.+?)\s*$", l)
+        if m:
+            cur = m.group(1)
+            out.setdefault(cur, [])
+        elif cur is not None:
+            out[cur].append(l)
+    return out
+
+
+def merged(repo, base, n):
+    """The ids of the tasks whose commits are on <base>: a subject starting `M<N> T<k>`."""
+    code, out = git(repo, "log", "--format=%s", base)
+    return {m.group(1) for s in out.splitlines() if (m := re.match(rf"^M{n} (T\d+)\b", s))}
+
+
+def code_like(word):
+    """A word of a What bullet that names a file, a path or a function."""
+    w = word.strip(".,;:!?()[]\"'")
+    if re.fullmatch(r"[A-Z/]+", w):  # CI/CD
+        return None
+    if "/" in w and not w.startswith(("http:", "https:")):
+        return "a path"
+    if FILE.match(w):
+        return "a file name"
+    if CODE_NAME.search(word.strip(".,;:!?\"'")):
+        return "a function name"
+    return None
 
 
 def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base):
@@ -161,20 +165,10 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
     task = next(x for x in parsed["tasks"] if x["id"] == tid)
     rep = report_of(read(given(tasks, tid, "report.md")))
 
-    # report: it is the branch as it stands
-    code, tip = git(repo, "rev-parse", "--verify", "-q", f"refs/heads/{rep['branch']}")
-    if code != 0 or not tip.strip().startswith(rep["commit"] or "-"):
-        return [f"report: the report's commit {(rep['commit'] or '?')[:12]} isn't the tip of {rep['branch']}: "
-                "write-code's report is stale"]
-    rows = diff_rows(repo, rep["base"], rep["branch"])
-    if rows != sorted(rep["rows"]):
-        fails.append("report: the report's files and lines aren't git's against its base: write-code's report is stale")
-    changed = {p for p, _, _ in rows}
-
     path = given(tasks, tid, "pr.md")
     text = read(path)
     if text is None:
-        return fails + [f"title: {path} isn't there"]
+        return [f"title: {path} isn't there"]
     lines = text.splitlines()
 
     # title
@@ -182,49 +176,54 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
     if not lines or lines[0] != want:
         fails.append(f"title: `{(lines[0] if lines else '')[:90]}`, not `{want}`")
 
-    # numbers
-    said = [int(x) for x in re.findall(r"\b(\d+) changed lines?\b", text)]
-    if not said or any(x != rep["lines"] for x in said):
-        fails.append(f"numbers: the changed lines are {rep['lines']}; pr.md says {said or 'none'} (`<n> changed lines`)")
-    est = [int(x) for x in re.findall(r"\bestimate(?: of)?(?: about)? (\d+)\b", text)]
-    if not est or any(x != rep["estimate"] for x in est):
-        fails.append(f"numbers: the estimate is {rep['estimate']}; pr.md says {est or 'none'} (`estimate about <e>`)")
-    if not re.search(rf"\b{LIMIT}\b", text):
-        fails.append(f"numbers: the limit, {LIMIT}, isn't said")
-    for word, got, real in (("behavior tests?", re.findall(r"\b(\d+) behavior tests?\b", text), len(rep["tests"])),
-                            ("units?", re.findall(r"\b(\d+) units?\b", text), len(rep["units"]))):
-        if any(int(x) != real for x in got):
-            fails.append(f"numbers: the report has {real} {word.rstrip('?s')}s; pr.md says {got}")
+    secs = sections(text)
 
-    # tests
-    for b in task["behavior"]:
-        if b["name"] in rep["tests"] and not any(f"`{b['name']}`" in l and re.search(
-                r"(?<![\w-])" + re.escape(b["for"]) + r"(?![\w-])", l.replace(f"`{b['name']}`", "")) for l in lines):
-            fails.append(f"tests: behavior test `{b['name']}` isn't named with its scenario, {b['for']}, on one line")
-    for kind, name, what in [("e2e", b["name"], b["flow"]) for b in task["e2e"]] + \
-            [("chaos", b["name"], b["for"]) for b in task["chaos"]]:
-        if name in rep["late"] and not any(f"`{name}`" in l and re.search(
-                r"(?<![\w-])" + re.escape(what) + r"(?![\w-])", l.replace(f"`{name}`", "")) for l in lines):
-            fails.append(f"tests: {kind} test `{name}` isn't named with its {'flow' if kind == 'e2e' else 'scenario'}, "
-                         f"{what}, on one line")
-    for u in rep["units"]:
-        if f"`{u}`" not in text:
-            fails.append(f"tests: unit `{u}` isn't named")
+    # why: the milestone's tasks, in tasks.md's order, the merged ones and this one ticked
+    why = secs.get("Why")
+    if why is None:
+        fails.append("why: there is no `## Why` section")
+    else:
+        if not any(l.strip() and not l.startswith("- [") for l in why):
+            fails.append("why: `## Why` has no line saying the milestone and what this task is for")
+        got = [(m.group(2), m.group(1) in "xX") for l in why if (m := BOX.match(l.rstrip()))]
+        for l in why:
+            if l.startswith("- [") and not BOX.match(l.rstrip()):
+                fails.append(f"why: a checklist line not `- [ ] T<n>: <text>`: {l[:60]}")
+        ids = [t["id"] for t in parsed["tasks"]]
+        if [i for i, _ in got] != ids:
+            fails.append(f"why: the checklist lists {[i for i, _ in got] or 'no task'}, not the milestone's tasks in "
+                         f"tasks.md's order, {ids}")
+        else:
+            done = merged(repo, base, n) | {tid}
+            for i, ticked in got:
+                if ticked != (i in done):
+                    fails.append(f"why: {i} is {'ticked' if ticked else 'not ticked'}; it should be "
+                                 f"{'ticked' if i in done else 'not ticked'} "
+                                 f"({'this task or merged on ' + base if i in done else 'not merged yet'})")
 
-    # components
-    for service, comp in task["comps"]:
-        if f"**{comp}**" not in text and f"`{comp}`" not in text:
-            fails.append(f"components: `{comp}` in `{service}`, which the task names, isn't mentioned (in bold or "
-                         "backticks)")
+    # what
+    what = secs.get("What")
+    if what is None:
+        fails.append("what: there is no `## What` section")
+    else:
+        bullets = [l[2:].strip() for l in what if l.startswith("- ")]
+        if not bullets:
+            fails.append("what: `## What` has no bullet")
+        for b in bullets:
+            if len(b.split()) > MAX_WORDS:
+                fails.append(f"what: {len(b.split())} words, at most {MAX_WORDS}: {b[:60]}")
+            if "`" in b:
+                fails.append(f"what: backticks (a file, path or function name?): {b[:60]}")
+                continue
+            for w in b.split():
+                if (k := code_like(w)):
+                    fails.append(f"what: `{w}` is {k}; say what the change does, not where: {b[:50]}")
+                    break
 
-    # claims
-    for tok in dict.fromkeys(re.findall(r"`([^`\n]+)`", without_not(text))):
-        if " " in tok or tok.startswith(("/", "-", "http")) or not PATHLIKE.match(tok):
-            continue
-        t = tok.rstrip("/")
-        if not (t in changed or any(c.startswith(t + "/") for c in changed)
-                or ("/" not in t and any(os.path.basename(c) == t for c in changed))):
-            fails.append(f"claims: `{tok}` isn't a file or folder the diff changes: say it under {NOT}, or cut it")
+    # how to check
+    how = secs.get("How to check")
+    if how is None or not any(l.strip() for l in how):
+        fails.append("how: there is no `## How to check` section with a line of text")
 
     # private
     bad = []

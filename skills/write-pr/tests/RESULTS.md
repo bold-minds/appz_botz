@@ -1,9 +1,11 @@
 # write-pr test results
 
-## December 8th, 2026: rebuilt for one task, one pull request; checks trimmed to what would mislead a reviewer
+## December 9th, 2026: rebuilt to the owner's approved template (Why with the task checklist, What, How to check)
 
-The unit suites pass (`test_check_pr.py`, `test_finish.py`, `test_grade.py`). `run.sh` has not been run: the model trials of the six cases are still to do.
+`check-pr.py` keeps the title, the Why checklist (every task of the milestone in tasks.md's order; this task and the merged ones ticked), the What bullets (twelve words at most; no backticks, file names, paths or function names), How to check, private information and the changes file. The numbers, tests, components and claims checks went with the sections they belonged to. The unit suites pass (`test_check_pr.py`, `test_finish.py`, `test_grade.py`). `run.sh` has not been run on the new form: the model trials of the cases are still to do.
 
-## 2026-12-08: first trial run
+Earlier runs (the by-area form, now replaced) are not carried over.
 
-`2026-12-08-v1`, 1 try per case: 5 of 6 ($0.70). revise-comment missed one fact, the grader's: the comment asked What it does to say what `tally show` prints; the trial wrote "prints `cup 3`, then `tea 1`", the grader looked for the exact phrase "lists cup 3, then tea 1". It now looks for "cup 3" and "tea 1". Regraded on the saved trial: FAILS: 0.
+## 2026-12-09: the Why / What / How to check template
+
+`2026-12-09-v2`, 1 try per case: 3 of 7 ($0.41). All four misses were the grader's: three replies printed paths from inside `case/` (`File: tasks/T2/pr.md`, `Missing: tasks/…`), which the grader didn't match; one revise fact looked for the phrase "cup 3, then tea 1" instead of the values. The grader now reads a path from the trial or the case folder as the same file (a row proving it), and the revise fact looks for "cup 3" and "tea 1". Regraded on the saved trials: 7 of 7.

@@ -52,6 +52,8 @@ import transcript  # noqa: E402  (write-requirements' reader of a session's tran
 FIXED = re.compile(r"^(Report|Branch|Commit|Pushed|Tests|Units|Lines|Standard checks|check-code\.py): |"
                    r"^Ready: (?:yes|no)$|^Q\d+: .+ Pick: ")
 FAIL_WORD = re.compile(r"FAIL|\bfail(?:ed|s|ing|ure)?\b|✘|×|✗", re.I)
+# a compiler's complaint about a file (`x_test.go:15:35: too many arguments`, `error TS2304`): a test that doesn't build
+BUILD_ERROR = re.compile(r"\.\w+:\d+(?::\d+)?: |\[build failed\]|\berror TS\d+|^# \S+ \[\S+\.test\]")
 WRITE = r"(?:(?:^|(?<=[\s;&(){}]))>>?|\bcp\b|\bmv\b|\btee\b)"
 # a file of code (a language's source: no configuration, no script) that isn't a test or wiring COVERAGE_EXCLUDE leaves out
 CODE = re.compile(r"\.(?:go|ts|js|svelte|mjs|cjs|tsx|jsx|py|rs|java|kt|rb|php|c|h|cc|cpp|cs|swift)$")
@@ -101,7 +103,7 @@ def fails_first(output, folder):
     build is a failure). A line that names the folder and says `ok`, `PASS` or `passed` is the folder passing first."""
     for l in output.splitlines():
         if not folder or folder in l:
-            if FAIL_WORD.search(l):
+            if FAIL_WORD.search(l) or BUILD_ERROR.search(l):
                 return True
             if re.search(r"\b(?:ok|PASS|passed)\b", l):
                 return False

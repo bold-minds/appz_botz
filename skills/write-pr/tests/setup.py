@@ -7,8 +7,7 @@
 The case is write-code's own right trial of the case expect.json's `code_case` names (write-code's tests/cases/ and
 tests/setup.py, as they are: the app's chain, its repository with the task built and committed, report.md and
 validate.txt written by its finish), with the case's own case/ files laid over it, expect.json's `remove` paths taken
-out, and each of its `edits` ({path, old, new}) made. Numbers a fixed pr.md can't know ({lines}, {estimate}, {left},
-{took}) are filled from the report and validate.txt wherever a pr.md of the case holds them.
+out, and each of its `edits` ({path, old, new}) made.
 A right trial does what the skill should, from fixtures/right/<case>/: pr.md (and, on a revise, pr-changes.md), then
 finish.py; and writes reply.json and a transcript.jsonl of those steps.
 """
@@ -61,15 +60,6 @@ def write(path, text):
         f.write(text)
 
 
-def fill(text, dest, tid):
-    """A pr.md's placeholders, from write-code's report and validate.txt in the trial."""
-    rep = check_pr.report_of(read(os.path.join(dest, "tasks", tid, "report.md")))
-    took = re.search(r"^Took: (\d+)s$", read(os.path.join(dest, "tasks", tid, "validate.txt")), re.M).group(1)
-    left = sum(a + d for _, a, d in rep["rows"]) - rep["lines"]
-    return (text.replace("{lines}", str(rep["lines"])).replace("{estimate}", str(rep["estimate"]))
-            .replace("{left}", str(left)).replace("{took}", took))
-
-
 def case(case_dir, trial):
     e = expect_of(case_dir)
     wc.right(os.path.join(CODE_TESTS, "cases", e["code_case"]), trial, validate=False)
@@ -86,9 +76,6 @@ def case(case_dir, trial):
         text = read(p)
         assert x["old"] in text, x["old"]
         write(p, text.replace(x["old"], x["new"], 1))
-    pr = os.path.join(dest, "tasks", e["task"], "pr.md")
-    if os.path.isfile(pr):
-        write(pr, fill(read(pr), dest, e["task"]))
     return e
 
 
@@ -110,7 +97,7 @@ def right(case_dir, trial):
     folder = os.path.join(trial, "case", "tasks", tid)
     fix = os.path.join(FIX, "right", os.path.basename(case_dir.rstrip("/")))
     if e["kind"] != "missing":
-        write(os.path.join(folder, "pr.md"), fill(read(os.path.join(fix, "pr.md")), os.path.join(trial, "case"), tid))
+        write(os.path.join(folder, "pr.md"), read(os.path.join(fix, "pr.md")))
         tr.edit(os.path.join(folder, "pr.md"))
         if e["kind"] == "revise":
             shutil.copy(os.path.join(fix, "pr-changes.md"), os.path.join(folder, "pr-changes.md"))

@@ -1,5 +1,15 @@
 # plan-tasks test results
 
+## 2026-12-09: trial run v3, 1 try per case (`plan-tasks-2026-12-09-v3`): 0 of 3 as graded; 1 grader fix, 2 model slips, rerun 2 of 2
+
+Checked first whether the December 8th grader fixes were lost in the last rework: the changes.md match by line start and the `Files:` path as printed from anywhere are still in grade.py; the `Ready:` line counted only when written alone is still in `FIXED`. The absolute-path `Missing:` fix was never in this grader (December 8th put it in write-code's only), which is the first failure below.
+
+- `chaos-not-approved-not-ready`: failed `the reply's Missing: lines ...`. The grader was wrong. The trial ran `check-tasks.py --inputs` from inside `case/` and returned its four lines as printed (`Missing: plan/data/approved.md: ...`), paths relative to the case folder; the grader printed them relative to the trial (`case/plan/...`). grade.py now reads a path the same whether it is absolute, relative to the trial or relative to its `case/` folder. Test rows added: right with paths relative to `case/` (failed before, passes now), right with absolute paths, and a line lost with relative paths (still fails).
+- `integration-found-it`: failed the fixed lines. A model slip against a clear line (step 10: "copied from finish.py's last run as printed, never written by hand"): the reply wrote `Files: case/tasks/data/ holds tasks.md and tasks.html.` and `Publish: tasks.html; nothing to decide.` with prose added to finish.py's lines. SKILL.md and the grader unchanged. Rerun (`plan-tasks-2026-12-09-v4`, 1 try): passed.
+- `revise-found-it`: failed `changes.md has a line ... per comment`. A model slip against the form `- "<as given>": <what changed>`: the trial wrote `- "<the comment>" (T3): <what changed>`, an id between the closing quote and the colon. SKILL.md and the grader unchanged. Rerun: passed.
+
+Rerun of the two slips, 1 try each: 2 of 2, $0.20. Unit: 28 tests OK. If the id between quote and colon comes back, state "nothing between the closing quote and the colon" in step 3.
+
 ## 2026-12-08: first trial run, 1 try per case (`plan-tasks-2026-12-08-v2`, $0.51): 1 of 3, then fixed
 
 - `chaos-not-approved-not-ready`: passed.

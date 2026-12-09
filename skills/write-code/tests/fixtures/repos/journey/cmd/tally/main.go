@@ -2,6 +2,7 @@
 package main
 
 import (
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -11,7 +12,11 @@ import (
 )
 
 func run(home string, args []string, out io.Writer) int {
-	c, _ := counts.Open(filepath.Join(home, ".tally")) // Open has no way to fail while the counts are kept in memory
+	c, err := counts.Open(filepath.Join(home, ".tally"))
+	if err != nil {
+		fmt.Fprintln(out, err)
+		return 1
+	}
 	return commands.Run(c, args, out)
 }
 

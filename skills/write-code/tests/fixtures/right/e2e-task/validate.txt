@@ -1,4 +1,4 @@
-HEAD: 4e5cb64e2ed6fcac525ad5316a633045ce05c565
+HEAD: 54ef9a1aa820a2d4c479484dbc42ffb8b5921601
 Clean: yes
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -29,13 +29,14 @@ Stacks: go (go.mod) | web: none (no web/package.json)
 
 ▶ part
   ✅ go: part tests (race)
-     ℹ️  ok  	tally/commands	1.009s	coverage: 84.6% of statements
-     ℹ️  ok  	tally/counts	1.010s	coverage: 92.3% of statements
+     ℹ️  ok  	tally/cmd/tally	1.009s	coverage: 83.3% of statements
+     ℹ️  ok  	tally/commands	1.019s	coverage: 84.6% of statements
+     ℹ️  ok  	tally/counts	1.019s	coverage: 97.1% of statements
   ⏭️  web: skipped: no web/package.json
 
 ▶ attach
   ✅ go: attach tests (-tags attach, race)
-     ℹ️  ok  	tally/attach	1.009s	coverage: 69.2% of statements in ./...
+     ℹ️  ok  	tally/attach	1.011s	coverage: 56.2% of statements in ./...
 
 ▶ flows
   ✅ flows: the build installed with coverage (task install)
@@ -44,7 +45,7 @@ Stacks: go (go.mod) | web: none (no web/package.json)
 ▶ coverage
   ✅ go: coverage ≥ 80%
      ℹ️  counts: go-part.out go-attach.out go-flow-build.out
-     ℹ️  Go coverage 88.5% (needs 80%; leaves out /cmd/)
+     ℹ️  Go coverage 93.8% (needs 80%; leaves out /cmd/)
   ⏭️  web: skipped: no web/package.json
 
 ▶ docs
@@ -52,15 +53,15 @@ Stacks: go (go.mod) | web: none (no web/package.json)
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 📈 Summary: env lint build part attach flows coverage docs
-   ✅ Passed:   16
+   ✅ Passed:   15
    ❌ Failed:   0
    ⏭️  Skipped:  5
    ⚠️  Warnings: 0
-   📝 Total:    21
+   📝 Total:    20
    ⏱️  Time:     0m 4s
 🎉 All checks passed: ready to ship.
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Covered: commands/commands.go 11 13
-Covered: counts/counts.go 12 13
+Covered: counts/counts.go 34 35
 Took: 4s
 Exit: 0

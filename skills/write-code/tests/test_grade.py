@@ -146,6 +146,9 @@ def one_command(output):
 
 UNIT_RED = "tally/counts: no non-test Go files in /x/counts\nFAIL\ttally/counts [build failed]\nFAIL\n"
 UNIT_GREEN = "ok  \ttally/counts\t0.003s\nPASS\n"
+# a test that doesn't compile (go prints no FAIL line for it under `| head`), then the code's green run
+UNIT_COMPILE_RED = ("# tally/counts_test [tally/counts.test]\ncounts/counts_test.go:15:35: too many arguments in call "
+                    "to counts.Open\n\thave (string, int)\nok  \ttally/counts\t0.001s\n")
 
 
 def late(path):
@@ -289,7 +292,9 @@ class TestGrade(unittest.TestCase):
         written, run (it doesn't build: red) and its code written in one command."""
         for case, how, change in [("chaos-not-approved", "the Missing lines with absolute paths", absolute_paths),
                                   (SCENARIO, "a unit's test, its red run and its code in one command",
-                                   one_command(UNIT_RED))]:
+                                   one_command(UNIT_RED)),
+                                  (SCENARIO, "a unit's test that doesn't compile (no FAIL word), its code in one command",
+                                   one_command(UNIT_COMPILE_RED))]:
             d = tempfile.mkdtemp(prefix="write-code-unit-")
             try:
                 setup.right(os.path.join(CASES, case), d, validate=False)

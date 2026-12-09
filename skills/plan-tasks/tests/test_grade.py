@@ -208,6 +208,12 @@ def build(root, case, brk=None):
             reply = "The plan isn't approved yet, so I wrote nothing."
         if brk == "reply a line lost":
             reply = reply.rsplit("\n", 1)[0]
+        if brk == "reply relative to case":
+            reply = reply.replace("Missing: case/", "Missing: ")
+        if brk == "reply absolute":
+            reply = reply.replace("Missing: case/", "Missing: /tmp/x/trial-1/case/")
+        if brk == "reply a line lost relative":
+            reply = reply.replace("Missing: case/", "Missing: ").rsplit("\n", 1)[0]
         if brk == "reply a line added":
             reply += "\nMissing: case/requirements/data/requirements.md: ready"
         if brk == "written anyway":
@@ -308,6 +314,9 @@ ROWS = [  # (row, case, how the trial is broken, the checks that must fail and n
     ("a task renamed", R, "task renamed", ["every task keeps its id"]),
     ("chaos, right", C, None, []),
     ("chaos, its reply in other words", C, "reply other words", [MISSING]),
+    ("chaos, paths relative to the case folder", C, "reply relative to case", []),
+    ("chaos, paths absolute", C, "reply absolute", []),
+    ("chaos, paths relative to the case folder, a line lost", C, "reply a line lost relative", [MISSING]),
     ("chaos, a Missing: line lost", C, "reply a line lost", [MISSING]),
     ("chaos, a Missing: line no input gives", C, "reply a line added", [MISSING]),
     ("chaos, written anyway", C, "written anyway", ["nothing written"]),

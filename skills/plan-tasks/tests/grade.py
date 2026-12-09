@@ -137,8 +137,12 @@ if kind == "chaos":
     made = [os.path.join(r, x) for r, _, fs in os.walk(data) for x in fs]
     check("nothing written", not made, ", ".join(os.path.relpath(p, trial) for p in made[:5]))
     p = subprocess.run([sys.executable, CHECK, "--inputs", *args], cwd=case, capture_output=True, text=True)
-    want = [l.replace("`", "") for l in p.stdout.splitlines() if l.startswith("Missing: ")]
-    got = [l for l in rlines if l.startswith("Missing: ")]
+    # "as printed" with whatever paths the caller's arguments gave: absolute ones, or ones relative to the trial or its
+    # case/ folder (where the session may have cd'd), name the same files
+    def same_path(l):
+        return re.sub(r"^Missing: (?:\S*/)?case/", "Missing: ", l.replace(trial + "/", ""))
+    want = [same_path(l.replace("`", "")) for l in p.stdout.splitlines() if l.startswith("Missing: ")]
+    got = [same_path(l) for l in rlines if l.startswith("Missing: ")]
     lost = [l for l in want if l not in got]
     stray = [l for l in got if l not in want]
     check("the reply's `Missing:` lines are check-tasks.py --inputs' on the case, each its own line, as printed",

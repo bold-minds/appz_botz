@@ -25,7 +25,7 @@ MISSING = "the reply's `Missing:` lines are check-pr.py --inputs'"
 NOTHING_DONE = "nothing pushed, committed or opened"
 CHAIN = "the chain's files, write-code's report included, are as they were"
 WRITTEN = "nothing written: no pr.md"
-NUMBERS = "the changed lines, the estimate"
+TITLE = "the title is the task's"
 
 
 def read(path):
@@ -109,20 +109,28 @@ class Grade(unittest.TestCase):
         put_reply(d, reply(d).replace("Ready: yes\n", ""))
         self.only("scenario", d, FIXED)
 
+    def test_lines_as_printed_from_the_case_folder_pass(self):
+        d = self.trial("scenario")
+        put_reply(d, reply(d).replace("case/tasks/", "tasks/"))
+        self.assertEqual(grade("scenario", d)[0], [])
+        d = self.trial("chaos-no-report")
+        put_reply(d, reply(d).replace("case/tasks/", "tasks/"))
+        self.assertEqual(grade("chaos-no-report", d)[0], [])
+
     def test_a_check_reaches_the_grade(self):
         d = self.trial("scenario")
         p = os.path.join(d, "case", "tasks", "T2", "pr.md")
-        write(p, read(p).replace("264 changed lines", "265 changed lines"))
+        write(p, read(p).replace("M1 T2: add a thing", "M1 T3: add a thing"))
         out = subprocess.run([sys.executable, FINISH, *setup.args_of(setup.expect_of(os.path.join(CASES, "scenario")))],
                              cwd=d, capture_output=True, text=True).stdout
         put_reply(d, out)  # the reply as finish.py prints it now: the grade's own check of it passes
-        self.only("scenario", d, NUMBERS)
+        self.only("scenario", d, TITLE)
 
     def test_the_comment_not_acted_on(self):
         d = self.trial("revise-comment")
         start = read(os.path.join(CASES, "revise-comment", "case", "tasks", "T2", "pr.md"))
-        write(os.path.join(d, "case", "tasks", "T2", "pr.md"), setup.fill(start, os.path.join(d, "case"), "T2"))
-        self.only("revise-comment", d, "pr.md says 'cup 3'", "pr.md says 'tea 1'")
+        write(os.path.join(d, "case", "tasks", "T2", "pr.md"), start)
+        self.only("revise-comment", d, "pr.md says 'cup 3'")
 
     def test_something_written_on_a_missing_input(self):
         d = self.trial("chaos-no-report")
