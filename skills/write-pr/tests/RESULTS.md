@@ -13,3 +13,5 @@ Earlier runs (the by-area form, now replaced) are not carried over.
 ## 2026-12-09: the Why / What / How to check template
 
 `2026-12-09-v2`, 1 try per case: 3 of 7 ($0.41). All four misses were the grader's: three replies printed paths from inside `case/` (`File: tasks/T2/pr.md`, `Missing: tasks/…`), which the grader didn't match; one revise fact looked for the phrase "cup 3, then tea 1" instead of the values. The grader now reads a path from the trial or the case folder as the same file (a row proving it), and the revise fact looks for "cup 3" and "tea 1". Regraded on the saved trials: 7 of 7.
+
+`2026-12-09-v3`, after Why became one line, the milestone and `Closes #N` (tasks tracked as GitHub issues), 1 try per case: 7 of 7 ($0.48).
