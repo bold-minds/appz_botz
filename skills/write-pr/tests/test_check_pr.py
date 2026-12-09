@@ -220,6 +220,15 @@ class Inputs(unittest.TestCase):
         self.assertRegex(lines[0], r"^Missing: case/tasks/T2/report\.md: write-code's check passing; check-code\.py "
                                    r"prints FAILS: \d+$")
 
+    def test_a_pushed_branch_is_no_fault(self):
+        """The caller pushes the branch to open the PR; writing or revising the PR after that is fine."""
+        t = self.trial("scenario")
+        wt = subprocess.run(["git", "-C", t.repo, "worktree", "list", "--porcelain"], capture_output=True,
+                            text=True).stdout
+        branch = [l.split("refs/heads/", 1)[1] for l in wt.splitlines() if l.startswith("branch refs/heads/task/")][0]
+        subprocess.run(["git", "-C", t.repo, "push", "-q", "-u", "origin", branch], check=True, capture_output=True)
+        self.assertEqual(t.inputs(), (0, ["Inputs: ready"]))
+
     def test_a_question_open(self):
         t = self.trial("chaos-question-open")
         self.assertEqual(t.inputs(), (1, ["Missing: case/tasks/T2/report.md: no open question; open: Q1"]))

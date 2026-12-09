@@ -81,9 +81,12 @@ def inputs(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base
     if text is None:
         return [f"Missing: {path}: write-code's report for {tid}"]
     p = subprocess.run([sys.executable, CHECK_CODE, *args], capture_output=True, text=True)
+    # the caller pushes the branch to open (or revise) the PR, so a pushed branch is no fault here
+    real = [l for l in p.stdout.splitlines() if l.startswith("FAIL ") and not l.startswith("FAIL pushed: ")]
     last = (p.stdout.splitlines() or ["no output"])[-1]
-    if last != "FAILS: 0":
-        return [f"Missing: {path}: write-code's check passing; check-code.py prints {last}"]
+    if real or not last.startswith("FAILS: "):
+        return [f"Missing: {path}: write-code's check passing; check-code.py prints FAILS: {len(real)}"
+                if real else f"Missing: {path}: write-code's check passing; check-code.py prints {last}"]
     asked = re.findall(r"^- (Q\d+): ", text.split("\n## Questions", 1)[1].split("\n## ", 1)[0], re.M) \
         if "\n## Questions" in text else []
     if asked:
