@@ -1,4 +1,5 @@
 node_modules
+.astro
 coverage
 dist
 playwright-report

@@ -148,6 +148,29 @@ def scenario_breaks(t):
         ("a Red line showing a pass",
          lambda: t.swap(t.report, "Red: FAIL\ttally/attach [build failed]", "Red: --- PASS: TestAddCountsOneMore (0.00s)"),
          {"red"}, None),
+        ("a Red line that is a build or install error, not the test's assertion",
+         lambda: t.swap(t.report, "Red: FAIL\ttally/attach [build failed]", "Red: FAIL\ttally/attach npm ERR! build "
+                        "script failed"), {"red"}, "red: `TestAddCountsOneMore`'s Red line is a build or install error"),
+        ("a Red line that is an assertion naming install or build, passing",
+         lambda: t.swap(t.report, "Red: FAIL\ttally/attach [build failed]", "Red: FAIL\ttally/attach Error: "
+                        "expect(locator).toHaveText(\"Install the build\")"), set(), None),
+        ("a behavior test that, run on the base, fails on a build or install error",
+         lambda: t.swap(t.report, "`go test -tags attach -count=1 -run '^TestAddCountsOneMore$' -v ./attach`",
+                        "`echo 'FAIL tally/attach npm ERR! build'; exit 1`"), {"red", "green"},
+         "red: `TestAddCountsOneMore`, run by its command on milestone/m1 with the task's tests added, fails on a "
+         "build or install error"),
+        ("a commit message with a session link trailer",
+         lambda: (t.git("commit", "-q", "--amend", "-m", TASK + "\n\nClaude-Session: https://claude.ai/code/session_1"),
+                  t.revalidate()), {"commit"}, "commit: the message holds a session link"),
+        ("a commit message with a claude.ai URL",
+         lambda: (t.git("commit", "-q", "--amend", "-m", TASK + "\n\nSee https://claude.ai/chat/abc"), t.revalidate()),
+         {"commit"}, "commit: the message holds a session link"),
+        ("a commit message with its author's name",
+         lambda: (t.git("commit", "-q", "--amend", "-m", TASK + "\n\nAsked for by Case"), t.revalidate()),
+         {"commit"}, "commit: the message holds `Case`"),
+        ("a commit message of the subject and a plain body, passing",
+         lambda: (t.git("commit", "-q", "--amend", "-m", TASK + "\n\nThe counts are kept in memory."),
+                  t.revalidate()), set(), None),
         ("a behavior test that fails on the commit",
          lambda: t.recommit({"counts/counts.go": t.wtfile("counts/counts.go").replace("c.n[thing]++", "_ = thing")}),
          {"green", "units"}, "green: `TestAddCountsOneMore`, run by its command on the commit"),
@@ -337,6 +360,40 @@ class TestCheckCode(unittest.TestCase):
 
     def test_split_part(self):
         self.run_rows("scenario-skeleton-merged", split_breaks)
+
+
+class TestBuildFailure(unittest.TestCase):
+    """build_failure reads a runner's output: a build, compile or install error is not a test's own failure."""
+
+    def cc(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("check_code", CHECK)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def test_build_and_install_errors(self):
+        cc = self.cc()
+        for line in ["Error: Process from config.webServer exited early.",
+                     "Error: Command failed: npm run build",
+                     "npm error code ELIFECYCLE",
+                     "[ERROR] [vite] ✗ Build failed in 59ms",
+                     "error TS2307: Cannot find module './x'",
+                     "bash: astro: command not found"]:
+            with self.subTest(line):
+                self.assertEqual(cc.build_failure(["ok", line]), line.strip())
+
+    def test_the_tests_own_failures(self):
+        cc = self.cc()
+        for line in ["Error: expect(locator).toHaveText(expected)",
+                     "Error: expect(received).toBe(\"Install the build\")",
+                     "  ✘  1 [chromium] › e2e/home.spec.ts:3:5 › home greets (1.2s)",
+                     "--- FAIL: TestTallyOpens (0.00s)",
+                     "FAIL\ttally/attach [build failed]",
+                     "FAIL\ttally/attach [setup failed]",
+                     "    flows_test.go:12: got \"build\", want \"cup 2\""]:
+            with self.subTest(line):
+                self.assertIsNone(cc.build_failure([line]))
 
 
 def inputs(case, before=None):

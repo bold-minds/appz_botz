@@ -1,6 +1,8 @@
 // The standard web lint, run by `task lint` with --max-warnings 0: ESLint's recommended rules, typescript-eslint's
-// strict type-checked rules and Svelte's recommended rules, reading the same svelte.config.js as the build.
+// strict type-checked rules, Astro's recommended rules for .astro files and Svelte's for .svelte files, reading the
+// same svelte.config.js as the build.
 import js from "@eslint/js";
+import astro from "eslint-plugin-astro";
 import { defineConfig } from "eslint/config";
 import svelte from "eslint-plugin-svelte";
 import globals from "globals";
@@ -10,6 +12,7 @@ import svelteConfig from "./svelte.config.js";
 export default defineConfig(
   {
     ignores: [
+      ".astro/",
       "coverage/",
       "dist/",
       "node_modules/",
@@ -19,6 +22,7 @@ export default defineConfig(
   },
   js.configs.recommended,
   ts.configs.strictTypeChecked,
+  astro.configs.recommended,
   svelte.configs.recommended,
   {
     languageOptions: {
@@ -63,9 +67,14 @@ export default defineConfig(
     },
   },
   {
-    // The config files in plain JS sit outside tsconfig.json.
-    files: ["**/*.js"],
+    // Astro files are checked for types by `astro check`; the plain JS config files sit outside tsconfig.json.
+    files: ["**/*.astro", "**/*.js", "**/*.mjs"],
     extends: [ts.configs.disableTypeChecked],
+  },
+  {
+    // Astro's own env.d.ts pulls its generated types in with a triple-slash reference.
+    files: ["**/env.d.ts"],
+    rules: { "@typescript-eslint/triple-slash-reference": "off" },
   },
   // PER-REPO, optional: the page's own boundaries as rules, for example no-restricted-imports or
   // no-restricted-globals for the one file that may call the server.

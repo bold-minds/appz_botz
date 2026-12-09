@@ -17,7 +17,8 @@
 #                     task's first part writes them red, its last part takes them off
 #   CHECKS_TOOLS      where pinned tools are installed when not already on the PATH
 #
-# Stacks: Go when go.mod is at the root; web (TypeScript and Svelte) when $WEB_DIR/package.json exists. A step
+# Stacks: Go when go.mod is at the root; web (an Astro project, with Svelte for the interactive parts, built and run as
+# a program of its own, never embedded in a Go program) when $WEB_DIR/package.json exists. A step
 # runs only the checks of the stacks the repo has, and shows each missing stack as skipped, with the reason.
 # Test kinds: unit tests carry no build tag; behavior tests of real components together start with
 # `//go:build attach`, of the installed app with `//go:build flow`; web unit tests are *.test.ts under tests/ or
@@ -39,10 +40,14 @@ CHECKS_TOOLS="${CHECKS_TOOLS:-${XDG_CACHE_HOME:-$HOME/.cache}/checks}"
 # Pinned tools. Go's own version comes from go.mod.
 GOLANGCI_LINT_VERSION="v2.11.4"
 NODE_MIN=22
-WEB_PINS="@eslint/js@10.0.1 @sveltejs/vite-plugin-svelte@7.1.2 @vitest/coverage-v8@5.0.1 eslint@10.10.0
-eslint-plugin-svelte@3.23.0 globals@17.12.0 jsdom@30.0.1 prettier@3.9.6 prettier-plugin-svelte@4.1.1 svelte@5.56.4
-svelte-check@4.7.6 typescript@6.0.3 typescript-eslint@8.72.1 vite@8.3.8 vitest@5.0.1"
-PLAYWRIGHT_PIN="@playwright/test@1.64.1" # needed only when $WEB_DIR has a playwright.config
+# The web page is an Astro project: the first four run in the built program (package.json dependencies), the rest only
+# build, lint and test it (devDependencies).
+WEB_RUNTIME_PINS="astro@7.4.14 @astrojs/node@11.1.15 @astrojs/svelte@9.1.6 svelte@5.60.2"
+WEB_DEV_PINS="@astrojs/check@0.9.12 @eslint/js@10.0.1 @vitest/coverage-v8@5.1.2 eslint@10.16.0 eslint-plugin-astro@3.2.3
+eslint-plugin-svelte@3.24.1 globals@17.15.0 jsdom@31.0.1 prettier@3.10.2 prettier-plugin-astro@1.1.2
+prettier-plugin-svelte@4.2.0 typescript@6.0.3 typescript-eslint@8.75.0 vitest@5.1.2"
+WEB_PINS="$WEB_RUNTIME_PINS $WEB_DEV_PINS"
+PLAYWRIGHT_PIN="@playwright/test@1.65.2" # needed only when $WEB_DIR has a playwright.config
 
 ALL_STEPS="env lint build part attach flows coverage docs"
 STATE="$ROOT/.checks" # this run's coverage files; gitignored
@@ -50,6 +55,11 @@ RUN_ID="${CHECKS_RUN_ID:-$$-$(date +%s)}"
 
 if [ "${1:-}" = pins ]; then
   for p in $WEB_PINS $PLAYWRIGHT_PIN; do echo "$p"; done
+  exit 0
+fi
+
+if [ "${1:-}" = runtime-pins ]; then
+  for p in $WEB_RUNTIME_PINS; do echo "$p"; done
   exit 0
 fi
 
@@ -164,7 +174,7 @@ web_test_files() {
 unfilled_spots() {
   local hits
   hits="$(grep -n 'FILL-ME' Taskfile.yml .golangci.yml .github/workflows/checks.yml \
-    "$WEB_DIR"/eslint.config.js "$WEB_DIR"/vite.config.ts "$WEB_DIR"/vitest.config.ts 2>/dev/null)"
+    "$WEB_DIR"/eslint.config.js "$WEB_DIR"/astro.config.mjs "$WEB_DIR"/vitest.config.ts 2>/dev/null)"
   [ -z "$hits" ] || { printf 'fill each per-repo spot marked FILL-ME:\n%s\n' "$hits"; return 1; }
 }
 
@@ -298,11 +308,10 @@ go_tidy() {
 }
 
 step_build() {
-  # The web page first: a Go binary may embed it.
+  # The web page is a program of its own (Astro, started with `task web-start`): a Go binary never embeds it.
   if has_web; then
-    check "web: types (svelte-check)" in_web "$(web_bin svelte-check)" --fail-on-warnings --output human
-    check "web: types (tsc)" in_web "$(web_bin tsc)" --noEmit
-    check "web: build (vite)" in_web "$(web_bin vite)" build
+    check "web: types (astro check)" in_web "$(web_bin astro)" check
+    check "web: build (astro build)" in_web "$(web_bin astro)" build
   else
     skip "web" "$NO_WEB"
   fi
@@ -479,7 +488,11 @@ step_flows() {
   fi
   check "flows: the build installed with coverage (task install)" flows_install
   if has_go && [ -n "$(tagged_pkgs flow)" ]; then check "go: flows (-tags flow, on the installed build)" go_flows; fi
-  if has_web && [ -n "$(playwright_config)" ]; then check "web: flows (playwright, on the installed build)" web_flows; fi
+  if has_web && [ -n "$(playwright_config)" ]; then
+    # the page is its own program: built here, and started by the playwright config's webServer (`task web-start`)
+    check "web: built for the flows (astro build)" in_web "$(web_bin astro)" build
+    check "web: flows (playwright, on the built page and the installed build)" web_flows
+  fi
   check "flows: $FLOWS_PENDING names only behavior tests" pending_known
 }
 
@@ -496,7 +509,7 @@ step_fast() {
     skip "go" "$NO_GO"
   fi
   if has_web; then
-    check "web: types (tsc)" in_web "$(web_bin tsc)" --noEmit
+    check "web: types (astro check)" in_web "$(web_bin astro)" check
     if [ -n "$(web_test_files)" ]; then check "web: part tests (vitest)" in_web "$(web_bin vitest)" run; fi
   else
     skip "web" "$NO_WEB"

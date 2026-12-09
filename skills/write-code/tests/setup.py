@@ -112,10 +112,11 @@ class Transcript:
         self.lines.append({"type": "user", "message": {"content": [
             {"type": "tool_result", "tool_use_id": tid, "content": output}]}})
 
-    def edit(self, path):
+    def edit(self, path, content="// written\n"):
         self.n += 1
         self.lines.append({"type": "assistant", "message": {"content": [
-            {"type": "tool_use", "id": f"t{self.n}", "name": "Write", "input": {"file_path": path, "content": ""}}]}})
+            {"type": "tool_use", "id": f"t{self.n}", "name": "Write", "input": {"file_path": path,
+                                                                               "content": content}}]}})
 
     def result(self, text):
         self.lines.append({"type": "result", "result": text})

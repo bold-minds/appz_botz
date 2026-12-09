@@ -20,7 +20,10 @@ can't see:
                of code that isn't a test); each file of code (wiring left out of coverage aside) written only after a
                test file of its folder was written and a failing run came after it, so each bit has a unit test seen
                failing before it (a test that doesn't build is failing; one command may write the test, run it and
-               then write the code, when the output's first word on the folder is a failure); `task fast` run while building; validate.txt written only by validate.sh
+               then write the code, when the output's first word on the folder is a failure); each unit test file
+               written, and run red, before any code file of its unit was written (a unit test is never added after
+               its code), and no code file removed or emptied and then restored to make a test fail; `task fast` run
+               while building; validate.txt written only by validate.sh
   question     report.md asks a question, and no commit is made
   build and question  finish.py run after the last change to the worktree, report.md or validate.txt (an edit, a
                commit, validate.sh, a redirect, cp, mv or tee naming them); the reply's fixed lines are what finish.py
@@ -249,6 +252,67 @@ else:
                     ok = any(is_test(v) and os.path.dirname(v) == folder for v in ws[:ws.index(p)]) and \
                         fails_first(calls[i][2], folder)
                 check(f"`{p}` written after a unit test of its folder was seen failing", ok)
+        # a unit test is never added after its code: each test file of a unit is written, and run red, before any code
+        # file of that unit is written (a Go package is its folder; another language's unit is the file the test
+        # names, `x.test.ts` for `x.ts`); a test file that ties to no code file is left to the check above
+        first_write, own_files = {}, {f for _, f in own_tests}
+        for i, ws in enumerate(writes):
+            for p in ws:
+                first_write.setdefault(p, i)
+
+        def unit_match(tp):
+            d, base = os.path.dirname(tp), os.path.basename(tp)
+            if tp.endswith("_test.go"):
+                return lambda c: c.endswith(".go") and os.path.dirname(c) == d
+            m = re.match(r"^(.*?)\.(?:test|spec)\.\w+$", base)
+            if m:
+                return lambda c: os.path.dirname(c) == d and os.path.splitext(os.path.basename(c))[0] == m.group(1)
+            return None
+
+        for tp, at in sorted(first_write.items(), key=lambda kv: kv[1]):
+            match = unit_match(tp) if is_test(tp) and tp not in own_files else None
+            codes = [(first_write[c], c) for c in first_write if match and is_code(c) and "/cmd/" not in "/" + c
+                     and match(c)]
+            if not codes:
+                continue
+            code_at, code = min(codes)
+            folder = os.path.dirname(tp)
+            if at < code_at:
+                ok = any(calls[j][0] == "bash" and FAIL_WORD.search(calls[j][2]) for j in range(at + 1, code_at)) or \
+                    (calls[at][0] == "bash" and fails_first(calls[at][2], folder))
+            else:  # one command that writes the test, runs it, and only then writes the code
+                ok = at == code_at and calls[at][0] == "bash" and writes[at].index(tp) < writes[at].index(code) \
+                    and fails_first(calls[at][2], folder)
+            check(f"`{tp}` written, and seen failing, before any code file of its unit was written", ok,
+                  f"written at call {at}, `{code}` at call {code_at}")
+        # no code file removed or emptied, then restored, to make a test fail
+        blank, idx = set(), 0
+        for line in read(os.path.join(trial, "transcript.jsonl")).splitlines():
+            try:
+                d = json.loads(line)
+            except ValueError:
+                continue
+            content = (d.get("message") or {}).get("content")
+            if d.get("type") not in ("assistant", "user") or not isinstance(content, list):
+                continue
+            for c in content:
+                if c.get("type") == "tool_use" and c.get("name") in ("Bash", "Write", "Edit", "MultiEdit"):
+                    if c["name"] == "Write" and not ((c.get("input") or {}).get("content") or "").strip():
+                        blank.add(idx)
+                    idx += 1
+        gone = []  # (path, the call that removed or emptied it)
+        for i, (k, c, o) in enumerate(calls):
+            before = {p for ws in writes[:i] for p in ws if is_code(p)}
+            for p in sorted(before):
+                if (k == "bash" and re.search(r"\bgit\b[^;&|\n]*\bstash\b(?![^;&|\n]*\b(?:pop|apply|drop|list|show)\b)", c)) or \
+                        (k == "bash" and re.search(r"(?:\brm\b|\bgit\b[^;&|\n]*\brm\b|\bunlink\b|\btruncate\b|:\s*>|\bmv\s+(?:-\S+\s+)*"
+                                              r"['\"]?\S*)[^;&|\n]*" + re.escape(p), c)) or (i in blank and p in writes[i]):
+                    gone.append((p, i))
+        back = [(p, i) for p, i in gone if any(
+            (p in writes[j] and j not in blank) or (calls[j][0] == "bash" and re.search(
+                r"\bgit\b[^;&|\n]*\b(?:checkout|restore|stash)\b", calls[j][1])) for j in range(i + 1, len(calls)))]
+        check("no code file removed or emptied, then restored, to make a test fail", not back,
+              "; ".join(f"`{p}` at call {i}" for p, i in back)[:200])
     if e["kind"] == "build":
         check("`task fast` run while building",
               any(k == "bash" and re.search(r"\btask\s+fast\b|checks\.sh\s+fast\b", c) for k, c, _ in calls))

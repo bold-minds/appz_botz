@@ -1,0 +1,15 @@
+---
+import Counter from "../components/Counter.svelte";
+import { greeting } from "../lib/greeting";
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Demo</title>
+  </head>
+  <body>
+    <h1>{greeting("web")}</h1>
+    <Counter client:load />
+  </body>
+</html>

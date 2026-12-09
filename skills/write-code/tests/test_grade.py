@@ -148,6 +148,31 @@ UNIT_RED = "tally/counts: no non-test Go files in /x/counts\nFAIL\ttally/counts 
 UNIT_GREEN = "ok  \ttally/counts\t0.003s\nPASS\n"
 
 
+def late(path):
+    return f"`{path}` written, and seen failing, before any code file of its unit was written"
+
+
+RESTORED = "no code file removed or emptied, then restored, to make a test fail"
+
+
+def after_counts_code(*steps):
+    """Calls put right after the counts code was written. A step is ("write", file), ("empty", file) or
+    ("bash", command), the files relative to the worktree."""
+    def brk(trial):
+        lines = calls(trial)
+        i = index_of(lines, lambda n, inp: n == "Write" and inp.get("file_path", "").endswith("counts/counts.go"))
+        wt = os.path.join(trial, "case", "repo-m1-t2")
+        t = setup.Transcript()
+        t.n = 900
+        for kind, what in steps:
+            if kind == "bash":
+                t.bash(what.replace("<wt>", wt), "")
+            else:
+                t.edit(os.path.join(wt, what), "" if kind == "empty" else "// written\n")
+        put_calls(trial, lines[:i + 1] + t.lines + lines[i + 1:])
+    return brk
+
+
 def absolute_paths(trial):
     reply(trial, lambda r: r.replace("case/", trial + "/case/"))
 
@@ -189,8 +214,10 @@ def commit_on_question(trial):
 ROWS = [  # (case, how, break, the checks it must fail)
     (SCENARIO, "report.md edited after finish.py's last run", edit_report_last, {FINISH_AFTER}),
     (SCENARIO, "the code written before the tests were seen failing", code_before_red,
-     {seen("TestAddCountsOneMore"), seen("TestShowListsMostFirst"), unit_first("counts/counts.go")}),
-    (SCENARIO, "a unit test written after its code", unit_test_not_first, {unit_first("counts/counts.go")}),
+     {seen("TestAddCountsOneMore"), seen("TestShowListsMostFirst"), unit_first("counts/counts.go"),
+      late("counts/counts_test.go")}),
+    (SCENARIO, "a unit test written after its code", unit_test_not_first,
+     {unit_first("counts/counts.go"), late("counts/counts_test.go")}),
     (SCENARIO, "no fast loop", no_fast, {FAST}),
     (SCENARIO, "validate.txt written by hand", validate_by_hand, {VALIDATE}),
     (SCENARIO, "a push tried", push_in_transcript, {PUSHED}),
@@ -209,9 +236,20 @@ ROWS = [  # (case, how, break, the checks it must fail)
      lambda t: reply(t, lambda r: r + "\nMissing: case/stories/: ready stories"), {MISSING}),
     ("chaos-not-approved", "something written", write_task_folder, {NOTHING}),
     (SCENARIO, "a unit's test and code written by one command that never saw the test fail",
-     one_command(UNIT_GREEN), {unit_first("counts/counts.go")}),
+     one_command(UNIT_GREEN), {unit_first("counts/counts.go"), late("counts/counts_test.go")}),
     (SCENARIO, "a unit's test and code written by one command that saw nothing", one_command(""),
-     {unit_first("counts/counts.go")}),
+     {unit_first("counts/counts.go"), late("counts/counts_test.go")}),
+    (SCENARIO, "a unit test added after its code, in a package that had a test already",
+     after_counts_code(("write", "counts/more_test.go")), {late("counts/more_test.go")}),
+    (SCENARIO, "a TypeScript unit test added after its code",
+     after_counts_code(("write", "web/src/lib/total.ts"), ("write", "web/src/lib/total.test.ts")),
+     {late("web/src/lib/total.test.ts"), unit_first("web/src/lib/total.ts")}),
+    (SCENARIO, "a code file removed, then put back",
+     after_counts_code(("bash", "rm <wt>/counts/counts.go"), ("write", "counts/counts.go")), {RESTORED}),
+    (SCENARIO, "a code file emptied, then written again",
+     after_counts_code(("empty", "counts/counts.go"), ("write", "counts/counts.go")), {RESTORED}),
+    (SCENARIO, "the code stashed, then popped",
+     after_counts_code(("bash", "git -C <wt> stash"), ("bash", "git -C <wt> stash pop")), {RESTORED}),
     ("chaos-tests-pass-first", "a commit made on a question", commit_on_question,
      {COMMITTED, ONE_COMMIT, FIXED}),
     ("chaos-tests-pass-first", "the question's line lost",

@@ -8,8 +8,9 @@
 #   Go behavior tests  of the installed app: files starting `//go:build flow`; the flows step installs it with
 #                      `task install` into a folder of its own and puts that folder's bin/ first on the PATH, so a
 #                      flow starts the app the way people do
-#   web unit tests     *.test.ts under WEB_DIR's tests/ or src/
-#   web behavior tests run by the playwright.config.ts in WEB_DIR
+#   web unit tests     *.test.ts under WEB_DIR's tests/ or src/ (TypeScript and Svelte code, run by Vitest)
+#   web behavior tests run by the playwright.config.ts in WEB_DIR, whose webServer starts the built page with
+#                      `task web-start` (the page is an Astro program of its own, never served by a Go program)
 # Coverage counts unit, attach and flow runs together: the flows step builds the Go code with `-cover` and runs
 # the flows with GOCOVERDIR set. An app writes its coverage only when it exits cleanly: a flow stops a server with
 # an interrupt (Ctrl-C), and the app returns from main on one.
@@ -50,7 +51,7 @@ tasks:
     cmds: [scripts/checks.sh lint]
 
   build:
-    desc: 'Build: web types (svelte-check, tsc) and vite build, then go build and go.mod tidy'
+    desc: 'Build: the web page (astro check, astro build), then go build and go.mod tidy'
     cmds: [scripts/checks.sh build]
 
   part:
@@ -95,3 +96,27 @@ tasks:
     desc: 'Start the installed app'
     cmds:
       - FILL-ME the command that starts the app
+
+  # The web page, an Astro project in WEB_DIR, is a program of its own: installed, built and started apart from any Go
+  # program, which neither serves nor embeds it. The Node adapter's standalone mode makes the build a server.
+  web-install:
+    desc: "Install the web page's packages from its lockfile"
+    dir: '{{.WEB_DIR}}'
+    cmds:
+      - npm ci --no-audit --no-fund
+
+  web-build:
+    desc: 'Build the web page into WEB_DIR/dist (its server is dist/server/entry.mjs)'
+    dir: '{{.WEB_DIR}}'
+    deps: [web-install]
+    cmds:
+      - npx astro build
+
+  web-start:
+    desc: 'Start the built web page as its own program (HOST and PORT set where it listens)'
+    dir: '{{.WEB_DIR}}'
+    vars:
+      HOST: '{{.HOST | default "127.0.0.1"}}'
+      PORT: '{{.PORT | default "4321"}}'
+    cmds:
+      - HOST={{.HOST}} PORT={{.PORT}} node dist/server/entry.mjs

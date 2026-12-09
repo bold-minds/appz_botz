@@ -26,12 +26,15 @@ Fails, each FAIL line starting with its kind:
               task's;
   - branch:   no branch task/m<N>-t<n>; more than one commit past <base>, or not from it; no worktree on it at
               <repo>-m<N>-t<n>; the worktree not clean;
-  - commit:   not exactly one commit, or its subject not `M<N> T<n>: <heading>`; a commit while a question is asked;
+  - commit:   not exactly one commit, or its subject not `M<N> T<n>: <heading>`; a message holding a session link (a
+              `Claude-Session:` line, a claude.ai URL) or its author's name; a commit while a question is asked;
   - pushed:   the branch with an upstream, or a remote branch holding its commit;
   - tests:    a behavior test the task names not in the report, named twice, or one it doesn't name there; a test not
               in its file at the commit by its exact name (Go: `func <name>(`; else quoted);
   - red:      a behavior test's Red line without a failure naming it, or naming the folder or file that holds it (a test
-              of code not there yet fails to build, naming no test); the test, run by its command in a fresh
+              of code not there yet fails to build, naming no test); a Red line, or a run, that is a build, compile or
+              install error (an npm or astro build failing, a `Cannot find module`, a web server that didn't start)
+              rather than the test's assertion, Go's `[build failed]` aside; the test, run by its command in a fresh
               checkout of <base> with the task's test files and the shared paths added, not failing on its own check:
               exit 0, or no such line; a test that stays red in a split part and is not red on the commit;
   - green:    a behavior test of a task that passes it, whose Green line has no pass of its name, or that run by its
@@ -87,6 +90,15 @@ PASS_WORD = re.compile(r"PASS|\bpass(?:ed|es)?\b|\bok\b|✓|✔", re.I)
 TEST_PATH = re.compile(r"(^|[/_.\-])(tests?|spec|specs|e2e|flows?)([/_.\-]|$)", re.I)
 CODE_EXT = {".go", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".svelte", ".py", ".rs", ".java", ".kt", ".rb", ".php",
             ".c", ".h", ".cc", ".cpp", ".cs", ".swift"}
+# a build, compile or install failure, as a runner prints it, rather than a test failing on its own check
+BUILD_ERROR = re.compile(
+    r"\berror TS\d+|\bnpm (?:ERR!|error)|\bbuild failed\b|\b(?:compile|compilation|install(?:ation)?) "
+    r"(?:failed|error)\b|\bCannot find (?:module|package)\b|command not found|\bconfig\.webServer\b|"
+    r"\bwebServer\b.*\b(?:exited|failed|timed out)|\bSyntaxError\b|\bCould not resolve\b|"
+    r"\bError:.*\b(?:build|compile|install)\b", re.I)
+# a line that states what a test wanted and got
+ASSERTION = re.compile(r"\bexpect\(|\.to[A-Z]\w+\(|AssertionError|\bwant\b|\bgot\b", re.I)
+SESSION_LINK = re.compile(r"^Claude-Session:|claude\.ai/", re.I | re.M)
 MAKEFILES = ("Makefile", "makefile", "GNUmakefile")
 SECTIONS = ("Behavior tests", "Unit tests", "Note", "Questions", "Built")
 MAX_LINES = 400  # the owner, November 19th, 2026: "Keep PRs under 400 lines of changes, tests included"
@@ -354,6 +366,17 @@ def fails_own(line, name, path):
     return bool(FAIL_WORD.search(line)) and any(w in line for w in where)
 
 
+def build_failure(lines):
+    """The first line of a run's output that shows a build, compile or install error (of the test, or of the app it
+    runs) and no test's own assertion, or None. Go's `[build failed]` is left out: a test of a package whose code isn't
+    written yet fails to build or to set up, and that is its red."""
+    for l in lines:
+        l = l.replace("[build failed]", " ").replace("[setup failed]", " ")
+        if BUILD_ERROR.search(l) and not ASSERTION.search(l):
+            return l.strip()
+    return None
+
+
 def holds_test(text, name, path):
     if text is None:
         return False
@@ -410,6 +433,13 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
     subject = git(repo, "log", "-1", "--format=%s", head)[1].strip()
     if subject != f"M{n} {tid}: {task['head']}":
         fails.append(f"commit: the subject is `{subject[:80]}`, not `M{n} {tid}: {task['head']}`")
+    message = git(repo, "log", "-1", "--format=%B", head)[1]
+    if SESSION_LINK.search(message):
+        fails.append("commit: the message holds a session link (a `Claude-Session:` line or a claude.ai URL): the "
+                     "message is the subject alone")
+    for who in {git(repo, "log", "-1", f"--format={f}", head)[1].strip() for f in ("%an", "%cn")}:
+        if len(who) >= 3 and re.search(rf"(?<!\w){re.escape(who)}(?!\w)", message, re.I):
+            fails.append(f"commit: the message holds `{who}`, its author's name: the message is the subject alone")
     wt = None
     for block in git(repo, "worktree", "list", "--porcelain")[1].split("\n\n"):
         if f"branch refs/heads/{b}" in block.splitlines():
@@ -455,6 +485,9 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
     for x in mine:
         if not fails_own(x["red"] or "", x["name"], t["tests"].get(x["name"], {}).get("file", "")):
             fails.append(f"red: `{x['name']}`'s Red line doesn't show it failing: {(x['red'] or '')[:70]}")
+        if build_failure([x["red"] or ""]):
+            fails.append(f"red: `{x['name']}`'s Red line is a build or install error, not the test failing on its own "
+                         f"check: {(x['red'] or '')[:70]}")
         if until.get(x["name"]):
             if (x["green"] or "") != "pending":
                 fails.append(f"green: `{x['name']}` stays red until {until[x['name']]}: its Green line is `pending`")
@@ -466,10 +499,16 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
                 add_files(repo, head, co, sorted(own_files) + shared_now)
                 for x in mine:
                     code, out = run(x["command"], co)
+                    on_check = [l for l in out if fails_own(l, x["name"], t["tests"][x["name"]]["file"])
+                           and not build_failure([l])]
                     if code == 0 or not any(fails_own(l, x["name"], t["tests"][x["name"]]["file"]) for l in out):
                         fails.append(f"red: `{x['name']}`, run by its command on {base} with the task's tests added, "
                                      f"doesn't fail on its own check (exit {code}): "
                                      f"{(out[-1] if out else 'no output')[:80]}")
+                    elif not on_check and build_failure(out):
+                        fails.append(f"red: `{x['name']}`, run by its command on {base} with the task's tests added, "
+                                     f"fails on a build or install error, not on its own check: "
+                                     f"{build_failure(out)[:80]}")
             with Checkout(repo, head) as co:
                 for x in mine:
                     code, out = run(x["command"], co)
@@ -606,7 +645,7 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
     if show(repo, head, "scripts/checks.sh") is None:
         fails.append("standard: no scripts/checks.sh at the commit")
     for f in ("Taskfile.yml", ".golangci.yml", ".github/workflows/checks.yml", f"{web}/eslint.config.js",
-              f"{web}/vite.config.ts", f"{web}/vitest.config.ts"):
+              f"{web}/astro.config.mjs", f"{web}/vitest.config.ts"):
         if "FILL-ME" in (show(repo, head, f) or ""):
             fails.append(f"standard: {f} has a FILL-ME left: fill each spot install.sh lists")
     tree = git(repo, "ls-tree", "-r", "--name-only", head)[1].splitlines()
