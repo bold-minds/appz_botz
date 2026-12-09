@@ -9,7 +9,7 @@
       "name": "appz",
       "description": "Design an app, write its requirements, design its system and APIs, plan milestones, write stories, cut tasks and write the code test-first, each step checked by script.",
       "source": "./",
-      "category": "productivity"
+      "category": "development"
     }
   ]
 }

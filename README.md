@@ -6,21 +6,32 @@ Building apps from their designs. "App" means any software people or code use: a
 
 ## Skills
 
-In chain order. `build-app` runs the others, one subagent per step.
+In chain order. Nine skills are rebuilt and tested; four are old and not yet rebuilt.
 
-- `build-app` - take an app's design to shipped code by running each step below in order, one subagent per step; it pushes, opens and merges the PRs and runs the releases itself, and writes a build report at each milestone's end.
+**Rebuilt and tested:** `design-app`, `write-requirements`, `design-system`, `design-api`, `plan-milestones`, `write-stories`, `plan-tasks`, `write-code` and `write-pr`. Each has unit tests, model trials and a `tests/RESULTS.md`.
+
+**Old, not yet rebuilt, no tests:** `build-app`, `build-story`, `design-tech` and `ship-milestone`. `build-app` still runs the old steps (`write-requirements`, `plan-milestones`, `write-stories`, `design-app`, `design-tech`, `build-story`, `write-pr`, `ship-milestone`); it does not run `design-system`, `design-api`, `plan-tasks` or `write-code`, so it does not run the rebuilt chain. Until it is rebuilt, call the rebuilt skills one at a time, in the order below.
+
+- `build-app` - (old, not yet rebuilt) take an app's design to shipped code by running its old steps in order, one subagent per step; it pushes, opens and merges the PRs and runs the releases itself, and writes a build report at each milestone's end.
 - `write-requirements` - turn what people said the app should do, and its design, into a draft requirements file for the caller.
 - `design-system` - write the technical design of the whole app, once, after its requirements are ready, drawn in levels: Level 1 its services and infrastructure with the numbered flows between them, then a Level 2 per service with its components, the rules each owns and the lettered calls or events between them; what it is built with, what is kept where, how it runs and how it is tested, with one hand-drawn drawing per level and a page the owner comments on; hard-to-undo choices go to the owner as questions with picks.
 - `design-api` - called by `design-system` once per service other parts call: write that service's API, its shared rules (paths that name things, plural collections, each method by its meaning, each answer's status, one error shape, query parameters for choosing and ordering) and a block per endpoint with its request, response, failures and examples, checked by script and shown as tabs on the system page; only a hard-to-undo choice nothing settles goes to the owner, as a question with a pick.
 - `plan-milestones` - cut the approved requirements into milestones that each leave the app working and able to do more, in an order.
 - `write-stories` - turn requirements into one story per action someone or something takes through the interface, with a page the owner reads and comments on: each story's journey and scenarios, and which scenarios prove each requirement.
 - `design-app` - design the interface people or code use, never how it is built or runs (the owner's words on that are kept for `design-system`), from what people said, as local files proposed for markup: per story with an interface, before its technical design, and once per app before its requirements when there is no design.
-- `plan-tasks` - once per milestone, after its stories: cut it into build tasks, the skeleton first (the app installs and starts, the behavior-test setup is ready, one behavior test passes), then one task per scenario, or a few that share new code, in story order, each writing the behavior tests (one scenario each) that prove its scenarios, naming the components of the tech design it touches and waiting on the tasks before it that its code builds on, about 300 lines at most with tests, a bigger scenario split by the components it touches (its behavior test in the last part only, no test ever left red outside its own task); then, last, the e2e task(s) (journeys through the milestone's flows, several behaviors in the order a person does them: focused, not overlapping, a recovery journey for each failure, chaos tests only for named failures), waiting on every scenario task; every scenario in exactly one task, no task without a test, no unit test planned one by one; a page the owner comments on, built and checked by script; her approval, in her own words, recorded with the tasks as she approved them.
+- `plan-tasks` - once per milestone, after its stories: cut it into build tasks, the skeleton first (the app installs and starts, the behavior-test setup is ready, one behavior test passes), then one task per scenario, or a few that share new code, in story order, each writing the behavior tests (one scenario each) that prove its scenarios, naming the components of the tech design it touches and waiting on the tasks before it that its code builds on, about 300 lines at most with tests, a bigger scenario split by the components it touches (its behavior test in the last part only, no test ever left red outside its own task); then, last, the e2e task(s) (journeys through the milestone's flows, several behaviors in the order a person does them: focused, not overlapping, a recovery journey for each failure, chaos tests only for named failures), waiting on every scenario task; every scenario in exactly one task, no task without a test, no unit test planned one by one; a page the owner comments on, built and checked by script; the owner's approval, in their own words, recorded with the tasks as approved.
 - `write-code` - build one task of a milestone from its approved tasks (the skeleton, one scenario's task, or one part of a split) in its own git worktree and branch from the milestone branch: the task's behavior tests first, each seen failing on its own check, then, bit by bit, a unit test first and seen failing, then only the code it needs, in the components the task names; `task fast` while building and the standard checks once at the end, one local commit, never pushed; the skeleton installs the standard checks (Taskfile, linters, CI) and maps each component to its paths; it never touches another task's behavior test or another component; every test green at the end of its own task, none left red or pending; the last stage's e2e task writes its e2e and chaos tests after the code and changes app code only to fix a bug a journey found; a report in the task's folder, checked by script, each behavior test and each unit of code rerun red on the base and green on the commit, coverage at the standard's minimum on what it changed.
 - `write-pr` - write the title and description of the pull request for one built task, once per task after `write-code`, from the task, its scenarios in the stories' words, write-code's report and the diff: a picture a reviewer reads in a minute (what it does, what is new by component and area, each behavior test with the scenario it proves and each e2e test with its flow, size against the estimate and the 400 limit, the checks' time, and what it does not do when a reviewer would assume it does), every number copied from the report and every file named one the diff changes, no session link or name; a reviewer's comments revise it; checked by script. Pushing and opening stay with the caller.
 - `ship-milestone` - check a milestone is ready to ship, write its release notes, return the release commands in order, and check each release with the milestone's E2E suite.
 
 ## Install
+
+```
+claude plugin marketplace add bold-minds/botz
+claude plugin install appz@botz   # installs skillz too
+```
+
+Or add the two marketplaces one at a time:
 
 ```
 claude plugin marketplace add bold-minds/skillz_botz
@@ -29,7 +40,22 @@ claude plugin marketplace add bold-minds/appz_botz
 claude plugin install appz@appz
 ```
 
-The tests reach `skillz` as a sibling checkout: clone this repo and `skillz_botz` side by side, as `appz` and `skillz`.
+## Tests
+
+Most files in this repository are test fixtures: about 1,000 of its 1,600 files sit under `tests/`, mostly frozen cases, chains and baselines the suites run against.
+
+The nine rebuilt skills have unit tests and model trials. Unit tests run scripts on fake and saved trials: no model, no cost. Model trials (`skills/<skill>/tests/run.sh`) call a pinned model (`claude-sonnet-5-5`), cost money, and are not run in CI; each skill's results are in `skills/<skill>/tests/RESULTS.md`. `build-app`, `build-story`, `design-tech` and `ship-milestone` have neither.
+
+### Run the tests
+
+The tests reach `skillz` as a sibling checkout: clone this repo and `skillz_botz` side by side, as `appz` and `skillz`. From `appz`:
+
+```
+python3 -m unittest discover -s scripts -p 'test_*.py'
+python3 -m unittest discover -s skills/write-code/tests -p 'test_*.py'   # repeat for each skills/*/tests
+```
+
+All suites take about 10 minutes one after another. By suite: `scripts` 2 s, `design-api` 7 s, `write-requirements` 10 s, `plan-tasks` 12 s, `design-app` 18 s, `write-stories` 20 s, `design-system` 23 s, `plan-milestones` 28 s, `write-pr` 3 minutes, `write-code` 5 minutes. `write-code` installs a small web page with npm, so it needs Go, Node 22, `task` and the npm registry, and skips what it cannot find (`golangci-lint` too). CI (`.github/workflows/checks.yml`) runs `claude plugin validate --strict` and every suite on each push and pull request.
 
 ## License
 
