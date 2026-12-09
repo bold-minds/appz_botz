@@ -1,4 +1,4 @@
-HEAD: baa52443068839743d7003d70525eab93205fde9
+HEAD: aebc601e7341b5c0469c119c1464d540a500669a
 Clean: yes
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -38,7 +38,6 @@ Stacks: go (go.mod) | web: none (no web/package.json)
 ▶ flows
   ✅ flows: the build installed with coverage (task install)
   ✅ go: flows (-tags flow, on the installed build)
-  ✅ flows: flows-pending.txt names only behavior tests
 
 ▶ coverage
   ✅ go: coverage ≥ 80%

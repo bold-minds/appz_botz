@@ -66,7 +66,9 @@ KINDS = (("tasks.md is in the contract's form", ("form:",)),
           ("tasks:",)),
          ("every scenario of the milestone's stories passes in exactly one task, each heading naming what its tests "
           "prove", ("scenarios:",)),
-         ("each task has a behavior test; a split's parts say `red until` the last part", ("tests:",)),
+         ("each task has a behavior test, a split's last part alone listing tests, none named twice", ("tests:",)),
+         ("each flow has focused e2e journeys that don't overlap, written in the last stage, each failure with a "
+          "recovery journey or a question", ("e2e:",)),
          ("each task is about 300 lines at most", ("lines:",)),
          ("each task waits only on tasks before it, every one building on T1", ("waits:",)),
          ("each component is named as the tech design names it, in its service", ("components:",)),

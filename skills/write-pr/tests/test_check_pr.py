@@ -184,6 +184,32 @@ class Rows(unittest.TestCase):
         self.row(["report"], (sha, "0" * len(sha)), path=self.t.report)
 
 
+class E2ETask(unittest.TestCase):
+    """An e2e task's pull request names its e2e test with its flow."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.t = Trial("e2e-task")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.t.close()
+
+    def setUp(self):
+        self.t.reset()
+
+    def test_right_passes(self):
+        fails, out = self.t.result()
+        self.assertEqual(fails, [], out)
+
+    def test_an_e2e_test_without_its_flow(self):
+        self.t.swap(self.t.pr, "travels the flow add-and-show through", "travels a journey through")
+        fails, out = self.t.result()
+        self.assertEqual(kinds(fails), ["tests"], out)
+        self.assertTrue(any("e2e test `TestAddTwiceThenShow` isn't named with its flow, add-and-show" in f
+                            for f in fails), out)
+
+
 class Revise(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

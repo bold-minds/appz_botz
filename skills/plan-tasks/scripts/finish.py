@@ -87,7 +87,7 @@ def task_lines(path):
         k = len(x["tests"])
         out.append(f"{x['id']}: {x['head']} — {lines}, {k} test{'s' if k != 1 else ''}, waits on "
                    f"{', '.join(x['waits']) or 'nothing'}")
-    passing = {b["for"]: x["id"] for x in t["tasks"] for b in x["behavior"] if b["for"] != "skeleton" and not b["until"]}
+    passing = {b["for"]: x["id"] for x in t["tasks"] for b in x["behavior"] if b["for"] != "skeleton"}
     return out, f"Scenarios: {len(passing)} in {len(set(passing.values()))} tasks"
 
 

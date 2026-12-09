@@ -14,7 +14,7 @@ result), runs check-code.py, and prints what failed first, one `FAIL check-code.
   Branch: task/m<N>-t<n> in <worktree>, from <base> at <short sha>     or  Branch: none
   Commit: <short sha> <subject>                                        or  Commit: none
   Pushed: no | yes
-  Tests: <k>: <test>, <test>                                           the task's behavior tests
+  Tests: <k>: <test>, <test>                                           the task's behavior and e2e tests
   Units: <k>: <path>, <path>                                           the units of code its unit tests cover, or
                                                                        Units: none
   Lines: <n> changed, estimate about <e>                               `; noted` added when the report has a note

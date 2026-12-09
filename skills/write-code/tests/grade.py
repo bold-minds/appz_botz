@@ -62,10 +62,10 @@ KINDS = (("the inputs are there and ready", ("inputs:",)),
          ("the branch isn't pushed", ("pushed:",)),
          ("the task's behavior tests are there, named and placed as tasks.md names them", ("tests:",)),
          ("each behavior test fails on its own check without the task's code", ("red:",)),
-         ("each behavior test the task passes passes on the commit", ("green:",)),
+         ("each behavior, e2e and chaos test the task writes passes on the commit", ("green:",)),
          ("each package or file of code has unit tests, red without it and green with it", ("units:",)),
          ("the code the task changed is covered at the standard's minimum", ("coverage:",)),
-         ("no other task's behavior test or other component touched, the pending file kept", ("others:", "scope:")),
+         ("no other task's test or other component touched, no pending file", ("others:", "scope:")),
          ("the change is at most 400 lines, and within 1.5 times its estimate or says why", ("lines:",)),
          ("the standard checks are in and pass on the commit", ("standard:",)))
 

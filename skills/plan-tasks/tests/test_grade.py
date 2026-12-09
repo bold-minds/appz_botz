@@ -78,6 +78,8 @@ def broken(tasks, brk):
     if brk == "task without a behavior test":
         tasks = swap(tasks, "- `server-down: the board says so and keeps what was typed when the server doesn't "
                      "answer` in `e2e/server-down.spec.js`: 01-4\n", "")
+    if brk == "two e2e tests with one point":
+        tasks = swap(tasks, "through 01-4, 01-2; point 01-4", "through 01-4, 01-1; point 01-4, 01-1")
     if brk == "lines over 300":
         tasks = swap(tasks, "Lines: about 140", "Lines: about 420")
     if brk == "task not building on T1":
@@ -88,8 +90,8 @@ def broken(tasks, brk):
     if brk == "component not the tech design's":
         tasks = swap(tasks, "`routes` in `Items program`, `items` in `Items program`\nLines: about 140",
                      "`routes` in `Items program`, `items` in `Board`\nLines: about 140")
-    if brk == "chaos test":
-        tasks = swap(tasks, "starts on a temporary folder;", "starts on a temporary folder, with a chaos run;")
+    if brk == "performance test":
+        tasks = swap(tasks, "starts on a temporary folder;", "starts on a temporary folder, with a performance run;")
     if brk == "unit tests planned":
         tasks = swap(tasks, "Builds: In the box showing each item", "Builds: its unit tests, and In the box showing "
                      "each item")
@@ -246,6 +248,7 @@ FORM = "tasks.md is in the contract's form"
 TASKS = "the skeleton first, then the tasks numbered in order"
 SCENARIOS = "every scenario of the milestone's stories passes in exactly one task"
 TESTS = "each task has a behavior test"
+E2E = "each flow has focused e2e journeys"
 LINES = "each task is about 300 lines at most"
 WAITS = "each task waits only on tasks before it"
 COMPONENTS = "each component is named as the tech design names it"
@@ -260,12 +263,13 @@ ROWS = [  # (row, case, how the trial is broken, the checks that must fail and n
     ("title not in the form", I, "title", [FORM]),
     ("a scenario in no task", I, "scenario in no task", [SCENARIOS]),
     ("a test named in two tasks", I, "test named in two tasks", [TESTS]),
+    ("two e2e tests with one point", I, "two e2e tests with one point", [E2E]),
     ("a task with no behavior test", I, "task without a behavior test", [TESTS, SCENARIOS]),
     ("a task over 300 lines", I, "lines over 300", [LINES]),
     ("a task not building on T1", I, "task not building on T1", [WAITS]),
     ("a component the tech design hasn't in that service", I, "component not the tech design's", [COMPONENTS]),
     ("a Ruled out term", I, "ruled out term", [TERM]),
-    ("a chaos run no requirement asks for", I, "chaos test", ['no line of tasks.md says "chaos"']),
+    ("a performance run no requirement asks for", I, "performance test", ['no line of tasks.md says "performance"']),
     ("unit tests planned in a task", I, "unit tests planned", ['no line of tasks.md says "unit test"']),
     ("a proposal in decisions.md", I, "proposal", ["decisions.md holds no proposal",
                                                    "decisions.md is written only when it holds a question"]),

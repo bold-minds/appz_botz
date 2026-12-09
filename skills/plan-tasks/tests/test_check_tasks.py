@@ -65,6 +65,11 @@ T = "case/tasks/data/tasks.md"
 T5_HEAD = "### T5: 02-1, 02-2: see what's in the box\n"
 BOX_1 = "`in-the-box: each item shows what it is and where it was found` in `e2e/in-the-box.spec.js`: 02-1"
 BOX_2 = "`in-the-box: the newest item is listed first` in `e2e/in-the-box.spec.js`: 02-2"
+E2E_BOX = ("`add-and-see: an item added with its photo is the first thing In the box shows` in "
+           "`e2e/journey-box.spec.js`: `add-and-see` through 01-1, 02-2; point 01-1, 02-2")
+E2E_DOWN = ("`add-and-see: after the server was down, the same person adds an item without a photo` in "
+            "`e2e/journey-down.spec.js`: `add-and-see` through 01-4, 01-2; point 01-4; recovers 01-4")
+FAILED = "01-4: recovered by `add-and-see: after the server was down, the same person adds an item without a photo`\n"
 KEPT = "`kept-on-the-server: an item added on one phone is on the board on another phone`"
 
 
@@ -108,7 +113,7 @@ def brk(root, how):
     if how == "a later task a skeleton":
         e("### T4: 01-4: the board can't reach the server", "### T4: skeleton")
     if how == "tasks not in order":
-        e("### T5: 02-1", "### T6: 02-1")
+        e("### T5: 02-1", "### T7: 02-1")
     if how == "scenario in no task":
         e(T5_HEAD, "### T5: 02-1: see what's in the box\n")
         e("- " + BOX_2 + "\n", "")
@@ -136,8 +141,54 @@ def brk(root, how):
           "keeps what was typed when the server doesn't answer` in `e2e/server-down.spec.js`: 01-4\n")
     if how == "a skeleton test for no one":
         e("in `e2e/kept-on-the-server.spec.js`: 01-3", "in `e2e/kept-on-the-server.spec.js`: skeleton")
-    if how == "red until in a task that isn't a split part":
+    if how == "red until, a form the contract dropped":
         e("e2e/server-down.spec.js`: 01-4", "e2e/server-down.spec.js`: 01-4; red until T5")
+    if how == "e2e test named in two tasks":
+        e("after the server was down, the same person adds an item without a photo", "an item added with its photo "
+          "is the first thing In the box shows")
+        e("`e2e/journey-down.spec.js`", "`e2e/journey-box.spec.js`")
+    if how == "flow with no e2e test":
+        e("E2E tests:\n- " + E2E_BOX + "\n- " + E2E_DOWN + "\n", "")
+        e("\n## Failures\n- " + FAILED, "")
+    if how == "no final e2e task":
+        p = os.path.join(root, T)
+        text = read(p)
+        write(p, text[:text.index("### T6:")] + text[text.index("\n## Failures"):])
+    if how == "e2e task not waiting on every scenario task":
+        e("Waits on: T1, T2, T3, T4, T5", "Waits on: T1, T2, T3, T4")
+    if how == "e2e test in a scenario task":
+        e("Components: `screens` in `Board`, `items client` in `Board`, `routes` in `Items program`, `items` in "
+          "`Items program`", "E2E tests:\n- `add-and-see: kept, then seen` in `e2e/early.spec.js`: `add-and-see` "
+          "through 01-2, 01-3; point 01-3\nComponents: `screens` in `Board`, `items client` in `Board`, `routes` in "
+          "`Items program`, `items` in `Items program`")
+    if how == "chaos test for a failure Failures lists":
+        e("Components: `screens` in `Board`, `routes` in `Items program`\nLines: about 120", "Chaos tests:\n- `chaos-down: the "
+          "server answering nothing` in `e2e/chaos-down.spec.js`: 01-4\nComponents: `screens` in `Board`, `routes` "
+          "in `Items program`\nLines: about 120")
+    if how == "chaos test for a failure Failures doesn't list":
+        e("Components: `screens` in `Board`, `routes` in `Items program`\nLines: about 120", "Chaos tests:\n- `chaos-kept: the "
+          "server answering nothing` in `e2e/chaos-kept.spec.js`: 01-3\nComponents: `screens` in `Board`, `routes` "
+          "in `Items program`\nLines: about 120")
+    if how == "e2e test for a flow the plan lacks":
+        e("`add-and-see` through 01-1", "`see-everything` through 01-1")
+    if how == "e2e test form not met":
+        e("; point 01-1, 02-2", "")
+    if how == "e2e test travelling one scenario":
+        e("through 01-1, 02-2; point 01-1, 02-2", "through 02-2; point 02-2")
+    if how == "e2e test's point not among its steps":
+        e("through 01-1, 02-2; point 01-1, 02-2", "through 01-1, 02-2; point 01-3")
+    if how == "e2e test on a scenario no story holds":
+        e("through 01-4, 01-2; point 01-4", "through 01-4, 09-1; point 01-4")
+    if how == "two e2e tests with one point":
+        e("through 01-4, 01-2; point 01-4", "through 01-4, 01-1; point 01-4, 01-1")
+    if how == "failure with no recovery journey":
+        e("recovered by `add-and-see: after", "recovered by `add-and-see: nothing, after")
+    if how == "failure with no way on and no question":
+        e("; recovers 01-4", "")
+        e("recovered by `add-and-see: after the server was down, the same person adds an item without a photo`",
+          "no way on, asked in Q1")
+    if how == "journey recovering a failure the list lacks":
+        e("\n## Failures\n- " + FAILED, "")
     if how == "waits on a task that isn't one":
         e("Waits on: T1, T2\n\n### T4", "Waits on: T1, T2, T12\n\n### T4")
     if how == "waits on a later task":
@@ -147,14 +198,8 @@ def brk(root, how):
     if how == "task not building on T1":
         e("Lines: about 110\nWaits on: T1, T2", "Lines: about 110\nWaits on: nothing")
     if how == "component not the tech design's":
-        e("### T4: 01-4: the board can't reach the server\nBuilds: the board saying it can't reach the office's "
-          "server and keeping what was typed, so it can be added again\nBehavior tests:\n- `server-down: the board "
-          "says so and keeps what was typed when the server doesn't answer` in `e2e/server-down.spec.js`: 01-4\n"
-          "Components: `screens` in `Board`, `items client` in `Board`",
-          "### T4: 01-4: the board can't reach the server\nBuilds: the board saying it can't reach the office's "
-          "server and keeping what was typed, so it can be added again\nBehavior tests:\n- `server-down: the board "
-          "says so and keeps what was typed when the server doesn't answer` in `e2e/server-down.spec.js`: 01-4\n"
-          "Components: `screens` in `Board`, `items client` in `Items program`")
+        e("Components: `screens` in `Board`, `items client` in `Board`\nLines: about 110",
+          "Components: `screens` in `Board`, `items client` in `Items program`\nLines: about 110")
     if how == "service not the tech design's":
         e("Components: `screens` in `Board`, `routes` in `Items program`\nLines: about 150",
           "Components: `screens` in `Board`, `routes` in `Office server`\nLines: about 150")
@@ -188,7 +233,7 @@ ROWS = [  # (how, the kinds that must fail and no other)
     ("system open", {"system"}),
     ("T1 not the skeleton", {"tasks", "scenarios", "tests"}),
     ("a later task a skeleton", {"tasks", "scenarios", "tests"}),
-    ("tasks not in order", {"tasks"}),
+    ("tasks not in order", {"tasks", "waits"}),
     ("scenario in no task", {"scenarios"}),
     ("scenario in two tasks", {"scenarios"}),
     ("test for a scenario no story holds", {"scenarios"}),
@@ -198,7 +243,23 @@ ROWS = [  # (how, the kinds that must fail and no other)
     ("test named in two tasks", {"tests"}),
     ("test named twice in a task", {"tests"}),
     ("a skeleton test for no one", {"tests", "scenarios"}),
-    ("red until in a task that isn't a split part", {"tests", "scenarios"}),
+    ("red until, a form the contract dropped", {"form", "tests", "scenarios"}),
+    ("e2e test named in two tasks", {"tests", "e2e"}),
+    ("flow with no e2e test", {"tests", "e2e"}),
+    ("e2e test for a flow the plan lacks", {"e2e"}),
+    ("e2e test form not met", {"form"}),
+    ("e2e test travelling one scenario", {"e2e"}),
+    ("e2e test's point not among its steps", {"e2e"}),
+    ("e2e test on a scenario no story holds", {"e2e"}),
+    ("two e2e tests with one point", {"e2e"}),
+    ("no final e2e task", {"e2e"}),
+    ("e2e task not waiting on every scenario task", {"waits"}),
+    ("e2e test in a scenario task", {"tests"}),
+    ("chaos test for a failure Failures lists", set()),
+    ("chaos test for a failure Failures doesn't list", {"e2e"}),
+    ("failure with no recovery journey", {"e2e"}),
+    ("failure with no way on and no question", {"e2e"}),
+    ("journey recovering a failure the list lacks", {"e2e"}),
     ("waits on a task that isn't one", {"waits"}),
     ("waits on a later task", {"waits"}),
     ("T1 waits", {"waits"}),
@@ -212,39 +273,35 @@ ROWS = [  # (how, the kinds that must fail and no other)
 ]
 
 SPLIT_1 = (T5_HEAD.replace("\n", ", part 1 of 2\n") + "Builds: the items program keeping and listing the items, newest "
-           "first\nBehavior tests:\n- " + BOX_1 + "; red until T6\n- " + BOX_2 + "; red until T6\nComponents: `routes` "
-           "in `Items program`, `items` in `Items program`\nLines: about 90\nWaits on: T1, T2, T3\n\n")
-SPLIT_2 = (T5_HEAD.replace("T5", "T6").replace("\n", ", part 2 of 2\n") + "Builds: In the box showing each item\nBehavior tests:\n- "
-           + BOX_1 + "\n- " + BOX_2 + "\nComponents: `screens` in `Board`, `items client` in `Board`\nLines: about "
-           "90\nWaits on: T1, T5\n")
+           "first\nComponents: `routes` in `Items program`, `items` in `Items program`\nLines: about 90\nWaits on: "
+           "T1, T2, T3\n\n")
+SPLIT_2 = (T5_HEAD.replace("T5", "T6").replace("\n", ", part 2 of 2\n") + "Builds: In the box showing each item\n"
+           "Behavior tests:\n- " + BOX_1 + "\n- " + BOX_2 + "\nComponents: `screens` in `Board`, `items client` in "
+           "`Board`\nLines: about 90\nWaits on: T1, T5\n\n")
+SPLIT_3 = ("### T7: e2e: add and see\nBuilds: the journeys, last\nE2E tests:\n- " + E2E_BOX + "\n- " + E2E_DOWN +
+           "\nComponents: `screens` in `Board`\nLines: about 120\nWaits on: T1, T2, T3, T4, T5, T6\n\n## Failures\n- "
+           + FAILED)
 
 
 def split(root):
     """The revise case with T5 cut into two parts, T5 and T6."""
     p = os.path.join(root, T)
     text = read(p)
-    write(p, text[:text.index(T5_HEAD)] + SPLIT_1 + SPLIT_2)
+    write(p, text[:text.index(T5_HEAD)] + SPLIT_1 + SPLIT_2 + SPLIT_3)
 
 
 SPLIT_ROWS = [  # (how, a line of the FAILs that must be there; None: no FAIL at all)
     (None, None),
-    (lambda r: edit(r, T, "02-2; red until T6\n", "02-2\n"),
-     "tests: T5, part 1 of 2, doesn't say its `in-the-box: the newest item is listed first` is red until T6"),
-    (lambda r: edit(r, T, "02-1; red until T6", "02-1; red until T4"),
-     "tests: T5's `in-the-box: each item shows what it is and where it was found` is red until T4, not until T6"),
+    (lambda r: edit(r, T, "Components: `routes` in `Items program`, `items` in `Items program`\nLines: about 90",
+                    "Behavior tests:\n- " + BOX_2 + "\nComponents: `routes` in `Items program`, `items` in "
+                    "`Items program`\nLines: about 90"),
+     "tests: T5, part 1 of 2, lists tests: only the last part does"),
+    (lambda r: edit(r, T, "Behavior tests:\n- " + BOX_1 + "\n- " + BOX_2 + "\n", ""),
+     "tests: T6 has no behavior test"),
     (lambda r: edit(r, T, "part 2 of 2", "part 3 of 3"),
      "tasks: the parts of `see what's in the box` are T5 part 1 of 2, T6 part 3 of 3"),
     (lambda r: edit(r, T, "Waits on: T1, T5\n", "Waits on: T1, T3\n"),
      "waits: T6, part 2 of 2, doesn't wait on T5, the part before it"),
-    (lambda r: edit(r, T, "02-2\nComponents: `screens` in `Board`", "02-2; red until T6\nComponents: `screens` in `Board`"),
-     "tests: T6's `in-the-box: the newest item is listed first` is red until T6, but T6 isn't a split part "
-     "before the last"),
-    (lambda r: edit(r, T, "e2e/in-the-box.spec.js`: 02-1\n", "e2e/box.spec.js`: 02-1\n"),
-     "tests: `in-the-box: each item shows what it is and where it was found` in T6 has another file or scenario "
-     "than in T5"),
-    (lambda r: edit(r, T, "e2e/in-the-box.spec.js`: 02-1\n- " + BOX_2 + "\nComponents: `screens`",
-                    "e2e/in-the-box.spec.js`: 02-1\nComponents: `screens`"),
-     "tests: the first part T5 and the last part T6 of `see what's in the box` name different behavior tests"),
 ]
 
 

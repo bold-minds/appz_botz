@@ -1,0 +1,66 @@
+HEAD: 4e5cb64e2ed6fcac525ad5316a633045ce05c565
+Clean: yes
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🚀 Standard checks: env lint build part attach flows coverage docs
+Mode: local | Coverage min: 80% | Test timeout: 10m
+Stacks: go (go.mod) | web: none (no web/package.json)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+▶ env
+  ✅ repo: git
+  ✅ repo: a stack the standard checks cover
+  ✅ repo: per-repo spots filled
+  ✅ go: toolchain
+     ℹ️  go1.26.0 (go.mod asks for go 1.26)
+  ✅ go: golangci-lint v2.11.4
+     ℹ️  /usr/local/bin/golangci-lint
+  ⏭️  web: skipped: no web/package.json
+
+▶ lint
+  ✅ go: format (gofmt)
+  ✅ go: golangci-lint
+  ⏭️  web: skipped: no web/package.json
+
+▶ build
+  ⏭️  web: skipped: no web/package.json
+  ✅ go: build
+  ✅ go: go.mod tidy
+
+▶ part
+  ✅ go: part tests (race)
+     ℹ️  ok  	tally/commands	1.009s	coverage: 84.6% of statements
+     ℹ️  ok  	tally/counts	1.010s	coverage: 92.3% of statements
+  ⏭️  web: skipped: no web/package.json
+
+▶ attach
+  ✅ go: attach tests (-tags attach, race)
+     ℹ️  ok  	tally/attach	1.009s	coverage: 69.2% of statements in ./...
+
+▶ flows
+  ✅ flows: the build installed with coverage (task install)
+  ✅ go: flows (-tags flow, on the installed build)
+
+▶ coverage
+  ✅ go: coverage ≥ 80%
+     ℹ️  counts: go-part.out go-attach.out go-flow-build.out
+     ℹ️  Go coverage 88.5% (needs 80%; leaves out /cmd/)
+  ⏭️  web: skipped: no web/package.json
+
+▶ docs
+  ✅ repo: README.md
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📈 Summary: env lint build part attach flows coverage docs
+   ✅ Passed:   16
+   ❌ Failed:   0
+   ⏭️  Skipped:  5
+   ⚠️  Warnings: 0
+   📝 Total:    21
+   ⏱️  Time:     0m 4s
+🎉 All checks passed: ready to ship.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Covered: commands/commands.go 11 13
+Covered: counts/counts.go 12 13
+Took: 4s
+Exit: 0

@@ -1,6 +1,6 @@
-"""Unit test: the standard checks' defaults (contract, `standard/`): coverage below COVERAGE_MIN always fails, a
-pending file naming a behavior test or not; a behavior test of real components together (tagged attach) that the pending
-file names must still fail, and one it doesn't name must pass. On a tiny Go module at 66.7%, with
+"""Unit test: the standard checks' defaults (contract, `standard/`): coverage below COVERAGE_MIN always fails; a
+behavior test of real components together (tagged attach) must pass, and a file naming it as expected red (the old
+pending file) excuses nothing. On a tiny Go module at 66.7%, with
 `standard/scripts/checks.sh coverage` and `attach`. No model; the module's own Go run, a second or two.
 
 Run: python3 -m unittest discover -s <this folder> -p 'test_*.py'
@@ -23,7 +23,7 @@ FILES = {
 
 
 class Coverage(unittest.TestCase):
-    def coverage(self, pending):
+    def coverage(self):
         with tempfile.TemporaryDirectory() as tmp:
             for rel, text in FILES.items():
                 os.makedirs(os.path.dirname(os.path.join(tmp, rel)), exist_ok=True)
@@ -31,19 +31,14 @@ class Coverage(unittest.TestCase):
                     f.write(text)
             os.makedirs(os.path.join(tmp, "scripts"))
             shutil.copy(CHECKS, os.path.join(tmp, "scripts", "checks.sh"))
-            if pending:
-                with open(os.path.join(tmp, "flows-pending.txt"), "w", encoding="utf-8") as f:
-                    f.write(pending)
             p = subprocess.run(["bash", "scripts/checks.sh", "coverage"], cwd=tmp, capture_output=True, text=True,
                                env={**os.environ, "NO_COLOR": "1"})
             return p.returncode, p.stdout
 
-    def test_failure_whatever_is_pending(self):
-        for pending in (None, "# every behavior test passes\n", "TestAddAndSee\n"):
-            with self.subTest(pending=pending):
-                code, out = self.coverage(pending)
-                self.assertEqual(code, 1, out)
-                self.assertIn("Go coverage 66.7% is below 80%. The least-covered functions:", out)
+    def test_failure_below_the_minimum(self):
+        code, out = self.coverage()
+        self.assertEqual(code, 1, out)
+        self.assertIn("Go coverage 66.7% is below 80%. The least-covered functions:", out)
 
 
 ATTACH = {
@@ -66,7 +61,7 @@ class Attach(unittest.TestCase):
                     f.write(text.replace("{sum}", sum_))
             os.makedirs(os.path.join(tmp, "scripts"))
             shutil.copy(CHECKS, os.path.join(tmp, "scripts", "checks.sh"))
-            if pending:
+            if pending:  # the old pending file: it no longer excuses anything
                 with open(os.path.join(tmp, "flows-pending.txt"), "w", encoding="utf-8") as f:
                     f.write(pending)
             subprocess.run(["git", "init", "-q"], cwd=tmp, check=True)
@@ -83,15 +78,11 @@ class Attach(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn("TestAddsLikeTheOffice fails", out)
 
-    def test_a_failing_test_the_pending_file_names_is_expected(self):
+    def test_no_test_is_left_pending(self):
+        """A file naming the failing test (the old pending file) excuses nothing: no test stays red."""
         code, out = self.attach("5", "TestAddsLikeTheOffice\n")
-        self.assertEqual(code, 0, out)
-        self.assertIn("red, as flows-pending.txt expects: TestAddsLikeTheOffice", out)
-
-    def test_a_passing_test_the_pending_file_names_fails(self):
-        code, out = self.attach("4", "TestAddsLikeTheOffice\n")
         self.assertEqual(code, 1, out)
-        self.assertIn("TestAddsLikeTheOffice passes now: take it off flows-pending.txt", out)
+        self.assertIn("TestAddsLikeTheOffice fails", out)
 
 
 LINT = os.path.join(HERE, "..", "standard", ".golangci.yml")

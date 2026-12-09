@@ -1,4 +1,4 @@
 {"kind": "revise", "timeout_s": 600, "milestone": 1, "plan": "case/plan", "stories": "case/stories", "system": "case/system",
  "requirements": "case/requirements", "round": "case/design/round-1", "folder": "case/tasks", "date": "December 9th, 2026",
  "contains": ["e2e/kept.spec.js", "In the box lists the newest item first"],
- "absent": ["e2e/kept-on-the-server.spec.js", "the newest item is listed first", "chaos", "performance", "unit test"]}
+ "absent": ["e2e/kept-on-the-server.spec.js", "the newest item is listed first", "performance", "unit test"]}

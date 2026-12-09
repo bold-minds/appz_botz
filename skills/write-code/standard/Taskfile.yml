@@ -15,9 +15,8 @@
 # Coverage counts unit, attach and flow runs together: the flows step builds the Go code with `-cover` and runs
 # the flows with GOCOVERDIR set. An app writes its coverage only when it exits cleanly: a flow stops a server with
 # an interrupt (Ctrl-C), and the app returns from main on one.
-# A behavior test a split task leaves red until its last part is named in FLOWS_PENDING, one test name per line; its
-# step (attach or flows) expects it to fail, and fails once it passes until its line is taken off. Coverage below
-# COVERAGE_MIN always fails.
+# Every test passes: none is left red or pending. An e2e test (one that travels a milestone's flow) runs on the installed
+# app, in the flows step. Coverage below COVERAGE_MIN always fails.
 version: '3'
 
 silent: true
@@ -28,7 +27,6 @@ vars:
   TEST_TIMEOUT: 10m
   WEB_DIR: web # the folder holding the web page's package.json
   COVERAGE_EXCLUDE: /cmd/ # Go file paths left out of the coverage number: wiring with no behaviour
-  FLOWS_PENDING: flows-pending.txt # behavior tests a split task leaves red until its last part
 
 env:
   MODE: '{{.MODE}}'
@@ -36,7 +34,6 @@ env:
   TEST_TIMEOUT: '{{.TEST_TIMEOUT}}'
   WEB_DIR: '{{.WEB_DIR}}'
   COVERAGE_EXCLUDE: '{{.COVERAGE_EXCLUDE}}'
-  FLOWS_PENDING: '{{.FLOWS_PENDING}}'
 
 tasks:
   fast:

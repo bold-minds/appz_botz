@@ -46,17 +46,17 @@ class TestFinish(unittest.TestCase):
         self.assertEqual(code, 0, lines)
         self.assertEqual(lines, [
             "Report: case/tasks/T2/report.md",
-            f"Branch: task/m1-t2 in {wt}, from milestone/m1 at 67a3bceca2db",
-            "Commit: db1332c972a7 M1 T2: 01-1, 01-2: add a thing and show the counts",
+            f"Branch: task/m1-t2 in {wt}, from milestone/m1 at 5b33045f7ebe",
+            "Commit: 294e4639d573 M1 T2: 01-1, 01-2: add a thing and show the counts",
             "Pushed: no",
             "Tests: 2: TestAddCountsOneMore, TestShowListsMostFirst",
             "Units: 3: counts/, commands/, cmd/tally/",
             "Lines: 264 changed, estimate about 250",
-            "Standard checks: passed on db1332c972a7",
+            "Standard checks: passed on 294e4639d573",
             "check-code.py: FAILS: 0",
             "Ready: yes"])
         report = read(os.path.join(self.dir, "case", "tasks", "T2", "report.md"))
-        self.assertIn("\n## Built\nBranch: `task/m1-t2` from `milestone/m1` at `67a3bce", report)
+        self.assertIn("\n## Built\nBranch: `task/m1-t2` from `milestone/m1` at `5b33045", report)
         self.assertIn("- `counts/counts.go`: +47 -0\n- `counts/counts_test.go`: +65 -0\n", report)
         self.assertIn("Lines: 264 changed (+248 -16), less the standard's own files; estimate about 250\n", report)
         code, again = self.finish(e)

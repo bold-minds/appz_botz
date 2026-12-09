@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Check write-code's work on one task: its branch and one commit in their own worktree, never pushed; the task's
-behavior tests written first and seen failing on their own check, then passing (or staying red in a split part that
-says so); every package or file of code the task adds or changes covered by unit tests that were red before its code
+"""Check write-code's work on one task: its branch and one commit in their own worktree, never pushed; a scenario
+task's behavior tests written first and seen failing on their own check, then passing; the last stage's e2e task
+writes its e2e and chaos tests after the code exists (no Red), each passing on the commit; none is left red or
+pending; every package or file of code the task adds or changes covered by unit tests that were red before its code
 and are green on the commit, at the standard's coverage minimum; nothing changed outside the components the task
 names; the standard checks passing on the commit; the report in its form.
 
@@ -20,7 +21,8 @@ Usage: python3 check-code.py <tasks folder> T<n> <plan folder> <N> <stories fold
 Fails, each FAIL line starting with its kind:
   - inputs:   each `Missing:` line --inputs gives;
   - form:     report.md not in the contract's form: `# Code: <app>, Milestone <N>, T<n>: <heading>`, then `## Behavior
-              tests` and `## Unit tests` (each ``- `<test or path>`: `<command>` `` with `Red:` and `Green:` lines; a
+              tests`, `## E2E tests` and `## Chaos tests` (when the task has any; their entries need only a Green
+              line) and `## Unit tests` (each ``- `<test or path>`: `<command>` `` with `Red:` and `Green:` lines; a
               unit's lines may be `none` when the task changes no code), `## Note` and `## Questions`
               (``- Q<n>: <question> Pick: <pick>``) when there are any, `## Built` (finish.py's) last; a title not the
               task's;
@@ -30,17 +32,18 @@ Fails, each FAIL line starting with its kind:
               `Claude-Session:` line, a claude.ai URL) or its author's name; an author or committer (name or email)
               other than the repo's `git config user.name` and `user.email`; a commit while a question is asked;
   - pushed:   the branch with an upstream, or a remote branch holding its commit;
-  - tests:    a behavior test the task names not in the report, named twice, or one it doesn't name there; a test not
-              in its file at the commit by its exact name (Go: `func <name>(`; else quoted);
-  - red:      a behavior test's Red line without a failure naming it, or naming the folder or file that holds it (a test
+  - tests:    a behavior or e2e test the task names not in the report, named twice, or one it doesn't name there; one
+              under the other's heading; a test not in its file at the commit by its exact name (Go: `func <name>(`;
+              else quoted);
+  - red:      a behavior test's Red line without a failure naming it (an e2e or chaos test has none), or naming the folder or file that holds it (a test
               of code not there yet fails to build, naming no test); a Red line, or a run, that is a build, compile or
               install error (an npm or astro build failing, a `Cannot find module`, a web server that didn't start)
               rather than the test's assertion, Go's `[build failed]` aside; the test, run by its command in a fresh
               checkout of <base> with the task's test files and the shared paths added, not failing on its own check:
-              exit 0, or no such line; a test that stays red in a split part and is not red on the commit;
-  - green:    a behavior test of a task that passes it, whose Green line has no pass of its name, or that run by its
-              command in a fresh checkout of the commit doesn't exit 0 with a line holding its name and a pass and
-              none holding it and a failure; a split part before the last whose Green line is not `pending`;
+              exit 0, or no such line;
+  - green:    a test (behavior, e2e or chaos) whose Green line has no pass of its name, or that run by its command in a fresh
+              checkout of the commit doesn't exit 0 with a line holding its name and a pass and none holding it and a
+              failure: no test is left red or `pending`;
   - units:    a changed file of code (not a test, not the standard's, not a settings file known by its name: `*.config.*`,
               `.*rc*`, `tsconfig*`; `.mts`, `.cts`, `.mjs`, `.cjs`, `.astro` and `.svelte` files are code) with no unit
               of its own in the report (a Go file's package, its folder, never a component's; any other file itself)
@@ -51,11 +54,10 @@ Fails, each FAIL line starting with its kind:
               task's test files and the shared paths added, not failing; or, on the commit, not passing;
   - coverage: the statements the task changed, as `validate.txt` counts them (its `Covered:` lines), covered below the
               standard's COVERAGE_MIN;
-  - others:   a changed file that holds another task's behavior tests; a line added to the pending file for a test the
-              task doesn't leave red, or taken off it for a test the task doesn't pass; a test the task leaves red
-              not named in the pending file at the commit, or one it passes still named;
-  - scope:    a changed path outside the components the task names (as components.md maps them at the commit), its
-              behavior tests' files, the shared paths, the pending file, components.md and, for the task that finds no
+  - others:   a changed file that holds another task's tests; a pending file (`flows-pending.txt`) at the commit: no
+              test is left pending;
+  - scope:    an e2e task that changes app code with no `## Note` saying which bug a journey found; a changed path outside the components the task names (as components.md maps them at the commit), its
+              tests' files, the shared paths, components.md and, for the task that finds no
               Taskfile.yml on <base>, the standard's files; a component the task names that components.md doesn't
               map; components.md not in its form, dropping a path or line <base>'s has, changing the line of a
               component the task doesn't name, or naming a path the commit lacks;
@@ -110,7 +112,8 @@ BUILD_ERROR = re.compile(
 ASSERTION = re.compile(r"\bexpect\(|\.to[A-Z]\w+\(|AssertionError|\bwant\b|\bgot\b", re.I)
 SESSION_LINK = re.compile(r"^Claude-Session:|claude\.ai/", re.I | re.M)
 MAKEFILES = ("Makefile", "makefile", "GNUmakefile")
-SECTIONS = ("Behavior tests", "Unit tests", "Note", "Questions", "Built")
+SECTIONS = ("Behavior tests", "E2E tests", "Chaos tests", "Unit tests", "Note", "Questions", "Built")
+PENDING = "flows-pending.txt"  # the pending-tests file the standard once had: no test is left pending, so none exists
 MAIN_CALL_LINES = 3  # the most lines of main()'s body that unit tests may leave: the call that starts the program
 MAX_LINES = 400 # the owner, November 19th, 2026: "Keep PRs under 400 lines of changes, tests included"
 TIMEOUT = 600
@@ -207,17 +210,19 @@ def parse_tests(rows, what, fails):
         if cur is not None and fm and cur[fm.group(1).lower()] is None:
             cur[fm.group(1).lower()] = fm.group(2)
             continue
-        fails.append(f"form: {what}: a line not ``- `<{'test' if what.startswith('Behavior') else 'path'}>`: "
+        fails.append(f"form: {what}: a line not ``- `<{'path' if what.startswith('Unit') else 'test'}>`: "
                      f"`<command>` ``, `  Red: <line>` or `  Green: <line>`: {l[:80]}")
-    for x in out:
-        if x["red"] is None or x["green"] is None:
-            fails.append(f"form: `{x['name']}` has no Red: or no Green: line")
+    for x in out:  # an e2e or chaos test is written after the code, so it has no Red line: only a Green one
+        late = what in ("E2E tests", "Chaos tests")
+        if (x["red"] is None and not late) or x["green"] is None:
+            fails.append(f"form: `{x['name']}` has no Red: or no Green: line" if not late else
+                         f"form: `{x['name']}` has no Green: line")
     return out, False
 
 
 def parse_report(text):
     """report.md as this check reads it, and its form FAILs."""
-    r = {"title": None, "tests": [], "units": [], "no_units": False, "note": "", "questions": [], "heads": []}
+    r = {"title": None, "tests": [], "e2e": [], "chaos": [], "units": [], "no_units": False, "note": "", "questions": [], "heads": []}
     fails = []
     lines = text.splitlines()
     first = next((l for l in lines if l.strip()), "")
@@ -239,9 +244,12 @@ def parse_report(text):
             secs[head].append(l.rstrip())
     want = [h for h in SECTIONS if h in r["heads"]]
     if r["heads"] != want or any(h not in r["heads"] for h in ("Behavior tests", "Unit tests", "Built")):
-        fails.append(f"form: the sections are {r['heads']}, not Behavior tests, Unit tests, Note and Questions when "
-                     f"there are any, and Built (finish.py writes it) in that order")
+        fails.append(f"form: the sections are {r['heads']}, not Behavior tests, E2E tests and Chaos tests when the "
+                     f"task has any, Unit tests, Note and Questions when there are any, and Built (finish.py writes "
+                     f"it) in that order")
     r["tests"], _ = parse_tests([l for l in secs.get("Behavior tests", []) if l.strip()], "Behavior tests", fails)
+    r["e2e"], _ = parse_tests([l for l in secs.get("E2E tests", []) if l.strip()], "E2E tests", fails)
+    r["chaos"], _ = parse_tests([l for l in secs.get("Chaos tests", []) if l.strip()], "Chaos tests", fails)
     r["units"], r["no_units"] = parse_tests([l for l in secs.get("Unit tests", []) if l.strip()], "Unit tests", fails)
     r["note"] = "\n".join(l for l in secs.get("Note", []) if l.strip())
     if "Note" in secs and not r["note"]:
@@ -526,18 +534,23 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
             fails.append(f"branch: {b}'s worktree isn't clean: the work is all in the one commit")
     base_rev = parent if count == 1 else tip
     own = list(task["tests"])
-    until = {x["name"]: x["until"] for x in task["behavior"]}
     own_files = {t["tests"][x]["file"] for x in own if x in t["tests"]}
     other_files = {v["file"] for k, v in t["tests"].items() if k not in own} - own_files
     taskfile = show(repo, head, "Taskfile.yml")
-    pending = var(taskfile, "FLOWS_PENDING", "flows-pending.txt")
     web = var(taskfile, "WEB_DIR", "web")
     cover_min = float(var(taskfile, "COVERAGE_MIN", "80"))
     rows = numstat(repo, base_rev, head)
     changed = [p for _, _, p in rows]
     std = standard_files(web)
     # behavior tests: named, in their files
-    named = [x["name"] for x in r["tests"]]
+    named = [x["name"] for x in r["tests"] + r["e2e"] + r["chaos"]]
+    for section, found, want in (("Behavior tests", r["tests"], {b["name"] for b in task["behavior"]}),
+                                 ("E2E tests", r["e2e"], {b["name"] for b in task["e2e"]}),
+                                 ("Chaos tests", r["chaos"], {b["name"] for b in task["chaos"]})):
+        for x in found:
+            if x["name"] in own and x["name"] not in want:
+                fails.append(f"tests: `{x['name']}` is not a {section[:-1].lower()}: tasks.md lists it under another "
+                             f"kind, so it goes under that `## ` heading, not `## {section}`")
     for x in own:
         if x not in named:
             fails.append(f"tests: `{x}`, which {tid} names, isn't in the report")
@@ -550,25 +563,25 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
         f = t["tests"].get(x, {}).get("file")
         if f and not holds_test(show(repo, head, f), x, f):
             fails.append(f"tests: `{x}` isn't in `{f}` at the commit by that name")
-    # red and green of the behavior tests, each run again
-    mine = [x for x in r["tests"] if x["name"] in own]
+    # every test the task writes passes on the commit; a behavior test was also red before its code, while an e2e or
+    # chaos test is written last, after the code, so it has no Red (the e2e task)
+    mine = [x for x in r["tests"] + r["e2e"] + r["chaos"] if x["name"] in own]
+    first = [x for x in r["tests"] if x["name"] in own]
     shared_now = parse_components(show(repo, head, "components.md"))[1]
-    for x in mine:
+    for x in first:
         if not fails_own(x["red"] or "", x["name"], t["tests"].get(x["name"], {}).get("file", "")):
             fails.append(f"red: `{x['name']}`'s Red line doesn't show it failing: {(x['red'] or '')[:70]}")
         if build_failure([x["red"] or ""]):
             fails.append(f"red: `{x['name']}`'s Red line is a build or install error, not the test failing on its own "
                          f"check: {(x['red'] or '')[:70]}")
-        if until.get(x["name"]):
-            if (x["green"] or "") != "pending":
-                fails.append(f"green: `{x['name']}` stays red until {until[x['name']]}: its Green line is `pending`")
-        elif not says(x["green"] or "", x["name"], PASS_WORD) or says(x["green"] or "", x["name"], FAIL_WORD):
+    for x in mine:
+        if not says(x["green"] or "", x["name"], PASS_WORD) or says(x["green"] or "", x["name"], FAIL_WORD):
             fails.append(f"green: `{x['name']}`'s Green line doesn't show it passing: {(x['green'] or '')[:70]}")
     try:
-        if mine:
+        if first:
             with Checkout(repo, base_rev) as co:
                 add_files(repo, head, co, sorted(own_files) + shared_now)
-                for x in mine:
+                for x in first:
                     code, out = run(x["command"], co)
                     on_check = [l for l in out if fails_own(l, x["name"], t["tests"][x["name"]]["file"])
                            and not build_failure([l])]
@@ -580,20 +593,20 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
                         fails.append(f"red: `{x['name']}`, run by its command on {base} with the task's tests added, "
                                      f"fails on a build or install error, not on its own check: "
                                      f"{build_failure(out)[:80]}")
+        if mine:
             with Checkout(repo, head) as co:
                 for x in mine:
                     code, out = run(x["command"], co)
-                    if until.get(x["name"]):
-                        if code == 0 or not any(fails_own(l, x["name"], t["tests"][x["name"]]["file"]) for l in out):
-                            fails.append(f"red: `{x['name']}` stays red until {until[x['name']]}, but on the commit "
-                                         f"it doesn't fail on its own check (exit {code})")
-                    elif code != 0 or not any(says(l, x["name"], PASS_WORD) for l in out) or \
+                    if code != 0 or not any(says(l, x["name"], PASS_WORD) for l in out) or \
                             any(says(l, x["name"], FAIL_WORD) for l in out):
                         fails.append(f"green: `{x['name']}`, run by its command on the commit, doesn't pass "
                                      f"(exit {code}): {(out[-1] if out else 'no output')[:80]}")
         # the unit tests
-        skip = std | {".gitignore", "components.md", pending}
+        skip = std | {".gitignore", "components.md"}
         code_files = [p for p in changed if is_code(p) and p not in own_files and p not in skip]
+        if task["e2e_task"] and code_files and not r["note"]:
+            fails.append(f"scope: {tid}, an e2e task, changes app code ({', '.join(f'`{p}`' for p in code_files[:3])}): "
+                         f"only to fix a bug a journey found, and `## Note` says which")
         units = r["units"]
         at_commit = git(repo, "ls-tree", "-r", "--name-only", head)[1].splitlines()
         for p in code_files:
@@ -642,30 +655,15 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
                                      f"tested function (`run(args, …) error`) and let `main()` only call it")
     except RuntimeError as e:
         fails.append(f"red: {e}")
-    # others: no other task's behavior tests, and the pending file only for what the task leaves red or passes
+    # others: no other task's tests, and no pending file
     for p in changed:
         if p in other_files:
             whose = [k for k, v in t["tests"].items() if v["file"] == p]
             fails.append(f"others: `{p}` holds {', '.join(f'`{w}`' for w in whose[:2])}, another task's test: "
                          f"{tid} never changes it")
-    red_tests = {x for x in own if until.get(x)}
-    pass_tests = set(own) - red_tests
-    names_at = {l.strip() for l in (show(repo, head, pending) or "").splitlines() if l.strip()}
-    if pending in changed:
-        diff = git(repo, "diff", f"{base_rev}..{head}", "--", pending)[1].splitlines()
-        added = [l[1:].strip() for l in diff if l.startswith("+") and not l.startswith("+++")]
-        gone = [l[1:].strip() for l in diff if l.startswith("-") and not l.startswith("---")]
-        for x in (a for a in added if a and a not in red_tests):
-            fails.append(f"others: {tid} adds `{x}` to {pending}: only a behavior test the task leaves red is named "
-                         f"there")
-        for x in (g for g in gone if g and g not in pass_tests):
-            fails.append(f"others: {tid} takes `{x}` off {pending}: only a behavior test the task makes pass comes "
-                         f"off")
-    for x in sorted(red_tests):
-        if x not in names_at:
-            fails.append(f"others: {pending} doesn't name `{x}`, a behavior test {tid} leaves red")
-    for x in sorted(pass_tests & names_at):
-        fails.append(f"others: {pending} still names `{x}`, which {tid} makes pass")
+    if show(repo, head, PENDING) is not None:  # no test is left pending: each is green by the end of its own task
+        fails.append(f"others: `{PENDING}` is at the commit: no test is left red or pending, each is green by the end "
+                     f"of its task")
     # scope
     had = show(repo, base_rev, "components.md")
     before, before_shared, _ = parse_components(had) if had is not None else ({}, [], [])
@@ -706,7 +704,7 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
     installs = show(repo, base_rev, "Taskfile.yml") is None  # the task that finds no standard installs it
     theirs = (std | {".gitignore"}) if installs else set()
     for p in changed:
-        if not (under(p, roots) or p in own_files or p in theirs or p in (pending, "components.md")):
+        if not (under(p, roots) or p in own_files or p in theirs or p == "components.md"):
             fails.append(f"scope: {tid} changes `{p}`, outside the components it names ("
                          + ", ".join(f"`{c[1]}`" for c in mine_c) + "), its behavior tests, the shared paths and, for "
                          "the task that installs the standard, the standard's files")

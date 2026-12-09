@@ -19,7 +19,8 @@ Otherwise reads <tasks folder>/T<n>/pr.md and prints each FAIL, one check per ru
   title:       pr.md is there and its first line is `M<N> T<n>: <the task's name>` (`, part <k> of <m>` for a part)
   numbers:     the changed lines and the estimate are said and are the report's, 400 is said as the limit; any
                `<k> behavior tests` or `<j> units` said are the report's counts
-  tests:       each behavior test of the report is named on a line with the scenario tasks.md gives it; each unit by path
+  tests:       each behavior test of the report is named on a line with the scenario tasks.md gives it, each e2e test
+               with its flow, each chaos test with its scenario; each unit by path
   components:  each component the task names is mentioned
   claims:      each file or folder named in backticks (outside Not in this PR) is one the diff changes
   private:     no session link, no attribution line, no home-folder or worktree path, no name or email of a commit's
@@ -95,7 +96,7 @@ def inputs(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base
 # ---- the report -----------------------------------------------------------------------------------------------------
 def report_of(text):
     """What pr.md's numbers rest on, from write-code's report.md: tests, units, note, built."""
-    r = {"tests": [], "units": [], "note": False, "commit": None, "base": None, "branch": None, "rows": [],
+    r = {"tests": [], "late": [], "units": [], "note": False, "commit": None, "base": None, "branch": None, "rows": [],
          "lines": None, "estimate": None, "worktree": None}
     head = None
     for l in text.splitlines():
@@ -106,6 +107,8 @@ def report_of(text):
         m = re.match(r"^- `([^`]+)`: ", l)
         if m and head == "Behavior tests":
             r["tests"].append(m.group(1))
+        elif m and head in ("E2E tests", "Chaos tests"):
+            r["late"].append(m.group(1))
         elif m and head == "Unit tests" and m.group(1) != "none":
             r["units"].append(m.group(1))
         elif head == "Built":
@@ -198,6 +201,12 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
         if b["name"] in rep["tests"] and not any(f"`{b['name']}`" in l and re.search(
                 r"(?<![\w-])" + re.escape(b["for"]) + r"(?![\w-])", l.replace(f"`{b['name']}`", "")) for l in lines):
             fails.append(f"tests: behavior test `{b['name']}` isn't named with its scenario, {b['for']}, on one line")
+    for kind, name, what in [("e2e", b["name"], b["flow"]) for b in task["e2e"]] + \
+            [("chaos", b["name"], b["for"]) for b in task["chaos"]]:
+        if name in rep["late"] and not any(f"`{name}`" in l and re.search(
+                r"(?<![\w-])" + re.escape(what) + r"(?![\w-])", l.replace(f"`{name}`", "")) for l in lines):
+            fails.append(f"tests: {kind} test `{name}` isn't named with its {'flow' if kind == 'e2e' else 'scenario'}, "
+                         f"{what}, on one line")
     for u in rep["units"]:
         if f"`{u}`" not in text:
             fails.append(f"tests: unit `{u}` isn't named")

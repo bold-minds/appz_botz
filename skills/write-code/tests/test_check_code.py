@@ -96,14 +96,6 @@ class Trial:
 
 BUILT = "\n## Built"
 TASK = "M1 T2: 01-1, 01-2: add a thing and show the counts"
-BASE_PENDING = "TestSomeoneElses\n"
-
-
-def pending_in_base(repo):
-    write(os.path.join(repo, "flows-pending.txt"), BASE_PENDING)
-    setup.git(repo, "add", "-A")
-    setup.git(repo, "commit", "-q", "-m", "A red test of another task", when="2026-12-09T10:00:00+00:00")
-
 
 def code_in_base(repo):
     setup.copy_tree(os.path.join(HERE, "fixtures", "repos", "added-early"), repo)
@@ -180,8 +172,8 @@ def scenario_breaks(t):
         ("another task's behavior test changed",
          lambda: t.recommit({"flows/skeleton_test.go": t.wtfile("flows/skeleton_test.go") + "\n// more\n"}),
          {"others", "scope"}, "others: `flows/skeleton_test.go` holds `TestTallyOpens`, another task's test"),
-        ("a line added to the pending file",
-         lambda: t.recommit({"flows-pending.txt": "TestMore\n"}), {"others"}, "others: T2 adds `TestMore`"),
+        ("a pending file at the commit (no test is left red or pending)",
+         lambda: t.recommit({"flows-pending.txt": "TestMore\n"}), {"others", "scope"}, "others: `flows-pending.txt` is at the"),
         ("a path outside the task's components", lambda: t.recommit({"notes.txt": "later\n"}), {"scope"}, None),
         ("components.md without a component the task names",
          lambda: t.recommit({"components.md": t.wtfile("components.md").replace("- `counts` in `Tally`: `counts/`\n",
@@ -210,8 +202,6 @@ def scenario_breaks(t):
                                                                                  "`commands/`, `cmd/tally/`, `docs/`"),
                               "docs/README.md": "docs\n"})), {"scope"},
          "scope: components.md changes the line for `commands`"),
-        ("a line taken off the pending file of another task's test",
-         lambda: t.revalidate(), {"others"}, "others: T2 takes `TestSomeoneElses` off flows-pending.txt"),
         ("past 1.5 times the estimate, no note",
          lambda: t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// more\n" * 125}), {"lines"}, None),
         ("past 1.5 times the estimate, with a note, passing",
@@ -336,34 +326,30 @@ def skeleton_breaks(t):
     ]
 
 
-def split_breaks(t):
-    """T2 declared the first part of a split task whose behavior tests stay red until the last part, T3: the commit
-    is the right commit of the whole task, so its tests pass."""
-    def retitle():
-        t.swap(t.report, "T2: 01-1, 01-2: add a thing and show the counts", "T2: 01-1, 01-2: add a thing and show the "
-               "counts, part 1 of 2")
-        t.git("commit", "-q", "--amend", "-m", TASK + ", part 1 of 2")
-        t.revalidate()
-
-    def split():
-        t.retask("### T2: 01-1, 01-2: add a thing and show the counts\n",
-                 "### T2: 01-1, 01-2: add a thing and show the counts, part 1 of 2\n")
-        t.retask("01-1\n- `TestShowListsMostFirst`", "01-1; red until T3\n- `TestShowListsMostFirst`")
-        t.retask("`: 01-2\nComponents: `commands` in `Tally`, `counts` in `Tally`", "`: 01-2; red until T3\n"
-                 "Components: `commands` in `Tally`, `counts` in `Tally`")
-        t.retask("### T3: 01-3: counts kept between runs\nBuilds: the counts kept in one file, so tally show still "
-                 "lists them the next time it is run\nBehavior tests:\n- `TestAddAndShow` in "
-                 "`flows/add_and_show_test.go`: 01-3\nComponents: `counts` in `Tally`\nLines: about 90\nWaits on: T1, T2",
-                 "### T3: 01-1, 01-2: add a thing and show the counts, part 2 of 2\nBuilds: showing the counts\n"
-                 "Behavior tests:\n- `TestAddCountsOneMore` in `attach/add_and_show_test.go`: 01-1\n"
-                 "- `TestShowListsMostFirst` in `attach/add_and_show_test.go`: 01-2\nComponents: `commands` in "
-                 "`Tally`\nLines: about 90\nWaits on: T1, T2\n\n### T4: 01-3: counts kept between runs\nBuilds: the "
-                 "counts kept in one file, so tally show still lists them the next time it is run\nBehavior tests:\n"
-                 "- `TestAddAndShow` in `flows/add_and_show_test.go`: 01-3\nComponents: `counts` in `Tally`\n"
-                 "Lines: about 90\nWaits on: T1, T2, T3")
+def e2e_breaks(t):
+    """T4, the last stage's e2e task: its test is written after the code, so it has no Red line, and it passes."""
+    wrong = "TestAddTwiceThenShow`: `task install"
     return [
-        ("a split part before the last whose test passes on the commit", lambda: (split(), retitle()),
-         {"red", "green", "others"}, "red: `TestAddCountsOneMore` stays red until T3, but on the commit"),
+        ("an e2e test with a Red line is still fine", lambda: t.swap(
+            t.report, "  Green: --- PASS: TestAddTwiceThenShow", "  Red: --- FAIL: TestAddTwiceThenShow\n  Green: "
+            "--- PASS: TestAddTwiceThenShow"), set(), None),
+        ("an e2e test with no Green line", lambda: t.swap(t.report, "  Green: --- PASS: TestAddTwiceThenShow (0.00s)\n",
+                                                           ""), {"form", "green"}, "form: `TestAddTwiceThenShow` has no"),
+        ("an e2e test that fails on the commit",
+         lambda: t.recommit({"flows/journey_test.go": t.wtfile("flows/journey_test.go").replace(
+             'cmd := exec.Command("tally", args...)', 'cmd := exec.Command("tally", "nothing")')}), {"green"},
+         "green: `TestAddTwiceThenShow`, run by its command on the commit"),
+        ("an e2e test in the report under Behavior tests",
+         lambda: t.swap(t.report, "## Behavior tests\nnone\n\n## E2E tests\n", "## Behavior tests\n"),
+         {"tests", "form", "red"},
+         "tests: `TestAddTwiceThenShow` is not a behavior test"),
+        ("a test of the task missing from the report",
+         lambda: write(t.report, read(t.report).replace("## E2E tests\n- `TestAddTwiceThenShow`", "## E2E tests\n- `Other`")
+                       .replace("TestAddTwiceThenShow$", "Other$")), {"tests"},
+         "tests: `TestAddTwiceThenShow`, which T4 names, isn't in the report"),
+        ("app code changed in an e2e task with no note",
+         lambda: t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// a fix\n"}), {"scope", "units"},
+         "scope: T4, an e2e task, changes app code"),
     ]
 
 
@@ -391,15 +377,13 @@ class TestCheckCode(unittest.TestCase):
                 t.close()
 
     def test_scenario(self):
-        self.run_rows("scenario-skeleton-merged", scenario_breaks,
-                      {"a line taken off the pending file of another task's test": pending_in_base,
-                       "the task's code already on the base": code_in_base})
+        self.run_rows("scenario-skeleton-merged", scenario_breaks, {"the task's code already on the base": code_in_base})
 
     def test_skeleton(self):
         self.run_rows("skeleton-empty-repo", skeleton_breaks)
 
-    def test_split_part(self):
-        self.run_rows("scenario-skeleton-merged", split_breaks)
+    def test_e2e_task(self):
+        self.run_rows("e2e-task", e2e_breaks)
 
 
 class TestBuildFailure(unittest.TestCase):

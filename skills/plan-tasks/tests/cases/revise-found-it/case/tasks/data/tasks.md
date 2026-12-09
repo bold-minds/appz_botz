@@ -43,3 +43,15 @@ Behavior tests:
 Components: `screens` in `Board`, `items client` in `Board`, `routes` in `Items program`, `items` in `Items program`
 Lines: about 170
 Waits on: T1, T2, T3
+
+### T6: e2e: add and see
+Builds: the add-and-see journeys, written last once every scenario works: an item added with its photo at the top of In the box, and adding again after the server was down
+E2E tests:
+- `add-and-see: an item added with its photo is the first thing In the box shows` in `e2e/journey-box.spec.js`: `add-and-see` through 01-1, 02-2; point 01-1, 02-2
+- `add-and-see: after the server was down, the same person adds an item without a photo` in `e2e/journey-down.spec.js`: `add-and-see` through 01-4, 01-2; point 01-4; recovers 01-4
+Components: `screens` in `Board`, `routes` in `Items program`
+Lines: about 120
+Waits on: T1, T2, T3, T4, T5
+
+## Failures
+- 01-4: recovered by `add-and-see: after the server was down, the same person adds an item without a photo`

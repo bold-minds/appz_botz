@@ -41,10 +41,10 @@ class TasksPage(unittest.TestCase):
         p, page = self.build()
         self.assertEqual(p.returncode, 0, p.stderr)
         order = re.search(r'<ol class="order">(.*?)</ol>', page, re.S).group(1)
-        self.assertEqual(re.findall(r'<a class="tid" href="#(t\d)">', order), ["t1", "t2", "t3", "t4", "t5"])
-        self.assertEqual(len(re.findall(r'<li class="task ', page)), 5)
+        self.assertEqual(re.findall(r'<a class="tid" href="#(t\d)">', order), ["t1", "t2", "t3", "t4", "t5", "t6"])
+        self.assertEqual(len(re.findall(r'<li class="task ', page)), 6)
         self.assertEqual(re.findall(r'<li class="task (\w+)"', page), ["skeleton", "scenario", "scenario", "scenario",
-                                                                         "scenario"])
+                                                                         "scenario", "e2e"])
         self.assertEqual(len(re.findall(r'<span class="sid">', page)), 6)
         self.assertIn("Given &quot;Grey wool scarf&quot; was added after &quot;Blue umbrella&quot;, When anyone opens "
                       "the board, Then &quot;Grey wool scarf&quot; is listed first", page)
@@ -58,13 +58,23 @@ class TasksPage(unittest.TestCase):
 
     def test_card(self):
         _, page = self.build()
-        card = re.search(r'<li class="task scenario" id="t5">(.*?)</li></ol>', page, re.S).group(1)
+        card = re.search(r'<li class="task scenario" id="t5">(.*?)</li>\n<li class="task', page, re.S).group(1)
         self.assertIn("about 170 lines", card)
         self.assertIn("in-the-box: the newest item is listed first", card)
         self.assertIn("e2e/in-the-box.spec.js", card)
         self.assertIn('<span class="nm">items client</span><span class="in"> in Board</span>', card)
         self.assertIn('href="#t3"', card)
         self.assertIn("Grey wool scarf", card)
+
+    def test_e2e_and_failures_shown(self):
+        _, page = self.build()
+        card = re.search(r'<li class="task e2e" id="t6">(.*?)</li></ol>', page, re.S).group(1)
+        self.assertIn("Last stage", page)
+        self.assertIn("E2E tests it writes", card)
+        self.assertIn("add-and-see", card)
+        self.assertIn('<span class="pt">01-4</span> → <span class="st">01-2</span>', card)
+        self.assertIn("recovers 01-4", card)
+        self.assertIn("Recovered by", page)
 
     def test_skeleton_card(self):
         _, page = self.build()
@@ -78,18 +88,19 @@ class TasksPage(unittest.TestCase):
             p = os.path.join(d, "tasks.md")
             text = read(p)
             i = text.index("### T5:")
-            box = text[i:]
+            box = text[i:text.index("### T6:")]
             first = box.replace("### T5: 02-1, 02-2: see what's in the box", "### T5: 02-1, 02-2: see what's in the "
-                                "box, part 1 of 2").replace("02-1\n", "02-1; red until T6\n").replace(
-                "02-2\n", "02-2; red until T6\n")
+                                "box, part 1 of 2")
+            first = first[:first.index("Behavior tests:")] + first[first.index("Components:"):]
             second = box.replace("### T5: 02-1, 02-2: see what's in the box", "### T6: 02-1, 02-2: see what's in the "
                                  "box, part 2 of 2").replace("Waits on: T1, T2, T3", "Waits on: T1, T5")
             with open(p, "w", encoding="utf-8") as f:
-                f.write(text[:i] + first.rstrip("\n") + "\n\n" + second)
+                f.write(text[:i] + first.rstrip("\n") + "\n\n" + second.rstrip("\n") + "\n\n" + text[text.index("### T6:"):]
+                        .replace("### T6:", "### T7:"))
         _, page = self.build(split)
-        self.assertEqual(re.findall(r'<li class="task (\w+)"', page)[-2:], ["part", "part"])
+        self.assertEqual(re.findall(r'<li class="task (\w+)"', page)[-3:], ["part", "part", "e2e"])
         self.assertIn("Part 1 of 2", page)
-        self.assertIn("red until T6", page)
+        self.assertIn("Its tests are in the last part.", page)
         self.assertIn('<li class="task part" id="t6">', page)
 
     def test_defaults_shown(self):

@@ -26,3 +26,11 @@ Behavior tests:
 Components: `counts` in `Tally`
 Lines: about 90
 Waits on: T1, T2
+
+### T4: e2e: add and show
+Builds: the add-and-show journey, written last once every scenario works
+E2E tests:
+- `TestAddTwiceThenShow` in `flows/journey_test.go`: `add-and-show` through 01-1, 01-2; point 01-1, 01-2
+Components: `commands` in `Tally`
+Lines: about 60
+Waits on: T1, T2, T3

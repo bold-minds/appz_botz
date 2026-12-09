@@ -1,3 +1,3 @@
 {"kind": "draft", "timeout_s": 900, "milestone": 1, "plan": "case/plan", "stories": "case/stories", "system": "case/system",
  "requirements": "case/requirements", "round": "case/design/round-1", "folder": "case/tasks",
- "contains": ["skeleton"], "absent": ["chaos", "performance", "load test", "unit test"]}
+ "contains": ["skeleton"], "absent": ["performance", "load test", "unit test"]}

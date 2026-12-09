@@ -13,15 +13,14 @@
 #   TEST_TIMEOUT      the longest a Go test run may take
 #   WEB_DIR           the folder holding the web page's package.json
 #   COVERAGE_EXCLUDE  a regex of Go file paths left out of the coverage number (wiring with no behaviour)
-#   FLOWS_PENDING     a file naming the behavior tests (attach or flow) still expected to fail, one per line: a split
-#                     task's first part writes them red, its last part takes them off
 #   CHECKS_TOOLS      where pinned tools are installed when not already on the PATH
 #
 # Stacks: Go when go.mod is at the root; web (an Astro project, with Svelte for the interactive parts, built and run as
 # a program of its own, never embedded in a Go program) when $WEB_DIR/package.json exists. A step
 # runs only the checks of the stacks the repo has, and shows each missing stack as skipped, with the reason.
 # Test kinds: unit tests carry no build tag; behavior tests of real components together start with
-# `//go:build attach`, of the installed app with `//go:build flow`; web unit tests are *.test.ts under tests/ or
+# `//go:build attach`, of the installed app with `//go:build flow` (an e2e test, which travels a milestone's flow, runs on
+# the installed app too); web unit tests are *.test.ts under tests/ or
 # src/ (a component's test beside it: Foo.astro, Foo.svelte, Foo.test.ts), web behavior tests run under the
 # playwright.config.ts in $WEB_DIR. Flows run the build `task install` puts in a folder of this run's own, its
 # bin/ first on the PATH; Go code is built with coverage, so the coverage step counts flow runs too.
@@ -34,7 +33,6 @@ COVERAGE_MIN="${COVERAGE_MIN:-80}"
 TEST_TIMEOUT="${TEST_TIMEOUT:-10m}"
 WEB_DIR="${WEB_DIR:-web}"
 COVERAGE_EXCLUDE="${COVERAGE_EXCLUDE:-/cmd/}"
-FLOWS_PENDING="${FLOWS_PENDING:-flows-pending.txt}"
 CHECKS_TOOLS="${CHECKS_TOOLS:-${XDG_CACHE_HOME:-$HOME/.cache}/checks}"
 
 # Pinned tools. Go's own version comes from go.mod.
@@ -371,9 +369,8 @@ step_part() {
   fi
 }
 
-# A behavior test of real components together (a Go test file tagged attach) that a split task leaves red is named in
-# $FLOWS_PENDING like a flow test: here it must still fail, and once it passes the step fails until its line is taken
-# off (judge_flows, below).
+# A behavior test of real components together (a Go test file tagged attach) must pass, as every test does (judge_flows,
+# below).
 go_attach() {
   local pkgs log rc results
   mkdir -p "$STATE"
@@ -407,19 +404,13 @@ step_attach() {
 }
 
 # ---- flows --------------------------------------------------------------------------------------------------------
-# A behavior test a split task left red is named in $FLOWS_PENDING: there it must still fail, and once it passes the
-# step fails until its line is taken off, so the list only ever names tests that are red.
+# Every test passes: no test is expected to fail, nothing is left pending.
 
-pending_names() { [ -f "$FLOWS_PENDING" ] && grep -vE '^\s*(#|$)' "$FLOWS_PENDING" | sed 's/[[:space:]]*$//'; }
-is_pending() { pending_names | grep -qxF "$1"; }
-
-# judge_flows <results>: each line "PASS <name>" or "FAIL <name>"; fails on an unexpected result.
+# judge_flows <results>: each line "PASS <name>" or "FAIL <name>"; fails on any FAIL.
 judge_flows() {
   local status name bad=0
   while read -r status name; do
-    if is_pending "$name"; then
-      if [ "$status" = PASS ]; then echo "$name passes now: take it off $FLOWS_PENDING"; bad=1; else info "red, as $FLOWS_PENDING expects: $name"; fi
-    elif [ "$status" = FAIL ]; then
+    if [ "$status" = FAIL ]; then
       echo "$name fails"
       bad=1
     fi
@@ -468,27 +459,13 @@ web_flows() {
   judge_flows "$results"
 }
 
-# Every name in $FLOWS_PENDING is a behavior test (attach or flow) this run ran.
-pending_known() {
-  local name bad=0
-  while IFS= read -r name; do
-    cat "$STATE"/*.results 2>/dev/null | grep -qE "^(PASS|FAIL) $(printf '%s' "$name" | sed 's/[][\.*^$/]/\\&/g')$" ||
-      { echo "$FLOWS_PENDING names $name, which no behavior test is"; bad=1; }
-  done < <(pending_names)
-  return "$bad"
-}
-
 step_flows() {
   local any=""
   rm -f "$STATE/go-flow.results" "$STATE/web-flow.results"
   has_go && [ -n "$(tagged_pkgs flow)" ] && any=1
   has_web && [ -n "$(playwright_config)" ] && any=1
   if [ -z "$any" ]; then
-    if [ -n "$(pending_names)" ]; then
-      check "flows: $FLOWS_PENDING names only behavior tests" pending_known
-    else
-      skip "flows" "no Go test file starts with //go:build flow and no playwright.config in $WEB_DIR"
-    fi
+    skip "flows" "no Go test file starts with //go:build flow and no playwright.config in $WEB_DIR"
     return
   fi
   check "flows: the build installed with coverage (task install)" flows_install
@@ -498,7 +475,6 @@ step_flows() {
     check "web: built for the flows (astro build)" in_web "$(web_bin astro)" build
     check "web: flows (playwright, on the built page and the installed build)" web_flows
   fi
-  check "flows: $FLOWS_PENDING names only behavior tests" pending_known
 }
 
 # ---- fast ---------------------------------------------------------------------------------------------------------

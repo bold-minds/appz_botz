@@ -65,6 +65,8 @@ def stories(folder):
 def kind(x):
     if x["skeleton"]:
         return "skeleton", "Setup"
+    if x["e2e_task"]:
+        return "e2e", "Last stage"
     if x["part"]:
         return "part", f"Part {x['part'][0]} of {x['part'][1]}"
     return "scenario", "Scenarios" if len(x["scenarios"]) > 1 else "Scenario"
@@ -73,9 +75,9 @@ def kind(x):
 def render(t, words, app_colour):
     app, n = t["app"] or "the app", t["n"]
     tasks = t["tasks"]
-    passing = {b["for"] for x in tasks for b in x["behavior"] if b["for"] != "skeleton" and not b["until"]}
+    passing = {b["for"] for x in tasks for b in x["behavior"] if b["for"] != "skeleton"}
     title = f"The tasks for {app}, Milestone {n}" if n is not None else f"The tasks for {app}"
-    meta = (f'{len(tasks)} task{"s" if len(tasks) != 1 else ""} · {len(t["tests"])} behavior test'
+    meta = (f'{len(tasks)} task{"s" if len(tasks) != 1 else ""} · {len(t["tests"])} test'
             f'{"s" if len(t["tests"]) != 1 else ""} · {len(passing)} scenario{"s" if len(passing) != 1 else ""}')
 
     def chips(ids_):
@@ -93,6 +95,8 @@ def render(t, words, app_colour):
                      f'<span class="ln">{e(lines)}</span></li>')
         if x["skeleton"]:
             proves = '<p class="none">No scenario yet: the app is set up and opens at its address.</p>'
+        elif x["e2e_task"]:
+            proves = '<p class="none">No scenario of its own: the journeys across them, written last.</p>'
         else:
             rows = "".join(f'<li><span class="sid">{e(s)}</span><p class="said">{e(words.get(s, ""))}</p></li>'
                            for s in x["scenarios"])
@@ -100,9 +104,23 @@ def render(t, words, app_colour):
         tests = []
         for b in x["behavior"]:
             what = "the app opens" if b["for"] == "skeleton" else b["for"]
-            until = f'<span class="for red">red until {e(b["until"])}</span>' if b["until"] else ""
             tests.append(f'<li><code class="tn">{e(b["name"])}</code><p class="tf"><span class="file">{e(b["file"])}'
-                         f'</span><span class="for sc">{e(what)}</span>{until}</p></li>')
+                         f'</span><span class="for sc">{e(what)}</span></p></li>')
+        journeys = []
+        for b in x["e2e"]:
+            steps = " → ".join(f'<span class="{"pt" if s in b["point"] else "st"}">{e(s)}</span>'
+                               for s in b["through"])
+            back = f'<span class="for red">recovers {e(b["recovers"])}</span>' if b["recovers"] else ""
+            journeys.append(f'<li><code class="tn">{e(b["name"])}</code><p class="tf"><span class="file">'
+                            f'{e(b["file"])}</span><span class="for sc">{e(b["flow"])}</span>{back}</p>'
+                            f'<p class="tf">{steps}</p></li>')
+        chaos = "".join(f'<li><code class="tn">{e(b["name"])}</code><p class="tf"><span class="file">{e(b["file"])}'
+                        f'</span><span class="for red">chaos: {e(b["for"])}</span></p></li>' for b in x["chaos"])
+        later = "" if not (x["part"] and x["part"][0] < x["part"][1]) else \
+            '<p class="none">Its tests are in the last part.</p>'
+        e2e = f'<h4>E2E tests it writes (the point of each underlined)</h4><ul class="tests">{"".join(journeys)}</ul>' \
+            if journeys else ""
+        e2e += f'<h4>Chaos tests it writes</h4><ul class="tests">{chaos}</ul>' if chaos else ""
         comps = "".join(f'<span class="comp"><span class="nm">{e(c)}</span><span class="in"> in {e(s)}</span></span>'
                         for s, c in x["comps"])
         cards.append(f'''
@@ -112,13 +130,21 @@ def render(t, words, app_colour):
   <p class="builds">{inline(cap(x["fields"].get("Builds", "")))}</p>
   <h4>What it proves</h4>
   {proves}
-  <h4>Behavior tests it writes</h4>
-  <ul class="tests">{"".join(tests)}</ul>
+  {f'<h4>Behavior tests it writes</h4><ul class="tests">{"".join(tests)}</ul>' if tests else later}
+  {e2e}
   <h4>Components it touches</h4>
   <p class="comps">{comps}</p>
   <dl class="wb"><div><dt>Waits on</dt><dd>{chips(x["waits"])}</dd></div></dl>
 </li>''')
 
+    failures = ""
+    if t["failures"]:
+        rows = "".join(f'<li><span class="what">{e(f["scenario"])}</span><span class="why">'
+                       + (f'Recovered by <span class="nm">{e(f["test"])}</span>' if f["test"] else
+                          f'No way on yet: asked in {e(f["question"])}') + '</span></li>' for f in t["failures"])
+        failures = ('<h2 id="failures">Where it can go wrong</h2><p class="sub">Each failure a scenario shows, and the '
+                    f'journey that proves the person can still get on.</p><div class="card"><ul class="defaults">{rows}'
+                    '</ul></div>')
     defaults = ""
     if t["defaults"]:
         items = []
@@ -135,7 +161,7 @@ def render(t, words, app_colour):
     return (TEMPLATE.replace("/*VARS*/", f"--app:{app_mark}")
             .replace("{{TITLE}}", e(title)).replace("{{APP}}", e(app)).replace("{{META}}", e(meta))
             .replace("{{NAV}}", nav).replace("{{ORDER}}", "".join(order)).replace("{{CARDS}}", "".join(cards))
-            .replace("{{DEFAULTS}}", defaults))
+            .replace("{{DEFAULTS}}", failures + defaults))
 
 
 TEMPLATE = r"""<!doctype html>
@@ -182,7 +208,7 @@ code,.tn{font:600 13.5px/1.45 ui-monospace,"SF Mono",Menlo,Consolas,monospace;co
 /* the tasks */
 .tasks{list-style:none;margin:0;padding:0}
 .task{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:14px;padding:20px 24px 16px;margin:0 0 14px;scroll-margin-top:16px}
-.task.skeleton{--c:var(--skeleton)}.task.scenario,.task.part{--c:var(--scenario)}
+.task.skeleton{--c:var(--skeleton)}.task.scenario,.task.part{--c:var(--scenario)}.task.e2e{--c:var(--red)}
 .tag{margin:0 0 4px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--c)}
 .pill{display:inline-grid;place-items:center;min-width:38px;height:24px;padding:0 8px;border-radius:999px;background:var(--c);color:var(--on);font-size:13px;letter-spacing:.02em}
 .ln{margin-left:auto;font-weight:500;letter-spacing:0;text-transform:none;color:var(--faint);font-size:14px}
@@ -202,6 +228,7 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
 .for{font-size:12.5px;font-weight:600;border-radius:999px;padding:1px 9px;background:var(--chip);border:1px solid var(--line);color:var(--soft)}
 .for.sc{color:var(--ink);font-variant-numeric:tabular-nums}
 .for.red{color:var(--red);border-color:var(--red)}
+.pt{font-weight:700;text-decoration:underline}
 .none{color:var(--faint);font-size:15px;margin:0}
 .comps{margin:0;display:flex;flex-wrap:wrap;gap:6px}
 .comp{font-size:14.5px;border:1px solid var(--line2);border-radius:999px;padding:3px 11px;background:var(--chip)}
@@ -277,7 +304,7 @@ def main():
     page = render(t, stories(a.stories), a.app_colour)
     with open(a.out, "w", encoding="utf-8") as f:
         f.write(page)
-    print(f"Wrote {a.out}: {len(t['tasks'])} tasks, {len(t['tests'])} behavior tests")
+    print(f"Wrote {a.out}: {len(t['tasks'])} tasks, {len(t['tests'])} tests")
     return 0
 
 
