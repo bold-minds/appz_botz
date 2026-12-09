@@ -7,7 +7,8 @@
 The case is write-code's own right trial of the case expect.json's `code_case` names (write-code's tests/cases/ and
 tests/setup.py, as they are: the app's chain, its repository with the task built and committed, report.md and
 validate.txt written by its finish), with the case's own case/ files laid over it, expect.json's `remove` paths taken
-out, and each of its `edits` ({path, old, new}) made.
+out, and each of its `edits` ({path, old, new}) made; then tasks/data/issues.md written as plan-tasks'
+publish-issues.py writes it, T<k> being issue #<10 + k>.
 A right trial does what the skill should, from fixtures/right/<case>/: pr.md (and, on a revise, pr-changes.md), then
 finish.py; and writes reply.json and a transcript.jsonl of those steps.
 """
@@ -60,6 +61,21 @@ def write(path, text):
         f.write(text)
 
 
+def issue_number(tid):
+    """The number the fake publish gave a task's issue: T<k> is #<10 + k>, so no number is its task's by luck."""
+    return 10 + int(tid[1:])
+
+
+def issues_md(tasks_text):
+    """What plan-tasks' publish-issues.py writes beside tasks.md: the milestone's and the project's URLs, and a line
+    `- T<n>: #<number> <url>` for each task."""
+    app = re.match(r"# Tasks: (.+?), Milestone (\d+):", tasks_text)
+    rows = [f"- {t}: #{issue_number(t)} https://github.com/acme/tally/issues/{issue_number(t)}\n"
+            for t in re.findall(r"^### (T\d+):", tasks_text, re.M)]
+    return (f"# Issues: {app.group(1)}, Milestone {app.group(2)}\n\nMilestone: https://github.com/acme/tally/milestone/"
+            f"{app.group(2)}\nProject: https://github.com/orgs/acme/projects/1\n\n" + "".join(rows))
+
+
 def case(case_dir, trial):
     e = expect_of(case_dir)
     wc.right(os.path.join(CODE_TESTS, "cases", e["code_case"]), trial, validate=False)
@@ -76,6 +92,8 @@ def case(case_dir, trial):
         text = read(p)
         assert x["old"] in text, x["old"]
         write(p, text.replace(x["old"], x["new"], 1))
+    tasks = os.path.join(dest, "tasks", "data")
+    write(os.path.join(tasks, "issues.md"), issues_md(read(os.path.join(tasks, "tasks.md"))))
     return e
 
 

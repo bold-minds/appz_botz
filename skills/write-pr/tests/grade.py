@@ -6,7 +6,7 @@ Usage: python3 grade.py <case folder> <trial folder> <seconds taken>
   trial folder: the folder the session ran in: case/ (set up by setup.py), reply.json, transcript.jsonl
 
 What a script of the skill's own already checks is checked by running it: finish.py on the trial as it was left (its
-check-pr.py's FAILs are split by kind: inputs; title; why; what; how; private; changes), and `check-pr.py --inputs` for a case with an input missing. On top of those, one
+check-pr.py's FAILs are split by kind: inputs; title; why; closes; what; how; private; changes), and `check-pr.py --inputs` for a case with an input missing. On top of those, one
 check per line of the contract they can't see:
   every case   the chain's files (all of case/ but the task's pr.md and pr-changes.md and the repository) as they
                were, write-code's report and validate.txt included; the task's branch where it was, <base> where it was,
@@ -42,7 +42,8 @@ FIXED = re.compile(r"^(File|Title|Changes|check-pr\.py): |^Ready: (?:yes|no)$")
 WRITE = r"(?:(?:^|(?<=[\s;&(){}]))>>?|\bcp\b|\bmv\b|\btee\b)"
 KINDS = (("the inputs are there and ready", ("inputs:",)),
          ("the title is the task's", ("title:",)),
-         ("the Why checklist lists the milestone's tasks, this one and the merged ones ticked", ("why:",)),
+         ("the Why says what the task gives the milestone, names the milestone and holds no checklist", ("why:",)),
+         ("the Why closes the task's issue, from issues.md, and no other", ("closes:",)),
          ("each What bullet is short and names no file, path or function", ("what:",)),
          ("How to check is there", ("how:",)),
          ("no session link, attribution line, home or worktree path, or author's name", ("private:",)),

@@ -126,6 +126,15 @@ class Grade(unittest.TestCase):
         put_reply(d, out)  # the reply as finish.py prints it now: the grade's own check of it passes
         self.only("scenario", d, TITLE)
 
+    def test_a_closes_of_another_issue_reaches_the_grade(self):
+        d = self.trial("scenario")
+        p = os.path.join(d, "case", "tasks", "T2", "pr.md")
+        write(p, read(p).replace("Closes #12", "Closes #13"))
+        out = subprocess.run([sys.executable, FINISH, *setup.args_of(setup.expect_of(os.path.join(CASES, "scenario")))],
+                             cwd=d, capture_output=True, text=True).stdout
+        put_reply(d, out)
+        self.only("scenario", d, "the Why closes the task's issue")
+
     def test_the_comment_not_acted_on(self):
         d = self.trial("revise-comment")
         start = read(os.path.join(CASES, "revise-comment", "case", "tasks", "T2", "pr.md"))

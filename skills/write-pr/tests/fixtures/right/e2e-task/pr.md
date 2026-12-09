@@ -1,12 +1,10 @@
 M1 T4: add and show
 
 ## Why
-Milestone 1: count things and see them. This last task proves the whole journey once, from the installed program.
+One test walks adding and showing from the installed program, proving the milestone works end to end.
 
-- [x] T1: The tally program installs, starts by its name and answers show.
-- [x] T2: Adding a thing counts it, and showing lists the counts most first.
-- [x] T3: Counts are kept between runs.
-- [x] T4: One end-to-end check of adding and showing.
+Milestone: M1 — Count things and see them
+Closes #14
 
 ## What
 - One test adds cup twice, then shows the counts end to end.

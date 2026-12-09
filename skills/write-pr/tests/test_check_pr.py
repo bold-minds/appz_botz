@@ -73,10 +73,9 @@ def kinds(fails):
     return sorted({f.split(":")[0] for f in fails})
 
 
-T1 = "- [x] T1: The tally program installs, starts by its name and answers show.\n"
-T2 = "- [x] T2: Adding a thing counts it, and showing lists the counts most first.\n"
-T3 = "- [ ] T3: Counts are kept between runs.\n"
-T4 = "- [ ] T4: One end-to-end check of adding and showing.\n"
+LINE = "Adding a thing and showing the counts work, which the later tasks build on.\n"
+MILESTONE = "Milestone: M1 — Count things and see them\n"
+CLOSES = "Closes #12\n"
 NOT_KEPT = "- The counts are not kept between runs yet.\n"
 HOW = "## How to check\n"
 
@@ -114,7 +113,7 @@ class Rows(unittest.TestCase):
         # twelve words is the most; a library may be named when it is the point; a different Why sentence
         self.row([], (NOT_KEPT, "- One two three four five six seven eight nine ten eleven twelve.\n"
                                 "- Checks use godog and httptest, as the tests do.\n"),
-                 ("Milestone 1: count things and see them.", "Milestone 1 is about counting."))
+                 (LINE, "Counting works from here on.\n"))
 
     # ---- title ----
     def test_title_not_the_tasks(self):
@@ -129,17 +128,26 @@ class Rows(unittest.TestCase):
     # ---- why ----
     def test_why_no_section_or_no_line_of_text(self):
         self.row(["why"], ("## Why\n", "## Because\n"))
-        self.row(["why"], ("Milestone 1: count things and see them. This task makes adding a thing and showing the "
-                           "counts work.\n", ""))
+        self.row(["why"], (LINE, ""))
 
-    def test_why_a_task_missing_or_out_of_order(self):
-        self.row(["why"], (T4, ""))
-        self.row(["why"], (T3 + T4, T4 + T3))
+    def test_why_the_milestone_line_missing_or_another(self):
+        self.row(["why"], (MILESTONE, ""))
+        self.row(["why"], (MILESTONE, "Milestone: M2 — Count things and see them\n"))
+        self.row(["why"], (MILESTONE, "Milestone: M1 — Something else\n"))
 
-    def test_why_ticks_are_this_task_and_the_merged_ones(self):
-        self.row(["why"], (T2, T2.replace("[x]", "[ ]")))            # this task not ticked
-        self.row(["why"], (T1, T1.replace("[x]", "[ ]")))            # T1 is merged on the base
-        self.row(["why"], (T3, T3.replace("[ ]", "[x]")))            # T3 is not merged yet
+    def test_why_no_checklist_of_tasks(self):
+        self.row(["why"], (CLOSES, CLOSES + "\n- [x] T1: The tally program installs.\n- [ ] T3: Counts are kept.\n"))
+
+    # ---- closes ----
+    def test_closes_names_another_issue(self):
+        fails = self.row(["closes"], (CLOSES, "Closes #13\n"))
+        self.assertIn("T2's issue is #12", fails[0])
+
+    def test_closes_missing_or_with_another_beside_it(self):
+        self.row(["closes"], (CLOSES, ""))
+        self.row(["closes"], (CLOSES, CLOSES + "Closes #13\n"))
+        self.row(["closes"], (CLOSES, "Closes #12 and #13\n"))
+        self.row(["closes"], (CLOSES, "Fixes #12\n"))
 
     # ---- what ----
     def test_what_a_bullet_past_twelve_words(self):
@@ -228,6 +236,19 @@ class Inputs(unittest.TestCase):
         branch = [l.split("refs/heads/", 1)[1] for l in wt.splitlines() if l.startswith("branch refs/heads/task/")][0]
         subprocess.run(["git", "-C", t.repo, "push", "-q", "-u", "origin", branch], check=True, capture_output=True)
         self.assertEqual(t.inputs(), (0, ["Inputs: ready"]))
+
+    def test_no_issues_md(self):
+        t = self.trial("scenario")
+        os.remove(os.path.join(t.tasks, "data", "issues.md"))
+        want = "Missing: case/tasks/data/issues.md: the issue of each task, from plan-tasks' publish-issues.py"
+        self.assertEqual(t.inputs(), (1, [want]))
+        self.assertEqual(t.result()[0], [f"inputs: {want[len('Missing: '):]}"])
+
+    def test_issues_md_without_the_tasks_line(self):
+        t = self.trial("scenario")
+        path = os.path.join(t.tasks, "data", "issues.md")
+        write(path, "".join(l for l in read(path).splitlines(True) if not l.startswith("- T2:")))
+        self.assertEqual(t.inputs(), (1, ["Missing: case/tasks/data/issues.md: a line `- T2: #<number> <url>` for T2"]))
 
     def test_a_question_open(self):
         t = self.trial("chaos-question-open")

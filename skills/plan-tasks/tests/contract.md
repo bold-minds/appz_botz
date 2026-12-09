@@ -21,6 +21,7 @@ The cut of December 8th, 2026 replaces the frame, part and attach tasks of Decem
 - `<requirements folder>/data/requirements.md` and `<design folder>/round-<k>/`, the approved round (`stands.md`'s `## Ruled out` terms), which the checks above read too.
 - The app's code, when there is any.
 - A folder to write in.
+- Only for the publish after the owner's approval: the app's GitHub repository `<owner>/<name>`, and `gh` with a token that has the repo and project scopes.
 - The `skillz:settle-question` skill.
 - When revising: its own folder as it left it, the date, and what came back: `comments.md`, the owner's comments on the tasks page, `### T<n>` (a task) or `### <NN>-<n>` (a scenario) then the words as given; when `decisions.md` has questions, `calls.md` / `notes.md` from its decision page; or the owner's approval of the tasks, in her own words as given (December 8th, 2026: "milestone 1 lgtm"), with where and when.
 
@@ -99,6 +100,23 @@ The cut of December 8th, 2026 replaces the frame, part and attach tasks of Decem
 - `decisions.md` and `decide.html` (write-requirements' `decisions.py`): only when there is a hard-to-undo choice nothing settles (a test tool none of the tech design's lines names), a `### Q<n>` with a pick; no proposal. Most milestones have none, and then neither file is written.
 - When revising: the comments and calls written in; every task, test and line no comment or call touches kept as it was, each task its id; and `changes.md`, one line per comment, call and note, `- "<the words, or the call's line, as given>": <what changed>`.
 - When revising with the owner's approval: `approved.md`, holding `- (<where>, <date>, owner) "<her words, as given>"`, and `approved-tasks.md`, `tasks.md` as it stands, byte for byte; nothing else changed. write-code reads the approval only through `check-tasks.py --approved`.
+- When approved, `scripts/publish-issues.py`'s work on the app's GitHub repository, and `data/issues.md` (owner, December 9th, 2026: "use GitHub Projects, Milestones, Issues, etc to track all this instead of putting the entire list in every PR description"). Run only when `check-tasks.py --approved <folder>` prints `Approved: yes`; never by write-code or write-pr. Idempotent: everything is found again, by marker or title, and updated; a re-cut (a new approval, then a re-run) never duplicates.
+  - the Milestone `M<N>: <the milestone's name in the plan>`, its description the plan's goal for it (`After it, <who> can: <what>`); one number per milestone, found by its `M<N>:` title, reopened if closed;
+  - a label `story <NN>: <the story's name>` (the story file's first heading; 50 characters at most) for each story the tasks touch (a scenario task's, an e2e task's through its journeys' scenarios; the skeleton touches none), one colour;
+  - an Issue per task: title `T<n>: <its heading>` (`T2: 01-1, 01-2: add a found item`); issue type `Task` when the repository's `issueTypes` (GraphQL) has one named `Task`, else none; the milestone; its story labels; and a body, in this order, blank-line separated: its `Builds:`; `Shares all their new code: <why>` for a two-scenario task; `Scenarios:` then `- <NN>-<n>: <the scenario in the stories' words>` each; `Behavior tests:` then ``- `<test>` in `<file>`: <NN>-<n>`` each; `E2E tests:` and `Chaos tests:` for an e2e task, in tasks.md's lines; ``Components: `<component>` in `<service>`, …``; `Size: about <n> lines, tests included`; `Waits on: #<a>, #<b>` (or `Waits on: nothing`); and the marker `<!-- appz: m<N> T<n> -->` that finds it again. Its "blocked by" dependency (REST `POST /repos/{owner}/{repo}/issues/{number}/dependencies/blocked_by`, body `{"issue_id": <the blocking issue's id>}`) for each task in `Waits on:`, added when missing and, among this milestone's issues, removed when the task no longer waits on it. When GitHub refuses, the `Waits on:` line stays and `Blocked by: …` is printed;
+  - one Project (v2) titled with the app's name, owned by the repository's owner (a user or an organization), linked to the repository, holding each issue. The Project's built-in workflows (closed, or pull request merged, moves the card to Done) can't be set by the API; the `Project:` line says to turn them on in its settings;
+  - an open issue of the milestone carrying a marker whose task is no longer in tasks.md is closed as not planned (`Gone: #<n>`);
+  - `data/issues.md`, in this form and no other:
+    ```
+    # Issues: <app>, Milestone <N>
+
+    Milestone: <the milestone's URL>
+    Project: <the project's URL>
+
+    - T1: #<number> <the issue's URL>
+    - T2: #<number> <the issue's URL>
+    ```
+    one line per task, in tasks.md's order. write-pr reads it for the issue each pull request closes.
 
 ## Returns
 
@@ -109,6 +127,8 @@ When an input is missing or isn't ready: nothing written, and the lines `check-t
 - an input not there: `Missing: <the path>: <what it must hold, and its maker>`.
 
 Otherwise, each on its own line, the lines `scripts/finish.py` prints, copied as printed from its last run: `Files: <folder>/data/`; `Publish: tasks.html; decide.html with the db capability` when `decisions.md` holds an open question, else `Publish: tasks.html; nothing to decide`; each open question `Q<n>: <Question> Pick: <Pick>`; each task `T<n>: <its heading as tasks.md gives it> — about <n> lines, <k> tests, waits on <T<n>, … | nothing>`; `Scenarios: <n> in <k> tasks` (the scenarios whose tests pass, and the tasks they pass in); `check-tasks.py: <its last line>`; when `approved.md` is there, `Approved: yes: …` or `Approved: no: …`, what `check-tasks.py --approved` prints; `Ready: yes` only when every check passes and no question is open, else `Ready: no`.
+
+After the approval and the publish, each on its own line, what `scripts/publish-issues.py` prints, copied as printed: `Milestone: <url>`; `Project: <url> (turn on its built-in workflows, closed -> Done and pull request merged -> Done, in its settings: the API can't)`, the link the owner opens; `Issues: <n> created, <m> updated`; `Gone: #<number>` for each issue closed as not planned; `Blocked by: GitHub refused the links (<why>); each Waits on line stays` only when it did; `File: <folder>/data/issues.md`; `FAILS: <n>` last. It refuses, printing `FAIL approved: <what check-tasks.py --approved prints>` and `FAILS: 1`, and calls GitHub not at all, when the approval doesn't stand for `tasks.md` as it is now; other FAIL kinds: `form:` (tasks.md not in form, or for another milestone), `plan:` (no such milestone in the plan), `github:` (`gh` refused: the first line of its error).
 
 ## Checks
 
@@ -129,5 +149,6 @@ Otherwise, each on its own line, the lines `scripts/finish.py` prints, copied as
   - `decisions:` decisions.md, when there, holding no proposal.
 - `check-tasks.py --inputs <plan folder> <N> <stories folder> <system folder> <requirements folder> <design round>`: the `Missing:` lines, or `Inputs: ready`; exits 1 while anything is missing.
 - `check-tasks.py --approved <folder>`: one line, `Approved: yes: the owner's "<her words>" in approved.md; tasks.md is as approved` when `approved.md` holds an owner line (`- (<where>, <date>, owner) "<her words>"`, whatever her words) and `approved-tasks.md` is `tasks.md` byte for byte, else `Approved: no: <why>`; exits 0 only on yes.
+- `scripts/publish-issues.py <folder> <plan folder> <N> <stories folder> <owner>/<name>`: as above; exits 1 when it prints a FAIL. GitHub API shapes it relies on, read from GitHub's published REST description and with read-only calls on December 9th, 2026: `GET|POST /repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocked_by` (POST body `{"issue_id": <integer id, not the number>}`, answers 201) and `DELETE …/blocked_by/{issue_id}`; `type` (the issue type's name) and `milestone` (its number) in the create and update bodies of `POST|PATCH /repos/{owner}/{repo}/issues`, `state_reason: "not_planned"` on close; `GET|POST /repos/{owner}/{repo}/milestones`, `PATCH …/milestones/{number}`; `GET|POST /repos/{owner}/{repo}/labels`, `PATCH …/labels/{name}`; GraphQL `repository.issueTypes`, `repository.projectsV2`, `node(id)`'s `projectsV2(query:)` on an `Organization` or a `User`, `createProjectV2(input: {ownerId, title, repositoryId})`, `linkProjectV2ToRepository`, `ProjectV2.items`, `addProjectV2ItemById`.
 - `decisions.py check`, when decisions.md is there.
 - `scripts/finish.py <folder> <plan folder> <N> <stories folder> <system folder> <requirements folder> <design round>` builds `tasks.html` (and `decide.html` when decisions.md is there), runs the checks, and prints each FAIL, then the reply's fixed lines; the reply's lines are its output, so they can only come from a run after the last change.

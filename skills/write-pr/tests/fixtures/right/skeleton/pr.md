@@ -1,12 +1,10 @@
 M1 T1: skeleton
 
 ## Why
-Milestone 1: count things and see them. This first task sets up the program every later task builds on.
+The tally program installs and starts, which every later task builds on.
 
-- [x] T1: The tally program installs, starts by its name and answers show.
-- [ ] T2: Adding a thing counts it, and showing lists the counts most first.
-- [ ] T3: Counts are kept between runs.
-- [ ] T4: One end-to-end check of adding and showing.
+Milestone: M1 — Count things and see them
+Closes #11
 
 ## What
 - The tally program installs and starts by its name.

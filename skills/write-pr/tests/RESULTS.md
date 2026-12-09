@@ -1,5 +1,9 @@
 # write-pr test results
 
+## 2026-12-09: the Why closes the task's issue instead of listing the tasks (unit only, no trials yet)
+
+The owner: "use GitHub Projects, Milestones, Issues, etc to track all this instead of putting the entire list in every PR description". The Why is one line on what the task gives the milestone, then `Milestone: M<N> — <name>` and `Closes #<N>`, N the task's issue in plan-tasks' `issues.md`. `check-pr.py` lost the checklist checks (every task listed, this task and the merged ones ticked); the `why:` check now wants the line, the milestone line and no checklist; the new `closes:` check wants one `Closes #<N>` line, the task's. A missing `issues.md`, or one with no line for the task, is a `Missing:` input. Unit: `test_check_pr.py` 23 tests, `test_grade.py` 11, `test_finish.py` 4, all OK; each new check was shown to fail with the check switched off on a copy (`closes:` for another issue, none, two; the two `Missing:` lines). The cases' `setup.py` writes an `issues.md` for each (T<k> is issue #<10 + k>) and the fixtures' Why carries it. No trial run on the new form: one try per case, new arm, is estimated at about $0.40 (the last, `v2`, was $0.41 for seven cases; the Why is shorter, and the reply reads one more file).
+
 ## December 9th, 2026: rebuilt to the owner's approved template (Why with the task checklist, What, How to check)
 
 `check-pr.py` keeps the title, the Why checklist (every task of the milestone in tasks.md's order; this task and the merged ones ticked), the What bullets (twelve words at most; no backticks, file names, paths or function names), How to check, private information and the changes file. The numbers, tests, components and claims checks went with the sections they belonged to. The unit suites pass (`test_check_pr.py`, `test_finish.py`, `test_grade.py`). `run.sh` has not been run on the new form: the model trials of the cases are still to do.

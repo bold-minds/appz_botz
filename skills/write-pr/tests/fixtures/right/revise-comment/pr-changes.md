@@ -1,2 +1,2 @@
 - "Say in What what tally show prints when cup was counted three times and tea once.": a What bullet now says show lists cup 3, then tea 1
-- "Why is this task separate from the one that keeps the counts?": nothing changed; the Why checklist already shows the counts kept between runs are T3
+- "Why is this task separate from the one that keeps the counts?": nothing changed; the milestone's issues list the tasks, and keeping the counts between runs is a later one, T3

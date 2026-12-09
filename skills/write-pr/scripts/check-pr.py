@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Check a task's pr.md for what would mislead a reader if it were wrong: its title, the task checklist, the length and
-form of each What bullet, and anything private. Its wording is the writer's.
+"""Check a task's pr.md for what would mislead a reader if it were wrong: its title, the milestone and the issue it
+closes, the length and form of each What bullet, and anything private. Its wording is the writer's.
 
 Usage: python3 check-pr.py <tasks folder> T<n> <plan folder> <N> <stories folder> <system folder>
                            <requirements folder> <round> <repo> <base>
@@ -9,15 +9,16 @@ Usage: python3 check-pr.py <tasks folder> T<n> <plan folder> <N> <stories folder
 
 --inputs prints each `Missing:` line, or `Inputs: ready`; exits 1 while anything is missing. Missing: write-code's own
 `Missing:` lines (its check-code.py --inputs); no report.md; write-code's check-code.py not at `FAILS: 0`; a question
-open in the report; no commit.
+open in the report; no commit; no <tasks folder>/data/issues.md (plan-tasks' publish-issues.py writes it) or none with
+a line `- T<n>: #<number> <url>` for the task.
 
 Otherwise reads <tasks folder>/T<n>/pr.md and prints each FAIL, one check per rule, each starting with its kind, then
 `FAILS: <n>` last; exits 1 when n > 0:
   inputs:   each Missing: line
   title:    pr.md is there and its first line is `M<N> T<n>: <the task's name>` (`, part <k> of <m>` for a part)
-  why:      `## Why` has a line of text, then one `- [ ] T<n>: <text>` line for every task of tasks.md, in its order;
-            this task and each task already merged (a commit on <base> whose subject starts `M<N> T<k>`) ticked, the
-            rest not
+  why:      `## Why` has a line of text (what this task gives the milestone), the line `Milestone: M<N> — <the
+            milestone's name>`, and no checklist (the milestone's issues hold the tasks)
+  closes:   `## Why` has one line `Closes #<N>`, N the task's issue in <tasks folder>/data/issues.md
   what:     `## What` has bullets; each at most 12 words, with no backticks, no file name or path (a word with a
             slash, or name.ext) and no function name (`f()`, camelCase, snake_case, `pkg.Func`)
   how:      `## How to check` has a line of text
@@ -38,7 +39,9 @@ CHECK_TASKS = os.path.join(HERE, "..", "..", "plan-tasks", "scripts", "check-tas
 MAX_WORDS = 12
 SESSION = re.compile(r"claude\.ai/|session_[A-Za-z0-9]|Claude-Session|Co-Authored-By|Generated with|🤖", re.I)
 HOME = re.compile(r"(?<![\w.])(?:/home/|/Users/|/root/|/tmp/|~/|[A-Za-z]:\\)")
-BOX = re.compile(r"^- \[([ xX])\] (T\d+)(?:: (\S.*))?$")
+CHECKBOX = re.compile(r"^\s*[-*] \[[ xX]\]")
+CLOSES = re.compile(r"^Closes #(\d+)$")
+ISSUE = re.compile(r"^- (T\d+): #(\d+) https://\S+$")
 EXT = r"(?:go|py|md|js|jsx|ts|tsx|json|ya?ml|sh|toml|txt|html|css|sql|mod|sum|lock|cfg|ini|rs|rb|java|c|h)"
 FILE = re.compile(rf"^[\w.@+-]*\w\.{EXT}$", re.I)
 CODE_NAME = re.compile(r"\w\(\)|^[a-z]+[A-Z]\w*$|^\w+_\w+$|^[a-z]\w*\.[A-Z]\w*$")
@@ -93,7 +96,18 @@ def inputs(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base
         return [f"Missing: {path}: no open question; open: {', '.join(asked)}"]
     if not re.search(r"^Commit: `[0-9a-f]{7,40}`", text, re.M):
         return [f"Missing: {path}: a commit; its ## Built says none"]
+    where = given(tasks, "data", "issues.md")
+    got = read(where)
+    if got is None:
+        return [f"Missing: {where}: the issue of each task, from plan-tasks' publish-issues.py"]
+    if tid not in issues_of(got):
+        return [f"Missing: {where}: a line `- {tid}: #<number> <url>` for {tid}"]
     return []
+
+
+def issues_of(text):
+    """{task id: issue number} from issues.md's lines `- T<n>: #<number> <url>`."""
+    return {m.group(1): int(m.group(2)) for l in text.splitlines() if (m := ISSUE.match(l.rstrip()))}
 
 
 # ---- the report -----------------------------------------------------------------------------------------------------
@@ -137,12 +151,6 @@ def sections(text):
     return out
 
 
-def merged(repo, base, n):
-    """The ids of the tasks whose commits are on <base>: a subject starting `M<N> T<k>`."""
-    code, out = git(repo, "log", "--format=%s", base)
-    return {m.group(1) for s in out.splitlines() if (m := re.match(rf"^M{n} (T\d+)\b", s))}
-
-
 def code_like(word):
     """A word of a What bullet that names a file, a path or a function."""
     w = word.strip(".,;:!?()[]\"'")
@@ -181,28 +189,25 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
 
     secs = sections(text)
 
-    # why: the milestone's tasks, in tasks.md's order, the merged ones and this one ticked
+    # why: a line, the milestone's line and no checklist; closes: the task's issue
     why = secs.get("Why")
     if why is None:
         fails.append("why: there is no `## Why` section")
     else:
-        if not any(l.strip() and not l.startswith("- [") for l in why):
-            fails.append("why: `## Why` has no line saying the milestone and what this task is for")
-        got = [(m.group(2), m.group(1) in "xX") for l in why if (m := BOX.match(l.rstrip()))]
-        for l in why:
-            if l.startswith("- [") and not BOX.match(l.rstrip()):
-                fails.append(f"why: a checklist line not `- [ ] T<n>: <text>`: {l[:60]}")
-        ids = [t["id"] for t in parsed["tasks"]]
-        if [i for i, _ in got] != ids:
-            fails.append(f"why: the checklist lists {[i for i, _ in got] or 'no task'}, not the milestone's tasks in "
-                         f"tasks.md's order, {ids}")
-        else:
-            done = merged(repo, base, n) | {tid}
-            for i, ticked in got:
-                if ticked != (i in done):
-                    fails.append(f"why: {i} is {'ticked' if ticked else 'not ticked'}; it should be "
-                                 f"{'ticked' if i in done else 'not ticked'} "
-                                 f"({'this task or merged on ' + base if i in done else 'not merged yet'})")
+        plain = [l for l in why if l.strip() and not l.startswith(("Milestone: ", "Closes ")) and not CHECKBOX.match(l)]
+        if not plain:
+            fails.append("why: `## Why` has no line saying what this task gives the milestone")
+        if any(CHECKBOX.match(l) for l in why):
+            fails.append("why: a checklist of tasks; the milestone's issues hold the tasks, not the description")
+        line = f"Milestone: M{n} — {parsed['name']}"
+        if line not in [l.rstrip() for l in why]:
+            fails.append(f"why: no line `{line}`")
+        want_issue = issues_of(read(given(tasks, "data", "issues.md"))).get(tid)
+        closes = [m.group(1) for l in why if (m := CLOSES.match(l.rstrip()))]
+        if not closes:
+            fails.append(f"closes: no line `Closes #{want_issue}`, {tid}'s issue")
+        elif closes != [str(want_issue)]:
+            fails.append(f"closes: `Closes #{', #'.join(closes)}`, but {tid}'s issue is #{want_issue}")
 
     # what
     what = secs.get("What")
