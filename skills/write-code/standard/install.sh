@@ -32,7 +32,7 @@ if [ -f "$repo/go.mod" ]; then
 fi
 
 if [ -f "$repo/$web/package.json" ]; then
-  for f in .npmrc .prettierrc.json .prettierignore astro.config.mjs eslint.config.js svelte.config.js tsconfig.json vitest.config.ts; do
+  for f in .npmrc .prettierrc.json .prettierignore astro-modules.d.ts astro.config.mjs eslint.config.js svelte.config.js tsconfig.json vitest.config.ts; do
     if [ -e "$repo/$web/$f" ]; then echo "kept   $web/$f (the repo has its own)"; else cp -p "$std/web/$f" "$repo/$web/$f"; echo "added  $web/$f"; fi
   done
   if [ -f "$repo/go.mod" ] && [ ! -e "$repo/$web/go.mod" ]; then

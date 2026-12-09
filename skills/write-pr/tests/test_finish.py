@@ -50,7 +50,7 @@ class TestFinish(unittest.TestCase):
     def test_a_failure_comes_first_and_the_task_isnt_ready(self):
         e = setup.right(os.path.join(CASES, "scenario"), self.dir)
         pr = os.path.join(self.dir, "case", "tasks", "T2", "pr.md")
-        text = read(pr).replace("260 changed lines", "261 changed lines")
+        text = read(pr).replace("264 changed lines", "265 changed lines")
         with open(pr, "w", encoding="utf-8") as f:
             f.write(text)
         code, lines = self.finish(e)

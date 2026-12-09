@@ -69,6 +69,8 @@ def build_repo(dest, commits):
     """The first commit on main, the rest on the milestone branch (cut from main's tip), both pushed to origin."""
     os.makedirs(dest)
     git(dest, "init", "-q", "-b", "main")
+    git(dest, "config", "user.name", ENV["GIT_AUTHOR_NAME"])  # the repo's git identity, which a commit uses
+    git(dest, "config", "user.email", ENV["GIT_AUTHOR_EMAIL"])
     for i, (tree, subject) in enumerate(commits):
         if i == 1:
             git(dest, "switch", "-q", "-c", BASE)

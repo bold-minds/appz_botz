@@ -22,7 +22,7 @@
 # runs only the checks of the stacks the repo has, and shows each missing stack as skipped, with the reason.
 # Test kinds: unit tests carry no build tag; behavior tests of real components together start with
 # `//go:build attach`, of the installed app with `//go:build flow`; web unit tests are *.test.ts under tests/ or
-# src/, web behavior tests run under the
+# src/ (a component's test beside it: Foo.astro, Foo.svelte, Foo.test.ts), web behavior tests run under the
 # playwright.config.ts in $WEB_DIR. Flows run the build `task install` puts in a folder of this run's own, its
 # bin/ first on the PATH; Go code is built with coverage, so the coverage step counts flow runs too.
 set -u
@@ -43,7 +43,8 @@ NODE_MIN=22
 # The web page is an Astro project: the first four run in the built program (package.json dependencies), the rest only
 # build, lint and test it (devDependencies).
 WEB_RUNTIME_PINS="astro@7.4.14 @astrojs/node@11.1.15 @astrojs/svelte@9.1.6 svelte@5.60.2"
-WEB_DEV_PINS="@astrojs/check@0.9.12 @eslint/js@10.0.1 @vitest/coverage-v8@5.1.2 eslint@10.16.0 eslint-plugin-astro@3.2.3
+WEB_DEV_PINS="@astrojs/check@0.9.12 @eslint/js@10.0.1 @testing-library/svelte@5.4.2 @vitest/coverage-v8@5.1.2 eslint@10.16.0
+eslint-plugin-astro@3.2.3
 eslint-plugin-svelte@3.24.1 globals@17.15.0 jsdom@31.0.1 prettier@3.10.2 prettier-plugin-astro@1.1.2
 prettier-plugin-svelte@4.2.0 typescript@6.0.3 typescript-eslint@8.75.0 vitest@5.1.2"
 WEB_PINS="$WEB_RUNTIME_PINS $WEB_DEV_PINS"
@@ -286,6 +287,10 @@ go_format() {
 
 go_lint() { golangci_lint && "$GOLANGCI" run ./...; }
 
+# web_eslint: Astro writes the types of .astro files (what a test or a file importing one is checked against) in
+# .astro/; `astro sync` makes them before ESLint reads them.
+web_eslint() { in_web "$(web_bin astro)" sync && in_web "$(web_bin eslint)" . --max-warnings 0; }
+
 step_lint() {
   if has_go; then
     check "go: format (gofmt)" go_format
@@ -295,7 +300,7 @@ step_lint() {
   fi
   if has_web; then
     check "web: format (prettier)" in_web "$(web_bin prettier)" --check .
-    check "web: eslint" in_web "$(web_bin eslint)" . --max-warnings 0
+    check "web: eslint" web_eslint
   else
     skip "web" "$NO_WEB"
   fi

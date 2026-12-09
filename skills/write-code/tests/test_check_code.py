@@ -227,7 +227,7 @@ def scenario_breaks(t):
          lambda: write(t.report, read(t.report).replace(
              "- `commands/`: `go test -count=1 ./commands`\n  Red: FAIL\ttally/commands [build failed]\n  "
              "Green: ok  \ttally/commands\t0.003s\n", "")), {"units"},
-         "units: `commands/commands.go` is code the task changes, and no unit of the report covers it"),
+         "units: `commands/commands.go` is code the task changes, and no unit of the report is its own"),
         ("a unit's Red line showing a pass",
          lambda: t.swap(t.report, "Red: FAIL\ttally/counts [build failed]", "Red: ok  \ttally/counts\t0.003s"),
          {"units"}, "units: `counts/`'s Red line"),
@@ -285,6 +285,46 @@ def skeleton_breaks(t):
          lambda: t.recommit({"components.md": t.wtfile("components.md").replace("`cmd/tally/`", "`cmd/tally/`, `tools/`"),
                              "tools/tool.go": "// Package tools is a probe.\npackage tools\n"}), {"units"},
          "units: `tools/tool.go` is code the task changes"),
+        ("a main package with no unit of its own in the report (the component's other unit isn't it)",
+         lambda: write(t.report, read(t.report).replace(
+             "- `cmd/tally/`: `go test -count=1 ./cmd/tally`\n  Red: FAIL\ttally/cmd/tally [build failed]\n  "
+             "Green: ok  \ttally/cmd/tally\t0.003s\n", "")), {"units"},
+         "units: `cmd/tally/main.go` is code the task changes, and no unit of the report is its own"),
+        ("a main package with no unit test file of its own",
+         lambda: t.recommit({"cmd/tally/main_test.go": None}), {"units"},
+         "units: `cmd/tally/main.go` has no unit test file of its own"),
+        ("a main package with a function outside main() that no unit test runs",
+         lambda: t.recommit({"cmd/tally/main.go": t.wtfile("cmd/tally/main.go") + "\nfunc spare() int {\n\treturn 1\n}\n"}),
+         {"units"}, "units: `cmd/tally/main.go` is a main package whose unit tests leave lines"),
+        ("a main package whose main() holds logic no unit test runs",
+         lambda: t.recommit({"cmd/tally/main.go": t.wtfile("cmd/tally/main.go").replace(
+             "\tos.Exit(run(os.Args[1:], os.Stdout))\n", "\targs := os.Args[1:]\n\tif len(args) > 5 {\n"
+             "\t\targs = args[:5]\n\t}\n\tos.Exit(run(args, os.Stdout))\n")}), {"units"},
+         "units: `cmd/tally/main.go` is a main package whose unit tests leave lines"),
+        ("settings files by name, whatever their extension, need no unit",
+         lambda: t.recommit({"components.md": t.wtfile("components.md").replace("`cmd/tally/`", "`cmd/tally/`, `web/`"),
+                             "web/vitest.config.mts": "export default {};\n", "web/playwright.config.ts": "export {};\n",
+                             "web/.eslintrc.cjs": "module.exports = {};\n"}), set(), None),
+        ("a .mts file with no unit",
+         lambda: t.recommit({"components.md": t.wtfile("components.md").replace("`cmd/tally/`", "`cmd/tally/`, `web/`"),
+                             "web/src/total.mts": "export const total = 1;\n"}), {"units"},
+         "units: `web/src/total.mts` is code the task changes, and no unit of the report is its own"),
+        ("an .astro file with no unit",
+         lambda: t.recommit({"components.md": t.wtfile("components.md").replace("`cmd/tally/`", "`cmd/tally/`, `web/`"),
+                             "web/src/Card.astro": "---\n---\n<p>card</p>\n"}), {"units"},
+         "units: `web/src/Card.astro` is code the task changes, and no unit of the report is its own"),
+        ("the commit's author not the repo's git identity (the name)",
+         lambda: (setup.git(t.wt, "commit", "-q", "--amend", "--no-edit", "--author=Feedling build <case@example.com>",
+                            when=WHEN), t.revalidate()), {"commit"},
+         "commit: its author is `Feedling build <case@example.com>`, not the repo's git identity"),
+        ("the commit's author not the repo's git identity (the email)",
+         lambda: (setup.git(t.wt, "commit", "-q", "--amend", "--no-edit", "--author=Case <build@feedling.invalid>",
+                            when=WHEN), t.revalidate()), {"commit"}, "commit: its author is `Case <build@feedling"),
+        ("the commit's committer not the repo's git identity",
+         lambda: (subprocess.run(["git", "-C", t.wt, "commit", "-q", "--amend", "--no-edit"], check=True,
+                                 capture_output=True, env={**os.environ, **setup.ENV, "GIT_COMMITTER_NAME": "Bot",
+                                                           "GIT_COMMITTER_EMAIL": "bot@example.com"}), t.revalidate()),
+         {"commit"}, "commit: its committer is `Bot <bot@example.com>`, not the repo's git identity"),
         ("the behavior test passing before the app opens: the test not run on the commit's own check",
          lambda: t.swap(t.report, "Red: --- FAIL: TestTallyOpens (0.00s)", "Red: ok"), {"red"}, None),
         ("no Taskfile, so no install for the behavior test either", lambda: t.recommit({"Taskfile.yml": None}),
@@ -394,6 +434,35 @@ class TestBuildFailure(unittest.TestCase):
                      "    flows_test.go:12: got \"build\", want \"cup 2\""]:
             with self.subTest(line):
                 self.assertIsNone(cc.build_failure([line]))
+
+
+class TestOwnTests(unittest.TestCase):
+    """own_tests names the test files that are a file of code's own, and is_code what needs them."""
+
+    def cc(self):
+        return TestBuildFailure.cc(self)
+
+    def test_a_files_own_tests(self):
+        cc = self.cc()
+        files = ["a/b_test.go", "a/c/d_test.go", "web/src/lib/x.test.ts", "web/src/lib/y.test.ts",
+                 "web/tests/lib/z.test.ts", "web/src/ui/Card.test.ts", "web/src/ui/Card.astro"]
+        for code, want in [("a/b.go", ["a/b_test.go"]), ("a/e.go", ["a/b_test.go"]), ("a/c/f.go", ["a/c/d_test.go"]),
+                           ("web/src/lib/x.mts", ["web/src/lib/x.test.ts"]), ("web/src/lib/w.ts", []),
+                           ("web/src/lib/z.ts", ["web/tests/lib/z.test.ts"]),
+                           ("web/src/ui/Card.astro", ["web/src/ui/Card.test.ts"]),
+                           ("web/src/ui/Card.svelte", ["web/src/ui/Card.test.ts"]),
+                           ("web/src/ui/Other.svelte", [])]:
+            with self.subTest(code):
+                self.assertEqual(cc.own_tests(code, files), want)
+
+    def test_what_is_code(self):
+        cc = self.cc()
+        for path in ["web/src/a.mts", "web/src/a.cts", "web/a.mjs", "web/a.cjs", "web/src/Card.astro",
+                     "web/src/Card.svelte", "cmd/tally/main.go", "web/src/config.ts"]:
+            self.assertTrue(cc.is_code(path), path)
+        for path in ["web/vite.config.mts", "web/vitest.config.ts", "playwright.config.cjs", "web/.eslintrc.cjs",
+                     "web/.prettierrc.mjs", "web/tsconfig.json", "web/svelte.config.js", "web/src/a.test.mts"]:
+            self.assertFalse(cc.is_code(path), path)
 
 
 def inputs(case, before=None):

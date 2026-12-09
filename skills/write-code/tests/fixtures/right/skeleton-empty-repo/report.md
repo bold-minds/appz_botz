@@ -9,3 +9,6 @@
 - `commands/`: `go test -count=1 ./commands`
   Red: FAIL	tally/commands [build failed]
   Green: ok  	tally/commands	0.003s
+- `cmd/tally/`: `go test -count=1 ./cmd/tally`
+  Red: FAIL	tally/cmd/tally [build failed]
+  Green: ok  	tally/cmd/tally	0.003s

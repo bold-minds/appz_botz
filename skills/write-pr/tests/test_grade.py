@@ -112,7 +112,7 @@ class Grade(unittest.TestCase):
     def test_a_check_reaches_the_grade(self):
         d = self.trial("scenario")
         p = os.path.join(d, "case", "tasks", "T2", "pr.md")
-        write(p, read(p).replace("260 changed lines", "261 changed lines"))
+        write(p, read(p).replace("264 changed lines", "265 changed lines"))
         out = subprocess.run([sys.executable, FINISH, *setup.args_of(setup.expect_of(os.path.join(CASES, "scenario")))],
                              cwd=d, capture_output=True, text=True).stdout
         put_reply(d, out)  # the reply as finish.py prints it now: the grade's own check of it passes

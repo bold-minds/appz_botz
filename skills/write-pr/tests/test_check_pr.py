@@ -120,7 +120,7 @@ class Rows(unittest.TestCase):
 
     # ---- numbers ----
     def test_numbers_lines_and_estimate(self):
-        self.row(["numbers"], ("260 changed lines", "261 changed lines"))
+        self.row(["numbers"], ("264 changed lines", "265 changed lines"))
         self.t.reset()
         self.row(["numbers"], ("estimate about 250", "estimate about 300"))
 
@@ -128,7 +128,7 @@ class Rows(unittest.TestCase):
         self.row(["numbers"], ("limit 400", "limit 500"))
 
     def test_numbers_test_counts(self):
-        self.row(["numbers"], ("2 behavior tests, 2 units.", "3 behavior tests, 4 units."))
+        self.row(["numbers"], ("2 behavior tests, 3 units.", "3 behavior tests, 4 units."))
 
     # ---- tests ----
     def test_tests_a_behavior_test_not_named(self):

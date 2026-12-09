@@ -18,7 +18,9 @@ What the standard checks can check, they do: `standard/.golangci.yml` (function 
 
 ## Tests
 - A behavior test proves a scenario by running the real app, or real components together, and checks what a person or a caller sees, never how it is done inside; it is never changed to pass, and never another task's.
-- A unit test checks one package or file through its exported surface: what a caller gets back or sees, never how it is done inside. Every bit of code has one, written first and seen failing.
+- A unit test checks one package or file through its exported surface: what a caller gets back or sees, never how it is done inside. Every bit of code has one, written first and seen failing, in the code's own unit: a Go package's own folder (`cmd/` too), a TypeScript or JavaScript file's own test file, an `.astro` or `.svelte` component's test beside it. A behavior test covering a file, or a test in another package of its component, is not its unit test.
+- A Go `main` package holds no logic: it keeps it in a tested function (`run(args, …) error`) and `main()` only calls it.
+- A settings file is known by its name (`*.config.*`, `.*rc*`, `tsconfig*`), whatever its extension; never rename a file to get past a check.
 - A real component or a hand-written fake behind its interface over a stub; a stub over a mock.
 - A temporary folder per test (`t.TempDir()` or its kind), no shared state between tests, no sleeps to wait for something: wait on the thing itself.
 

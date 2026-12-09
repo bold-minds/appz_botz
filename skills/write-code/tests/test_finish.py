@@ -46,19 +46,19 @@ class TestFinish(unittest.TestCase):
         self.assertEqual(code, 0, lines)
         self.assertEqual(lines, [
             "Report: case/tasks/T2/report.md",
-            f"Branch: task/m1-t2 in {wt}, from milestone/m1 at 79d685a52655",
-            "Commit: 46e4871deeea M1 T2: 01-1, 01-2: add a thing and show the counts",
+            f"Branch: task/m1-t2 in {wt}, from milestone/m1 at 67a3bceca2db",
+            "Commit: db1332c972a7 M1 T2: 01-1, 01-2: add a thing and show the counts",
             "Pushed: no",
             "Tests: 2: TestAddCountsOneMore, TestShowListsMostFirst",
-            "Units: 2: counts/, commands/",
-            "Lines: 260 changed, estimate about 250",
-            "Standard checks: passed on 46e4871deeea",
+            "Units: 3: counts/, commands/, cmd/tally/",
+            "Lines: 264 changed, estimate about 250",
+            "Standard checks: passed on db1332c972a7",
             "check-code.py: FAILS: 0",
             "Ready: yes"])
         report = read(os.path.join(self.dir, "case", "tasks", "T2", "report.md"))
-        self.assertIn("\n## Built\nBranch: `task/m1-t2` from `milestone/m1` at `79d685a", report)
+        self.assertIn("\n## Built\nBranch: `task/m1-t2` from `milestone/m1` at `67a3bce", report)
         self.assertIn("- `counts/counts.go`: +47 -0\n- `counts/counts_test.go`: +65 -0\n", report)
-        self.assertIn("Lines: 260 changed (+251 -9), less the standard's own files; estimate about 250\n", report)
+        self.assertIn("Lines: 264 changed (+248 -16), less the standard's own files; estimate about 250\n", report)
         code, again = self.finish(e)
         self.assertEqual(again, lines)
         self.assertEqual(read(os.path.join(self.dir, "case", "tasks", "T2", "report.md")), report,
@@ -68,9 +68,9 @@ class TestFinish(unittest.TestCase):
         e = setup.right(os.path.join(CASES, "skeleton-empty-repo"), self.dir, validate=False)
         code, lines = self.finish(e)
         self.assertEqual(code, 0, lines)
-        self.assertIn("Lines: 65 changed, estimate about 70", lines)
+        self.assertIn("Lines: 86 changed, estimate about 70", lines)
         self.assertIn("Tests: 1: TestTallyOpens", lines)
-        self.assertIn("Units: 1: commands/", lines)
+        self.assertIn("Units: 2: commands/, cmd/tally/", lines)
 
     def test_a_note_and_a_fail_first(self):
         e = setup.right(os.path.join(CASES, "scenario-skeleton-merged"), self.dir, validate=False)
@@ -80,7 +80,7 @@ class TestFinish(unittest.TestCase):
         code, lines = self.finish(e)
         self.assertEqual(code, 1)
         self.assertTrue(lines[0].startswith("FAIL check-code.py: red: `TestAddCountsOneMore`"), lines[0])
-        self.assertIn("Lines: 260 changed, estimate about 250; noted", lines)
+        self.assertIn("Lines: 264 changed, estimate about 250; noted", lines)
         self.assertEqual(lines[-2:], ["check-code.py: FAILS: 1", "Ready: no"])
 
     def test_a_question(self):

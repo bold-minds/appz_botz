@@ -12,11 +12,12 @@ tally add counts one more of a thing, and tally show lists each thing with its c
 - **Component map** (`components.md`): gains `counts`.
 
 ## Tests
-2 behavior tests, 2 units.
+2 behavior tests, 3 units.
 - `TestAddCountsOneMore` proves 01-1: after cup is added twice, show says cup 2; red, then green.
 - `TestShowListsMostFirst` proves 01-2: cup counted three times is listed before tea counted once; red, then green.
 - `counts/`: `Add` and `List` on a temporary file; red, then green.
 - `commands/`: `add` and `show` through `Run`; red, then green.
+- `cmd/tally/`: `run` opens the counts file in the home folder and hands the arguments to `commands.Run`; red, then green.
 
 ## Size
 {lines} changed lines, estimate about {estimate}, limit 400.

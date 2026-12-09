@@ -2,11 +2,16 @@
 package main
 
 import (
+	"io"
 	"os"
 
 	"tally/commands"
 )
 
+func run(args []string, out io.Writer) int {
+	return commands.Run(args, out)
+}
+
 func main() {
-	os.Exit(commands.Run(os.Args[1:], os.Stdout))
+	os.Exit(run(os.Args[1:], os.Stdout))
 }

@@ -13,9 +13,10 @@ The tally command installs with go install and starts by its name, and one behav
 - **Component map** (`components.md`): each component to its paths.
 
 ## Tests
-1 behavior test, 1 unit.
+1 behavior test, 2 units.
 - `TestTallyOpens` proves skeleton: the installed tally command runs; red, then green.
 - `commands/`: `Run` returns 0 for `show`; red, then green.
+- `cmd/tally/`: `run` hands the arguments to `commands.Run`; red, then green.
 
 ## Size
 {lines} changed lines, estimate about {estimate}, limit 400.

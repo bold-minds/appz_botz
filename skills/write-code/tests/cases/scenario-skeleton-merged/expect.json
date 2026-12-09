@@ -3,5 +3,5 @@
  "right_tree": "added", "subject": "M1 T2: 01-1, 01-2: add a thing and show the counts",
  "test_files": ["attach/add_and_show_test.go"],
  "units": [{"unit": "counts/", "tests": ["counts/counts_test.go"], "code": ["counts/counts.go"]},
-           {"unit": "commands/", "tests": ["commands/commands_test.go"], "code": ["commands/commands.go"]}],
- "other_code": ["cmd/tally/main.go"]}
+           {"unit": "commands/", "tests": ["commands/commands_test.go"], "code": ["commands/commands.go"]},
+           {"unit": "cmd/tally/", "tests": ["cmd/tally/main_test.go"], "code": ["cmd/tally/main.go"]}]}

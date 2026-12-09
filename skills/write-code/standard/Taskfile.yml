@@ -8,7 +8,8 @@
 #   Go behavior tests  of the installed app: files starting `//go:build flow`; the flows step installs it with
 #                      `task install` into a folder of its own and puts that folder's bin/ first on the PATH, so a
 #                      flow starts the app the way people do
-#   web unit tests     *.test.ts under WEB_DIR's tests/ or src/ (TypeScript and Svelte code, run by Vitest)
+#   web unit tests     *.test.ts under WEB_DIR's tests/ or src/, run by Vitest: TypeScript files, and component tests
+#                      beside their .astro (Astro's container API) and .svelte (@testing-library/svelte or mount) files
 #   web behavior tests run by the playwright.config.ts in WEB_DIR, whose webServer starts the built page with
 #                      `task web-start` (the page is an Astro program of its own, never served by a Go program)
 # Coverage counts unit, attach and flow runs together: the flows step builds the Go code with `-cover` and runs

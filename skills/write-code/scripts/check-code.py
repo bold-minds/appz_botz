@@ -27,7 +27,8 @@ Fails, each FAIL line starting with its kind:
   - branch:   no branch task/m<N>-t<n>; more than one commit past <base>, or not from it; no worktree on it at
               <repo>-m<N>-t<n>; the worktree not clean;
   - commit:   not exactly one commit, or its subject not `M<N> T<n>: <heading>`; a message holding a session link (a
-              `Claude-Session:` line, a claude.ai URL) or its author's name; a commit while a question is asked;
+              `Claude-Session:` line, a claude.ai URL) or its author's name; an author or committer (name or email)
+              other than the repo's `git config user.name` and `user.email`; a commit while a question is asked;
   - pushed:   the branch with an upstream, or a remote branch holding its commit;
   - tests:    a behavior test the task names not in the report, named twice, or one it doesn't name there; a test not
               in its file at the commit by its exact name (Go: `func <name>(`; else quoted);
@@ -40,8 +41,12 @@ Fails, each FAIL line starting with its kind:
   - green:    a behavior test of a task that passes it, whose Green line has no pass of its name, or that run by its
               command in a fresh checkout of the commit doesn't exit 0 with a line holding its name and a pass and
               none holding it and a failure; a split part before the last whose Green line is not `pending`;
-  - units:    a changed file of code (not a test, not the standard's, not wiring left out of coverage) under no unit of
-              the report; a unit that covers no changed code or isn't at the commit; a unit's Red line with no failure
+  - units:    a changed file of code (not a test, not the standard's, not a settings file known by its name: `*.config.*`,
+              `.*rc*`, `tsconfig*`; `.mts`, `.cts`, `.mjs`, `.cjs`, `.astro` and `.svelte` files are code) with no unit
+              of its own in the report (a Go file's package, its folder, never a component's; any other file itself)
+              or no test file of its own at the commit (a Go package's `_test.go`; a script's or a component's
+              `<name>.test.<ext>` beside it); a Go main package whose unit tests leave a line untested outside
+              `main()`; a unit that covers no changed code or isn't at the commit; a unit's Red line with no failure
               or Green line with no pass; a unit's tests, run by its command in a fresh checkout of <base> with the
               task's test files and the shared paths added, not failing; or, on the commit, not passing;
   - coverage: the statements the task changed, as `validate.txt` counts them (its `Covered:` lines), covered below the
@@ -88,8 +93,13 @@ FAIL_WORD = re.compile(r"FAIL|\bfail(?:ed|s|ing|ure)?\b|✘|×|✗", re.I)
 PASS_WORD = re.compile(r"PASS|\bpass(?:ed|es)?\b|\bok\b|✓|✔", re.I)
 # a path is a test's when `test`, `tests`, `spec`, `e2e` or `flow(s)` is a word of it (the chain's trace.py reads the same)
 TEST_PATH = re.compile(r"(^|[/_.\-])(tests?|spec|specs|e2e|flows?)([/_.\-]|$)", re.I)
-CODE_EXT = {".go", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".svelte", ".py", ".rs", ".java", ".kt", ".rb", ".php",
-            ".c", ".h", ".cc", ".cpp", ".cs", ".swift"}
+CODE_EXT = {".go", ".ts", ".mts", ".cts", ".tsx", ".js", ".mjs", ".cjs", ".jsx", ".svelte", ".astro", ".py", ".rs",
+            ".java", ".kt", ".rb", ".php", ".c", ".h", ".cc", ".cpp", ".cs", ".swift"}
+# a settings file is known by its name, whatever its extension (vite.config.mts, playwright.config.ts, .eslintrc.cjs,
+# tsconfig.json): never code needing unit tests, and renaming a file doesn't change what it is
+CONFIG_NAME = re.compile(r"(^|/)(?:[^/]*\.config\.[^/]+|\.[^/]*rc[^/]*|tsconfig[^/]*)$", re.I)
+SCRIPT_EXT = {".ts", ".mts", ".cts", ".tsx", ".js", ".mjs", ".cjs", ".jsx"}  # a unit is the file, tested by its own file
+COMPONENT_EXT = {".astro", ".svelte"}  # a unit is the file, tested by a component test in its folder
 # a build, compile or install failure, as a runner prints it, rather than a test failing on its own check
 BUILD_ERROR = re.compile(
     r"\berror TS\d+|\bnpm (?:ERR!|error)|\bbuild failed\b|\b(?:compile|compilation|install(?:ation)?) "
@@ -101,7 +111,8 @@ ASSERTION = re.compile(r"\bexpect\(|\.to[A-Z]\w+\(|AssertionError|\bwant\b|\bgot
 SESSION_LINK = re.compile(r"^Claude-Session:|claude\.ai/", re.I | re.M)
 MAKEFILES = ("Makefile", "makefile", "GNUmakefile")
 SECTIONS = ("Behavior tests", "Unit tests", "Note", "Questions", "Built")
-MAX_LINES = 400  # the owner, November 19th, 2026: "Keep PRs under 400 lines of changes, tests included"
+MAIN_CALL_LINES = 3  # the most lines of main()'s body that unit tests may leave: the call that starts the program
+MAX_LINES = 400 # the owner, November 19th, 2026: "Keep PRs under 400 lines of changes, tests included"
 TIMEOUT = 600
 
 
@@ -386,7 +397,61 @@ def holds_test(text, name, path):
 
 
 def is_code(path):
-    return os.path.splitext(path)[1] in CODE_EXT and not TEST_PATH.search(path)
+    return os.path.splitext(path)[1] in CODE_EXT and not TEST_PATH.search(path) and not CONFIG_NAME.search(path)
+
+
+def unit_of(path):
+    """The unit a changed file of code belongs to: a Go file's own package (its folder), any other file itself."""
+    if path.endswith(".go"):
+        return (os.path.dirname(path) or ".") + "/"
+    return path
+
+
+def own_tests(path, files):
+    """The test files among `files` that are this file of code's own: a Go package's `_test.go` files (its folder's),
+    a script's `<name>.test.<ext>` or `<name>.spec.<ext>` beside it, in its `tests/` or `__tests__/` folder or under
+    `tests/` at the same place as under `src/`, a component's `<name>.test.<ext>` beside it."""
+    folder, base = os.path.split(path)
+    stem = os.path.splitext(base)[0]
+    if path.endswith(".go"):
+        return [f for f in files if f.endswith("_test.go") and os.path.dirname(f) == folder]
+    own = []
+    for f in files:
+        fd, fb = os.path.split(f)
+        m = re.match(rf"^{re.escape(stem)}\.(?:test|spec)\.[^.]+$", fb)
+        if not m:
+            continue
+        if fd == folder:
+            own.append(f)
+        elif os.path.splitext(path)[1] in SCRIPT_EXT and (
+                fd in (folder + "/tests", folder + "/__tests__") or
+                fd == re.sub(r"(^|/)src(/|$)", r"\1tests\2", folder, count=1)):
+            own.append(f)
+    return own
+
+
+def main_untested(co, path):
+    """The lines of a Go `package main` file that its package's unit tests don't run, less the body of `func main()`
+    (the one call that starts the program), or None when this isn't a main package or the tests can't be measured."""
+    text = read(os.path.join(co, path)) if os.path.isfile(os.path.join(co, path)) else ""
+    if not re.search(r"^package main\b", text, re.M):
+        return None
+    lines = text.splitlines()
+    start = next((i + 1 for i, l in enumerate(lines) if re.match(r"func main\(\)\s*\{", l)), None)
+    end = next((i + 1 for i in range(start or 0, len(lines)) if lines[i].startswith("}")), None) if start else None
+    prof = os.path.join(co, ".write-code-main.cover")
+    code, _ = run(f"go test -count=1 -coverprofile={prof} ./{os.path.dirname(path)}", co)
+    if not os.path.isfile(prof):
+        return None
+    out = set()
+    for l in read(prof).splitlines()[1:]:
+        m = re.match(r"^(\S+):(\d+)\.\d+,(\d+)\.\d+ \d+ (\d+)$", l)
+        if m and m.group(1).endswith("/" + path) and m.group(4) == "0":
+            out |= set(range(int(m.group(2)), int(m.group(3)) + 1))
+    if start and end:  # what main() leaves is its call: a few lines, not logic
+        body = {n for n in out if start < n < end and lines[n - 1].strip()}
+        out -= {n for n in out if start <= n <= end} if len(body) <= MAIN_CALL_LINES else set()
+    return sorted(out)
 
 
 # ---- the checks -----------------------------------------------------------------------------------------------------
@@ -437,6 +502,13 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
     if SESSION_LINK.search(message):
         fails.append("commit: the message holds a session link (a `Claude-Session:` line or a claude.ai URL): the "
                      "message is the subject alone")
+    # the commit is made as the repo's git identity is configured: never set or overridden
+    mine_id = tuple(git(repo, "config", k)[1].strip() for k in ("user.name", "user.email"))
+    for role, fmt in (("author", "%an <%ae>"), ("committer", "%cn <%ce>")):
+        got = git(repo, "log", "-1", f"--format={fmt}", head)[1].strip()
+        if got != f"{mine_id[0]} <{mine_id[1]}>":
+            fails.append(f"commit: its {role} is `{got}`, not the repo's git identity `{mine_id[0]} <{mine_id[1]}>` "
+                         f"(`git config user.name`, `user.email`): never set or override the author or committer")
     for who in {git(repo, "log", "-1", f"--format={f}", head)[1].strip() for f in ("%an", "%cn")}:
         if len(who) >= 3 and re.search(rf"(?<!\w){re.escape(who)}(?!\w)", message, re.I):
             fails.append(f"commit: the message holds `{who}`, its author's name: the message is the subject alone")
@@ -461,7 +533,6 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
     pending = var(taskfile, "FLOWS_PENDING", "flows-pending.txt")
     web = var(taskfile, "WEB_DIR", "web")
     cover_min = float(var(taskfile, "COVERAGE_MIN", "80"))
-    exclude = var(taskfile, "COVERAGE_EXCLUDE", "/cmd/")
     rows = numstat(repo, base_rev, head)
     changed = [p for _, _, p in rows]
     std = standard_files(web)
@@ -522,18 +593,22 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
                                      f"(exit {code}): {(out[-1] if out else 'no output')[:80]}")
         # the unit tests
         skip = std | {".gitignore", "components.md", pending}
-        code_files = [p for p in changed if is_code(p) and p not in own_files and p not in skip
-                      and not re.search(exclude, "/" + p)]
+        code_files = [p for p in changed if is_code(p) and p not in own_files and p not in skip]
         units = r["units"]
+        at_commit = git(repo, "ls-tree", "-r", "--name-only", head)[1].splitlines()
         for p in code_files:
-            if not any(under(p, [u["name"]]) for u in units):
-                fails.append(f"units: `{p}` is code the task changes, and no unit of the report covers it: list the "
-                             f"package or file with the command that runs its unit tests")
+            # a unit is the file's own: a Go package (its folder), any other file itself; never a component's folder
+            if not any(unit_of(p).rstrip("/") == u["name"].rstrip("/") for u in units):
+                fails.append(f"units: `{p}` is code the task changes, and no unit of the report is its own "
+                             f"(`{unit_of(p)}`): list it with the command that runs its unit tests")
+            elif not own_tests(p, at_commit):
+                fails.append(f"units: `{p}` has no unit test file of its own at the commit: a Go package's `_test.go`, "
+                             f"a script's or a component's `<name>.test.<ext>` beside it")
         if r["no_units"] and code_files:
             fails.append("units: the report says none, but the task changes code: " + ", ".join(
                 f"`{p}`" for p in code_files[:3]))
         for u in units:
-            if not any(under(p, [u["name"]]) for p in code_files):
+            if not any(unit_of(p).rstrip("/") == u["name"].rstrip("/") for p in code_files):
                 fails.append(f"units: `{u['name']}` covers no code the task changes")
             if git(repo, "cat-file", "-e", f"{head}:{u['name'].rstrip('/')}")[0] != 0:
                 fails.append(f"units: `{u['name']}` isn't at the commit")
@@ -559,6 +634,12 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
                     if code != 0 or not any(PASS_WORD.search(l) for l in out):
                         fails.append(f"units: `{u['name']}`'s unit tests, run by its command on the commit, don't "
                                      f"pass (exit {code}): {(out[-1] if out else 'no output')[:80]}")
+                for p in code_files:  # a main package: only the call in main() may be left to the behavior tests
+                    left = main_untested(co, p) if p.endswith(".go") else None
+                    if left:
+                        fails.append(f"units: `{p}` is a main package whose unit tests leave lines {left[0]}"
+                                     f"{'-' + str(left[-1]) if len(left) > 1 else ''} untested: keep its logic in a "
+                                     f"tested function (`run(args, …) error`) and let `main()` only call it")
     except RuntimeError as e:
         fails.append(f"red: {e}")
     # others: no other task's behavior tests, and the pending file only for what the task leaves red or passes

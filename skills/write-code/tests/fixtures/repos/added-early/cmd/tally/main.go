@@ -2,7 +2,7 @@
 package main
 
 import (
-	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
@@ -10,16 +10,11 @@ import (
 	"tally/counts"
 )
 
+func run(home string, args []string, out io.Writer) int {
+	c, _ := counts.Open(filepath.Join(home, ".tally")) // Open has no way to fail while the counts are kept in memory
+	return commands.Run(c, args, out)
+}
+
 func main() {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
-	c, err := counts.Open(filepath.Join(home, ".tally"))
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
-	os.Exit(commands.Run(c, os.Args[1:], os.Stdout))
+	os.Exit(run(os.Getenv("HOME"), os.Args[1:], os.Stdout))
 }

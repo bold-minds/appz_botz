@@ -1,21 +1,26 @@
+import { svelteTesting } from "@testing-library/svelte/vite";
 import { getViteConfig } from "astro/config";
 import "vitest/config"; // gives getViteConfig's options the `test` key
 
-// The unit tests run the TypeScript and Svelte code as the browser does: Astro's own Vite setup (so the Svelte
-// integration compiles the components), jsdom for the document, and the browser resolve condition so Svelte hands
-// out its client build. The clock is UTC, so times read the same on every machine. Coverage counts the TypeScript and
-// Svelte files of src/; .astro pages hold markup and wiring, which the behavior tests run. The minimum is
-// COVERAGE_MIN in the Taskfile, applied by `task coverage`.
+// The unit tests run the TypeScript, Astro and Svelte code as the browser does: Astro's own Vite setup (so the Svelte
+// integration compiles the components and a test can import a .astro file and render it with Astro's container API),
+// jsdom for the document, and the browser resolve condition so Svelte hands out its client build. A component's test
+// sits beside it (Foo.astro, Foo.svelte, Foo.test.ts); an .astro component's test starts with
+// `// @vitest-environment node`, because Astro compiles an .astro file for the browser under jsdom and refuses to
+// render it. The clock is UTC, so times read the same on every machine.
+// Coverage counts the TypeScript, Astro and Svelte files of src/. The minimum is COVERAGE_MIN in the Taskfile,
+// applied by `task coverage`.
 export default getViteConfig({
+  plugins: [svelteTesting()],
   resolve: { conditions: ["browser"] },
   test: {
     environment: "jsdom",
-    include: ["tests/**/*.test.ts", "src/**/*.test.ts"],
+    include: ["tests/**/*.test.{ts,js}", "src/**/*.test.{ts,js}"],
     env: { TZ: "UTC" },
     coverage: {
       provider: "v8",
-      include: ["src/**/*.{ts,svelte}"],
-      exclude: ["src/**/*.test.ts", "src/env.d.ts"],
+      include: ["src/**/*.{ts,astro,svelte}"],
+      exclude: ["src/**/*.test.{ts,js}", "src/env.d.ts"],
     },
   },
 });
