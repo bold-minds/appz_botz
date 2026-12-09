@@ -122,7 +122,7 @@ class Grade(unittest.TestCase):
         d = self.trial("revise-comment")
         start = read(os.path.join(CASES, "revise-comment", "case", "tasks", "T2", "pr.md"))
         write(os.path.join(d, "case", "tasks", "T2", "pr.md"), setup.fill(start, os.path.join(d, "case"), "T2"))
-        self.only("revise-comment", d, "pr.md says 'lists cup 3, then tea 1'")
+        self.only("revise-comment", d, "pr.md says 'cup 3'", "pr.md says 'tea 1'")
 
     def test_something_written_on_a_missing_input(self):
         d = self.trial("chaos-no-report")
