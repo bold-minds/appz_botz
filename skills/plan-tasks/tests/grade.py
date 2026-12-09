@@ -62,13 +62,14 @@ FIXED = re.compile(r"^(Files|Publish|Scenarios|check-tasks\.py): |^Ready: (?:yes
 NETWORK = re.compile(r"""\b(?:src|href)\s*=\s*["']?\s*(?:https?:)?//|@import\b|url\(\s*["']?\s*(?:https?:)?//""", re.I)
 KINDS = (("tasks.md is in the contract's form", ("form:",)),
          ("the plan is approved, the stories and the tech design ready", ("plan:", "stories:", "system:")),
-         ("the skeleton first, then the tasks numbered in order, a split task's parts one after another",
-          ("tasks:",)),
+         ("the skeleton first, then the tasks numbered in order, a split task's parts one after another, one "
+          "scenario each or two that say why they share all their new code", ("tasks:",)),
          ("every scenario of the milestone's stories passes in exactly one task, each heading naming what its tests "
           "prove", ("scenarios:",)),
-         ("each task has a behavior test, a split's last part alone listing tests, none named twice", ("tests:",)),
+         ("each task has a behavior test, and each part of a split one its own, none named twice", ("tests:",)),
          ("each flow has focused e2e journeys that don't overlap, written in the last stage, each failure with a "
           "recovery journey or a question", ("e2e:",)),
+         ("every failure the tech design's arrows name is in Failures", ("failures:",)),
          ("each task is about 300 lines at most", ("lines:",)),
          ("each task waits only on tasks before it, every one building on T1", ("waits:",)),
          ("each component is named as the tech design names it, in its service", ("components:",)),

@@ -12,6 +12,7 @@ Waits on: nothing
 
 ### T2: 01-1, 01-2: add a thing and show the counts
 Builds: tally add counting one more of a thing, tally show listing each thing with its count, the most counted first
+Shares: both read and write the one counts file through the same two calls
 Behavior tests:
 - `TestAddCountsOneMore` in `attach/add_and_show_test.go`: 01-1
 - `TestShowListsMostFirst` in `attach/add_and_show_test.go`: 01-2
@@ -30,7 +31,11 @@ Waits on: T1, T2
 ### T4: e2e: add and show
 Builds: the add-and-show journey, written last once every scenario works
 E2E tests:
-- `TestAddTwiceThenShow` in `flows/journey_test.go`: `add-and-show` through 01-1, 01-2; point 01-1, 01-2
+- `TestAddTwiceThenShow` in `flows/journey_test.go`: `add-and-show` through 01-1, 01-2; point 01-1, 01-2; recovers (1), (a)
 Components: `commands` in `Tally`
 Lines: about 60
 Waits on: T1, T2, T3
+
+## Failures
+- (1): recovered by `TestAddTwiceThenShow`
+- (a): recovered by `TestAddTwiceThenShow`

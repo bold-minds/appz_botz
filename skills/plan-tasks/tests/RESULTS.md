@@ -1,5 +1,9 @@
 # plan-tasks test results
 
+## 2026-12-09: no grouping, every part proves its own behavior, every named failure listed (unit only, no trials yet)
+
+The owner's "go ahead", December 9th, 2026, on a fresh run where three scenarios were grouped into one six-part task (about 1,480 lines) whose behavior tests came only in part 6, so five tasks in a row proved no behavior, and `## Failures` held one failure. Three changes: (1) a task builds one scenario, or two that say why they share all their new code (`Shares:`), never more (`tasks:`); (2) each part of a split scenario lists a behavior test of its own at the level it builds, the last part the scenario's whole (`tests:`, `scenarios:`), taken by write-code as any `Behavior tests:` line; (3) `## Failures` lists every failure the inputs name, keyed by scenario id, arrow mark `(1)` or name in backticks, and every `Fails:` of the milestone's arrows in the tech design must be there (`failures:`). Unit: `test_check_tasks.py` (60 rows, 7 on a split task), `test_grade.py` (50 rows), 28 plan-tasks tests in all. One try per case, new arm, is estimated at about $0.60 (the first run of the December 8th cut measured $0.51; the skill's text and the tasks the integration case writes are a little longer).
+
 ## 2026-12-09: trial run v3, 1 try per case (`plan-tasks-2026-12-09-v3`): 0 of 3 as graded; 1 grader fix, 2 model slips, rerun 2 of 2
 
 Checked first whether the December 8th grader fixes were lost in the last rework: the changes.md match by line start and the `Files:` path as printed from anywhere are still in grade.py; the `Ready:` line counted only when written alone is still in `FIXED`. The absolute-path `Missing:` fix was never in this grader (December 8th put it in write-code's only), which is the first failure below.

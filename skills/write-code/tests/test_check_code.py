@@ -467,6 +467,29 @@ class TestInputs(unittest.TestCase):
         for case in ("skeleton-empty-repo", "scenario-skeleton-merged", "chaos-tests-pass-first"):
             self.assertEqual(inputs(case), (0, ["Inputs: ready"]), case)
 
+    def test_a_split_tasks_parts_each_list_their_own_behavior_tests(self):
+        """plan-tasks' split: part 1 of a scenario task lists a test of its own beside the last part's; write-code
+        takes it as any task's: its inputs are ready (the same `Behavior tests:` line, no new kind)."""
+        def split(d):
+            for name in ("tasks.md", "approved-tasks.md"):
+                p = os.path.join(d, "case", "tasks", "data", name)
+                t = read(p)
+                for old, new in (
+                        ("### T4: e2e", "### T5: e2e"), ("Waits on: T1, T2, T3\n", "Waits on: T1, T2, T3, T4\n"),
+                        ("### T3: 01-3", "### T4: 01-3"), ("Lines: about 90\nWaits on: T1, T2",
+                                                            "Lines: about 90\nWaits on: T1, T2, T3"),
+                        ("### T2: 01-1, 01-2: add a thing and show the counts\n",
+                         "### T2: 01-1, 01-2: add a thing and show the counts, part 1 of 2\n"
+                         "Builds: the counts adding one more of a thing\nShares: both use the one counts file\n"
+                         "Behavior tests:\n- `TestCountsAddOne` in `counts/counts_test.go`: 01-1\n"
+                         "Components: `counts` in `Tally`\nLines: about 100\nWaits on: T1\n\n"
+                         "### T3: 01-1, 01-2: add a thing and show the counts, part 2 of 2\n"),
+                        ("Lines: about 250\nWaits on: T1\n", "Lines: about 150\nWaits on: T1, T2\n")):
+                    assert old in t, old
+                    t = t.replace(old, new, 1)
+                write(p, t)
+        self.assertEqual(inputs("scenario-skeleton-merged", split), (0, ["Inputs: ready"]))
+
     def test_the_skeleton_needs_no_components_map(self):
         self.assertEqual(inputs("skeleton-empty-repo"), (0, ["Inputs: ready"]))
         # any other task needs the skeleton's map on its base

@@ -68,8 +68,16 @@ BOX_2 = "`in-the-box: the newest item is listed first` in `e2e/in-the-box.spec.j
 E2E_BOX = ("`add-and-see: an item added with its photo is the first thing In the box shows` in "
            "`e2e/journey-box.spec.js`: `add-and-see` through 01-1, 02-2; point 01-1, 02-2")
 E2E_DOWN = ("`add-and-see: after the server was down, the same person adds an item without a photo` in "
-            "`e2e/journey-down.spec.js`: `add-and-see` through 01-4, 01-2; point 01-4; recovers 01-4")
-FAILED = "01-4: recovered by `add-and-see: after the server was down, the same person adds an item without a photo`\n"
+            "`e2e/journey-down.spec.js`: `add-and-see` through 01-4, 01-2; point 01-4; recovers 01-4, (1), (a)")
+E2E_PHOTO = ("`add-and-see: after the photo can't be saved, the same person adds the item without it` in "
+             "`e2e/journey-photo.spec.js`: `add-and-see` through 01-1, 01-2; point 01-2; recovers (2), (b)")
+DOWN = "`add-and-see: after the server was down, the same person adds an item without a photo`"
+PHOTO = "`add-and-see: after the photo can't be saved, the same person adds the item without it`"
+FAILED = f"01-4: recovered by {DOWN}\n"
+FAILED_ALL = (FAILED + f"- (1): recovered by {DOWN}\n- (a): recovered by {DOWN}\n- (2): recovered by {PHOTO}\n"
+              f"- (b): recovered by {PHOTO}\n")
+T2_HEAD = "### T2: 01-1, 01-2: add a found item\n"
+SHARES = "Shares: with and without a photo are the same add, route and keeping; only the photo's file differs\n"
 KEPT = "`kept-on-the-server: an item added on one phone is on the board on another phone`"
 
 
@@ -119,8 +127,7 @@ def brk(root, how):
         e("- " + BOX_2 + "\n", "")
     if how == "scenario in two tasks":
         e("### T4: 01-4:", "### T4: 01-2, 01-4:")
-        e("Components: `screens` in `Board`, `items client` in `Board`\nLines: about 110",
-          "Components: `screens` in `Board`, `items client` in `Board`\nLines: about 110")
+        e("Behavior tests:\n- `server-down", "Shares: both show the same thing\nBehavior tests:\n- `server-down")
         e("in `e2e/server-down.spec.js`: 01-4\n", "in `e2e/server-down.spec.js`: 01-4\n- `again: an item added "
           "without a photo` in `e2e/again.spec.js`: 01-2\n")
     if how == "test for a scenario no story holds":
@@ -128,6 +135,7 @@ def brk(root, how):
         e(T5_HEAD, "### T5: 02-1, 03-1: see what's in the box\n")
     if how == "heading naming what its tests don't prove":
         e("### T3: 01-3:", "### T3: 01-3, 01-4:")
+        e("Behavior tests:\n- " + KEPT, "Shares: both show the same thing\nBehavior tests:\n- " + KEPT)
     if how == "skeleton test proves a scenario":
         e("e2e/skeleton.spec.js`: skeleton", "e2e/skeleton.spec.js`: 01-1")
     if how == "task with no behavior test":
@@ -148,8 +156,8 @@ def brk(root, how):
           "is the first thing In the box shows")
         e("`e2e/journey-down.spec.js`", "`e2e/journey-box.spec.js`")
     if how == "flow with no e2e test":
-        e("E2E tests:\n- " + E2E_BOX + "\n- " + E2E_DOWN + "\n", "")
-        e("\n## Failures\n- " + FAILED, "")
+        e("E2E tests:\n- " + E2E_BOX + "\n- " + E2E_DOWN + "\n- " + E2E_PHOTO + "\n", "")
+        e("\n## Failures\n- " + FAILED_ALL, "")
     if how == "no final e2e task":
         p = os.path.join(root, T)
         text = read(p)
@@ -184,11 +192,23 @@ def brk(root, how):
     if how == "failure with no recovery journey":
         e("recovered by `add-and-see: after", "recovered by `add-and-see: nothing, after")
     if how == "failure with no way on and no question":
-        e("; recovers 01-4", "")
-        e("recovered by `add-and-see: after the server was down, the same person adds an item without a photo`",
-          "no way on, asked in Q1")
+        e("; recovers 01-4, (1), (a)", "; recovers (1), (a)")
+        e("recovered by " + DOWN, "no way on, asked in Q1")
     if how == "journey recovering a failure the list lacks":
-        e("\n## Failures\n- " + FAILED, "")
+        e("- " + FAILED, "")
+    if how == "an arrow's failure not in Failures":
+        e("; recovers (2), (b)", "; recovers (b)")
+        e("- (2): recovered by " + PHOTO + "\n", "")
+    if how == "Failures listing an arrow the tech design lacks":
+        e("; recovers (2), (b)", "; recovers (2), (b), (z)")
+        write(os.path.join(root, T), read(os.path.join(root, T)) + f"- (z): recovered by {PHOTO}\n")
+    if how == "a failure named in backticks":
+        e("; recovers (2), (b)", "; recovers (2), (b), `not_saved`")
+        write(os.path.join(root, T), read(os.path.join(root, T)) + f"- `not_saved`: recovered by {PHOTO}\n")
+    if how == "two scenarios and no Shares":
+        e(SHARES, "")
+    if how == "three scenarios":
+        e(T2_HEAD, "### T2: 01-1, 01-2, 01-3: add a found item\n")
     if how == "waits on a task that isn't one":
         e("Waits on: T1, T2\n\n### T4", "Waits on: T1, T2, T12\n\n### T4")
     if how == "waits on a later task":
@@ -216,6 +236,8 @@ def brk(root, how):
 
 ROWS = [  # (how, the kinds that must fail and no other)
     (None, set()),
+    ("two scenarios and no Shares", {"tasks"}),
+    ("three scenarios", {"tasks", "scenarios"}),
     ("title", {"form"}),
     ("title names another milestone", {"form"}),
     ("a section the form lacks", {"form"}),
@@ -245,7 +267,7 @@ ROWS = [  # (how, the kinds that must fail and no other)
     ("a skeleton test for no one", {"tests", "scenarios"}),
     ("red until, a form the contract dropped", {"form", "tests", "scenarios"}),
     ("e2e test named in two tasks", {"tests", "e2e"}),
-    ("flow with no e2e test", {"tests", "e2e"}),
+    ("flow with no e2e test", {"tests", "e2e", "failures"}),
     ("e2e test for a flow the plan lacks", {"e2e"}),
     ("e2e test form not met", {"form"}),
     ("e2e test travelling one scenario", {"e2e"}),
@@ -260,6 +282,9 @@ ROWS = [  # (how, the kinds that must fail and no other)
     ("failure with no recovery journey", {"e2e"}),
     ("failure with no way on and no question", {"e2e"}),
     ("journey recovering a failure the list lacks", {"e2e"}),
+    ("an arrow's failure not in Failures", {"failures"}),
+    ("Failures listing an arrow the tech design lacks", {"failures"}),
+    ("a failure named in backticks", set()),
     ("waits on a task that isn't one", {"waits"}),
     ("waits on a later task", {"waits"}),
     ("T1 waits", {"waits"}),
@@ -272,15 +297,16 @@ ROWS = [  # (how, the kinds that must fail and no other)
     ("proposal in decisions", {"decisions"}),
 ]
 
+PART_TEST = "`the list answers the newest item first` in `items/list_test.go`: 02-2"  # part 1's: the program's API
 SPLIT_1 = (T5_HEAD.replace("\n", ", part 1 of 2\n") + "Builds: the items program keeping and listing the items, newest "
-           "first\nComponents: `routes` in `Items program`, `items` in `Items program`\nLines: about 90\nWaits on: "
-           "T1, T2, T3\n\n")
+           "first\n" + SHARES + "Behavior tests:\n- " + PART_TEST + "\nComponents: `routes` in `Items program`, `items` "
+           "in `Items program`\nLines: about 90\nWaits on: T1, T2, T3\n\n")
 SPLIT_2 = (T5_HEAD.replace("T5", "T6").replace("\n", ", part 2 of 2\n") + "Builds: In the box showing each item\n"
-           "Behavior tests:\n- " + BOX_1 + "\n- " + BOX_2 + "\nComponents: `screens` in `Board`, `items client` in "
-           "`Board`\nLines: about 90\nWaits on: T1, T5\n\n")
-SPLIT_3 = ("### T7: e2e: add and see\nBuilds: the journeys, last\nE2E tests:\n- " + E2E_BOX + "\n- " + E2E_DOWN +
-           "\nComponents: `screens` in `Board`\nLines: about 120\nWaits on: T1, T2, T3, T4, T5, T6\n\n## Failures\n- "
-           + FAILED)
+           + SHARES + "Behavior tests:\n- " + BOX_1 + "\n- " + BOX_2 + "\nComponents: `screens` in `Board`, `items "
+           "client` in `Board`\nLines: about 90\nWaits on: T1, T5\n\n")
+SPLIT_3 = ("### T7: e2e: add and see\nBuilds: the journeys, last\nE2E tests:\n- " + E2E_BOX + "\n- " + E2E_DOWN + "\n- "
+           + E2E_PHOTO + "\nComponents: `screens` in `Board`\nLines: about 120\nWaits on: T1, T2, T3, T4, T5, T6\n\n"
+           "## Failures\n- " + FAILED_ALL)
 
 
 def split(root):
@@ -292,12 +318,16 @@ def split(root):
 
 SPLIT_ROWS = [  # (how, a line of the FAILs that must be there; None: no FAIL at all)
     (None, None),
-    (lambda r: edit(r, T, "Components: `routes` in `Items program`, `items` in `Items program`\nLines: about 90",
-                    "Behavior tests:\n- " + BOX_2 + "\nComponents: `routes` in `Items program`, `items` in "
-                    "`Items program`\nLines: about 90"),
-     "tests: T5, part 1 of 2, lists tests: only the last part does"),
+    (lambda r: edit(r, T, "Behavior tests:\n- " + PART_TEST + "\n", ""),
+     "tests: T5 has no behavior test of its own"),
     (lambda r: edit(r, T, "Behavior tests:\n- " + BOX_1 + "\n- " + BOX_2 + "\n", ""),
-     "tests: T6 has no behavior test"),
+     "tests: T6 has no behavior test of its own"),
+    (lambda r: edit(r, T, "Components: `routes` in `Items program`, `items` in `Items program`\nLines: about 90",
+                    "E2E tests:\n- " + E2E_BOX + "\nComponents: `routes` in `Items program`, `items` in "
+                    "`Items program`\nLines: about 90"),
+     "tests: T5 lists e2e or chaos tests"),
+    (lambda r: edit(r, T, "`items/list_test.go`: 02-2", "`items/list_test.go`: 01-3"),
+     "scenarios: T5's heading names 02-1, 02-2 but its tests prove 01-3"),
     (lambda r: edit(r, T, "part 2 of 2", "part 3 of 3"),
      "tasks: the parts of `see what's in the box` are T5 part 1 of 2, T6 part 3 of 3"),
     (lambda r: edit(r, T, "Waits on: T1, T5\n", "Waits on: T1, T3\n"),

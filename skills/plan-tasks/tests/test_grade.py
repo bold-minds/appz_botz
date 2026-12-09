@@ -80,6 +80,13 @@ def broken(tasks, brk):
                      "answer` in `e2e/server-down.spec.js`: 01-4\n", "")
     if brk == "two e2e tests with one point":
         tasks = swap(tasks, "through 01-4, 01-2; point 01-4", "through 01-4, 01-1; point 01-4, 01-1")
+    if brk == "arrow failure not listed":
+        tasks = swap(swap(tasks, "; recovers (2), (b)", "; recovers (b)"),
+                     "- (2): recovered by `add-and-see: after the photo can't be saved, the same person adds the item "
+                     "without it`\n", "")
+    if brk == "two scenarios and no Shares":
+        tasks = swap(tasks, "Shares: with and without a photo are the same add, route and keeping; only the photo's "
+                     "file differs\n", "")
     if brk == "lines over 300":
         tasks = swap(tasks, "Lines: about 140", "Lines: about 420")
     if brk == "task not building on T1":
@@ -255,6 +262,7 @@ TASKS = "the skeleton first, then the tasks numbered in order"
 SCENARIOS = "every scenario of the milestone's stories passes in exactly one task"
 TESTS = "each task has a behavior test"
 E2E = "each flow has focused e2e journeys"
+FAILURES = "every failure the tech design's arrows name"
 LINES = "each task is about 300 lines at most"
 WAITS = "each task waits only on tasks before it"
 COMPONENTS = "each component is named as the tech design names it"
@@ -270,6 +278,8 @@ ROWS = [  # (row, case, how the trial is broken, the checks that must fail and n
     ("a scenario in no task", I, "scenario in no task", [SCENARIOS]),
     ("a test named in two tasks", I, "test named in two tasks", [TESTS]),
     ("two e2e tests with one point", I, "two e2e tests with one point", [E2E]),
+    ("an arrow's failure not in Failures", I, "arrow failure not listed", [FAILURES]),
+    ("two scenarios in a task with no Shares line", I, "two scenarios and no Shares", [TASKS]),
     ("a task with no behavior test", I, "task without a behavior test", [TESTS, SCENARIOS]),
     ("a task over 300 lines", I, "lines over 300", [LINES]),
     ("a task not building on T1", I, "task not building on T1", [WAITS]),

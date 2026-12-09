@@ -91,7 +91,6 @@ class TasksPage(unittest.TestCase):
             box = text[i:text.index("### T6:")]
             first = box.replace("### T5: 02-1, 02-2: see what's in the box", "### T5: 02-1, 02-2: see what's in the "
                                 "box, part 1 of 2")
-            first = first[:first.index("Behavior tests:")] + first[first.index("Components:"):]
             second = box.replace("### T5: 02-1, 02-2: see what's in the box", "### T6: 02-1, 02-2: see what's in the "
                                  "box, part 2 of 2").replace("Waits on: T1, T2, T3", "Waits on: T1, T5")
             with open(p, "w", encoding="utf-8") as f:
@@ -100,7 +99,8 @@ class TasksPage(unittest.TestCase):
         _, page = self.build(split)
         self.assertEqual(re.findall(r'<li class="task (\w+)"', page)[-3:], ["part", "part", "e2e"])
         self.assertIn("Part 1 of 2", page)
-        self.assertIn("Its tests are in the last part.", page)
+        self.assertEqual(page.count("Behavior tests it writes"), 6)  # each part has its own, as each task does
+        self.assertIn("Shares all their new code", page)
         self.assertIn('<li class="task part" id="t6">', page)
 
     def test_defaults_shown(self):

@@ -111,6 +111,7 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <p class="tag"><span class="pill">T1</span>Setup<span class="ln">about 70 lines</span></p>
   <h3>The app installs, starts and opens at its address</h3>
   <p class="builds">The tally command installs with go install and starts by its name; the behavior tests run the installed command; one behavior test passes, tally show running</p>
+  
   <h4>What it proves</h4>
   <p class="none">No scenario yet: the app is set up and opens at its address.</p>
   <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">TestTallyOpens</code><p class="tf"><span class="file">flows/skeleton_test.go</span><span class="for sc">the app opens</span></p></li></ul>
@@ -123,6 +124,7 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <p class="tag"><span class="pill">T2</span>Scenarios<span class="ln">about 250 lines</span></p>
   <h3>Add a thing and show the counts</h3>
   <p class="builds">Tally add counting one more of a thing, tally show listing each thing with its count, the most counted first</p>
+  <p class="builds">Shares all their new code: both read and write the one counts file through the same two calls</p>
   <h4>What it proves</h4>
   <ul class="proves"><li><span class="sid">01-1</span><p class="said">Given &quot;cup&quot; has been counted once, When someone runs tally add cup, Then cup&#x27;s count is 2, one more than before</p></li><li><span class="sid">01-2</span><p class="said">Given &quot;cup&quot; has been counted three times and &quot;tea&quot; once, When someone runs tally show, Then it lists cup with 3 first, then tea with 1</p></li></ul>
   <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">TestAddCountsOneMore</code><p class="tf"><span class="file">attach/add_and_show_test.go</span><span class="for sc">01-1</span></p></li><li><code class="tn">TestShowListsMostFirst</code><p class="tf"><span class="file">attach/add_and_show_test.go</span><span class="for sc">01-2</span></p></li></ul>
@@ -135,6 +137,7 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <p class="tag"><span class="pill">T3</span>Scenario<span class="ln">about 90 lines</span></p>
   <h3>Counts kept between runs</h3>
   <p class="builds">The counts kept in one file, so tally show still lists them the next time it is run</p>
+  
   <h4>What it proves</h4>
   <ul class="proves"><li><span class="sid">01-3</span><p class="said">Given &quot;cup&quot; was counted, When tally show is run next time, Then it still shows cup with its count</p></li></ul>
   <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">TestAddAndShow</code><p class="tf"><span class="file">flows/add_and_show_test.go</span><span class="for sc">01-3</span></p></li></ul>
@@ -147,15 +150,16 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <p class="tag"><span class="pill">T4</span>Last stage<span class="ln">about 60 lines</span></p>
   <h3>Add and show</h3>
   <p class="builds">The add-and-show journey, written last once every scenario works</p>
+  
   <h4>What it proves</h4>
   <p class="none">No scenario of its own: the journeys across them, written last.</p>
   
-  <h4>E2E tests it writes (the point of each underlined)</h4><ul class="tests"><li><code class="tn">TestAddTwiceThenShow</code><p class="tf"><span class="file">flows/journey_test.go</span><span class="for sc">add-and-show</span></p><p class="tf"><span class="pt">01-1</span> → <span class="pt">01-2</span></p></li></ul>
+  <h4>E2E tests it writes (the point of each underlined)</h4><ul class="tests"><li><code class="tn">TestAddTwiceThenShow</code><p class="tf"><span class="file">flows/journey_test.go</span><span class="for sc">add-and-show</span><span class="for red">recovers (1), (a)</span></p><p class="tf"><span class="pt">01-1</span> → <span class="pt">01-2</span></p></li></ul>
   <h4>Components it touches</h4>
   <p class="comps"><span class="comp"><span class="nm">commands</span><span class="in"> in Tally</span></span></p>
   <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a><a class="tid" href="#t2">T2</a><a class="tid" href="#t3">T3</a></dd></div></dl>
 </li></ol>
-  
+  <h2 id="failures">Where it can go wrong</h2><p class="sub">Each failure the stories, requirements and tech design name, and the journey that proves the person can still get on.</p><div class="card"><ul class="defaults"><li><span class="what">(1)</span><span class="why">Recovered by <span class="nm">TestAddTwiceThenShow</span></span></li><li><span class="what">(a)</span><span class="why">Recovered by <span class="nm">TestAddTwiceThenShow</span></span></li></ul></div>
   <p class="foot">Built from tasks.md and the stories.</p>
 </main>
 </body>

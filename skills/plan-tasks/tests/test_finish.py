@@ -20,7 +20,7 @@ TASKS = [
     "T3: 01-3: items kept on the office's server — about 140 lines, 1 test, waits on T1, T2",
     "T4: 01-4: the board can't reach the server — about 110 lines, 1 test, waits on T1, T2",
     "T5: 02-1, 02-2: see what's in the box — about 170 lines, 2 tests, waits on T1, T2, T3",
-    "T6: e2e: add and see — about 120 lines, 2 tests, waits on T1, T2, T3, T4, T5",
+    "T6: e2e: add and see — about 120 lines, 3 tests, waits on T1, T2, T3, T4, T5",
     "Scenarios: 6 in 4 tasks",
 ]
 Q = ("# Decisions: Found It\n\n## Proposals\n\n## Questions\n\n### Q1\nQuestion: Which phone browser do the flows run in?\n"

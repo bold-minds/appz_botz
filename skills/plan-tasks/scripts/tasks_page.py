@@ -110,14 +110,14 @@ def render(t, words, app_colour):
         for b in x["e2e"]:
             steps = " → ".join(f'<span class="{"pt" if s in b["point"] else "st"}">{e(s)}</span>'
                                for s in b["through"])
-            back = f'<span class="for red">recovers {e(b["recovers"])}</span>' if b["recovers"] else ""
+            back = f'<span class="for red">recovers {e(", ".join(b["recovers"]))}</span>' if b["recovers"] else ""
             journeys.append(f'<li><code class="tn">{e(b["name"])}</code><p class="tf"><span class="file">'
                             f'{e(b["file"])}</span><span class="for sc">{e(b["flow"])}</span>{back}</p>'
                             f'<p class="tf">{steps}</p></li>')
         chaos = "".join(f'<li><code class="tn">{e(b["name"])}</code><p class="tf"><span class="file">{e(b["file"])}'
                         f'</span><span class="for red">chaos: {e(b["for"])}</span></p></li>' for b in x["chaos"])
-        later = "" if not (x["part"] and x["part"][0] < x["part"][1]) else \
-            '<p class="none">Its tests are in the last part.</p>'
+        shares = f'<p class="builds">Shares all their new code: {inline(x["fields"]["Shares"])}</p>' \
+            if "Shares" in x["fields"] else ""
         e2e = f'<h4>E2E tests it writes (the point of each underlined)</h4><ul class="tests">{"".join(journeys)}</ul>' \
             if journeys else ""
         e2e += f'<h4>Chaos tests it writes</h4><ul class="tests">{chaos}</ul>' if chaos else ""
@@ -128,9 +128,10 @@ def render(t, words, app_colour):
   <p class="tag"><span class="pill">{e(x["id"])}</span>{e(label)}<span class="ln">{e(lines)}</span></p>
   <h3>{e(cap(name))}</h3>
   <p class="builds">{inline(cap(x["fields"].get("Builds", "")))}</p>
+  {shares}
   <h4>What it proves</h4>
   {proves}
-  {f'<h4>Behavior tests it writes</h4><ul class="tests">{"".join(tests)}</ul>' if tests else later}
+  {f'<h4>Behavior tests it writes</h4><ul class="tests">{"".join(tests)}</ul>' if tests else ""}
   {e2e}
   <h4>Components it touches</h4>
   <p class="comps">{comps}</p>
@@ -139,10 +140,10 @@ def render(t, words, app_colour):
 
     failures = ""
     if t["failures"]:
-        rows = "".join(f'<li><span class="what">{e(f["scenario"])}</span><span class="why">'
+        rows = "".join(f'<li><span class="what">{e(f["key"])}</span><span class="why">'
                        + (f'Recovered by <span class="nm">{e(f["test"])}</span>' if f["test"] else
                           f'No way on yet: asked in {e(f["question"])}') + '</span></li>' for f in t["failures"])
-        failures = ('<h2 id="failures">Where it can go wrong</h2><p class="sub">Each failure a scenario shows, and the '
+        failures = ('<h2 id="failures">Where it can go wrong</h2><p class="sub">Each failure the stories, requirements and tech design name, and the '
                     f'journey that proves the person can still get on.</p><div class="card"><ul class="defaults">{rows}'
                     '</ul></div>')
     defaults = ""
