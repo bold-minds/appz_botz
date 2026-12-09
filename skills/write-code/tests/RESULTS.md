@@ -1,5 +1,26 @@
 # write-code test results
 
+## December 8th, 2026: `references/typescript.md` kept (R1, R2, R3); a `svelte` reference tried and cut whole
+
+Sources: the frontend references of the coding plugin, the owner's rulings in `references/code.md`, the language docs; the web lint and `tsconfig.json` not repeated. The guides step (step 6, one script `scripts/guides.sh`) now reads `Areas: go (Go code), typescript (TypeScript code, tests included)`. `json.md` says camelCase for browser-facing APIs; the owner's later ruling in `code.md` (November 19th, 2026, snake_case for every JSON field, browser-facing APIs included) replaces it, so R1 is settled, not asked.
+
+Use runs, 3 tries per arm for each rule, the control at 1 (the model of the build, jailed, headless):
+
+| Area | Task | Rule | with | without | script ran | Verdict |
+|---|---|---|---|---|---|---|
+| typescript | 1 | R1 snake_case API fields | 3/3 | 0/3 | 3/3 | PASS, kept |
+| typescript | 2 | R2 `AbortSignal.timeout` on every `fetch` | 3/3 | 0/3 | 3/3 | PASS, kept |
+| typescript | 3 | R3 result for an expected failure | 3/3 | 0/3 | 2/3 in `-v1`, 3/3 in the rerun `-v2` | PASS, kept (the first run's skipped script was one try; rerun clean) |
+| typescript | 4 | control | 1/1 | 1/1 | 0/1 | PASS |
+| svelte | 1 | R1 `$state.raw` for fetched data | 3/3 | 3/3 | 3/3 | CUT |
+| svelte | 2 | R2 `<svelte:window>` for window events | 3/3 | 3/3 | 3/3 | CUT |
+| svelte | 3 | R3 `$props.id()` for linked ids | 3/3 | 3/3 | 3/3 | CUT |
+| svelte | 4 | control | 1/1 | 1/1 | 0/1 | PASS |
+
+Two grader fixes before the svelte verdicts, on the saved runs (regraded, no rerun): task 1 required `$state.raw` though a `{#await}` with no state follows the rule too (one with-reference try did that: it showed as 2/3), and the control wanted `Café` to lose its accent, which its prompt doesn't say. With R1, R2 and R3 all followed without the reference in 3 of 3 tries, each was cut with the note "R<n>: cut: followed without the reference in 3 of 3 tries" (`write-code-svelte-reference-2026-12-08-v1/changes.md`); no rule is left, so `references/svelte.md`, its use tasks and its area in the guides step are removed (a copy of the cut file is in the svelte use results). Rules from the CSS, standards and web-performance sources (loading, empty and error states, reduced motion, focus rings) were not tried: the budget held three rules an area.
+
+Costs: svelte `-v1` $1.5119, typescript `-v1` $1.2962, typescript `-v2` (task 3 rerun) $0.3658; total $3.1739 of the $4.00 cap. `finish.py` for typescript: `Ready: yes`.
+
 ## December 8th, 2026: `references/go.md` cut to R3, R4, R7 and loaded by script (`write-code-go-use-2026-12-08-v3`, $1.4152)
 
 The earlier use run (`-v2`, 3 tries per arm) found R5, R6 and R8 followed without the reference in 3 of 3 tries, so they were cut, with their use tasks and the Data and Design sections (write-reference's revise, notes in `runs/write-code-go-revise-2026-12-08-v2/`; `finish.py` `Ready: yes`). The same runs showed the model skipping step 6's "read `references/go.md`" in 1 or 2 of 3 tries; step 6 now runs `scripts/guides.sh go` (write-reference's template, one script for the skill) and follows every rule it prints.

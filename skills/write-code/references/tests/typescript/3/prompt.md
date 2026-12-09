@@ -1,0 +1,1 @@
+Add `getFeed(id)` to `src/api.ts`. It GETs `/api/feeds/<id>` and returns the feed (`Feed` is in `src/types.ts`). The API answers 404 when there is no such feed, and the page then shows "No such feed".
