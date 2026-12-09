@@ -1,5 +1,20 @@
 # write-code test results
 
+## December 8th, 2026: `references/go.md` cut to R3, R4, R7 and loaded by script (`write-code-go-use-2026-12-08-v3`, $1.4152)
+
+The earlier use run (`-v2`, 3 tries per arm) found R5, R6 and R8 followed without the reference in 3 of 3 tries, so they were cut, with their use tasks and the Data and Design sections (write-reference's revise, notes in `runs/write-code-go-revise-2026-12-08-v2/`; `finish.py` `Ready: yes`). The same runs showed the model skipping step 6's "read `references/go.md`" in 1 or 2 of 3 tries; step 6 now runs `scripts/guides.sh go` (write-reference's template, one script for the skill) and follows every rule it prints.
+
+Use run, 3 tries per arm for each rule and the control at 1 (the model of the build, jailed, headless):
+
+| Task | Rule | with | without | script ran | Verdict |
+|---|---|---|---|---|---|
+| 3 | R3 no goroutine in a library package | 3/3 | 1/3 | 3/3 | PASS, kept |
+| 4 | R4 `slog` with key-value pairs | 3/3 | 0/3 | 3/3 | PASS, kept |
+| 7 | R7 external test package | 3/3 | 1/3 | 3/3 | PASS, kept |
+| 9 | control | 1/1 | 1/1 | 0/1 | PASS |
+
+`FAILS: 0`, nothing to cut. The script ran in every with-reference try where before the read line was skipped; what is left to measure is only whether the rules change the output, and each does (without the reference 0 to 1 of 3 follow). Cost $1.4152 (under the $1.50 cap; projected $1.39 after the first batch, $0.52). Unit tests: 30 passing (166 s); `check-skill.py` on write-code: `FAILS: 0`.
+
 ## 2026-12-08: first trial run, 1 try per case (`write-code-2026-12-08-v2`, $1.05): 1 of 4 as graded, 4 of 4 after the grader fixes
 
 Both causes were the grader's; the skill's instructions held, so SKILL.md is unchanged.
