@@ -70,3 +70,7 @@ Unit only: `test_check_code.py` (38 rows and 6 tests), `test_finish.py` (8 tests
 ## 2026-12-08: first trial run
 
 `2026-12-08-v1`, new arm, 1 try per case: 5 of 5 ($1.06): two frame tasks (the first on an empty repo, the second on the first merged), a part, a task whose tests pass before any code (a question, nothing committed), and a task whose inputs aren't approved or merged (four Missing lines).
+
+## 2026-12-08: after the Astro standard and the first-real-run fixes
+
+`2026-12-08-v3`, new arm, 1 try per case: 4 of 4 ($0.96): tests written and seen failing before their code (order checked), behavior tests red on their own check, commit messages plain.
