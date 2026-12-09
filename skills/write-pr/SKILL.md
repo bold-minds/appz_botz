@@ -38,6 +38,8 @@ Closes #<the task's issue number, from issues.md>
   Title: `, part <k> of <m>` after the name for a part. Why: no list of the milestone's tasks (the milestone's issues hold them); `Closes #<N>` names this task's issue only, and for a part, the issue of the part. What: never how or why; no file names, function names, paths or line counts; a library only when it is the point. No session link, attribution line, home-folder or worktree path, or name or email of a person.
 - `pr-changes.md`, when revising: one line per comment, `- "<the comment, as given>": <what changed, or why nothing did>`.
 
+Pushing the branch and opening the pull request stay with the caller, and `scripts/open-pr.py` is the caller's tool for opening it: `python3 scripts/open-pr.py <args> <owner>/<name> <task branch>`, run after the branch is pushed and `finish.py` says `Ready: yes`. It opens the pull request, or updates the one open, and sets its milestone, labels, project and assignee from the task's issue, never pushing; write-pr itself never runs it.
+
 Returned when an input is missing or isn't ready: nothing written, and the `Missing:` lines `check-pr.py --inputs` prints, as printed.
 
 Otherwise returned: the lines `scripts/finish.py` prints, as printed by its last run, each on its own line: `File: <tasks folder>/T<n>/pr.md`; `Title: <its first line>`; `Changes: <tasks folder>/T<n>/pr-changes.md` when revising; `check-pr.py: <its last line>`; `Ready: yes|no`.

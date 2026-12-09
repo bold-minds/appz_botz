@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""A fake `gh` for open-pr.py's unit tests: no network. It answers the calls open-pr.py makes from a state file, so a
+second run meets what the first made, and records each call.
+
+  FAKE_GH_STATE  the state file (JSON), seeded by the test: {"user", "issues": {number: issue}, "pulls": [], "project",
+                 "items": [], "next"}
+  FAKE_GH_LOG    each call appended as one JSON line: {"method", "path", "body"}; a graphql call's path is
+                 `graphql:<the mutation or query's kind>`
+"""
+import json
+import os
+import re
+import sys
+
+REPO = "https://github.com/acme/tally"
+
+
+def fail(msg):
+    print(msg, file=sys.stderr)
+    sys.exit(1)
+
+
+def log(method, path, body):
+    with open(os.environ["FAKE_GH_LOG"], "a", encoding="utf-8") as f:
+        f.write(json.dumps({"method": method, "path": path, "body": body}) + "\n")
+
+
+def rest(s, method, path, body):
+    path, _, query = path.partition("?")
+    parts = path.strip("/").split("/")
+    if parts == ["user"]:
+        return {"login": s["user"]}
+    parts = parts[3:]  # after repos/<owner>/<name>
+    if parts[0] == "pulls":
+        if len(parts) == 1 and method == "GET":
+            head = re.search(r"head=([^&]+)", query).group(1)
+            return [p for p in s["pulls"] if p["state"] == "open" and "acme:" + p["head"]["ref"] == head]
+        if len(parts) == 1:
+            n = s["next"]
+            s["next"] += 1
+            pr = {"number": n, "node_id": f"PR_{n}", "html_url": f"{REPO}/pull/{n}", "state": "open",
+                  "title": body["title"], "body": body["body"], "head": {"ref": body["head"]},
+                  "base": {"ref": body["base"]}}
+            s["pulls"].append(pr)
+            s["issues"][str(n)] = {"number": n, "milestone": None, "labels": [], "assignees": []}
+            return pr
+        pr = next(p for p in s["pulls"] if p["number"] == int(parts[1]))
+        if "base" in body:
+            body = {**body, "base": {"ref": body["base"]}}
+        pr.update(body)
+        return pr
+    if parts[0] == "issues":
+        issue = s["issues"][parts[1]]
+        if method == "GET":
+            return issue
+        if "milestone" in body:
+            issue["milestone"] = {"number": body["milestone"], "title": f"M{body['milestone']}"}
+        if "labels" in body:
+            issue["labels"] = [{"name": n} for n in body["labels"]]
+        if "assignees" in body:
+            issue["assignees"] = [{"login": n} for n in body["assignees"]]
+        return issue
+    fail(f"fake gh: no route {method} {path}")
+
+
+def main(a):
+    body = json.load(sys.stdin) if "--input" in a else None
+    with open(os.environ["FAKE_GH_STATE"], encoding="utf-8") as f:
+        state = json.load(f)
+    if a[1] == "graphql":
+        q, v = body["query"], body["variables"]
+        if "addProjectV2ItemById" in q:
+            kind = "addProjectV2ItemById"
+            state["items"].append(v["c"])
+            out = {"addProjectV2ItemById": {"item": {"id": "PVTI_1"}}}
+        elif "items(first" in q:
+            kind = "items"
+            out = {"node": {"items": {"pageInfo": {"hasNextPage": False, "endCursor": None},
+                                      "nodes": [{"content": {"id": i}} for i in state["items"]]}}}
+        else:
+            kind = "repository"
+            out = {"repository": {"projectsV2": {"nodes": [state["project"]]}}}
+        log("POST", f"graphql:{kind}", v)
+        print(json.dumps({"data": out}))
+    else:
+        method = a[a.index("-X") + 1] if "-X" in a else "GET"
+        log(method, a[1].split("?")[0], body)
+        print(json.dumps(rest(state, method, a[1], body)))
+    with open(os.environ["FAKE_GH_STATE"], "w", encoding="utf-8") as f:
+        json.dump(state, f)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
