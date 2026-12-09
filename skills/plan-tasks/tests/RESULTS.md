@@ -39,3 +39,5 @@ Unit only: `test_check_tasks.py` (45 rows and 3 tests), `test_finish.py` (9 test
 ## 2026-12-08: first trial run, frames summed from their parts
 
 `2026-12-08-v1`, new arm, 1 try per case: 3 of 3 ($0.64).
+
+`2026-12-09-v5`, after one scenario per task, per-part behavior tests and failures from the tech design, 1 try per case: 2 of 3 ($0.33). The chaos case's reply put its `Missing:` lines under a heading as bullets instead of copying them as printed (a model slip against a clear instruction); a rerun (`v6`) passed.
