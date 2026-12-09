@@ -1,48 +1,59 @@
 ---
 name: write-pr
-description: Write the title and description of each PR of one story from what is known about it (the story, its approved technical design, and each PR's branch, base, diff, gate result and line counts), so a reviewer gets a clear, accurate picture of what the PR does, what it holds and how long its checks take, grouped by area, every claim taken from those inputs. Writes only; pushing the branches and opening the PRs stay with the caller. Works for any interface (screens, endpoints, commands, library functions) and for a PR holding front end, back end, infra or any mix. Use once per story after its PRs are built and their gates have run, whenever a PR's title or description is to be written or rewritten.
+description: Write the title and description of the pull request for one built task of a milestone, once per task after write-code, from the task, its stories' scenarios, write-code's report and the diff, and revise them from a reviewer's comments - a clear, accurate picture a reviewer reads in a minute (what it does, what is new by component and area, which tests prove which scenario, how big, how long the checks take, and what it does not do when a reviewer would assume it does), every number copied from write-code's report and every file named one the diff changes, no session link and no name, checked by script for what would mislead. Writes only; pushing the branch and opening the pull request stay with the caller. Use whenever a task's pull request text is written or revised.
 ---
 
 # Write PR
 
 ## In
-- The story: its Journey and its numbered scenarios.
-- The story's technical design, marked approved: its packages and functions; its schema, routes, commands and events; its libraries, each with its version; its `## PRs`, with what each PR holds and, when it is split, the stub's contract (what each stubbed call takes and returns); its `## Tests`, by layer, each test with its scenario numbers.
-- For each PR the design's `## PRs` lists:
-  - its branch, and the branch it builds on;
-  - its diff against that branch;
-  - its gate result: the gate's output, pass or fail, and how long the full gate took;
-  - its code lines and test lines, counted apart, with the command that gave them.
+- `<tasks folder>/data/tasks.md` and `<tasks folder>/T<n>/report.md`, `validate.txt`: the task `T<n>` (its heading, `Builds:`, `Behavior tests:` with each test's scenario and `red until T<k>`, `Components:`, `Lines:`), and write-code's report on it, ready: its `check-code.py` at `FAILS: 0`, no question open, a commit.
+- `<stories folder>/`: each scenario `<NN>-<n>` the task's tests prove, in the stories' words.
+- `<system folder>/data/system.md`: the tech design, read when the diff brings in a pattern the repo didn't have.
+- `<plan folder>`, the milestone's number `N`, `<requirements folder>`, `<design folder>/round-<k>/`: what write-code's check reads.
+- `<repo>` and `<base>`, the milestone branch: the task's branch `task/m<N>-t<n>` and its diff.
+- When revising: `pr.md` as it left, and `<tasks folder>/T<n>/comments.md`, the reviewer's comments on it, one per line, as given.
 
 ## Out
-Returned to the caller; nothing is pushed or opened:
-- Per PR, in the design's `## PRs` order: its branch, the branch it builds on, a title, and a description in Markdown, ready to paste.
-- Each place the diff and the design differ (a version, a route, a name), as a question with both lines and a pick.
-- This skill's Think answers, one line per question, each saying what it led the skill to do and, in quotes with where it is, the input text it rests on; where nothing was written, what was checked and what stopped the work. Kept apart from the work.
+Written in `<tasks folder>/T<n>/`, nothing pushed or opened:
+- `pr.md`. Its first line is the title, `M<N> T<n>: <the task's name as tasks.md gives it>` (`, part <k> of <m>` for a part); the caller uses it as the pull request's title and the rest as its body. The body is guidance, not a template: a clear and accurate picture of what the task does, what it includes and how long its checks take, in sections by area, each a few bullets. What a reviewer needs:
+  - one line of what the task makes work, in the stories' words, then what a person sees or a caller gets;
+  - what is new, by component (each component the task names, by its name) and by other area that changed; a dependency group naming only what is notable, with the diff's versions; the checks setup as one line of what triggers it and what it runs, never every check; a pattern new to the repo explained once (what it is, why it was chosen, how it works here, where to look);
+  - the tests: each behavior test by name with the scenario it proves and that it was seen red then green (or red until the task that turns it green), each unit's package or file on one line, the counts;
+  - the size: the changed lines against the estimate and the limit of 400, what is left out of the count, and why when past the estimate;
+  - the checks: that the standard checks passed, in the time validate.txt gives, and what CI is to run; never that CI has passed;
+  - what it does not do, only where a reviewer would assume it does, and where that comes.
+  Numbers come from the report; a file or folder in backticks is one the diff changes (what it leaves alone is said as a thing the PR does not do); no session link, attribution line, home-folder or worktree path, or name or email of a person.
+- `pr-changes.md`, when revising: one line per comment, `- "<the comment, as given>": <what changed, or why nothing did>`.
+
+Returned when an input is missing or isn't ready: nothing written, and the `Missing:` lines `check-pr.py --inputs` prints, as printed.
+
+Otherwise returned: the lines `scripts/finish.py` prints, as printed by its last run, each on its own line: `File: <tasks folder>/T<n>/pr.md`; `Title: <its first line>`; `Changes: <tasks folder>/T<n>/pr-changes.md` when revising; `check-pr.py: <its last line>`; `Ready: yes|no`.
 
 ## Think
-- Can a reviewer tell from the description what the PR does, what it holds and how long its checks take?
-- Does every claim come from the story, the design, the diff, the gate output or the line counts?
-- What would a reviewer assume this PR does that it doesn't?
-- What does this PR make new: versions, routes, commands, docs, a pattern?
+- What does this task make work, said as the stories say it?
+- What does a reviewer need to read this diff in a minute, and what is only detail they can open?
 - Does each bullet change how the reviewer reads the PR?
+- Which of what changed is new to the repo: a pattern, a tool, a dependency? Is it explained once, with why it was chosen?
+- What would a reviewer assume this PR does that it doesn't?
+- Does each number, test, file and claim come from the report, the diff or the tasks, and is nothing the diff leaves alone called new?
+- Is this comment a change, or a question back?
 
 ## Act
-1. Check each input against `## In` before anything else. If the design isn't marked approved, return to the caller that it must be marked approved, and write nothing. If another input is missing or falls short for any PR, return to the caller exactly what's missing, for which PR, and what it must contain, and write no description. Each fact comes from the inputs as given, so a missing one goes back to the caller rather than being made here. Return the Think answers with it, every question answered, a question about the description too, each in this form: `<question> Wrote nothing; stopped by <the missing input>. Checked: "<quoted line>" (<where it is>).` Quote, for example, the design's status line or the list of inputs given.
-2. Read the design's `## PRs`: the order, what each PR holds, which PR it builds on, and the stub's contract when it is split. Read `## Tests` for each PR's tests: their layers and their scenario numbers. Take the scenarios a PR serves from the design lines for the parts and tests it holds.
-3. Read each PR's diff. Sort its files into areas: front end, back end, data (schema, migrations), infra and CI (build, deploy, CI workflows, task runner), docs; test files go under `## Tests`. Where the interface isn't a front end (for example a library's functions or a tool's commands), that interface takes the front end's place. Only an area with changed files gets a section.
-4. Write the title: what the PR adds, in a few words, under about 70 characters. For a split story, add the part and its place, for example `(1 of 2)`.
-5. Write the description under these headings, each a few bullets, in this order:
-   - `## What this does`: one or two sentences on what the PR does for the story, and `Scenarios:` with the numbers it serves, digits only.
-   - `## Builds on`, for a PR that builds on another PR's branch: that branch and what it gave this PR. For a front end on a stub: the stub stands in for the back end, each stubbed call briefly, and the later PR that replaces it, by its title. For the PR that replaces the stub: the stub it replaces and that the contract is kept.
-   - One section per area from step 3, named for it: what changed and what it does. Name each new route, command, event, schema change, exported function and doc, marked new.
-   - `## Tests`: the layers it holds (unit, integration, E2E, perf, chaos), each with the scenario numbers it covers.
-   - `## CI`: what triggers it, one line of what it checks, the result, the total time, and the one slow part, each as the diff or the gate output gives it. Copy the slow part word for word from its gate output line.
-   - `## Dependencies`, when the diff adds, removes or changes one: grouped (for example runtime, dev and test, CI), naming only what's notable: each new one with its version, one pinned for a reason, one behind the newest and why, and what ships to users. Take versions from the diff: it is what ships.
-   - A section named for each pattern the design or the diff shows is new to the repo, the first time it appears: what it is, why it was chosen, how it works here, and where to look (paths).
-   - `## Not in this PR`, when a reviewer would assume something it doesn't do: what it doesn't do, and where that comes, if a later PR holds it.
-   - `Size:` the code lines and test lines, with the command that gave them.
-6. Check every statement in each description against the inputs: find the line in the story, the design, the diff, the gate output or the line counts that says it. Reword a statement to what its line says, with no share, cause, consequence or absence the line doesn't give; cut one with no line. A statement that something has or hasn't happened or been used (a CI run, a deploy, what ships to users) needs its own line too. Where the diff and the design differ, write the diff's version of it, and return the difference to the caller as a question with both lines and the pick: the diff's.
-7. Check the level of detail: CI in one line of what it checks, with one total time; dependencies grouped, naming only the notable; each section a few bullets. Fold or cut what goes past that. A reviewer wants the picture, not every check.
-8. Evaluate the work against each `## Think` question, and fix what fails one. Answer each in one line: what it led you to do, then the input text it rests on, in quotes with where it is (a design line, a diff line with its path, or a line of the gate output or the line counts). Give every answer at least one quote; for a question about the description's own detail, quote an input line you folded or cut, or one a section kept. Copy each quote from one line as it stands.
-9. Return to the caller, per PR in the design's order, the branch, the branch it builds on, the title and the description; each difference between the diff and the design as a question with its pick; and the Think answers apart from the work.
+`scripts/` is this SKILL.md's folder's. Arguments, in this order: `<tasks folder> T<n> <plan folder> <N> <stories folder> <system folder> <requirements folder> <design folder>/round-<k>/ <repo> <base>` (call them `<args>`).
+
+1. Check each input against `## In`: run `python3 scripts/check-pr.py --inputs <args>`. Unless it prints `Inputs: ready`, write nothing and return its `Missing:` lines as printed. This holds when revising too.
+2. Read the task in `tasks.md`; each scenario its tests prove, in the stories; the report (each behavior test with its red and green, each unit, `## Built` with its files and lines); the diff, `git -C <repo> diff <the report's base sha>..<the task's branch>`, enough to say what each area does; the repo at `<base>` for what already exists; and `system.md` when something in the diff looks like a pattern or tool the repo didn't have.
+3. Revising: apply each comment as its words say to `pr.md`, and keep every line no comment touches. A comment that asks rather than says changes nothing: its line in `pr-changes.md` says why, from the inputs. Write `pr-changes.md` in `## Out`'s form.
+4. Write `pr.md`. Say what the PR does for a person or a caller, not how the code is laid out. Group what changed by component and area, a few bullets each, never a list of every file or check. Name a dependency only when it is notable. Say what the PR does not do only where a reviewer would assume it does. Cut or reword any statement with no line in the inputs behind it.
+5. Run `python3 scripts/finish.py <args>`: it runs `check-pr.py` and prints each FAIL, then the reply's fixed lines. Fix each FAIL and run it again until it exits 0:
+    - `inputs:` return the `Missing:` lines step 1 gives;
+    - `report:` write-code's report is stale: return that to the caller, write nothing more;
+    - `title:` the first line is the task's title;
+    - `numbers:` copy the report's changed lines and estimate, say the limit, and the report's counts;
+    - `tests:` name each behavior test with its scenario on one line, each unit by its path;
+    - `components:` mention each component the task names, in bold or backticks;
+    - `claims:` take out, or say as a thing it doesn't do, a file the diff doesn't change;
+    - `private:` take out the link, attribution, path or name;
+    - `changes:` one line in `pr-changes.md` for each comment.
+    It is the last thing run: after any change to `pr.md` or `pr-changes.md`, run it again, every time.
+6. Return what `## Out` says: its fixed lines copied from finish.py's last run as printed, never written by hand.

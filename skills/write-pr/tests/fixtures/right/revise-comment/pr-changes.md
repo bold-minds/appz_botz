@@ -1,0 +1,2 @@
+- "Say in What it does what tally show prints when cup was counted three times and tea once.": the `tally show` bullet now says it lists cup 3, then tea 1
+- "Why is the limit 400?": nothing changed; the limit is the owner's ruling for every PR, tests included, and the Size section already states it
