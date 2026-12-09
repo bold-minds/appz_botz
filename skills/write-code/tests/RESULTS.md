@@ -102,3 +102,5 @@ Unit only: `test_check_code.py` (38 rows and 6 tests), `test_finish.py` (8 tests
 ## 2026-12-08: after the Astro standard and the first-real-run fixes
 
 `2026-12-08-v3`, new arm, 1 try per case: 4 of 4 ($0.96): tests written and seen failing before their code (order checked), behavior tests red on their own check, commit messages plain.
+
+`2026-12-08-v4`, after unit tests per file, settings files by name and the repo's identity: 4 of 4 ($1.10).
