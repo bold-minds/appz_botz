@@ -1,0 +1,9 @@
+---
+import Layout from "../layouts/Layout.astro";
+import ProductList from "../components/ProductList.svelte";
+import { products } from "../data/products";
+---
+<Layout title="Products">
+  <h1>Products</h1>
+  <ProductList products={products} client:visible />
+</Layout>

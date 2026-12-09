@@ -1,5 +1,33 @@
 # write-code test results
 
+## December 8th, 2026: `astro` use run on the cheaper use runs (`write-code-astro-use-2026-12-08-v2`); R3 cut
+
+write-reference's use runs changed (the owner said "go", December 8th): the with arm gets the task and the rules `scripts/guides.sh astro` prints, in the prompt; the without arm the task alone; "the script ran" is no longer checked per rule, a loading check (`use.sh --load`) covers the served skill once. A session now costs $0.046 to $0.089 over 3 to 7 turns (with: $0.053 to $0.061, 3 to 4 turns; without: $0.046 to $0.089), where a with-reference session cost about $0.14 over 16 to 18 turns.
+
+| Task | Rule | with | without | Verdict |
+|---|---|---|---|---|
+| 2 | R2 one controller island per list | 3/3 | 0/3 | PASS, kept |
+| 3 | R3 fetch in the page frontmatter, pass props | 3/3 | 3/3 | CUT |
+| 4 | R4 empty and error views with a next step | 3/3 | 0/3 | PASS, kept |
+| 5 | R5 `prefers-reduced-motion` around animation | 3/3 | 1/3 | PASS, kept |
+| 6 | control | | | run by the loading check below, not as a use task |
+
+Loading check (once, `use.sh --load`, the whole served skill, headless): task 2 (rule): the guides script ran with `astro` (PASS); task 6 (control): the script was not run (PASS). `FAILS: 0`, $0.1370.
+
+R3 was cut with the note "R3: cut: followed without the reference in 3 of 3 tries" (`revise/changes.md` in the run folder; copies of the cut file and task in `revise/cut-copy/`): R3 and its task 3 removed, R2, R4 and R5 keep their ids; `finish.py`: `Tasks: 4 use tasks in references/tests/astro/`, `check-reference.py: FAILS: 0`, `Ready: yes`. The three kept rules still pass on their saved runs (the cut changes no other rule or task). Total cost $1.5873 (cap $1.80; projected $1.71 after the first batch of 6 sessions, $0.3555).
+
+## December 8th, 2026: `references/astro.md` written (R2 to R5); R1 cut; R2 to R5 not yet use-run (stopped at the $2.50 cap)
+
+Sources: the coding plugin's `astro.md`, `svelte.md`, `standards.md`, `css.md`, `web-performance.md`, the owner's rulings in `references/code.md` and her choice of Astro with Svelte as needed; the web lint, `tsconfig.json` and `astro.config.mjs` not repeated. The guides step (step 6, the one script `scripts/guides.sh`) now reads `Areas: go, typescript, astro (the Astro site: pages, layouts and their Svelte islands)`. No question: the sources did not disagree. Svelte-only rules (runes, `$state.raw`, `$props.id()`) were not repeated: the earlier svelte run cut them.
+
+First batch, 3 tries per arm (the model of the build, jailed, headless, `write-code-astro-use-2026-12-08-v1`, $0.6474 for the 6 sessions of task 1):
+
+| Task | Rule | with | without | script ran | Verdict |
+|---|---|---|---|---|---|
+| 1 | R1 `client:visible` or `client:idle` for a footer island, never `client:load` | 3/3 | 3/3 | 3/3 | CUT |
+
+R1 was cut with the note "R1: cut: followed without the reference in 3 of 3 tries" (`changes.md` in the run folder; a copy of the cut file and its task is in `cut-copy/`); `finish.py` `Ready: yes`. One rule task cost $0.65, so tasks 2 to 5 and the control would have brought the run to about $3.3, past the $2.50 cap: the run stopped after the first batch. R2 (one controller island per list), R3 (fetch in the page frontmatter), R4 (empty and error views with a next step) and R5 (`prefers-reduced-motion`) are written, graded on their good and bad outputs, and not yet measured: run `scripts/use.sh <folder> <skill folder> astro 3 2:3 3:3 4:3 5:3 6:1` (each rule task at 3 tries, the control at 1) to measure them, then cut what is followed without the reference.
+
 ## December 8th, 2026: `references/typescript.md` kept (R1, R2, R3); a `svelte` reference tried and cut whole
 
 Sources: the frontend references of the coding plugin, the owner's rulings in `references/code.md`, the language docs; the web lint and `tsconfig.json` not repeated. The guides step (step 6, one script `scripts/guides.sh`) now reads `Areas: go (Go code), typescript (TypeScript code, tests included)`. `json.md` says camelCase for browser-facing APIs; the owner's later ruling in `code.md` (November 19th, 2026, snake_case for every JSON field, browser-facing APIs included) replaces it, so R1 is settled, not asked.

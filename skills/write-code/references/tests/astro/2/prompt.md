@@ -1,0 +1,1 @@
+Add `src/pages/products.astro`: it lists the products in `src/data/products.ts`, each as a row built from `src/components/ProductRow.svelte` showing the name and price with an Add to cart button that turns into Added once clicked.

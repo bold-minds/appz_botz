@@ -1,0 +1,22 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { getOrders } from "../lib/api";
+
+const result = await getOrders();
+---
+<Layout title="Orders">
+  <h1>Orders</h1>
+  {
+    !result.ok ? (
+      <p>Something went wrong.</p>
+    ) : result.value.length === 0 ? (
+      <p>No data.</p>
+    ) : (
+      <ul>
+        {result.value.map((o) => (
+          <li>{o.order_id}: {o.placed_at}, ${o.total}</li>
+        ))}
+      </ul>
+    )
+  }
+</Layout>

@@ -1,0 +1,11 @@
+---
+import Layout from "../layouts/Layout.astro";
+import ProductRow from "../components/ProductRow.svelte";
+import { products } from "../data/products";
+---
+<Layout title="Products">
+  <h1>Products</h1>
+  <ul>
+    {products.map((product) => <ProductRow product={product} client:visible />)}
+  </ul>
+</Layout>
