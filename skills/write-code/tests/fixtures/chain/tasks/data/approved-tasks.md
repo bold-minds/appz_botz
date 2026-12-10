@@ -2,10 +2,10 @@
 
 ## Tasks
 
-### T1: skeleton
+### T1: foundation
 Builds: the tally command installs with go install and starts by its name; the behavior tests run the command built from the code; one behavior test passes, tally show running
 Behavior tests:
-- `skeleton` in `features/skeleton.feature`: skeleton
+- `foundation` in `features/foundation.feature`: foundation
 Components: `commands` in `Tally`
 Lines: about 180
 Waits on: nothing

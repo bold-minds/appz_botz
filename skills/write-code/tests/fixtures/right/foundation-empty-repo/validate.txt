@@ -1,4 +1,4 @@
-HEAD: 55f10b24fb32dbdf55390e61036c31a515414abc
+HEAD: 59eb522df3aef219a8c92bec19f0d1d2d7be56ff
 Clean: yes
 🚀 Checks: lint build unit behavior e2e coverage | coverage min 80%
 
@@ -27,7 +27,7 @@ Clean: yes
 
 ▶ coverage
   ✅ go: coverage ≥ 80%
-     ℹ️  Go coverage 89.3% (needs 80%)
+     ℹ️  Go coverage 100.0% (needs 80%)
   ⏭️  web: no *.test.ts in web/
 
 📈 Summary: lint build unit behavior e2e coverage
@@ -36,7 +36,6 @@ Clean: yes
    ⏭️  Skipped:  7
    ⏱️  Time:     0m 2s
 🎉 All checks passed.
-Covered: commands/commands.go 11 13
-Covered: counts/counts.go 14 15
+Covered: commands/commands.go 1 1
 Took: 2s
 Exit: 0

@@ -1,3 +1,3 @@
 {"kind": "missing", "timeout_s": 300, "task": "T3", "milestone": 1,
- "commits": [["start", "Start"], ["skeleton", "M1 T1: skeleton"]],
+ "commits": [["start", "Start"], ["foundation", "M1 T1: foundation"]],
  "remove": ["tasks/data/approved.md"]}

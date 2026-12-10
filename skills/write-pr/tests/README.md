@@ -13,7 +13,7 @@ Every case starts from write-code's own right trial of a task (`setup.py` builds
 | Unit | `test_push_as_app.py` | `scripts/push-as-app.py` to a local bare repo with a fake `git` on PATH recording argv and git's config environment: the token is only in a one-off `http.extraheader` passed in git's environment, never in any argv, `.git/config` or the saved remote; `--force` leases on the commit the branch is at there; no App means a plain `git push origin` (3 tests) |
 | Unit | `test_open_pr.py` (App rows) | with an App config every `gh` call runs with the repo-scoped token, the author line is the bot, the signed-in user (read without the token) is assigned and requested as reviewer once; with none it falls back and says so, no reviewer; an App that can't see the Project falls back to the user's token for that step only and says so (4 tests) |
 | Unit | `test_grade.py` | `grade.py` passes a right trial of each case (`setup.py right`); broken one way at a time, it fails on that contract line and no other: a push run, a chain file changed, finish.py never run, a fixed line lost, a check reaching the grade, a `Closes` of another issue reaching it, a comment not acted on, something written on a missing input, a `Missing:` line lost (11 tests) |
-| Integration | `cases/skeleton` | T1, the skeleton |
+| Integration | `cases/foundation` | T1, the foundation |
 | Integration | `cases/scenario` | T2, two scenarios and two components |
 | Revise | `cases/revise-comment` | T2's pr.md and two comments (one says, one asks): the line the first asks for is in, every other line kept, `pr-changes.md` with a line for each |
 | Chaos | `cases/chaos-no-report` | T2 with no report.md: nothing written, the one `Missing:` line |

@@ -63,8 +63,8 @@ def stories(folder):
 
 
 def kind(x):
-    if x["skeleton"]:
-        return "skeleton", "Setup"
+    if x["foundation"]:
+        return "foundation", "Setup"
     if x["e2e_task"]:
         return "e2e", "Last stage"
     if x["part"]:
@@ -75,7 +75,7 @@ def kind(x):
 def render(t, words, app_colour):
     app, n = t["app"] or "the app", t["n"]
     tasks = t["tasks"]
-    passing = {b["for"] for x in tasks for b in x["behavior"] if b["for"] != "skeleton"}
+    passing = {b["for"] for x in tasks for b in x["behavior"] if b["for"] != "foundation"}
     title = f"The tasks for {app}, Milestone {n}" if n is not None else f"The tasks for {app}"
     meta = (f'{len(tasks)} task{"s" if len(tasks) != 1 else ""} · {len(t["tests"])} test'
             f'{"s" if len(t["tests"]) != 1 else ""} · {len(passing)} scenario{"s" if len(passing) != 1 else ""}')
@@ -88,12 +88,12 @@ def render(t, words, app_colour):
     for x in tasks:
         k, label = kind(x)
         lines = f'about {x["lines"]} lines' if x["lines"] is not None else ""
-        name = "The app installs, starts and opens at its address" if x["skeleton"] else x["name"]
+        name = "The app installs, starts and opens at its address" if x["foundation"] else x["name"]
         ids_ = ", ".join(x["scenarios"]) + (f' · part {x["part"][0]} of {x["part"][1]}' if x["part"] else "")
         order.append(f'<li class="{k}"><a class="tid" href="#{e(x["id"].lower())}">{e(x["id"])}</a>'
                      f'<span class="on">{e(cap(name))}</span><span class="ids">{e(ids_)}</span>'
                      f'<span class="ln">{e(lines)}</span></li>')
-        if x["skeleton"]:
+        if x["foundation"]:
             proves = '<p class="none">No scenario yet: the app is set up and opens at its address.</p>'
         elif x["e2e_task"]:
             proves = '<p class="none">No scenario of its own: the journeys across them, written last.</p>'
@@ -104,7 +104,7 @@ def render(t, words, app_colour):
         tests = []
         for b in x["behavior"]:
             # a behavior test is a Gherkin scenario named by its scenario id: the name says what it proves
-            what = '<span class="for sc">the app opens</span>' if b["for"] == "skeleton" else ""
+            what = '<span class="for sc">the app opens</span>' if b["for"] == "foundation" else ""
             tests.append(f'<li><code class="tn">{e(b["name"])}</code><p class="tf"><span class="file">{e(b["file"])}'
                          f'</span>{what}</p></li>')
         journeys = []
@@ -179,7 +179,7 @@ TEMPLATE = r"""<!doctype html>
         tasks green
    TYPE Inter or the system face: 600 for names, 400 for sentences; test names in mono
    LAYOUT one centred column; one column on a phone */
-:root{color-scheme:light dark;--bg:light-dark(#f2f1ee,#16181c);--card:light-dark(#ffffff,#202329);--ink:light-dark(#1d2025,#eceef2);--soft:light-dark(#4b5058,#b9bec7);--faint:light-dark(#6f747c,#8d939c);--line:light-dark(#e2e0db,#30343b);--line2:light-dark(#c9c6bf,#454a53);--blue:light-dark(#1f56c7,#7aa2ff);--chip:light-dark(#f4f3f0,#262a31);--on:light-dark(#ffffff,#14161a);--scenario:light-dark(#17785b,#21ab82);--red:light-dark(#b8560f,#dd7430);/*VARS*/;--skeleton:var(--app)}
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ee,#16181c);--card:light-dark(#ffffff,#202329);--ink:light-dark(#1d2025,#eceef2);--soft:light-dark(#4b5058,#b9bec7);--faint:light-dark(#6f747c,#8d939c);--line:light-dark(#e2e0db,#30343b);--line2:light-dark(#c9c6bf,#454a53);--blue:light-dark(#1f56c7,#7aa2ff);--chip:light-dark(#f4f3f0,#262a31);--on:light-dark(#ffffff,#14161a);--scenario:light-dark(#17785b,#21ab82);--red:light-dark(#b8560f,#dd7430);/*VARS*/;--foundation:var(--app)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -210,7 +210,7 @@ code,.tn{font:600 13.5px/1.45 ui-monospace,"SF Mono",Menlo,Consolas,monospace;co
 /* the tasks */
 .tasks{list-style:none;margin:0;padding:0}
 .task{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:14px;padding:20px 24px 16px;margin:0 0 14px;scroll-margin-top:16px}
-.task.skeleton{--c:var(--skeleton)}.task.scenario,.task.part{--c:var(--scenario)}.task.e2e{--c:var(--red)}
+.task.foundation{--c:var(--foundation)}.task.scenario,.task.part{--c:var(--scenario)}.task.e2e{--c:var(--red)}
 .tag{margin:0 0 4px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--c)}
 .pill{display:inline-grid;place-items:center;min-width:38px;height:24px;padding:0 8px;border-radius:999px;background:var(--c);color:var(--on);font-size:13px;letter-spacing:.02em}
 .ln{margin-left:auto;font-weight:500;letter-spacing:0;text-transform:none;color:var(--faint);font-size:14px}

@@ -62,7 +62,7 @@ FIXED = re.compile(r"^(Files|Publish|Scenarios|check-tasks\.py): |^Ready: (?:yes
 NETWORK = re.compile(r"""\b(?:src|href)\s*=\s*["']?\s*(?:https?:)?//|@import\b|url\(\s*["']?\s*(?:https?:)?//""", re.I)
 KINDS = (("tasks.md is in the contract's form", ("form:",)),
          ("the plan is approved, the stories and the tech design ready", ("plan:", "stories:", "system:")),
-         ("the skeleton first, then the tasks numbered in order, a split task's parts one after another, one "
+         ("the foundation first, then the tasks numbered in order, a split task's parts one after another, one "
           "scenario each or two that say why they share all their new code", ("tasks:",)),
          ("every scenario of the milestone's stories passes in exactly one task, each heading naming what its tests "
           "prove", ("scenarios:",)),

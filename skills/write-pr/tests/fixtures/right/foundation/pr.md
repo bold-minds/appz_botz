@@ -1,4 +1,4 @@
-M1 T1: skeleton
+M1 T1: foundation
 
 ## Why
 The tally program installs and starts, which every later task builds on.

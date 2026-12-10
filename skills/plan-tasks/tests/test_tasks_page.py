@@ -43,7 +43,7 @@ class TasksPage(unittest.TestCase):
         order = re.search(r'<ol class="order">(.*?)</ol>', page, re.S).group(1)
         self.assertEqual(re.findall(r'<a class="tid" href="#(t\d)">', order), ["t1", "t2", "t3", "t4", "t5", "t6"])
         self.assertEqual(len(re.findall(r'<li class="task ', page)), 6)
-        self.assertEqual(re.findall(r'<li class="task (\w+)"', page), ["skeleton", "scenario", "scenario", "scenario",
+        self.assertEqual(re.findall(r'<li class="task (\w+)"', page), ["foundation", "scenario", "scenario", "scenario",
                                                                          "scenario", "e2e"])
         self.assertEqual(len(re.findall(r'<span class="sid">', page)), 6)
         self.assertIn("Given &quot;Grey wool scarf&quot; was added after &quot;Blue umbrella&quot;, When anyone opens "
@@ -76,9 +76,9 @@ class TasksPage(unittest.TestCase):
         self.assertIn("recovers 01-4", card)
         self.assertIn("Recovered by", page)
 
-    def test_skeleton_card(self):
+    def test_foundation_card(self):
         _, page = self.build()
-        card = re.search(r'<li class="task skeleton" id="t1">(.*?)</li>\n<li class="task', page, re.S).group(1)
+        card = re.search(r'<li class="task foundation" id="t1">(.*?)</li>\n<li class="task', page, re.S).group(1)
         self.assertIn("The app installs, starts and opens at its address", card)
         self.assertIn("the app opens", card)
         self.assertIn('<span class="none">nothing</span>', card)

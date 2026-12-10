@@ -11,7 +11,7 @@
         tasks green
    TYPE Inter or the system face: 600 for names, 400 for sentences; test names in mono
    LAYOUT one centred column; one column on a phone */
-:root{color-scheme:light dark;--bg:light-dark(#f2f1ee,#16181c);--card:light-dark(#ffffff,#202329);--ink:light-dark(#1d2025,#eceef2);--soft:light-dark(#4b5058,#b9bec7);--faint:light-dark(#6f747c,#8d939c);--line:light-dark(#e2e0db,#30343b);--line2:light-dark(#c9c6bf,#454a53);--blue:light-dark(#1f56c7,#7aa2ff);--chip:light-dark(#f4f3f0,#262a31);--on:light-dark(#ffffff,#14161a);--scenario:light-dark(#17785b,#21ab82);--red:light-dark(#b8560f,#dd7430);--app:var(--blue);--skeleton:var(--app)}
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ee,#16181c);--card:light-dark(#ffffff,#202329);--ink:light-dark(#1d2025,#eceef2);--soft:light-dark(#4b5058,#b9bec7);--faint:light-dark(#6f747c,#8d939c);--line:light-dark(#e2e0db,#30343b);--line2:light-dark(#c9c6bf,#454a53);--blue:light-dark(#1f56c7,#7aa2ff);--chip:light-dark(#f4f3f0,#262a31);--on:light-dark(#ffffff,#14161a);--scenario:light-dark(#17785b,#21ab82);--red:light-dark(#b8560f,#dd7430);--app:var(--blue);--foundation:var(--app)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -42,7 +42,7 @@ code,.tn{font:600 13.5px/1.45 ui-monospace,"SF Mono",Menlo,Consolas,monospace;co
 /* the tasks */
 .tasks{list-style:none;margin:0;padding:0}
 .task{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:14px;padding:20px 24px 16px;margin:0 0 14px;scroll-margin-top:16px}
-.task.skeleton{--c:var(--skeleton)}.task.scenario,.task.part{--c:var(--scenario)}.task.e2e{--c:var(--red)}
+.task.foundation{--c:var(--foundation)}.task.scenario,.task.part{--c:var(--scenario)}.task.e2e{--c:var(--red)}
 .tag{margin:0 0 4px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--c)}
 .pill{display:inline-grid;place-items:center;min-width:38px;height:24px;padding:0 8px;border-radius:999px;background:var(--c);color:var(--on);font-size:13px;letter-spacing:.02em}
 .ln{margin-left:auto;font-weight:500;letter-spacing:0;text-transform:none;color:var(--faint);font-size:14px}
@@ -103,18 +103,18 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
 <main class="col">
   <h2 id="order">The order</h2>
   <p class="sub">The setup comes first, then one task for each scenario, or a few that share new code, in story order. Each builds on the ones before it.</p>
-  <ol class="order"><li class="skeleton"><a class="tid" href="#t1">T1</a><span class="on">The app installs, starts and opens at its address</span><span class="ids"></span><span class="ln">about 150 lines</span></li><li class="scenario"><a class="tid" href="#t2">T2</a><span class="on">Add a found item</span><span class="ids">01-1, 01-2</span><span class="ln">about 290 lines</span></li><li class="scenario"><a class="tid" href="#t3">T3</a><span class="on">Items kept on the office&#x27;s server</span><span class="ids">01-3</span><span class="ln">about 140 lines</span></li><li class="scenario"><a class="tid" href="#t4">T4</a><span class="on">The board can&#x27;t reach the server</span><span class="ids">01-4</span><span class="ln">about 110 lines</span></li><li class="scenario"><a class="tid" href="#t5">T5</a><span class="on">See what&#x27;s in the box</span><span class="ids">02-1, 02-2</span><span class="ln">about 170 lines</span></li><li class="e2e"><a class="tid" href="#t6">T6</a><span class="on">Add and see</span><span class="ids"></span><span class="ln">about 120 lines</span></li></ol>
+  <ol class="order"><li class="foundation"><a class="tid" href="#t1">T1</a><span class="on">The app installs, starts and opens at its address</span><span class="ids"></span><span class="ln">about 150 lines</span></li><li class="scenario"><a class="tid" href="#t2">T2</a><span class="on">Add a found item</span><span class="ids">01-1, 01-2</span><span class="ln">about 290 lines</span></li><li class="scenario"><a class="tid" href="#t3">T3</a><span class="on">Items kept on the office&#x27;s server</span><span class="ids">01-3</span><span class="ln">about 140 lines</span></li><li class="scenario"><a class="tid" href="#t4">T4</a><span class="on">The board can&#x27;t reach the server</span><span class="ids">01-4</span><span class="ln">about 110 lines</span></li><li class="scenario"><a class="tid" href="#t5">T5</a><span class="on">See what&#x27;s in the box</span><span class="ids">02-1, 02-2</span><span class="ln">about 170 lines</span></li><li class="e2e"><a class="tid" href="#t6">T6</a><span class="on">Add and see</span><span class="ids"></span><span class="ln">about 120 lines</span></li></ol>
   <h2 id="tasks">Each task</h2>
   <p class="sub">What it builds, the behavior tests that show it works, the components it touches and about how many lines it changes with its tests.</p>
   <ol class="tasks">
-<li class="task skeleton" id="t1">
+<li class="task foundation" id="t1">
   <p class="tag"><span class="pill">T1</span>Setup<span class="ln">about 150 lines</span></p>
   <h3>The app installs, starts and opens at its address</h3>
   <p class="builds">The items program installs as one Go program on the office&#x27;s small server, serves the board&#x27;s page and starts on a temporary folder; the browser tests are set up on a phone-sized headless browser; one behavior test passes, the board opening at its address</p>
   
   <h4>What it proves</h4>
   <p class="none">No scenario yet: the app is set up and opens at its address.</p>
-  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">skeleton</code><p class="tf"><span class="file">web/features/skeleton.feature</span><span class="for sc">the app opens</span></p></li></ul>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">foundation</code><p class="tf"><span class="file">web/features/foundation.feature</span><span class="for sc">the app opens</span></p></li></ul>
   
   <h4>Components it touches</h4>
   <p class="comps"><span class="comp"><span class="nm">screens</span><span class="in"> in Board</span></span><span class="comp"><span class="nm">routes</span><span class="in"> in Items program</span></span></p>

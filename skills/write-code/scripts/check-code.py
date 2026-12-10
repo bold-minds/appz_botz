@@ -44,7 +44,7 @@ Fails, each FAIL line starting with its kind:
               install error (an npm or astro build failing, a `Cannot find module`, a web server that didn't start)
               rather than the test's assertion, Go's `[build failed]` aside; the test, run by its command in a fresh
               checkout of <base> with the task's test files (its .feature files and their steps) and the shared paths
-              added, not failing on its own check: exit 0, or no such line (the skeleton's, with no app on its base, is
+              added, not failing on its own check: exit 0, or no such line (the foundation's, with no app on its base, is
               red when its command exits non-zero for any reason, a site that can't start included; its Red line
               needs only to show no pass);
   - green:   a test (behavior, e2e or chaos) whose Green line has no pass of its name, or that run by its command in a fresh
@@ -210,8 +210,8 @@ def inputs(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base
         for k in task["waits"]:
             if not merged(repo, base, n, k):
                 out.append(f'Missing: {given(repo)} {base}: {k} merged in, a commit "M{n} {k}: …"; {k} is built first')
-    if task is not None and not task["skeleton"] and not os.path.isfile(os.path.join(tasks, "T1", "components.md")):
-        out.append(f"Missing: {given(tasks, 'T1', 'components.md')}: the skeleton's map of each component to its paths")
+    if task is not None and not task["foundation"] and not os.path.isfile(os.path.join(tasks, "T1", "components.md")):
+        out.append(f"Missing: {given(tasks, 'T1', 'components.md')}: the foundation's map of each component to its paths")
     return out
 
 
@@ -685,8 +685,8 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
             fails.append(f"tests: `{x}` isn't in `{f}` at the commit by that name")
     for b_ in task["behavior"]:  # a behavior test's steps are its story scenario's, word for word
         got = scenario_steps(show(repo, head, b_["file"]), b_["name"]) if b_["file"].endswith(".feature") else None
-        # the skeleton's scenario is no story's, and a part before the last proves only what it adds
-        want = story_steps(stories, b_["for"]) if b_["name"] == b_["for"] != "skeleton" else None
+        # the foundation's scenario is no story's, and a part before the last proves only what it adds
+        want = story_steps(stories, b_["for"]) if b_["name"] == b_["for"] != "foundation" else None
         if got is not None and want is not None and got != want:
             fails.append(f"tests: `{b_['name']}`'s steps in `{b_['file']}` aren't its scenario's word for word, each a "
                          f"line: " + "; ".join(want))
@@ -697,9 +697,9 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
     shared_now = parse_components(task_map(tasks, tid))[1]
     # the task's test files: its tests' own and the test files beside them (a .feature file's steps)
     test_files = sorted(p for p in changed if (TEST_PATH.search(p) or p in own_files) and p not in other_files)
-    skeleton = bool(task["skeleton"])  # no app on its base: its test is red by failing, however (a site that can't start)
+    foundation = bool(task["foundation"])  # no app on its base: its test is red by failing, however (a site that can't start)
     for x in first:
-        if skeleton:
+        if foundation:
             if not (x["red"] or "").strip() or (PASS_WORD.search(x["red"]) and not FAIL_WORD.search(x["red"])):
                 fails.append(f"red: `{x['name']}`'s Red line doesn't show it failing: {(x['red'] or '')[:70]}")
             continue
@@ -717,7 +717,7 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
                 add_files(repo, head, co, test_files + shared_now)
                 for x in first:
                     code, out = run(x["command"], co)
-                    if skeleton:  # red when its command fails (non-zero exit) for any reason
+                    if foundation:  # red when its command fails (non-zero exit) for any reason
                         if code == 0:
                             fails.append(f"red: `{x['name']}`, run by its command on {base} with the task's tests "
                                          f"added, doesn't fail (exit 0): {(out[-1] if out else 'no output')[:80]}")
@@ -805,7 +805,7 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
     comps, shared, cform = parse_components(text)
     if text is None:
         fails.append(f"scope: no {tid}/components.md in the tasks folder: the map of each component to its paths, "
-                     f"the skeleton's and then each task's with the components it names added")
+                     f"the foundation's and then each task's with the components it names added")
     else:
         fails += [f"scope: components.md: {f}" for f in cform]
     mine_c = list(task["comps"])
@@ -859,7 +859,7 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
                      f"why")
     # standard
     if taskfile is None or not re.search(r"^  validate:", taskfile, re.M):
-        fails.append("standard: no Taskfile.yml with `validate` at the commit: the skeleton installs the standard "
+        fails.append("standard: no Taskfile.yml with `validate` at the commit: the foundation installs the standard "
                      "checks")
     if show(repo, head, "scripts/checks.sh") is None:
         fails.append("standard: no scripts/checks.sh at the commit")

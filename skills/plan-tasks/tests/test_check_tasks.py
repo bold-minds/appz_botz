@@ -96,7 +96,7 @@ def brk(root, how):
     if how == "task line missing":
         e("Lines: about 140\n", "")
     if how == "behavior test line not in form":
-        e("web/features/skeleton.feature`: skeleton", "web/features/skeleton.feature`")
+        e("web/features/foundation.feature`: foundation", "web/features/foundation.feature`")
     if how == "components not in form":
         e("Components: `screens` in `Board`, `routes` in `Items program`\nLines: about 150",
           "Components: screens, routes\nLines: about 150")
@@ -117,10 +117,10 @@ def brk(root, how):
         reopen(root, "case/stories/decisions.md", "P1")
     if how == "system open":
         reopen(root, "case/system/data/decisions.md", "Q1")
-    if how == "T1 not the skeleton":
-        e("### T1: skeleton", "### T1: 01-1: skeleton")
-    if how == "a later task a skeleton":
-        e("### T4: 01-4: the board can't reach the server", "### T4: skeleton")
+    if how == "T1 not the foundation":
+        e("### T1: foundation", "### T1: 01-1: foundation")
+    if how == "a later task a foundation":
+        e("### T4: 01-4: the board can't reach the server", "### T4: foundation")
     if how == "tasks not in order":
         e("### T5: 02-1", "### T7: 02-1")
     if how == "scenario in no task":
@@ -136,16 +136,16 @@ def brk(root, how):
     if how == "heading naming what its tests don't prove":
         e("### T3: 01-3:", "### T3: 01-3, 01-4:")
         e("Behavior tests:\n- " + KEPT, "Shares: both show the same thing\nBehavior tests:\n- " + KEPT)
-    if how == "skeleton test proves a scenario":
-        e("web/features/skeleton.feature`: skeleton", "web/features/skeleton.feature`: 01-1")
+    if how == "foundation test proves a scenario":
+        e("web/features/foundation.feature`: foundation", "web/features/foundation.feature`: 01-1")
     if how == "task with no behavior test":
         e("- " + DOWN_TEST + "\n", "")
     if how == "test named in two tasks":
         e("- " + DOWN_TEST, "- `01-3` in `web/features/server-down.feature`: 01-3")
     if how == "test named twice in a task":
         e("- " + DOWN_TEST + "\n", "- " + DOWN_TEST + "\n- " + DOWN_TEST + "\n")
-    if how == "a skeleton test for no one":
-        e(KEPT, "`01-3` in `web/features/kept-on-the-server.feature`: skeleton")
+    if how == "a foundation test for no one":
+        e(KEPT, "`01-3` in `web/features/kept-on-the-server.feature`: foundation")
     if how == "red until, a form the contract dropped":
         e("web/features/server-down.feature`: 01-4", "web/features/server-down.feature`: 01-4; red until T5")
     if how == "behavior test named the old way":
@@ -263,14 +263,14 @@ ROWS = [  # (how, the kinds that must fail and no other)
     ("plan not approved", {"plan"}),
     ("stories open", {"stories"}),
     ("system open", {"system"}),
-    ("T1 not the skeleton", {"tasks", "scenarios", "tests"}),
-    ("a later task a skeleton", {"tasks", "scenarios", "tests"}),
+    ("T1 not the foundation", {"tasks", "scenarios", "tests"}),
+    ("a later task a foundation", {"tasks", "scenarios", "tests"}),
     ("tasks not in order", {"tasks", "waits"}),
     ("scenario in no task", {"scenarios"}),
     ("scenario in two tasks", {"scenarios", "tests"}),
     ("test for a scenario no story holds", {"scenarios"}),
     ("heading naming what its tests don't prove", {"scenarios"}),
-    ("skeleton test proves a scenario", {"scenarios", "tests"}),
+    ("foundation test proves a scenario", {"scenarios", "tests"}),
     ("task with no behavior test", {"tests", "scenarios"}),
     ("test named in two tasks", {"tests", "scenarios"}),
     ("test named twice in a task", {"tests"}),
@@ -280,7 +280,7 @@ ROWS = [  # (how, the kinds that must fail and no other)
     ("feature file named by two tasks", {"tests"}),
     ("a task with two feature files", {"tests"}),
     ("e2e test in a feature file", {"tests"}),
-    ("a skeleton test for no one", {"tests", "scenarios"}),
+    ("a foundation test for no one", {"tests", "scenarios"}),
     ("red until, a form the contract dropped", {"form", "tests", "scenarios"}),
     ("e2e test named in two tasks", {"tests", "e2e"}),
     ("flow with no e2e test", {"tests", "e2e", "failures"}),

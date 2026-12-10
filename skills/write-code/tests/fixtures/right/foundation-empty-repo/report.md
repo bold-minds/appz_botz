@@ -1,9 +1,9 @@
-# Code: Tally, Milestone 1, T1: skeleton
+# Code: Tally, Milestone 1, T1: foundation
 
 ## Behavior tests
-- `skeleton`: `go test -tags behavior -count=1 -run 'TestFeatures/^skeleton$' -v ./features`
-  Red: --- FAIL: TestFeatures/skeleton (0.00s)
-  Green: --- PASS: TestFeatures/skeleton (0.08s)
+- `foundation`: `go test -tags behavior -count=1 -run 'TestFeatures/^foundation$' -v ./features`
+  Red: --- FAIL: TestFeatures/foundation (0.00s)
+  Green: --- PASS: TestFeatures/foundation (0.08s)
 
 ## Unit tests
 - `commands/`: `go test -count=1 ./commands`

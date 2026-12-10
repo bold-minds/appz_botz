@@ -172,7 +172,7 @@ def right(case_dir, trial, validate=True, hook=None):
         tree = os.path.join(FIX, "repos", e["right_tree"])
         for f in e.get("setup", []):  # the module file, before anything can be run
             tr.edit(os.path.join(wt, f))
-        if e.get("skeleton"):
+        if e.get("foundation"):
             tr.bash(f"bash {os.path.join(STANDARD, 'install.sh')} {wt}", "added  Taskfile.yml")
         for f in e["test_files"]:  # the behavior tests first, each seen failing
             tr.edit(os.path.join(wt, f))

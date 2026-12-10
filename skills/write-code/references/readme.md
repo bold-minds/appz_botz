@@ -1,6 +1,6 @@
 # README
 
-Read when: writing or changing an app's README.md: the skeleton writes it, and every later task keeps it true.
+Read when: writing or changing an app's README.md: the foundation writes it, and every later task keeps it true.
 
 ## Contents
 - The top

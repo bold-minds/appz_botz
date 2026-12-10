@@ -15,7 +15,7 @@ FINISH = os.path.join(HERE, "..", "scripts", "finish.py")
 REVISE = os.path.join(HERE, "cases", "revise-found-it")
 ARGS = ["case/plan", "1", "case/stories", "case/system", "case/requirements", "case/design/round-1"]
 TASKS = [
-    "T1: skeleton — about 150 lines, 1 test, waits on nothing",
+    "T1: foundation — about 150 lines, 1 test, waits on nothing",
     "T2: 01-1, 01-2: add a found item — about 290 lines, 2 tests, waits on T1",
     "T3: 01-3: items kept on the office's server — about 140 lines, 1 test, waits on T1, T2",
     "T4: 01-4: the board can't reach the server — about 110 lines, 1 test, waits on T1, T2",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check plan-tasks' output: data/tasks.md in the contract's form, the milestone cut into a skeleton first and then one
+"""Check plan-tasks' output: data/tasks.md in the contract's form, the milestone cut into a foundation first and then one
 task per scenario (two only when they share all their new code, said in the task), each task, and each part of a split
 one, writing a behavior test of its own, then the e2e task(s) written last: the milestone's flows as focused,
 non-overlapping journeys (a few scenarios in the order a person does them), a recovery journey for each failure, every
@@ -28,10 +28,10 @@ Usage: python3 check-tasks.py <folder> <plan folder> <N> <stories folder> <syste
 
 Fails, each FAIL line starting with its kind:
   - form:       tasks.md not in the contract's form: `# Tasks: <app>, Milestone <N>: <name>`; `## Tasks` (`### T<n>:
-                skeleton`, `### T<n>: <NN>-<n>, …: <short name>` with `, part <k> of <m>` for a split task, or the
+                foundation`, `### T<n>: <NN>-<n>, …: <short name>` with `, part <k> of <m>` for a split task, or the
                 last stage's `### T<n>: e2e: <short name>`, each with `Builds:`, `Shares:` (only a task of two
-                scenarios), `Behavior tests:` (``- `<NN>-<n>` in `<path>.feature`: <NN>-<n>``, the skeleton's ``- `skeleton`
-                in `features/skeleton.feature`: skeleton``; scenario tasks and each of their parts), `E2E tests:` (``- `<test>` in `<file>`: `<flow>` through <NN>-<n>, …; point
+                scenarios), `Behavior tests:` (``- `<NN>-<n>` in `<path>.feature`: <NN>-<n>``, the foundation's ``- `foundation`
+                in `features/foundation.feature`: foundation``; scenario tasks and each of their parts), `E2E tests:` (``- `<test>` in `<file>`: `<flow>` through <NN>-<n>, …; point
                 <NN>-<n>, …`` and, for a recovery journey, `; recovers <failure>, …`; e2e tasks), `Chaos tests:`
                 (``- `<test>` in `<file>`: <NN>-<n>``; e2e tasks), `Components:` (``- `<component>` in `<service>`
                 ``, …), `Lines: about <n>`, `Waits on:`); an optional `## Failures` (``- <failure>: recovered by
@@ -42,16 +42,16 @@ Fails, each FAIL line starting with its kind:
   - stories:    the milestone's stories not ready: none of them, check-story.py or trace.py scenarios failing, or
                 something open in their decisions.md;
   - system:     the tech design not ready: check-system.py failing, or a question open in its decisions.md;
-  - tasks:      T1 not the skeleton, or a skeleton later; tasks not numbered T1, T2, … in order; a split task whose
+  - tasks:      T1 not the foundation, or a foundation later; tasks not numbered T1, T2, … in order; a split task whose
                 parts aren't `part 1 of m` … `part m of m` of one scenario list and name, in order; a task of
                 two scenarios with no `Shares:` line; a task of more than two;
   - scenarios:  a scenario of the milestone's stories whose behavior test is in no task or in two (a split task's
                 parts are one); a test for a scenario no story holds; a task's heading naming scenarios its tests
-                don't prove (a part before the last may prove some of them), or the skeleton's test proving a scenario;
+                don't prove (a part before the last may prove some of them), or the foundation's test proving a scenario;
   - tests:      a scenario task, or a part of a split one, with no behavior test of its own, or with e2e or chaos
-                tests; an e2e task with no e2e test or with behavior tests; a test named twice; the skeleton with a
-                test that isn't `skeleton`; a behavior test not in the new form (a Gherkin scenario named by its
-                scenario id in a `.feature` file: the skeleton's `skeleton`, a split task's earlier part `<NN>-<n>,
+                tests; an e2e task with no e2e test or with behavior tests; a test named twice; the foundation with a
+                test that isn't `foundation`; a behavior test not in the new form (a Gherkin scenario named by its
+                scenario id in a `.feature` file: the foundation's `foundation`, a split task's earlier part `<NN>-<n>,
                 part <k> of <m>`); a task with two feature files, or a feature file named by two tasks; an e2e or
                 chaos test in a `.feature` file;
   - failures:   an arrow of the milestone whose `Fails:` the tech design gives, missing from `## Failures`; Failures
@@ -91,10 +91,10 @@ DECISIONS_PY = os.path.join(SKILLS, "write-requirements", "scripts", "decisions.
 TRACE_PY = os.path.join(SKILLS, "..", "scripts", "trace.py")
 
 TITLE = re.compile(r"^# Tasks: (\S.*?), Milestone (\d+): (\S.*)$")
-HEAD = re.compile(r"^### (T\d+): (?:(skeleton)|(e2e): (\S.*?)|(\d+-\d+(?:, \d+-\d+)*): (\S.*?)"
+HEAD = re.compile(r"^### (T\d+): (?:(foundation)|(e2e): (\S.*?)|(\d+-\d+(?:, \d+-\d+)*): (\S.*?)"
                   r"(?:, part (\d+) of (\d+))?)$")
 CHAOS_LINE = re.compile(r"^- `([^`]+)` in `([^`]+)`: (\d+-\d+)$")
-TEST_LINE = re.compile(r"^- `([^`]+)` in `([^`]+)`: (skeleton|\d+-\d+)$")
+TEST_LINE = re.compile(r"^- `([^`]+)` in `([^`]+)`: (foundation|\d+-\d+)$")
 SIDS = r"\d+-\d+(?:, \d+-\d+)*"
 # a failure's key: a scenario's id, a tech design arrow's mark in parentheses, or any other failure's name in backticks
 KEY = r"(?:\d+-\d+|\([0-9a-z]+\)|`[^`]+`)"
@@ -145,7 +145,7 @@ def tid(s):
 
 
 def parse(text):
-    """tasks.md as this check reads it, and its form FAILs. A task: id, head, skeleton (bool), scenarios (the
+    """tasks.md as this check reads it, and its form FAILs. A task: id, head, foundation (bool), scenarios (the
     heading's ids), name, part ((k, m) or None), fields, behavior (each test line: name, file, for), e2e (each: name,
     file, flow, through, point, recovers), tests (the names of both, in order), comps ([(service, component)]), lines, waits."""
     fails = []
@@ -175,15 +175,15 @@ def parse(text):
                 if l.startswith("### "):
                     hm = HEAD.match(l)
                     if not hm:
-                        fails.append(f"form: Tasks: a heading not `### T<n>: skeleton`, `### T<n>: <NN>-<n>, …: "
+                        fails.append(f"form: Tasks: a heading not `### T<n>: foundation`, `### T<n>: <NN>-<n>, …: "
                                      f"<short name>` (with `, part <k> of <m>` when split) or `### T<n>: e2e: <short "
                                      f"name>`: {l[:90]}")
                         cur = None
                         continue
                     part = (int(hm.group(7)), int(hm.group(8))) if hm.group(7) else None
-                    cur = {"id": hm.group(1), "head": l[4:].split(": ", 1)[1], "skeleton": hm.group(2) is not None,
+                    cur = {"id": hm.group(1), "head": l[4:].split(": ", 1)[1], "foundation": hm.group(2) is not None,
                            "e2e_task": hm.group(3) is not None, "scenarios": ids(hm.group(5) or ""),
-                           "name": hm.group(6) or hm.group(4) or "skeleton", "part": part,
+                           "name": hm.group(6) or hm.group(4) or "foundation", "part": part,
                            "fields": {}, "behavior": [], "e2e": [], "chaos": []}
                     t["tasks"].append(cur)
                     continue
@@ -203,7 +203,7 @@ def parse(text):
                     tm = TEST_LINE.match(l)
                     if not tm:
                         fails.append(f"form: {cur['id']}'s Behavior tests: a line not ``- `<test>` in `<file>`: "
-                                     f"<NN>-<n> | skeleton``: {l[:90]}")
+                                     f"<NN>-<n> | foundation``: {l[:90]}")
                         continue
                     cur["behavior"].append({"name": tm.group(1), "file": tm.group(2), "for": tm.group(3)})
                     continue
@@ -425,11 +425,11 @@ def check_tasks(t):
     ids_ = [x["id"] for x in t["tasks"]]
     if ids_ != [f"T{i}" for i in range(1, len(ids_) + 1)]:
         fails.append(f"tasks: the tasks are {', '.join(ids_)}, not T1, T2, … in order")
-    if t["tasks"] and not t["tasks"][0]["skeleton"]:
-        fails.append("tasks: T1 isn't the skeleton")
+    if t["tasks"] and not t["tasks"][0]["foundation"]:
+        fails.append("tasks: T1 isn't the foundation")
     for x in t["tasks"][1:]:
-        if x["skeleton"]:
-            fails.append(f"tasks: {x['id']} is a skeleton: only T1 is, the app installing and starting")
+        if x["foundation"]:
+            fails.append(f"tasks: {x['id']} is a foundation: only T1 is, the app installing and starting")
     for x in t["tasks"]:
         if len(x["scenarios"]) > MAX_SHARED:
             fails.append(f"tasks: {x['id']} builds {len(x['scenarios'])} scenarios: a task builds one, or two that "
@@ -453,14 +453,14 @@ def check_scenarios(t, scen):
     for x in t["tasks"]:
         where = (tuple(x["scenarios"]), x["name"]) if x["part"] else x["id"]
         for b in x["behavior"]:
-            if b["for"] != "skeleton":
+            if b["for"] != "foundation":
                 passing.setdefault(b["for"], [])
                 if where not in [w for w, _ in passing[b["for"]]]:
                     passing[b["for"]].append((where, x["id"]))
-        proved = {b["for"] for b in x["behavior"]} - {"skeleton"}
-        if x["skeleton"]:
+        proved = {b["for"] for b in x["behavior"]} - {"foundation"}
+        if x["foundation"]:
             if proved:
-                fails.append(f"scenarios: {x['id']}, the skeleton, has a test for {', '.join(sorted(proved))}: it "
+                fails.append(f"scenarios: {x['id']}, the foundation, has a test for {', '.join(sorted(proved))}: it "
                              f"proves the app opens, no scenario")
         elif x["part"] and x["part"][0] < x["part"][1]:
             if proved - set(x["scenarios"]):  # a part before the last proves part of the heading's scenarios
@@ -511,11 +511,11 @@ def check_tests(t):
                              f"test's name")
             if b["file"] not in files:
                 files.append(b["file"])
-            if x["skeleton"] and b["for"] != "skeleton":
-                fails.append(f"tests: `{b['name']}` in the skeleton proves {b['for']}: the skeleton's test is for "
-                             f"`skeleton`")
-            if not x["skeleton"] and b["for"] == "skeleton":
-                fails.append(f"tests: `{b['name']}` in {x['id']} is for `skeleton`: only T1's is")
+            if x["foundation"] and b["for"] != "foundation":
+                fails.append(f"tests: `{b['name']}` in the foundation proves {b['for']}: the foundation's test is for "
+                             f"`foundation`")
+            if not x["foundation"] and b["for"] == "foundation":
+                fails.append(f"tests: `{b['name']}` in {x['id']} is for `foundation`: only T1's is")
         if len(files) > 1:
             fails.append(f"tests: {x['id']} names {len(files)} feature files, {', '.join(f'`{f}`' for f in files)}: "
                          f"one feature file per task")
@@ -637,10 +637,10 @@ def check_waits(t):
         if late:
             fails.append(f"waits: {x['id']} waits on {', '.join(late)}: a task waits only on the tasks before it")
         if x["id"] == "T1" and x["waits"]:
-            fails.append("waits: T1, the skeleton, waits on nothing")
+            fails.append("waits: T1, the foundation, waits on nothing")
         elif x["id"] != "T1" and "T1" not in before.get(x["id"], set()) and t["tasks"]:
             fails.append(f"waits: {x['id']} doesn't build on T1: it waits on T1, or on a task that does")
-    scenario_tasks = [x["id"] for x in t["tasks"] if not x["skeleton"] and not x["e2e_task"]]
+    scenario_tasks = [x["id"] for x in t["tasks"] if not x["foundation"] and not x["e2e_task"]]
     for x in t["tasks"]:
         if x["e2e_task"]:
             missing = [k for k in scenario_tasks if k not in before.get(x["id"], set())]

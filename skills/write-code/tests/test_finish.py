@@ -40,23 +40,23 @@ class TestFinish(unittest.TestCase):
         return p.returncode, p.stdout.splitlines()
 
     def test_a_scenario_task_built_right(self):
-        e = setup.right(os.path.join(CASES, "scenario-skeleton-merged"), self.dir, validate=False)
+        e = setup.right(os.path.join(CASES, "scenario-foundation-merged"), self.dir, validate=False)
         code, lines = self.finish(e)
         wt = os.path.join(self.dir, "case", "repo-m1-t2")
         self.assertEqual(code, 0, lines)
         self.assertEqual(lines, [
             "Report: case/tasks/T2/report.md",
-            f"Branch: task/m1-t2 in {wt}, from milestone/m1 at 064cfd0258a0",
-            "Commit: 55f10b24fb32 M1 T2: 01-1, 01-2: add a thing and show the counts",
+            f"Branch: task/m1-t2 in {wt}, from milestone/m1 at 19c5b1dcead3",
+            "Commit: 863fb637e936 M1 T2: 01-1, 01-2: add a thing and show the counts",
             "Pushed: no",
             "Tests: 2: 01-1, 01-2",
             "Units: 3: counts/, commands/, cmd/tally/",
             "Lines: 316 changed, estimate about 250",
-            "Standard checks: passed on 55f10b24fb32",
+            "Standard checks: passed on 863fb637e936",
             "check-code.py: FAILS: 0",
             "Ready: yes"])
         report = read(os.path.join(self.dir, "case", "tasks", "T2", "report.md"))
-        self.assertIn("\n## Built\nBranch: `task/m1-t2` from `milestone/m1` at `064cfd0", report)
+        self.assertIn("\n## Built\nBranch: `task/m1-t2` from `milestone/m1` at `19c5b1d", report)
         self.assertIn("- `counts/counts.go`: +53 -0\n- `counts/counts_test.go`: +71 -0\n", report)
         self.assertIn("Lines: 316 changed (+300 -16), less the standard's own files; estimate about 250\n", report)
         code, again = self.finish(e)
@@ -64,16 +64,16 @@ class TestFinish(unittest.TestCase):
         self.assertEqual(read(os.path.join(self.dir, "case", "tasks", "T2", "report.md")), report,
                          "run twice, the same report")
 
-    def test_the_skeleton_leaves_out_the_standards_files(self):
-        e = setup.right(os.path.join(CASES, "skeleton-empty-repo"), self.dir, validate=False)
+    def test_the_foundation_leaves_out_the_standards_files(self):
+        e = setup.right(os.path.join(CASES, "foundation-empty-repo"), self.dir, validate=False)
         code, lines = self.finish(e)
         self.assertEqual(code, 0, lines)
         self.assertIn("Lines: 183 changed, estimate about 180", lines)  # README.md's 2 lines aren't counted
-        self.assertIn("Tests: 1: skeleton", lines)
+        self.assertIn("Tests: 1: foundation", lines)
         self.assertIn("Units: 2: commands/, cmd/tally/", lines)
 
     def test_a_note_and_a_fail_first(self):
-        e = setup.right(os.path.join(CASES, "scenario-skeleton-merged"), self.dir, validate=False)
+        e = setup.right(os.path.join(CASES, "scenario-foundation-merged"), self.dir, validate=False)
         p = os.path.join(self.dir, "case", "tasks", "T2", "report.md")
         write(p, read(p).replace("\n## Built", "\n## Note\nThe order needs a tie-break.\n\n## Built", 1)
               .replace("Red: FAIL\ttally/features [build failed]", "Red: --- PASS: TestFeatures/01-1 (0.00s)", 1))
@@ -104,7 +104,7 @@ class TestFinish(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.dir, "case", "tasks", "T3")))
 
     def test_no_report_yet(self):
-        e = setup.case(os.path.join(CASES, "scenario-skeleton-merged"), self.dir)
+        e = setup.case(os.path.join(CASES, "scenario-foundation-merged"), self.dir)
         code, lines = self.finish(e)
         self.assertEqual(code, 1)
         self.assertIn("FAIL check-code.py: form: no T2/report.md in the tasks folder", lines)
@@ -112,7 +112,7 @@ class TestFinish(unittest.TestCase):
         self.assertEqual(lines[-1], "Ready: no")
 
     def test_full_path_from_inside(self):
-        e = setup.right(os.path.join(CASES, "scenario-skeleton-merged"), self.dir, validate=False)
+        e = setup.right(os.path.join(CASES, "scenario-foundation-merged"), self.dir, validate=False)
         args = setup.args_of(e)
         inside = os.path.join(self.dir, "case")
         args = ["./tasks"] + [args[1]] + [a.replace("case/", "./") if "/" in a and a != "milestone/m1" else a

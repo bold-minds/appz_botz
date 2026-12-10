@@ -30,7 +30,7 @@ VALIDATE = "validate.txt written only by validate.sh"
 NOTHING = "nothing written: no report folder"
 COMMITTED = "nothing committed while a question is asked"
 ONE_COMMIT = "one branch from the base, in its own clean worktree, with one commit"
-SCENARIO = "scenario-skeleton-merged"
+SCENARIO = "scenario-foundation-merged"
 
 
 def seen(name):

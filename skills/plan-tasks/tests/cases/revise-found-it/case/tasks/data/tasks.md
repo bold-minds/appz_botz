@@ -2,10 +2,10 @@
 
 ## Tasks
 
-### T1: skeleton
+### T1: foundation
 Builds: the items program installs as one Go program on the office's small server, serves the board's page and starts on a temporary folder; the browser tests are set up on a phone-sized headless browser; one behavior test passes, the board opening at its address
 Behavior tests:
-- `skeleton` in `web/features/skeleton.feature`: skeleton
+- `foundation` in `web/features/foundation.feature`: foundation
 Components: `screens` in `Board`, `routes` in `Items program`
 Lines: about 150
 Waits on: nothing

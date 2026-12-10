@@ -22,7 +22,7 @@ func TestFeatures(t *testing.T) {
 	tally = filepath.Join(t.TempDir(), "tally")
 	suite := godog.TestSuite{
 		ScenarioInitializer: func(sc *godog.ScenarioContext) {
-			skeletonSteps(sc)
+			foundationSteps(sc)
 			addAndShowSteps(sc)
 			keptSteps(sc)
 		},
@@ -61,7 +61,7 @@ func homeFolder(sc *godog.ScenarioContext, home *string) {
 	})
 }
 
-func skeletonSteps(sc *godog.ScenarioContext) {
+func foundationSteps(sc *godog.ScenarioContext) {
 	var home string
 	var ran error
 	homeFolder(sc, &home)

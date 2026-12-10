@@ -1,5 +1,5 @@
 """Unit test: check-code.py fails each rule of the contract when, and only when, that rule breaks. Table tests on a right
-trial of the scenario case (T2, on the skeleton merged in) and of the skeleton case (T1, on an empty repository), each
+trial of the scenario case (T2, on the foundation merged in) and of the foundation case (T1, on an empty repository), each
 broken one way at a time, and the split of a task into parts; then the inputs gate. No model; the tests' own Go runs,
 a few seconds each.
 
@@ -100,11 +100,11 @@ TASK = "M1 T2: 01-1, 01-2: add a thing and show the counts"
 RED = "Red: FAIL\ttally/features [build failed]"
 RUN_01_1 = "`go test -tags behavior -count=1 -run 'TestFeatures/^01-1$' -v ./features`"
 FEATURE = "features/add-and-show.feature"
-SKELETON_RUN = "`go test -tags behavior -count=1 -run 'TestFeatures/^skeleton$' -v ./features`"
-# a site skeleton's command: no app on the base, so the site can't start and no line names the test; on the commit
+FOUNDATION_RUN = "`go test -tags behavior -count=1 -run 'TestFeatures/^foundation$' -v ./features`"
+# a site foundation's command: no app on the base, so the site can't start and no line names the test; on the commit
 # the test runs and passes
 SITE_RUN = ("`test -f commands/commands.go || { echo 'Error: Process from config.webServer exited early.'; exit 1; }; "
-            "go test -tags behavior -count=1 -run 'TestFeatures/^skeleton$' -v ./features`")
+            "go test -tags behavior -count=1 -run 'TestFeatures/^foundation$' -v ./features`")
 
 def code_in_base(repo):
     setup.copy_tree(os.path.join(HERE, "fixtures", "repos", "added-early"), repo)
@@ -180,14 +180,14 @@ def scenario_breaks(t):
          lambda: t.swap(t.report, "Green: --- PASS: TestFeatures/01-1 (0.00s)",
                         "Green: --- FAIL: TestFeatures/01-1 (0.00s)"), {"green"}, None),
         ("another task's behavior test changed",
-         lambda: t.recommit({"features/skeleton.feature": t.wtfile("features/skeleton.feature") + "\n# more\n"}),
-         {"others", "scope"}, "others: `features/skeleton.feature` holds `skeleton`, another task's test"),
+         lambda: t.recommit({"features/foundation.feature": t.wtfile("features/foundation.feature") + "\n# more\n"}),
+         {"others", "scope"}, "others: `features/foundation.feature` holds `foundation`, another task's test"),
         ("a path outside the task's components", lambda: t.recommit({"notes.txt": "later\n"}), {"scope"}, None),
         ("a library the tech design doesn't name",
          lambda: t.recommit({"go.mod": t.wtfile("go.mod").replace("github.com/spf13/pflag v1.0.10 // indirect",
                                                                   "github.com/spf13/pflag v1.0.10")}), {"scope"},
          "scope: T2 adds `github.com/spf13/pflag`, a library the tech design doesn't name"),
-        ("a later task editing the site's playwright.config.ts, which the skeleton listed as a shared path",
+        ("a later task editing the site's playwright.config.ts, which the foundation listed as a shared path",
          lambda: (t.swap(t.map, "- shared: ", "- shared: `web/playwright.config.ts`, "),
                   t.swap(os.path.join(t.dir, "case", "tasks", "T1", "components.md"), "- shared: ",
                          "- shared: `web/playwright.config.ts`, "),
@@ -278,8 +278,8 @@ def scenario_breaks(t):
     ]
 
 
-def skeleton_breaks(t):
-    """T1, the skeleton: it installs the standard, writes its components map and its one behavior test."""
+def foundation_breaks(t):
+    """T1, the foundation: it installs the standard, writes its components map and its one behavior test."""
     def web(files):
         t.swap(t.map, "`cmd/tally/`", "`cmd/tally/`, `web/`")
         t.recommit(files)
@@ -338,21 +338,21 @@ def skeleton_breaks(t):
                                                            "GIT_COMMITTER_EMAIL": "bot@example.com"}), t.revalidate()),
          {"commit"}, "commit: its committer is `Bot <bot@example.com>`, not the repo's git identity"),
         ("the behavior test passing before the app opens: the test not run on the commit's own check",
-         lambda: t.swap(t.report, "Red: --- FAIL: TestFeatures/skeleton (0.00s)", "Red: ok"), {"red"}, None),
-        ("a site's skeleton test that fails on the base because the site can't start is red",
-         lambda: (t.swap(t.report, SKELETON_RUN, SITE_RUN),
-                  t.swap(t.report, "Red: --- FAIL: TestFeatures/skeleton (0.00s)",
+         lambda: t.swap(t.report, "Red: --- FAIL: TestFeatures/foundation (0.00s)", "Red: ok"), {"red"}, None),
+        ("a site's foundation test that fails on the base because the site can't start is red",
+         lambda: (t.swap(t.report, FOUNDATION_RUN, SITE_RUN),
+                  t.swap(t.report, "Red: --- FAIL: TestFeatures/foundation (0.00s)",
                          "Red: Error: Process from config.webServer exited early.")), set(), None),
-        ("a site's skeleton test that passes on the base is not red",
-         lambda: t.swap(t.report, SKELETON_RUN, "`echo 'PASS skeleton'`"), {"red"},
-         "red: `skeleton`, run by its command on milestone/m1 with the task's tests added, doesn't fail (exit 0)"),
-        ("a skeleton test whose green run names no pass of it",
-         lambda: t.swap(t.report, SKELETON_RUN, "`test -f commands/commands.go || exit 1`"), {"green"}, None),
+        ("a site's foundation test that passes on the base is not red",
+         lambda: t.swap(t.report, FOUNDATION_RUN, "`echo 'PASS foundation'`"), {"red"},
+         "red: `foundation`, run by its command on milestone/m1 with the task's tests added, doesn't fail (exit 0)"),
+        ("a foundation test whose green run names no pass of it",
+         lambda: t.swap(t.report, FOUNDATION_RUN, "`test -f commands/commands.go || exit 1`"), {"green"}, None),
         ("no Taskfile", lambda: t.recommit({"Taskfile.yml": None}), {"standard"},
          "standard: no Taskfile.yml with `validate`"),
         ("a behavior test with no unit tests for the code",
          lambda: t.recommit({"commands/commands_test.go": None}), {"units"}, None),
-        ("the standard's files changed after installing them is fine for the skeleton, a Makefile is not",
+        ("the standard's files changed after installing them is fine for the foundation, a Makefile is not",
          lambda: t.recommit({"Makefile": "all:\n\tgo build ./...\n"}), {"standard", "scope"}, None),
     ]
 
@@ -408,10 +408,10 @@ class TestCheckCode(unittest.TestCase):
                 t.close()
 
     def test_scenario(self):
-        self.run_rows("scenario-skeleton-merged", scenario_breaks, {"the task's code already on the base": code_in_base})
+        self.run_rows("scenario-foundation-merged", scenario_breaks, {"the task's code already on the base": code_in_base})
 
-    def test_skeleton(self):
-        self.run_rows("skeleton-empty-repo", skeleton_breaks)
+    def test_foundation(self):
+        self.run_rows("foundation-empty-repo", foundation_breaks)
 
     def test_e2e_task(self):
         self.run_rows("e2e-task", e2e_breaks)
@@ -517,7 +517,7 @@ def inputs(case, before=None):
 
 class TestInputs(unittest.TestCase):
     def test_ready(self):
-        for case in ("skeleton-empty-repo", "scenario-skeleton-merged", "chaos-tests-pass-first"):
+        for case in ("foundation-empty-repo", "scenario-foundation-merged", "chaos-tests-pass-first"):
             self.assertEqual(inputs(case), (0, ["Inputs: ready"]), case)
 
     def test_a_split_tasks_parts_each_list_their_own_behavior_tests(self):
@@ -541,15 +541,15 @@ class TestInputs(unittest.TestCase):
                     assert old in t, old
                     t = t.replace(old, new, 1)
                 write(p, t)
-        self.assertEqual(inputs("scenario-skeleton-merged", split), (0, ["Inputs: ready"]))
+        self.assertEqual(inputs("scenario-foundation-merged", split), (0, ["Inputs: ready"]))
 
-    def test_the_skeleton_needs_no_components_map(self):
-        self.assertEqual(inputs("skeleton-empty-repo"), (0, ["Inputs: ready"]))
-        # any other task needs the skeleton's map in the tasks folder
-        code, lines = inputs("scenario-skeleton-merged",
+    def test_the_foundation_needs_no_components_map(self):
+        self.assertEqual(inputs("foundation-empty-repo"), (0, ["Inputs: ready"]))
+        # any other task needs the foundation's map in the tasks folder
+        code, lines = inputs("scenario-foundation-merged",
                              lambda d: os.remove(os.path.join(d, "case", "tasks", "T1", "components.md")))
         self.assertEqual(lines, [
-            "Missing: case/tasks/T1/components.md: the skeleton's map of each component to its paths"])
+            "Missing: case/tasks/T1/components.md: the foundation's map of each component to its paths"])
 
     def test_a_behavior_test_not_a_gherkin_scenario_named_by_its_scenario(self):
         def go_test(d):
@@ -557,7 +557,7 @@ class TestInputs(unittest.TestCase):
                 p = os.path.join(d, "case", "tasks", "data", name)
                 write(p, read(p).replace("- `01-1` in `features/add-and-show.feature`: 01-1",
                                          "- `TestAddCountsOneMore` in `attach/add_and_show_test.go`: 01-1"))
-        code, lines = inputs("scenario-skeleton-merged", go_test)
+        code, lines = inputs("scenario-foundation-merged", go_test)
         self.assertEqual(lines, [
             "Missing: case/tasks/data/tasks.md: plan-tasks' check passing; check-tasks.py prints FAILS: 2",
             "Missing: case/tasks/data/tasks.md: T2's behavior test `TestAddCountsOneMore` in "
@@ -565,7 +565,7 @@ class TestInputs(unittest.TestCase):
             "plan-tasks names it"])
 
     def test_the_task_it_waits_on_not_merged(self):
-        code, lines = inputs("scenario-skeleton-merged", lambda d: setup.git(os.path.join(d, "case", "repo"), "reset",
+        code, lines = inputs("scenario-foundation-merged", lambda d: setup.git(os.path.join(d, "case", "repo"), "reset",
                                                                               "-q", "--hard", "main"))
         self.assertEqual(code, 1)
         self.assertEqual(lines, [
@@ -576,7 +576,7 @@ class TestInputs(unittest.TestCase):
         def own_words(d):
             write(os.path.join(d, "case", "tasks", "data", "approved.md"),
                   '- (chat, December 8th, 2026, owner) "milestone 1 lgtm"\n')
-        self.assertEqual(inputs("scenario-skeleton-merged", own_words), (0, ["Inputs: ready"]))
+        self.assertEqual(inputs("scenario-foundation-merged", own_words), (0, ["Inputs: ready"]))
 
     def test_not_approved_and_waits_not_merged(self):
         code, lines = inputs("chaos-not-approved")
@@ -589,7 +589,7 @@ class TestInputs(unittest.TestCase):
     def test_no_such_task_or_branch(self):
         d = tempfile.mkdtemp(prefix="write-code-unit-")
         try:
-            e = setup.case(os.path.join(CASES, "scenario-skeleton-merged"), d)
+            e = setup.case(os.path.join(CASES, "scenario-foundation-merged"), d)
             args = setup.args_of(e)
             args[1], args[9] = "T9", "trunk"
             p = subprocess.run([sys.executable, CHECK, "--inputs", *args], cwd=d, capture_output=True, text=True)
@@ -602,7 +602,7 @@ class TestInputs(unittest.TestCase):
     def test_plan_tasks_failing(self):
         def drop_page(d):
             os.remove(os.path.join(d, "case", "tasks", "data", "tasks.html"))
-        code, lines = inputs("scenario-skeleton-merged", drop_page)
+        code, lines = inputs("scenario-foundation-merged", drop_page)
         self.assertEqual(lines, ["Missing: case/tasks/data/tasks.md: plan-tasks' check passing; check-tasks.py "
                                  "prints FAILS: 1"])
 

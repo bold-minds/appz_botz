@@ -257,7 +257,7 @@ def build(root, case, brk=None):
 
 
 FORM = "tasks.md is in the contract's form"
-TASKS = "the skeleton first, then the tasks numbered in order"
+TASKS = "the foundation first, then the tasks numbered in order"
 SCENARIOS = "every scenario of the milestone's stories passes in exactly one task"
 TESTS = "each task has a behavior test"
 E2E = "each flow has focused e2e journeys"

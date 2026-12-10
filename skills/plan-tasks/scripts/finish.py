@@ -22,7 +22,7 @@ Prints what failed first, one `FAIL <script>: <what>` line each, then the reply'
   Publish: tasks.html; decide.html with the db capability   when decisions.md holds an open question;
   Publish: tasks.html; nothing to decide                     when it holds none, or isn't there
   Q<n>: <Question> Pick: <Pick>                              one per open question, in file order
-  T<n>: <skeleton | <NN>-<n>, …: <short name>[, part <k> of <m>]> — about <n> lines, <k> tests, waits on <…>
+  T<n>: <foundation | <NN>-<n>, …: <short name>[, part <k> of <m>]> — about <n> lines, <k> tests, waits on <…>
                                                              one per task, in order
   Scenarios: <n> in <k> tasks                                the scenarios whose behavior tests pass, and the
                                                              tasks they pass in
@@ -87,7 +87,7 @@ def task_lines(path):
         k = len(x["tests"])
         out.append(f"{x['id']}: {x['head']} — {lines}, {k} test{'s' if k != 1 else ''}, waits on "
                    f"{', '.join(x['waits']) or 'nothing'}")
-    passing = {b["for"]: x["id"] for x in t["tasks"] for b in x["behavior"] if b["for"] != "skeleton"}
+    passing = {b["for"]: x["id"] for x in t["tasks"] for b in x["behavior"] if b["for"] != "foundation"}
     return out, f"Scenarios: {len(passing)} in {len(set(passing.values()))} tasks"
 
 
