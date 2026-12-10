@@ -123,3 +123,5 @@ Unit only: `test_check_code.py` (38 rows and 6 tests), `test_finish.py` (8 tests
 `2026-12-08-v3`, new arm, 1 try per case: 4 of 4 ($0.96): tests written and seen failing before their code (order checked), behavior tests red on their own check, commit messages plain.
 
 `2026-12-08-v4`, after unit tests per file, settings files by name and the repo's identity: 4 of 4 ($1.10).
+
+`2026-12-09-v10`, after the app's checks became code checks only, Fiber v3, Tailwind v4 and Gherkin behavior tests, 1 try per case: 4 of 5 ($1.64). The miss, `chaos-tests-pass-first`, was the fixture's: its base kept counts in memory only, so step definitions that run the app once per step were red and the build went ahead. The base now keeps the counts in the file; the case alone (`v11`) passed.

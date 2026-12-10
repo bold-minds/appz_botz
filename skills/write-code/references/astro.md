@@ -136,7 +136,7 @@ test("the banner shows its title as a heading", async () => {
 ```
 
 **R9. Style an element by Tailwind utility classes in its markup; use a scoped `<style>` only for what no utility class says, such as a `@keyframes`.**
-Source: the owner, December 9th, 2026, "yes, go with your recommendation on the tailwind and style tag" (the pick: utility classes in the markup; a scoped `<style>` only for what no utility class says)
+Source: decisions.md Q1, the owner, December 9th, 2026, "yes, go with your recommendation on the tailwind and style tag" (the pick: utility classes in the markup; a scoped `<style>` only for what no utility class says)
 Good:
 ```astro
 <button class="rounded-md bg-brand px-4 py-2 text-white">Subscribe</button>
