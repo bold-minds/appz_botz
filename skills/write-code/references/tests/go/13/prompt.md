@@ -1,0 +1,1 @@
+Write `store/store.go`, package `store`: it keeps the notes a person writes, in memory. A caller adds a note (a string) and gets all the notes back in the order they were added.

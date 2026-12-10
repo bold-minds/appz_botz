@@ -13,6 +13,9 @@ What the standard checks can check, they do: `standard/.golangci.yml` (function 
 - Fiber's `cors` middleware, not a hand-written origin check; Astro's `astro:env` typed settings, declared once in the site config, not environment variables read deep in a module.
 - The report's `## Libraries` lists each library the commit adds that the tech design doesn't name, with its reason (`check-code.py` fails a library added and not listed), and each need met by our own code where a library exists, with why neither the framework nor a library fits.
 
+## Names
+- A Go package's exported names never repeat the package's name (`subscriptions.Subscriptions`, `store.Store`): a type is named for what it is to a caller, such as `subscriptions.List` or `store.Files`. The lint catches a prefix repeated (`subscriptions.SubscriptionsStore`), not an exact repeat: the owner, December 10th, 2026, "How is subscriptions.Subscriptions passing the linting?"
+
 ## Data
 - Every JSON field is snake_case (`feed_name`, never `feedName`), browser-facing APIs included, in what is sent, what is read and every struct tag or type that names one: the owner, November 19th, 2026, "snake_case for every JSON field, browser-facing APIs included". The API files name them so, and a field is written as they name it; the Go lint checks a struct's JSON tags, nothing checks a page's own.
 

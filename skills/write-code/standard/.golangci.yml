@@ -85,7 +85,7 @@ linters:
               skipBlankLines: true
         - name: context-as-argument
         - name: error-strings
-        - name: exported # no stutter: subscriptions.Subscriptions is subscriptions.Service
+        - name: exported # no stutter in a prefixed name: subscriptions.SubscriptionsStore (an exact repeat is go.md's R13)
         - name: receiver-naming
         - name: var-naming
     tagliatelle:

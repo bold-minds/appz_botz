@@ -5,6 +5,7 @@ Read when: writing or changing Go code, its tests included.
 ## Contents
 - Concurrency
 - HTTP
+- Names
 - Logging
 - Tests
 
@@ -92,6 +93,29 @@ func routes(app *fiber.App) {
 	})
 	app.Get("/api/tags", listTags)
 }
+```
+
+## Names
+
+**R13. Never repeat the package's name in a name the package offers to others (`store.Store`): name the type for what it is to a caller (`store.Files`).**
+Source: code.md, "How is subscriptions.Subscriptions passing the linting?"
+Good:
+```go
+package store
+
+// Files holds the names of the files kept.
+type Files struct{ names []string }
+
+func New() *Files { return &Files{} }
+```
+Bad:
+```go
+package store
+
+// Store holds the names of the files kept.
+type Store struct{ names []string }
+
+func New() *Store { return &Store{} }
 ```
 
 ## Logging
