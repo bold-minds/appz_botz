@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# install.sh <repo>: put the standard checks into a repo that has none; install.sh --pins: print the site's packages.
+# install.sh <repo>: put the standard checks into a repo that has none; install.sh --pins: print the site's packages;
+# install.sh --go: print the standard's Go modules.
 # Copies each standard file the repo lacks and keeps each it has; for a site ($WEB_DIR/package.json), adds each of the
 # site's packages its package.json lacks, at the version below, and writes its lockfile; gitignores what the checks
 # and the tools write; and lists the FILL-ME spots left to fill. Run it again after adding a stack.
@@ -19,7 +20,14 @@ if [ "${1:-}" = --pins ]; then
   for p in $DEV; do echo "devDependencies $p"; done
   exit 0
 fi
-repo="$(cd "${1:?usage: install.sh <repo> | --pins}" && pwd)"
+# The standard's own Go modules (the repo's go.mod holds them at the versions it resolves): the web framework (the
+# lint's depguard allows no other) and the behavior-test runner. The check lets a commit add them without the design.
+GO_MODULES="github.com/gofiber/fiber/v3 github.com/cucumber/godog"
+if [ "${1:-}" = --go ]; then
+  for m in $GO_MODULES; do echo "$m"; done
+  exit 0
+fi
+repo="$(cd "${1:?usage: install.sh <repo> | --pins | --go}" && pwd)"
 
 put() { # put <path> [<to>]: copy the standard's file to the repo, unless the repo has one
   local to="${2:-$1}"

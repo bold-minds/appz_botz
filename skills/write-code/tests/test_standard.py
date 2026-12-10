@@ -151,6 +151,10 @@ class SiteSetup(unittest.TestCase):
             self.assertRegex(pins.get(name, ""), r"^\d+\.\d+\.\d+$", name)
         self.assertNotIn("@astrojs/tailwind", pins)
 
+    def test_the_standards_go_modules_are_listed_in_one_place(self):
+        p = subprocess.run(["bash", os.path.join(STANDARD, "install.sh"), "--go"], capture_output=True, text=True)
+        self.assertEqual(p.stdout.split(), ["github.com/gofiber/fiber/v3", "github.com/cucumber/godog"])
+
     def test_tailwind_runs_as_astros_vite_plugin_and_astro_serves_itself(self):
         config = text_of("web", "astro.config.mjs")
         for want in ('import tailwindcss from "@tailwindcss/vite"', "vite: { plugins: [tailwindcss()] }",

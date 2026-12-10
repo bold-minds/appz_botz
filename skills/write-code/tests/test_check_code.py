@@ -100,6 +100,11 @@ TASK = "M1 T2: 01-1, 01-2: add a thing and show the counts"
 RED = "Red: FAIL\ttally/features [build failed]"
 RUN_01_1 = "`go test -tags behavior -count=1 -run 'TestFeatures/^01-1$' -v ./features`"
 FEATURE = "features/add-and-show.feature"
+SKELETON_RUN = "`go test -tags behavior -count=1 -run 'TestFeatures/^skeleton$' -v ./features`"
+# a site skeleton's command: no app on the base, so the site can't start and no line names the test; on the commit
+# the test runs and passes
+SITE_RUN = ("`test -f commands/commands.go || { echo 'Error: Process from config.webServer exited early.'; exit 1; }; "
+            "go test -tags behavior -count=1 -run 'TestFeatures/^skeleton$' -v ./features`")
 
 def code_in_base(repo):
     setup.copy_tree(os.path.join(HERE, "fixtures", "repos", "added-early"), repo)
@@ -182,6 +187,11 @@ def scenario_breaks(t):
          lambda: t.recommit({"go.mod": t.wtfile("go.mod").replace("github.com/spf13/pflag v1.0.10 // indirect",
                                                                   "github.com/spf13/pflag v1.0.10")}), {"scope"},
          "scope: T2 adds `github.com/spf13/pflag`, a library the tech design doesn't name"),
+        ("a later task editing the site's playwright.config.ts, which the skeleton listed as a shared path",
+         lambda: (t.swap(t.map, "- shared: ", "- shared: `web/playwright.config.ts`, "),
+                  t.swap(os.path.join(t.dir, "case", "tasks", "T1", "components.md"), "- shared: ",
+                         "- shared: `web/playwright.config.ts`, "),
+                  t.recommit({"web/playwright.config.ts": "export default {};\n"})), set(), None),
         ("components.md without a component the task names",
          lambda: t.swap(t.map, "- `counts` in `Tally`: `counts/`\n", ""), {"scope"},
          "scope: components.md maps no `counts` in `Tally`"),
@@ -277,7 +287,7 @@ def skeleton_breaks(t):
          "scope: components.md maps no `commands` in `Tally`"),
         ("components.md naming a path the commit lacks",
          lambda: t.swap(t.map, "`commands/`", "`command/`"), {"scope"}, None),
-        ("no components.md", lambda: os.remove(t.map), {"scope", "red", "units"},
+        ("no components.md", lambda: os.remove(t.map), {"scope", "units"},
          "scope: no T1/components.md in the tasks folder"),
         ("a path outside every component", lambda: t.recommit({"notes.txt": "later\n"}), {"scope"}, None),
         ("code under no unit of the report",
@@ -327,6 +337,15 @@ def skeleton_breaks(t):
          {"commit"}, "commit: its committer is `Bot <bot@example.com>`, not the repo's git identity"),
         ("the behavior test passing before the app opens: the test not run on the commit's own check",
          lambda: t.swap(t.report, "Red: --- FAIL: TestFeatures/skeleton (0.00s)", "Red: ok"), {"red"}, None),
+        ("a site's skeleton test that fails on the base because the site can't start is red",
+         lambda: (t.swap(t.report, SKELETON_RUN, SITE_RUN),
+                  t.swap(t.report, "Red: --- FAIL: TestFeatures/skeleton (0.00s)",
+                         "Red: Error: Process from config.webServer exited early.")), set(), None),
+        ("a site's skeleton test that passes on the base is not red",
+         lambda: t.swap(t.report, SKELETON_RUN, "`echo 'PASS skeleton'`"), {"red"},
+         "red: `skeleton`, run by its command on milestone/m1 with the task's tests added, doesn't fail (exit 0)"),
+        ("a skeleton test whose green run names no pass of it",
+         lambda: t.swap(t.report, SKELETON_RUN, "`test -f commands/commands.go || exit 1`"), {"green"}, None),
         ("no Taskfile", lambda: t.recommit({"Taskfile.yml": None}), {"standard"},
          "standard: no Taskfile.yml with `validate`"),
         ("a behavior test with no unit tests for the code",
@@ -394,6 +413,26 @@ class TestCheckCode(unittest.TestCase):
 
     def test_e2e_task(self):
         self.run_rows("e2e-task", e2e_breaks)
+
+
+class TestStandardGoModules(unittest.TestCase):
+    """The standard's own Go modules (install.sh --go) are added without the tech design naming them; another isn't."""
+
+    def added(self, *modules):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("check_code", CHECK)
+        cc = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cc)
+        gomod = "module tally\n\ngo 1.25\n\nrequire (\n" + "".join(f"\t{m} v1.0.0\n" for m in modules) + ")\n"
+        cc.show = lambda repo, rev, path: gomod if (rev, path) == ("head", "go.mod") else None
+        return cc.unnamed_libraries("repo", "base", "head", "web", "The design names cobra only.")
+
+    def test_the_standards_modules_need_no_naming(self):
+        self.assertEqual(self.added("github.com/gofiber/fiber/v3"), [])
+        self.assertEqual(self.added("github.com/cucumber/godog"), [])
+
+    def test_another_module_still_does(self):
+        self.assertEqual(self.added("github.com/gofiber/fiber/v3", "github.com/spf13/pflag"), ["github.com/spf13/pflag"])
 
 
 class TestBuildFailure(unittest.TestCase):

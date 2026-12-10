@@ -44,8 +44,10 @@ Fails, each FAIL line starting with its kind:
               install error (an npm or astro build failing, a `Cannot find module`, a web server that didn't start)
               rather than the test's assertion, Go's `[build failed]` aside; the test, run by its command in a fresh
               checkout of <base> with the task's test files (its .feature files and their steps) and the shared paths
-              added, not failing on its own check: exit 0, or no such line;
-  - green:    a test (behavior, e2e or chaos) whose Green line has no pass of its name, or that run by its command in a fresh
+              added, not failing on its own check: exit 0, or no such line (the skeleton's, with no app on its base, is
+              red when its command exits non-zero for any reason, a site that can't start included; its Red line
+              needs only to show no pass);
+  - green:   a test (behavior, e2e or chaos) whose Green line has no pass of its name, or that run by its command in a fresh
               checkout of the commit doesn't exit 0 with a line holding its name and a pass and none holding it and a
               failure: no test is left red or `pending`;
   - units:    a changed file of code (not a test, not the standard's, not a settings file known by its name: `*.config.*`,
@@ -65,7 +67,8 @@ Fails, each FAIL line starting with its kind:
               standard's files; a component the task names that T<n>/components.md doesn't map; T<n>/components.md
               missing or not in its form, dropping a path or line the maps of the tasks it waits on have, changing
               the line of a component the task doesn't name, or naming a path the commit lacks; a Go module the commit
-              adds to go.mod's requires, or a package to the site's package.json (the standard's own aside), that
+              adds to go.mod's requires, or a package to the site's package.json (the standard's own aside: install.sh --go
+              and --pins), that
               system.md doesn't name;
   - lines:    the changed lines, less the standard's own files and what install.sh writes, tests included, past
               MAX_LINES (400, the most a pull request holds), note or not; past 1.5 times the estimate with no
@@ -377,10 +380,16 @@ def standard_packages():
     return {pin.rsplit("@", 1)[0] for _, pin in (l.split(" ", 1) for l in p.stdout.splitlines() if " " in l)}
 
 
+def standard_go_modules():
+    """The Go modules the standard owns (install.sh --go): its web framework and its behavior-test runner."""
+    p = subprocess.run(["bash", INSTALL, "--go"], capture_output=True, text=True)
+    return set(p.stdout.split())
+
+
 def unnamed_libraries(repo, base_rev, head, web, design):
     """Each Go module or site package the commit adds that the tech design doesn't name (by its path or its name, the
-    last word of its path less a major version), the standard's own packages aside."""
-    added = go_requires(show(repo, head, "go.mod")) - go_requires(show(repo, base_rev, "go.mod"))
+    last word of its path less a major version), the standard's own modules and packages aside."""
+    added = go_requires(show(repo, head, "go.mod")) - go_requires(show(repo, base_rev, "go.mod")) - standard_go_modules()
     added |= (web_packages(show(repo, head, f"{web}/package.json"))
               - web_packages(show(repo, base_rev, f"{web}/package.json")) - standard_packages())
     words = design.lower()
@@ -687,7 +696,12 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
     shared_now = parse_components(task_map(tasks, tid))[1]
     # the task's test files: its tests' own and the test files beside them (a .feature file's steps)
     test_files = sorted(p for p in changed if (TEST_PATH.search(p) or p in own_files) and p not in other_files)
+    skeleton = bool(task["skeleton"])  # no app on its base: its test is red by failing, however (a site that can't start)
     for x in first:
+        if skeleton:
+            if not (x["red"] or "").strip() or (PASS_WORD.search(x["red"]) and not FAIL_WORD.search(x["red"])):
+                fails.append(f"red: `{x['name']}`'s Red line doesn't show it failing: {(x['red'] or '')[:70]}")
+            continue
         if not fails_own(x["red"] or "", x["name"], t["tests"].get(x["name"], {}).get("file", "")):
             fails.append(f"red: `{x['name']}`'s Red line doesn't show it failing: {(x['red'] or '')[:70]}")
         if build_failure([x["red"] or ""]):
@@ -702,6 +716,11 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
                 add_files(repo, head, co, test_files + shared_now)
                 for x in first:
                     code, out = run(x["command"], co)
+                    if skeleton:  # red when its command fails (non-zero exit) for any reason
+                        if code == 0:
+                            fails.append(f"red: `{x['name']}`, run by its command on {base} with the task's tests "
+                                         f"added, doesn't fail (exit 0): {(out[-1] if out else 'no output')[:80]}")
+                        continue
                     on_check = [l for l in out if fails_own(l, x["name"], t["tests"][x["name"]]["file"])
                            and not build_failure([l])]
                     if code == 0 or not any(fails_own(l, x["name"], t["tests"][x["name"]]["file"]) for l in out):
