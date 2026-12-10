@@ -134,3 +134,22 @@ test("the banner shows its title as a heading", async () => {
   expect(html).toMatch(/<h2[^>]*>\s*Spring sale\s*<\/h2>/);
 });
 ```
+
+**R9. Style an element by Tailwind utility classes in its markup; use a scoped `<style>` only for what no utility class says, such as a `@keyframes`.**
+Source: the owner, December 9th, 2026, "yes, go with your recommendation on the tailwind and style tag" (the pick: utility classes in the markup; a scoped `<style>` only for what no utility class says)
+Good:
+```astro
+<button class="rounded-md bg-brand px-4 py-2 text-white">Subscribe</button>
+<span class="spinner size-4 rounded-full border-2 border-brand border-t-transparent"></span>
+<style>
+  @keyframes turn { to { rotate: 1turn; } }
+  @media (prefers-reduced-motion: no-preference) { .spinner { animation: turn 1s linear infinite; } }
+</style>
+```
+Bad:
+```astro
+<button class="subscribe">Subscribe</button>
+<style>
+  .subscribe { border-radius: 0.375rem; background: var(--color-brand); padding: 0.5rem 1rem; color: white; }
+</style>
+```
