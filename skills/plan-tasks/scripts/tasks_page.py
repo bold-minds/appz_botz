@@ -122,6 +122,9 @@ def render(t, words, app_colour):
         e2e = f'<h4>E2E tests it writes (the point of each underlined)</h4><ul class="tests">{"".join(journeys)}</ul>' \
             if journeys else ""
         e2e += f'<h4>Chaos tests it writes</h4><ul class="tests">{chaos}</ul>' if chaos else ""
+        if x.get("limit"):  # the owner's words lifting the line limit, on the card beside what it shares
+            shares += (f'<p class="builds">Line limit lifted to {x["limit"]} for this task, in the owner\'s words: '
+                       f'{e(x["limit_by"])}</p>')
         comps = "".join(f'<span class="comp"><span class="nm">{e(c)}</span><span class="in"> in {e(s)}</span></span>'
                         for s, c in x["comps"])
         cards.append(f'''

@@ -66,6 +66,21 @@ class TasksPage(unittest.TestCase):
         self.assertIn('href="#t3"', card)
         self.assertIn("Grey wool scarf", card)
 
+    def test_limit_shown_on_its_card_only(self):
+        def lift(data):
+            p = os.path.join(data, "tasks.md")
+            text = read(p)
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(text.replace("Lines: about 170\n", 'Lines: about 470\nLimit: 520 lines (chat, December 10th, '
+                                     '2026, owner) "go"\n', 1))
+        _, page = self.build(lift)
+        card = re.search(r'<li class="task scenario" id="t5">(.*?)</li>\n<li class="task', page, re.S).group(1)
+        self.assertIn("Line limit lifted to 520 for this task, in the owner's words: (chat, December 10th, 2026, "
+                      'owner) &quot;go&quot;', card)
+        self.assertEqual(page.count("Line limit lifted"), 1)
+        _, plain = self.build()
+        self.assertNotIn("Line limit lifted", plain)
+
     def test_e2e_and_failures_shown(self):
         _, page = self.build()
         card = re.search(r'<li class="task e2e" id="t6">(.*?)</li></ol>', page, re.S).group(1)

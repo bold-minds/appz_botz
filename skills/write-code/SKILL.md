@@ -6,7 +6,7 @@ description: Build one task of a milestone from its approved tasks (the foundati
 # Write code
 
 ## In
-- `<tasks folder>/data/tasks.md`, from `plan-tasks`, ready and approved: its `check-tasks.py` passing, nothing open in its `decisions.md`, and the owner's approval standing for it: `check-tasks.py --approved <tasks folder>` printing `Approved: yes` (her words in `data/approved.md`, whatever they are, and `data/approved-tasks.md` byte for byte `tasks.md`). The task, `T<n>`: its heading, `Builds:`, `Behavior tests:` (each a Gherkin scenario in a `.feature` file, named by the scenario it proves, `<NN>-<n>` (`foundation` for the foundation's; `<NN>-<n>, part <k> of <m>` for a split task's part before the last); every task and every part lists at least one), `E2E tests:` (an e2e test travels a milestone flow: several behaviors in the order a person does them) and `Chaos tests:`, in the last stage's `### T<n>: e2e: …` tasks, `Components:`, `Lines:` and `Waits on:`.
+- `<tasks folder>/data/tasks.md`, from `plan-tasks`, ready and approved: its `check-tasks.py` passing, nothing open in its `decisions.md`, and the owner's approval standing for it: `check-tasks.py --approved <tasks folder>` printing `Approved: yes` (her words in `data/approved.md`, whatever they are, and `data/approved-tasks.md` byte for byte `tasks.md`). The task, `T<n>`: its heading, `Builds:`, `Behavior tests:` (each a Gherkin scenario in a `.feature` file, named by the scenario it proves, `<NN>-<n>` (`foundation` for the foundation's; `<NN>-<n>, part <k> of <m>` for a split task's part before the last); every task and every part lists at least one), `E2E tests:` (an e2e test travels a milestone flow: several behaviors in the order a person does them) and `Chaos tests:`, in the last stage's `### T<n>: e2e: …` tasks, `Components:`, `Lines:`, an optional `Limit:` (the owner's words lifting the 400-line limit for this task) and `Waits on:`.
 - `<tasks folder>/data/issues.md`, from `plan-tasks`, when it tracked the milestone on GitHub: its `Milestone:` and `Project:` links, for the README.
 - `<stories folder>/`: each scenario `<NN>-<n>` the task's tests prove, its Given, When and Then.
 - `<system folder>/data/system.md` and its `api-<service>.md` files: each component the task names (its job, `Owns:`, `Interface:`) and the arrows it uses; `## Built with`, `## How it runs`, `## How it's tested` (how its unit, behavior and e2e tests are run, each with its tool).
@@ -59,7 +59,7 @@ In `<tasks folder>/T<n>/`:
   - Q<n>: <question> Pick: <pick>
   ```
   `## Behavior tests` holds each behavior test the task names, a split part's own too, each red then green within the task (`none` in an e2e task); `## E2E tests` and `## Chaos tests` only in an e2e task, each with its Green line alone, since it is written after the code. `## Unit tests` holds each code file's own unit, once: a Go file's own package (its folder, `main` packages and `cmd/` included, never its component's), any other file of code itself (`.mts`, `.cts`, `.mjs`, `.cjs`, `.astro` and `.svelte` too), or the one line `none` when the task changes no code. A settings file is known by its name, whatever its extension (`*.config.*`, `.*rc*`, `tsconfig*`): it is not code and needs no unit test. `## Note` only when the changed lines are past 1.5 times the estimate; `## Questions` only when there is one. `finish.py` writes `## Built` below them.
-- The commit changes at most 400 lines, tests included (less the standard's own files and README.md, prose the readme guide sizes: the owner, December 10th, 2026), note or not: the owner, November 19th, 2026, "Keep PRs under 400 lines of changes, tests included".
+- The commit changes at most 400 lines, tests included (less the standard's own files and README.md, prose the readme guide sizes: the owner, December 10th, 2026), note or not: the owner, November 19th, 2026, "Keep PRs under 400 lines of changes, tests included". Only a task with a `Limit:` line in tasks.md has another limit: the owner's own words, quoted there, lift it to that number for that task alone (the owner, December 10th, 2026); tasks.md's `Limit:` is the authority, never a note or a guess.
 
 Returned when an input is missing or isn't ready: nothing written, no branch, and the `Missing:` lines `check-code.py --inputs` prints, as printed.
 
@@ -75,7 +75,7 @@ Otherwise returned: the lines `scripts/finish.py` prints, as printed by its last
 - Did I rename, move or reshape a file, or quiet a linter, to get past a check? Then undo it.
 - Does every path this change touches belong to a component the task names, its own tests or a shared path, does it leave alone what the tasks before it built, and is every library it adds one the tech design names?
 - Does the tech design give every interface, call and failure this task needs? If not, what one named answer would I pick?
-- Is the change the smallest that makes the behavior tests pass, near its estimate and at most 400 lines, tests included?
+- Is the change the smallest that makes the behavior tests pass, near its estimate and at most 400 lines (the task's `Limit:` in tasks.md, when it has one), tests included?
 - Does the README still say what the app does at this commit, and how to set it up, start it and check it?
 - Did the standard checks run on the commit as it stands, the tree clean?
 
@@ -108,7 +108,7 @@ Otherwise returned: the lines `scripts/finish.py` prints, as printed by its last
     - `units:` list each file of code the task changes by its own unit (its Go package, or the file itself) with its unit tests' command; write the unit tests that fail without the code and pass with it, beside the file; move a `main` package's logic into a tested function; never rename a file to be left out;
     - `coverage:` add unit tests for the statements the task changed that nothing covers;
     - `others:`, `scope:` put back what isn't the task's; map each component the task names in `<tasks folder>/T<n>/components.md`, keeping every line and path of the maps before it; take out a library the tech design doesn't name, or ask; in an e2e task, say in `## Note` which bug a journey found when app code changed;
-    - `lines:` cut the change to what the task needs, or say why in `## Note`; past 400 lines a note doesn't do: cut it, or ask (`## Questions`) with the split as the pick;
+    - `lines:` cut the change to what the task needs, or say why in `## Note`; past 400 lines (the task's `Limit:`, when tasks.md has one) a note doesn't do: cut it, or ask (`## Questions`) with the split as the pick;
     - `standard:` install the standard checks and fill each `FILL-ME` (the foundation does), take out the Makefile, run `validate.sh` on the commit.
     It is the last thing run: after any change to the worktree, the report, the map or `validate.txt`, run it again, every time.
 14. Return what `## Out` says: its fixed lines copied from finish.py's last run as printed, never written by hand: each whole line, every word and path in full (no `...` for a path, no shortened or reworded question, `Ready:` only `yes` or `no`).

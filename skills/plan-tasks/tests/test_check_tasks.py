@@ -106,6 +106,17 @@ def brk(root, how):
         e("Lines: about 140", "Lines: about many")
     if how == "lines over 300":
         e("Lines: about 140", "Lines: about 420")
+    if how.startswith("limit"):  # the first task's estimate and, maybe, an owner's Limit line after it
+        est, limit = {
+            "limit: 480, no Limit": ("480", ""),
+            "limit: 480, Limit 520 quoted": ("480", '\nLimit: 520 lines (chat, December 10th, 2026, owner) "go"'),
+            "limit: 480, Limit 300": ("480", '\nLimit: 300 lines (chat, December 10th, 2026, owner) "go"'),
+            "limit: 140, Limit 300": ("140", '\nLimit: 300 lines (chat, December 10th, 2026, owner) "go"'),
+            "limit: 560, Limit 520": ("560", '\nLimit: 520 lines (chat, December 10th, 2026, owner) "go"'),
+            "limit: Limit with no quoted words": ("480", "\nLimit: 520 lines (chat, December 10th, 2026, owner)"),
+            "limit: Limit with no owner": ("480", '\nLimit: 520 lines (chat, December 10th, 2026) "go"'),
+        }[how]
+        e("Lines: about 140", f"Lines: about {est}{limit}")
     if how == "default with no reason":
         write(os.path.join(root, T), read(os.path.join(root, T)) + "\n## Defaults taken\n- Nobody gave an order.\n")
     if how == "default, right":
@@ -258,6 +269,13 @@ ROWS = [  # (how, the kinds that must fail and no other)
     ("heading not in form", {"form", "tasks", "waits", "scenarios"}),
     ("lines not a number", {"lines"}),
     ("lines over 300", {"lines"}),
+    ("limit: 480, no Limit", {"lines"}),
+    ("limit: 480, Limit 520 quoted", set()),
+    ("limit: 480, Limit 300", {"lines"}),
+    ("limit: 140, Limit 300", {"lines"}),
+    ("limit: 560, Limit 520", {"lines"}),
+    ("limit: Limit with no quoted words", {"lines"}),
+    ("limit: Limit with no owner", {"lines"}),
     ("default with no reason", {"form"}),
     ("default, right", set()),
     ("plan not approved", {"plan"}),

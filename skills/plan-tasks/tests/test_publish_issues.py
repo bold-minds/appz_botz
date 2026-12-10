@@ -107,6 +107,17 @@ class Publish(unittest.TestCase):
                          f"Milestone: {REPO}/milestone/1\nProject: https://github.com/users/acme/projects/1\n\n"
                          + "".join(f"- T{k}: #{k} {REPO}/issues/{k}\n" for k in range(1, 7)))
 
+    def test_limit_line_is_in_the_issue_body(self):
+        tasks = read(os.path.join(self.data, "tasks.md"))
+        write(os.path.join(self.data, "tasks.md"), tasks.replace(
+            "Lines: about 290\n", 'Lines: about 480\nLimit: 520 lines (chat, December 10th, 2026, owner) "go"\n', 1))
+        self.approve()
+        self.assertEqual(self.run_publish()[0], 0)
+        by = {i["title"].split(":")[0]: i for i in self.state()["issues"]}
+        self.assertIn('Line limit: 520 lines for this task, lifted by the owner\'s words: (chat, December 10th, 2026, '
+                      'owner) "go"', by["T2"]["body"])
+        self.assertNotIn("Line limit", by["T3"]["body"])
+
     def test_second_run_updates_by_marker_and_creates_nothing(self):
         self.run_publish()
         first = self.state()

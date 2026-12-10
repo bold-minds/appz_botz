@@ -71,8 +71,9 @@ Fails, each FAIL line starting with its kind:
               and --pins), that
               system.md doesn't name;
   - lines:    the changed lines, less the standard's own files, what install.sh writes and README.md, tests included, past
-              MAX_LINES (400, the most a pull request holds), note or not; past 1.5 times the estimate with no
-              `## Note`;
+              MAX_LINES (400, the most a pull request holds), note or not, or the task's own `Limit:` in tasks.md
+              (the owner's words lifting it for that task only; plan-tasks' check holds its form); past 1.5 times
+              the estimate with no `## Note`;
   - standard: no Taskfile.yml with `validate`, or no scripts/checks.sh, at the commit; `FILL-ME` left in a standard
               file; a Makefile; validate.txt missing, run on another commit, on a tree not clean, or not passing.
 With a question asked, only inputs, form, commit (none) and pushed run.
@@ -851,9 +852,11 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
     # lines
     lines = sum((a or 0) + (d or 0) for a, d, p in rows if p not in std and p not in NOT_COUNTED)
     est = task["lines"]
-    if lines > MAX_LINES:
-        fails.append(f"lines: {lines} lines changed, tests included, past the {MAX_LINES} a pull request holds: cut "
-                     f"the change, or the task is split in plan-tasks")
+    cap = task.get("limit") or MAX_LINES  # the owner's words in tasks.md's `Limit:` line lift it for this task only
+    if lines > cap:
+        fails.append(f"lines: {lines} lines changed, tests included, past the {cap} "
+                     + ("the owner's `Limit:` in tasks.md allows this task" if cap != MAX_LINES
+                        else "a pull request holds") + ": cut the change, or the task is split in plan-tasks")
     if est and lines > 1.5 * est and not r["note"]:
         fails.append(f"lines: {lines} lines changed, past 1.5 times the estimate of about {est}, and no ## Note says "
                      f"why")

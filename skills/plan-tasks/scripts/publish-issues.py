@@ -143,6 +143,8 @@ def body_of(x, n, words, nums):
         out.append("Chaos tests:\n" + "\n".join(f"- `{b['name']}` in `{b['file']}`: {b['for']}" for b in x["chaos"]))
     out.append("Components: " + ", ".join(f"`{c}` in `{s}`" for s, c in x["comps"]))
     out.append(f"Size: about {x['lines']} lines, tests included")
+    if x.get("limit"):
+        out.append(f"Line limit: {x['limit']} lines for this task, lifted by the owner's words: {f['Limit'].split(' lines ', 1)[1]}")
     waits = ", ".join(f"#{nums[w]}" for w in x["waits"] if w in nums)
     out.append(f"Waits on: {waits or 'nothing'}")
     out.append(f"<!-- appz: m{n} {x['id']} -->")
