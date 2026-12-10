@@ -41,8 +41,9 @@ Fails, each FAIL line starting with its kind:
               (`<text class="box">`) aren't the names its level gives (Level 1: its boxes; Level 2: its components and
               the other end of each numbered arrow), every one and no other; or whose arrow marks (`<text
               class="arrow">`) aren't its level's numbers and letters, every one and no other;
-  - tested:   the How it's tested line not `- part, attach and flow tests: <how>; flows run the app as people use it
-              (<the tool>)`; chaos or performance tests named with no requirement id asking for them;
+  - tested:   the How it's tested line not `- unit, behavior and e2e tests: <how>; behavior tests run each scenario's
+              Given/When/Then word for word (<the tools>); e2e tests run the app as people use it (<the tool>)`; chaos
+              or performance tests named with no requirement id asking for them;
   - stands:   no stands.md in the round, or one not in its form; no said.md beside the round;
   - quote:    a quote in system.md, an API or decisions.md resting on a said.md line stands.md doesn't list under
               `## Wants` (words `## For the tech design` keeps aside), or holding the words a `## Replaced` entry lists
@@ -87,7 +88,8 @@ DATA = re.compile(r"^- `([^`]+)`: (\S.*), kept in `?([^`,]+?)`?, for (A\d+(?:, A
 RUNS = re.compile(r"^- ([^`:][^:]*): (\S.*)$")
 BUILT = re.compile(r"^- ([^`:][^:]*): (\S.*)$")
 RULE = re.compile(r"^(\S.*?) \((A\d+(?:, A\d+)*)\)$")
-TESTED = re.compile(r"^- part, attach and flow tests: (\S.*); flows run the app as people use it \(([^()]+)\)\.?$")
+TESTED = re.compile(r"^- unit, behavior and e2e tests: (\S.*); behavior tests run each scenario's Given/When/Then word "
+                    r"for word \(([^()]+)\); e2e tests run the app as people use it \(([^()]+)\)\.?$")
 REQ = re.compile(r"^\*\*(A\d+)\. .+\.\*\*\s*$", re.M)
 CHAOS = re.compile(r"(?<!\w)(chaos|perf|performance|load[- ]test\w*|stress[- ]test\w*)(?!\w)", re.I)
 MARKED = re.compile(r"<text\b([^>]*)>(.*?)</text\s*>", re.S | re.I)
@@ -400,8 +402,9 @@ def check_system(sys_, req_text, decisions, new_ids=(), api_rests=()):
             fails.append(f"names: `{d['what']}` is kept in `{d['part']}`, which is no component")
     # the test layers
     if len(sys_["tested"]) != 1 or not TESTED.match(sys_["tested"][0]):
-        fails.append("tested: How it's tested isn't one line `- part, attach and flow tests: <how each is run>; flows "
-                     "run the app as people use it (<the tool>)`")
+        fails.append("tested: How it's tested isn't one line `- unit, behavior and e2e tests: <how each is run>; "
+                     "behavior tests run each scenario's Given/When/Then word for word (<the tools>); e2e tests run "
+                     "the app as people use it (<the tool>)`")
     for l in sys_["tested"]:
         if CHAOS.search(l) and not re.search(r"\bA\d+\b", l):
             fails.append(f"tested: `{CHAOS.search(l).group(1)}` tests named with no requirement id asking for them")

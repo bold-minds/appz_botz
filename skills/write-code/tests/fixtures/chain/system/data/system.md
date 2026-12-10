@@ -23,4 +23,4 @@
 - update: install the new version; the counts file stays (A3)
 
 ## How it's tested
-- part, attach and flow tests: part tests run each component with go test on a temporary folder; attach tests run two real components with go test -tags attach; flows run the app as people use it (go test -tags flow, the installed tally command started by its name)
+- unit, behavior and e2e tests: unit tests run each component with go test on a temporary folder; behavior tests run each scenario's Given/When/Then word for word (godog, with go test -tags behavior, on real components together or the tally command built from the code); e2e tests run the app as people use it (go test -tags e2e, the tally command run by its name)

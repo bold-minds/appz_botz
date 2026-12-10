@@ -63,3 +63,9 @@ func TestAddRefusesAThingWithNoName(t *testing.T) {
 		t.Errorf("List() after refusing a nameless thing = %v, want nothing", got)
 	}
 }
+
+func TestOpenRefusesAFolderThatIsNotThere(t *testing.T) {
+	if _, err := counts.Open(filepath.Join(t.TempDir(), "gone", "tally")); err == nil {
+		t.Fatal("Open in a missing folder = nil error, want one")
+	}
+}

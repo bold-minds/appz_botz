@@ -1,120 +1,70 @@
-# The standard checks: one task per step, each runnable alone; `task validate` runs them all in order, as CI does.
-# `task fast` is the inner loop while building; `task validate` runs once before a PR.
-# Override a setting on the command line, for example `task validate COVERAGE_MIN=85` or `task part TEST_TIMEOUT=2m`.
+# `task setup` once, `task run` to start the app, `task validate` before a pull request (CI runs it too).
+# Each step of validate runs alone: task lint, build, unit, behavior, e2e, coverage.
+# Override a setting on the command line, for example `task validate COVERAGE_MIN=85`.
 #
-# Where each kind of test goes, so its step finds it:
-#   Go unit tests      no build tag: one package's own code, written beside it, for all code
-#   Go behavior tests  of real components together: files starting `//go:build attach`
-#   Go behavior tests  of the installed app: files starting `//go:build flow`; the flows step installs it with
-#                      `task install` into a folder of its own and puts that folder's bin/ first on the PATH, so a
-#                      flow starts the app the way people do
-#   web unit tests     *.test.ts under WEB_DIR's tests/ or src/, run by Vitest: TypeScript files, and component tests
-#                      beside their .astro (Astro's container API) and .svelte (@testing-library/svelte or mount) files
-#   web behavior tests run by the playwright.config.ts in WEB_DIR, whose webServer starts the built page with
-#                      `task web-start` (the page is an Astro program of its own, never served by a Go program)
-# Coverage counts unit, attach and flow runs together: the flows step builds the Go code with `-cover` and runs
-# the flows with GOCOVERDIR set. An app writes its coverage only when it exits cleanly: a flow stops a server with
-# an interrupt (Ctrl-C), and the app returns from main on one.
-# Every test passes: none is left red or pending. An e2e test (one that travels a milestone's flow) runs on the installed
-# app, in the flows step. Coverage below COVERAGE_MIN always fails.
+# Where tests go:
+#   unit      Go: `_test.go` beside the code. Site: `<name>.test.ts` beside the file in src/ (a page's in
+#             tests/pages/, since Astro makes a route of every file in src/pages/), run by Vitest.
+#   behavior  Gherkin: each scenario's Given/When/Then as its story words it. Go: `.feature` files run by godog
+#             from a test file starting `//go:build behavior`. Site: WEB_DIR/features/*.feature, their steps in
+#             WEB_DIR/features/steps/, run by playwright-bdd.
+#   e2e       Go: test files starting `//go:build e2e`. Site: WEB_DIR/e2e/*.spec.ts, run by Playwright.
+# The site's behavior and e2e tests run on the program and the site that playwright.config.ts's webServer starts.
 version: '3'
 
 silent: true
 
 vars:
-  MODE: local # local or ci; CI runs `task validate MODE=ci`
-  COVERAGE_MIN: 80 # percent, for Go and for the web page
+  COVERAGE_MIN: 80 # percent, for Go and for the site
   TEST_TIMEOUT: 10m
-  WEB_DIR: web # the folder holding the web page's package.json
-  COVERAGE_EXCLUDE: /cmd/ # Go file paths left out of the coverage number: wiring with no behaviour
+  WEB_DIR: web # the site's folder, holding its package.json
+  COVERAGE_EXCLUDE: /cmd/ # Go paths left out of the coverage number: wiring with no behaviour
+  GOLANGCI_LINT_VERSION: v2.11.4
 
 env:
-  MODE: '{{.MODE}}'
   COVERAGE_MIN: '{{.COVERAGE_MIN}}'
   TEST_TIMEOUT: '{{.TEST_TIMEOUT}}'
   WEB_DIR: '{{.WEB_DIR}}'
   COVERAGE_EXCLUDE: '{{.COVERAGE_EXCLUDE}}'
 
 tasks:
-  fast:
-    desc: 'The inner loop, in seconds: format, vet, build, unit tests without race or coverage'
-    cmds: [scripts/checks.sh fast]
-
-  env:
-    desc: 'Environment: git, the toolchains and the pinned tools, the web packages installed'
-    cmds: [scripts/checks.sh env]
-
-  lint:
-    desc: 'Lint: formatting (gofmt, prettier), golangci-lint, eslint'
-    cmds: [scripts/checks.sh lint]
-
-  build:
-    desc: 'Build: the web page (astro check, astro build), then go build and go.mod tidy'
-    cmds: [scripts/checks.sh build]
-
-  part:
-    desc: 'Unit tests: go test -race, vitest'
-    cmds: [scripts/checks.sh part]
-
-  attach:
-    desc: 'Behavior tests of real components together: Go test files tagged attach'
-    cmds: [scripts/checks.sh attach]
-
-  flows:
-    desc: 'Behavior tests of the installed app: the build installed with coverage, then Go test files tagged flow and Playwright, run on it'
-    cmds: [scripts/checks.sh flows]
-
-  coverage:
-    desc: 'Coverage: Go unit, attach and flow runs together, and web unit tests, at or above COVERAGE_MIN'
-    cmds: [scripts/checks.sh coverage]
-
-  docs:
-    desc: 'Docs: a README.md at the root'
-    cmds: [scripts/checks.sh docs]
-
-  validate:
-    desc: 'Every step in order, with a summary: what CI runs, and what says a change is ready to ship'
-    cmds: [scripts/checks.sh env lint build part attach flows coverage docs]
-
-  # PER-REPO: build the app and install it as people do, into {{.PREFIX}}/bin, with {{.BUILD_FLAGS}} on each
-  # `go build` (the flows step passes `-cover -covermode=atomic`), for example
-  # `go build {{.BUILD_FLAGS}} -o {{.PREFIX}}/bin/<app> ./cmd/<app>`. A library installs the program its flows call.
-  install:
-    desc: 'Build the app and install it into PREFIX/bin'
-    vars:
-      PREFIX: '{{.PREFIX | default "/usr/local"}}'
-      BUILD_FLAGS: '{{.BUILD_FLAGS | default ""}}'
+  setup:
+    desc: 'Install what the app and its checks need: the Go modules and golangci-lint, the site packages and a browser'
     cmds:
-      - FILL-ME the command that builds and installs the app
+      - if [ -f go.mod ]; then go mod download && go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@{{.GOLANGCI_LINT_VERSION}}; fi
+      - if [ -f {{.WEB_DIR}}/package.json ]; then cd {{.WEB_DIR}} && npm ci --no-audit --no-fund && npx playwright install chromium; fi
 
-  # PER-REPO: start the installed app, as people do. Take settings as vars with a default, for example
-  # `<app> -addr={{.ADDR}}` with `vars: {ADDR: '{{.ADDR | default ":8080"}}'}` (a plain task var would override
-  # the one given on the command line).
-  start:
-    desc: 'Start the installed app'
+  # Start the app as the tech design's `## How it runs` says; a program and a site start together, for example
+  # `go run ./cmd/<app> & (cd {{.WEB_DIR}} && npx astro dev) & wait`.
+  run:
+    desc: 'Start the app'
     cmds:
       - FILL-ME the command that starts the app
 
-  # The web page, an Astro project in WEB_DIR, is a program of its own: installed, built and started apart from any Go
-  # program, which neither serves nor embeds it. The Node adapter's standalone mode makes the build a server.
-  web-install:
-    desc: "Install the web page's packages from its lockfile"
-    dir: '{{.WEB_DIR}}'
-    cmds:
-      - npm ci --no-audit --no-fund
+  validate:
+    desc: 'Every check in order, with a summary'
+    cmds: [scripts/checks.sh lint build unit behavior e2e coverage]
 
-  web-build:
-    desc: 'Build the web page into WEB_DIR/dist (its server is dist/server/entry.mjs)'
-    dir: '{{.WEB_DIR}}'
-    deps: [web-install]
-    cmds:
-      - npx astro build
+  lint:
+    desc: 'Format and lint: gofmt, golangci-lint, prettier, eslint; a README.md'
+    cmds: [scripts/checks.sh lint]
 
-  web-start:
-    desc: 'Start the built web page as its own program (HOST and PORT set where it listens)'
-    dir: '{{.WEB_DIR}}'
-    vars:
-      HOST: '{{.HOST | default "127.0.0.1"}}'
-      PORT: '{{.PORT | default "4321"}}'
-    cmds:
-      - HOST={{.HOST}} PORT={{.PORT}} node dist/server/entry.mjs
+  build:
+    desc: 'Build: go build, go.mod tidy, astro check, astro build'
+    cmds: [scripts/checks.sh build]
+
+  unit:
+    desc: 'Unit tests: go test -race, vitest'
+    cmds: [scripts/checks.sh unit]
+
+  behavior:
+    desc: "Behavior tests: each story scenario's Gherkin, run by godog and playwright-bdd"
+    cmds: [scripts/checks.sh behavior]
+
+  e2e:
+    desc: 'E2E tests: journeys through the running app'
+    cmds: [scripts/checks.sh e2e]
+
+  coverage:
+    desc: 'Coverage of the unit tests, at or above COVERAGE_MIN'
+    cmds: [scripts/checks.sh coverage]

@@ -1,5 +1,6 @@
 {"kind": "build", "skeleton": true, "timeout_s": 900, "task": "T1", "milestone": 1,
  "commits": [["start", "Start"]],
- "right_tree": "skeleton", "subject": "M1 T1: skeleton", "setup": ["go.mod"], "test_files": ["flows/skeleton_test.go"],
+ "right_tree": "skeleton", "subject": "M1 T1: skeleton", "setup": ["go.mod"],
+ "test_files": ["features/skeleton.feature", "features/features_test.go"],
  "units": [{"unit": "commands/", "tests": ["commands/commands_test.go"], "code": ["commands/commands.go"]},
            {"unit": "cmd/tally/", "tests": ["cmd/tally/main_test.go"], "code": ["cmd/tally/main.go"]}]}

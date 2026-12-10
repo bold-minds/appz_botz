@@ -13,6 +13,7 @@ export default defineConfig(
   {
     ignores: [
       ".astro/",
+      ".features-gen/",
       "coverage/",
       "dist/",
       "node_modules/",

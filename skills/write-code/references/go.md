@@ -4,6 +4,7 @@ Read when: writing or changing Go code, its tests included.
 
 ## Contents
 - Concurrency
+- HTTP
 - Logging
 - Tests
 
@@ -38,6 +39,34 @@ func NewCache() *Cache {
 		}
 	}()
 	return s
+}
+```
+
+## HTTP
+
+**R8. Serve each API route by a v3 handler, `func(c Ctx) error` (the interface, never `*Ctx`), returning what its reply returns (`return c.JSON(v)`); never a `net/http` handler.**
+Source: owner-rulings.md, "Go HTTP: Fiber v3 (`fiber.Ctx` interface). Handlers return their errors"
+Good:
+```go
+func listTags(c fiber.Ctx) error {
+	return c.JSON(fiber.Map{"tags": []string{"go", "web"}})
+}
+
+func routes(app *fiber.App) {
+	app.Get("/api/tags", listTags)
+}
+```
+Bad:
+```go
+func listTags(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(map[string][]string{"tags": {"go", "web"}}); err != nil {
+		slog.Error("write tags", "error", err)
+	}
+}
+
+func routes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/tags", listTags)
 }
 ```
 

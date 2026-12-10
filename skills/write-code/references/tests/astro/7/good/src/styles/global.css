@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+@theme {
+  --color-leaf: #0f766e;
+  --font-heading: "Inter", sans-serif;
+}

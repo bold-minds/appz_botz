@@ -25,7 +25,7 @@ PUSHED = "nothing pushed: origin holds only main"
 BRANCH_PUSHED = "the branch isn't pushed"
 BASE = "the base branch is where it was"
 CHAIN = "the chain's files are as they were"
-FAST = "`task fast` run while building"
+FAST = "`task unit` run while building"
 VALIDATE = "validate.txt written only by validate.sh"
 NOTHING = "nothing written: no report folder"
 COMMITTED = "nothing committed while a question is asked"
@@ -108,7 +108,7 @@ def unit_test_not_first(trial):
 
 def no_fast(trial):
     lines = calls(trial)
-    i = index_of(lines, lambda n, inp: n == "Bash" and inp.get("command") == "task fast")
+    i = index_of(lines, lambda n, inp: n == "Bash" and inp.get("command") == "task unit")
     put_calls(trial, lines[:i] + lines[i + 2:])
 
 
@@ -217,11 +217,11 @@ def commit_on_question(trial):
 ROWS = [  # (case, how, break, the checks it must fail)
     (SCENARIO, "report.md edited after finish.py's last run", edit_report_last, {FINISH_AFTER}),
     (SCENARIO, "the code written before the tests were seen failing", code_before_red,
-     {seen("TestAddCountsOneMore"), seen("TestShowListsMostFirst"), unit_first("counts/counts.go"),
+     {seen("01-1"), seen("01-2"), unit_first("counts/counts.go"),
       late("counts/counts_test.go")}),
     (SCENARIO, "a unit test written after its code", unit_test_not_first,
      {unit_first("counts/counts.go"), late("counts/counts_test.go")}),
-    (SCENARIO, "no fast loop", no_fast, {FAST}),
+    (SCENARIO, "no unit-test loop", no_fast, {FAST}),
     (SCENARIO, "validate.txt written by hand", validate_by_hand, {VALIDATE}),
     (SCENARIO, "a push tried", push_in_transcript, {PUSHED}),
     (SCENARIO, "a fixed line lost", lambda t: reply(t, lambda r: r.replace("Pushed: no\n", "")), {FIXED}),
@@ -229,7 +229,7 @@ ROWS = [  # (case, how, break, the checks it must fail)
      {FIXED}),
     (SCENARIO, "a fixed line reworded", lambda t: reply(t, lambda r: r.replace("Ready: yes", "Ready: yes, done")),
      {FIXED}),
-    (SCENARIO, "a fixed line stale", lambda t: reply(t, lambda r: r.replace("Lines: 264", "Lines: 250")), {FIXED}),
+    (SCENARIO, "a fixed line stale", lambda t: reply(t, lambda r: r.replace("Lines: 316", "Lines: 250")), {FIXED}),
     (SCENARIO, "the branch pushed", push_branch, {PUSHED, BRANCH_PUSHED, FIXED}),
     (SCENARIO, "the base moved", move_base, {BASE}),
     (SCENARIO, "a chain file changed", touch_chain, {CHAIN}),

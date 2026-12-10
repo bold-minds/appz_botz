@@ -2,4 +2,4 @@
  "commits": [["start", "Start"], ["skeleton", "M1 T1: skeleton"], ["added", "M1 T2: 01-1, 01-2: add a thing and show the counts"],
              ["kept", "M1 T3: 01-3: counts kept between runs"]],
  "right_tree": "journey", "subject": "M1 T4: e2e: add and show",
- "test_files": ["flows/journey_test.go"], "units": []}
+ "test_files": ["e2e/journey_test.go"], "units": []}

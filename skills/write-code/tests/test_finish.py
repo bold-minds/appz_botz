@@ -46,19 +46,19 @@ class TestFinish(unittest.TestCase):
         self.assertEqual(code, 0, lines)
         self.assertEqual(lines, [
             "Report: case/tasks/T2/report.md",
-            f"Branch: task/m1-t2 in {wt}, from milestone/m1 at 5b33045f7ebe",
-            "Commit: 294e4639d573 M1 T2: 01-1, 01-2: add a thing and show the counts",
+            f"Branch: task/m1-t2 in {wt}, from milestone/m1 at 064cfd0258a0",
+            "Commit: 55f10b24fb32 M1 T2: 01-1, 01-2: add a thing and show the counts",
             "Pushed: no",
-            "Tests: 2: TestAddCountsOneMore, TestShowListsMostFirst",
+            "Tests: 2: 01-1, 01-2",
             "Units: 3: counts/, commands/, cmd/tally/",
-            "Lines: 264 changed, estimate about 250",
-            "Standard checks: passed on 294e4639d573",
+            "Lines: 316 changed, estimate about 250",
+            "Standard checks: passed on 55f10b24fb32",
             "check-code.py: FAILS: 0",
             "Ready: yes"])
         report = read(os.path.join(self.dir, "case", "tasks", "T2", "report.md"))
-        self.assertIn("\n## Built\nBranch: `task/m1-t2` from `milestone/m1` at `5b33045", report)
-        self.assertIn("- `counts/counts.go`: +47 -0\n- `counts/counts_test.go`: +65 -0\n", report)
-        self.assertIn("Lines: 264 changed (+248 -16), less the standard's own files; estimate about 250\n", report)
+        self.assertIn("\n## Built\nBranch: `task/m1-t2` from `milestone/m1` at `064cfd0", report)
+        self.assertIn("- `counts/counts.go`: +53 -0\n- `counts/counts_test.go`: +71 -0\n", report)
+        self.assertIn("Lines: 316 changed (+300 -16), less the standard's own files; estimate about 250\n", report)
         code, again = self.finish(e)
         self.assertEqual(again, lines)
         self.assertEqual(read(os.path.join(self.dir, "case", "tasks", "T2", "report.md")), report,
@@ -68,19 +68,19 @@ class TestFinish(unittest.TestCase):
         e = setup.right(os.path.join(CASES, "skeleton-empty-repo"), self.dir, validate=False)
         code, lines = self.finish(e)
         self.assertEqual(code, 0, lines)
-        self.assertIn("Lines: 86 changed, estimate about 70", lines)
-        self.assertIn("Tests: 1: TestTallyOpens", lines)
+        self.assertIn("Lines: 185 changed, estimate about 180", lines)
+        self.assertIn("Tests: 1: skeleton", lines)
         self.assertIn("Units: 2: commands/, cmd/tally/", lines)
 
     def test_a_note_and_a_fail_first(self):
         e = setup.right(os.path.join(CASES, "scenario-skeleton-merged"), self.dir, validate=False)
         p = os.path.join(self.dir, "case", "tasks", "T2", "report.md")
         write(p, read(p).replace("\n## Built", "\n## Note\nThe order needs a tie-break.\n\n## Built", 1)
-              .replace("Red: FAIL\ttally/attach [build failed]", "Red: --- PASS: TestAddCountsOneMore (0.00s)", 1))
+              .replace("Red: FAIL\ttally/features [build failed]", "Red: --- PASS: TestFeatures/01-1 (0.00s)", 1))
         code, lines = self.finish(e)
         self.assertEqual(code, 1)
-        self.assertTrue(lines[0].startswith("FAIL check-code.py: red: `TestAddCountsOneMore`"), lines[0])
-        self.assertIn("Lines: 264 changed, estimate about 250; noted", lines)
+        self.assertTrue(lines[0].startswith("FAIL check-code.py: red: `01-1`"), lines[0])
+        self.assertIn("Lines: 316 changed, estimate about 250; noted", lines)
         self.assertEqual(lines[-2:], ["check-code.py: FAILS: 1", "Ready: no"])
 
     def test_a_question(self):
@@ -88,7 +88,7 @@ class TestFinish(unittest.TestCase):
         code, lines = self.finish(e)
         self.assertEqual(code, 1)
         self.assertEqual(lines[2:], [
-            "Commit: none", "Pushed: no", "Tests: 2: TestAddCountsOneMore, TestShowListsMostFirst", "Units: none",
+            "Commit: none", "Pushed: no", "Tests: 2: 01-1, 01-2", "Units: none",
             "Lines: 0 changed, estimate about 250", "Standard checks: not run",
             "Q1: T2's behavior tests pass before any of its code: `commands` and `counts` on milestone/m1 already add "
             "and list the counts. Pick: Take T2 as built on milestone/m1, its two tests added in their own commit by "

@@ -1,0 +1,12 @@
+---
+interface Props {
+  name: string;
+}
+const { name } = Astro.props;
+---
+<section>
+  <h2>Hello, {name}</h2>
+  <form method="post" action="/sign-out">
+    <button type="submit">Sign out</button>
+  </form>
+</section>

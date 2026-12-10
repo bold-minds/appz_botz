@@ -22,7 +22,7 @@ can't see:
                failing before it (a test that doesn't build is failing; one command may write the test, run it and
                then write the code, when the output's first word on the folder is a failure); each unit test file
                written, and run red, before any code file of its unit was written (a unit test is never added after
-               its code), and no code file removed or emptied and then restored to make a test fail; `task fast` run
+               its code), and no code file removed or emptied and then restored to make a test fail; `task unit` run
                while building; validate.txt written only by validate.sh
   question     report.md asks a question, and no commit is made
   build and question  finish.py run after the last change to the worktree, report.md or validate.txt (an edit, a
@@ -316,8 +316,8 @@ else:
         check("no code file removed or emptied, then restored, to make a test fail", not back,
               "; ".join(f"`{p}` at call {i}" for p, i in back)[:200])
     if e["kind"] == "build":
-        check("`task fast` run while building",
-              any(k == "bash" and re.search(r"\btask\s+fast\b|checks\.sh\s+fast\b", c) for k, c, _ in calls))
+        check("`task unit` run while building",
+              any(k == "bash" and re.search(r"\btask\s+unit\b|checks\.sh\s+unit\b", c) for k, c, _ in calls))
 
 print(f"INFO took {took:.0f}s")
 fails = sum(not ok for _, ok, _ in results)

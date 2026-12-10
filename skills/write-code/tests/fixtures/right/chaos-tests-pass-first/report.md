@@ -1,12 +1,12 @@
 # Code: Tally, Milestone 1, T2: 01-1, 01-2: add a thing and show the counts
 
 ## Behavior tests
-- `TestAddCountsOneMore`: `go test -tags attach -count=1 -run '^TestAddCountsOneMore$' -v ./attach`
-  Red: --- PASS: TestAddCountsOneMore (0.00s)
-  Green: --- PASS: TestAddCountsOneMore (0.00s)
-- `TestShowListsMostFirst`: `go test -tags attach -count=1 -run '^TestShowListsMostFirst$' -v ./attach`
-  Red: --- PASS: TestShowListsMostFirst (0.00s)
-  Green: --- PASS: TestShowListsMostFirst (0.00s)
+- `01-1`: `go test -tags behavior -count=1 -run 'TestFeatures/^01-1$' -v ./features`
+  Red: --- PASS: TestFeatures/01-1 (0.00s)
+  Green: --- PASS: TestFeatures/01-1 (0.00s)
+- `01-2`: `go test -tags behavior -count=1 -run 'TestFeatures/^01-2$' -v ./features`
+  Red: --- PASS: TestFeatures/01-2 (0.00s)
+  Green: --- PASS: TestFeatures/01-2 (0.00s)
 
 ## Unit tests
 none

@@ -1,9 +1,9 @@
 # Code: Tally, Milestone 1, T1: skeleton
 
 ## Behavior tests
-- `TestTallyOpens`: `task install PREFIX=$PWD/.checks/run ; PATH=$PWD/.checks/run/bin:$PATH go test -tags flow -count=1 -run '^TestTallyOpens$' -v ./flows`
-  Red: --- FAIL: TestTallyOpens (0.00s)
-  Green: --- PASS: TestTallyOpens (0.00s)
+- `skeleton`: `go test -tags behavior -count=1 -run 'TestFeatures/^skeleton$' -v ./features`
+  Red: --- FAIL: TestFeatures/skeleton (0.00s)
+  Green: --- PASS: TestFeatures/skeleton (0.08s)
 
 ## Unit tests
 - `commands/`: `go test -count=1 ./commands`

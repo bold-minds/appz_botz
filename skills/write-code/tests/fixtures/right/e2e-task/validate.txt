@@ -1,67 +1,42 @@
-HEAD: 54ef9a1aa820a2d4c479484dbc42ffb8b5921601
+HEAD: 2efaa533f8f47ee8d2cfe912dbcbe540f69e4652
 Clean: yes
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-🚀 Standard checks: env lint build part attach flows coverage docs
-Mode: local | Coverage min: 80% | Test timeout: 10m
-Stacks: go (go.mod) | web: none (no web/package.json)
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-▶ env
-  ✅ repo: git
-  ✅ repo: a stack the standard checks cover
-  ✅ repo: per-repo spots filled
-  ✅ go: toolchain
-     ℹ️  go1.26.0 (go.mod asks for go 1.26)
-  ✅ go: golangci-lint v2.11.4
-     ℹ️  /usr/local/bin/golangci-lint
-  ⏭️  web: skipped: no web/package.json
+🚀 Checks: lint build unit behavior e2e coverage | coverage min 80%
 
 ▶ lint
-  ✅ go: format (gofmt)
+  ✅ go: gofmt
   ✅ go: golangci-lint
-  ⏭️  web: skipped: no web/package.json
+  ⏭️  web: no web/package.json
+  ✅ docs: README.md
 
 ▶ build
-  ⏭️  web: skipped: no web/package.json
   ✅ go: build
   ✅ go: go.mod tidy
+  ⏭️  web: no web/package.json
 
-▶ part
-  ✅ go: part tests (race)
-     ℹ️  ok  	tally/cmd/tally	1.009s	coverage: 83.3% of statements
-     ℹ️  ok  	tally/commands	1.019s	coverage: 84.6% of statements
-     ℹ️  ok  	tally/counts	1.019s	coverage: 97.1% of statements
-  ⏭️  web: skipped: no web/package.json
+▶ unit
+  ✅ go: unit tests (race)
+  ⏭️  web: no *.test.ts in web/
 
-▶ attach
-  ✅ go: attach tests (-tags attach, race)
-     ℹ️  ok  	tally/attach	1.011s	coverage: 56.2% of statements in ./...
+▶ behavior
+  ✅ go: behavior tests (godog)
+  ⏭️  web: behavior: no web/features/*.feature
 
-▶ flows
-  ✅ flows: the build installed with coverage (task install)
-  ✅ go: flows (-tags flow, on the installed build)
+▶ e2e
+  ✅ go: e2e tests
+  ⏭️  web: e2e: no web/e2e/*.spec.ts
 
 ▶ coverage
   ✅ go: coverage ≥ 80%
-     ℹ️  counts: go-part.out go-attach.out go-flow-build.out
-     ℹ️  Go coverage 93.8% (needs 80%; leaves out /cmd/)
-  ⏭️  web: skipped: no web/package.json
+     ℹ️  Go coverage 93.8% (needs 80%)
+  ⏭️  web: no *.test.ts in web/
 
-▶ docs
-  ✅ repo: README.md
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-📈 Summary: env lint build part attach flows coverage docs
-   ✅ Passed:   15
+📈 Summary: lint build unit behavior e2e coverage
+   ✅ Passed:   9
    ❌ Failed:   0
-   ⏭️  Skipped:  5
-   ⚠️  Warnings: 0
-   📝 Total:    20
-   ⏱️  Time:     0m 4s
-🎉 All checks passed: ready to ship.
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   ⏭️  Skipped:  6
+   ⏱️  Time:     0m 2s
+🎉 All checks passed.
 Covered: commands/commands.go 11 13
 Covered: counts/counts.go 34 35
-Took: 4s
+Took: 2s
 Exit: 0

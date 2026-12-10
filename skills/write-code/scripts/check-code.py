@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """Check write-code's work on one task: its branch and one commit in their own worktree, never pushed; a scenario
-task's behavior tests written first and seen failing on their own check, then passing; the last stage's e2e task
-writes its e2e and chaos tests after the code exists (no Red), each passing on the commit; none is left red or
-pending; every package or file of code the task adds or changes covered by unit tests that were red before its code
-and are green on the commit, at the standard's coverage minimum; nothing changed outside the components the task
-names; the standard checks passing on the commit; the report in its form.
+task's behavior tests, each a Gherkin scenario named by its story scenario's id with its Given/When/Then word for word,
+written first and seen failing on their own check, then passing; the last stage's e2e task writes its e2e and chaos
+tests after the code exists (no Red), each passing on the commit; none is left red; every package or file of code
+the task adds or changes covered by unit tests that were red before its code and are green on the commit, at the
+standard's coverage minimum; nothing changed outside the components the task names, as its map in the tasks folder
+gives them, and no library the tech design doesn't name; the standard checks passing on the commit; the report in its
+form.
 
 Usage: python3 check-code.py <tasks folder> T<n> <plan folder> <N> <stories folder> <system folder>
                              <requirements folder> <round> <repo> <base>
        python3 check-code.py --inputs <the same arguments>
   tasks folder:        holds data/tasks.md, from plan-tasks, approved (plan-tasks' check-tasks.py --approved), and
-                       T<n>/report.md and T<n>/validate.txt, written for the task
+                       T<n>/report.md, T<n>/validate.txt and T<n>/components.md, written for the task; each task
+                       before it its own T<k>/components.md
   T<n>:                the task, a `### T<n>:` of tasks.md
   plan folder, N, stories folder, system folder, requirements folder, round: as plan-tasks' check-tasks.py reads them
   repo:                the app's git repository
@@ -33,14 +36,15 @@ Fails, each FAIL line starting with its kind:
               other than the repo's `git config user.name` and `user.email`; a commit while a question is asked;
   - pushed:   the branch with an upstream, or a remote branch holding its commit;
   - tests:    a behavior or e2e test the task names not in the report, named twice, or one it doesn't name there; one
-              under the other's heading; a test not in its file at the commit by its exact name (Go: `func <name>(`;
-              else quoted);
+              under the other's heading; a test not in its file at the commit by its exact name (a behavior test:
+              `Scenario: <name>` in its .feature file; Go: `func <name>(`; else quoted); a behavior test's steps not
+              its story scenario's Given, When and Then, word for word, each a line;
   - red:      a behavior test's Red line without a failure naming it (an e2e or chaos test has none), or naming the folder or file that holds it (a test
               of code not there yet fails to build, naming no test); a Red line, or a run, that is a build, compile or
               install error (an npm or astro build failing, a `Cannot find module`, a web server that didn't start)
               rather than the test's assertion, Go's `[build failed]` aside; the test, run by its command in a fresh
-              checkout of <base> with the task's test files and the shared paths added, not failing on its own check:
-              exit 0, or no such line;
+              checkout of <base> with the task's test files (its .feature files and their steps) and the shared paths
+              added, not failing on its own check: exit 0, or no such line;
   - green:    a test (behavior, e2e or chaos) whose Green line has no pass of its name, or that run by its command in a fresh
               checkout of the commit doesn't exit 0 with a line holding its name and a pass and none holding it and a
               failure: no test is left red or `pending`;
@@ -54,24 +58,27 @@ Fails, each FAIL line starting with its kind:
               task's test files and the shared paths added, not failing; or, on the commit, not passing;
   - coverage: the statements the task changed, as `validate.txt` counts them (its `Covered:` lines), covered below the
               standard's COVERAGE_MIN;
-  - others:   a changed file that holds another task's tests; a pending file (`flows-pending.txt`) at the commit: no
-              test is left pending;
-  - scope:    an e2e task that changes app code with no `## Note` saying which bug a journey found; a changed path outside the components the task names (as components.md maps them at the commit), its
-              tests' files, the shared paths, components.md and, for the task that finds no
-              Taskfile.yml on <base>, the standard's files; a component the task names that components.md doesn't
-              map; components.md not in its form, dropping a path or line <base>'s has, changing the line of a
-              component the task doesn't name, or naming a path the commit lacks;
+  - others:   a changed file that holds another task's tests;
+  - scope:    an e2e task that changes app code with no `## Note` saying which bug a journey found; a changed path
+              outside the components the task names (as T<n>/components.md maps them), its tests' files and the test
+              files beside them, the shared paths and, for the task that finds no Taskfile.yml on <base>, the
+              standard's files; a component the task names that T<n>/components.md doesn't map; T<n>/components.md
+              missing or not in its form, dropping a path or line the maps of the tasks it waits on have, changing
+              the line of a component the task doesn't name, or naming a path the commit lacks; a Go module the commit
+              adds to go.mod's requires, or a package to the site's package.json (the standard's own aside), that
+              system.md doesn't name;
   - lines:    the changed lines, less the standard's own files and what install.sh writes, tests included, past
               MAX_LINES (400, the most a pull request holds), note or not; past 1.5 times the estimate with no
               `## Note`;
-  - standard: no Taskfile.yml with `validate` and `fast`, or no scripts/checks.sh, at the commit; `FILL-ME` left; a
-              Makefile; validate.txt missing, run on another commit, on a tree not clean, or not passing.
+  - standard: no Taskfile.yml with `validate`, or no scripts/checks.sh, at the commit; `FILL-ME` left in a standard
+              file; a Makefile; validate.txt missing, run on another commit, on a tree not clean, or not passing.
 With a question asked, only inputs, form, commit (none) and pushed run.
 Read with the chain's own scripts, never a copy: plan-tasks' check-tasks.py (the tasks, the tech design, the inputs,
-the owner's approval).
+the owner's approval) and write-stories' check-story.py (each scenario's Given, When and Then).
 Prints each FAIL, then `FAILS: <n>` last; exits 1 when n > 0.
 """
 import importlib.util
+import json
 import os
 import re
 import shutil
@@ -83,6 +90,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SKILLS = os.path.join(HERE, "..", "..")
 STANDARD = os.path.join(HERE, "..", "standard")
 CHECK_TASKS = os.path.join(SKILLS, "plan-tasks", "scripts", "check-tasks.py")
+CHECK_STORY = os.path.join(SKILLS, "write-stories", "scripts", "check-story.py")
+INSTALL = os.path.join(STANDARD, "install.sh")
 
 TITLE = re.compile(r"^# Code: (\S.*?), Milestone (\d+), (T\d+): (\S.*)$")
 TEST = re.compile(r"^- `([^`]+)`: `(.+)`$")
@@ -93,8 +102,9 @@ COVERED = re.compile(r"^Covered: (\S+) (\d+) (\d+)$")
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 FAIL_WORD = re.compile(r"FAIL|\bfail(?:ed|s|ing|ure)?\b|✘|×|✗", re.I)
 PASS_WORD = re.compile(r"PASS|\bpass(?:ed|es)?\b|\bok\b|✓|✔", re.I)
-# a path is a test's when `test`, `tests`, `spec`, `e2e` or `flow(s)` is a word of it (the chain's trace.py reads the same)
-TEST_PATH = re.compile(r"(^|[/_.\-])(tests?|spec|specs|e2e|flows?)([/_.\-]|$)", re.I)
+# a path is a test's when `test`, `tests`, `spec`, `e2e`, `flow(s)` or `feature(s)` is a word of it (a behavior
+# test's .feature files and their steps live under features/)
+TEST_PATH = re.compile(r"(^|[/_.\-])(tests?|spec|specs|e2e|flows?|features?)([/_.\-]|$)", re.I)
 CODE_EXT = {".go", ".ts", ".mts", ".cts", ".tsx", ".js", ".mjs", ".cjs", ".jsx", ".svelte", ".astro", ".py", ".rs",
             ".java", ".kt", ".rb", ".php", ".c", ".h", ".cc", ".cpp", ".cs", ".swift"}
 # a settings file is known by its name, whatever its extension (vite.config.mts, playwright.config.ts, .eslintrc.cjs,
@@ -113,7 +123,8 @@ ASSERTION = re.compile(r"\bexpect\(|\.to[A-Z]\w+\(|AssertionError|\bwant\b|\bgot
 SESSION_LINK = re.compile(r"^Claude-Session:|claude\.ai/", re.I | re.M)
 MAKEFILES = ("Makefile", "makefile", "GNUmakefile")
 SECTIONS = ("Behavior tests", "E2E tests", "Chaos tests", "Unit tests", "Note", "Questions", "Built")
-PENDING = "flows-pending.txt"  # the pending-tests file the standard once had: no test is left pending, so none exists
+STEP = re.compile(r"^\s*(Given|When|Then|And|But)\s+\S")
+GO_REQUIRE = re.compile(r"^\s*(?:require\s+)?([a-z0-9.\-]+\.[a-z]{2,}/\S+)\s+v\S+\s*(//.*)?$")
 MAIN_CALL_LINES = 3  # the most lines of main()'s body that unit tests may leave: the call that starts the program
 MAX_LINES = 400 # the owner, November 19th, 2026: "Keep PRs under 400 lines of changes, tests included"
 TIMEOUT = 600
@@ -182,15 +193,21 @@ def inputs(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base
         _, task = the_task(ct, read(tasks_md), tid)
         if task is None:
             out.append(f"Missing: {given(tasks, 'data', 'tasks.md')}: a ### {tid}: task")
+        for b in (task or {}).get("behavior", []):  # a behavior test is a Gherkin scenario, named by its scenario
+            part = task["part"]
+            names = {b["for"]} | ({f"{b['for']}, part {part[0]} of {part[1]}"} if part and part[0] < part[1] else set())
+            if b["name"] not in names or not b["file"].endswith(".feature"):
+                out.append(f"Missing: {given(tasks, 'data', 'tasks.md')}: {tid}'s behavior test `{b['name']}` in "
+                           f"`{b['file']}`: a Gherkin scenario named by its scenario, `{b['for']}`, in a .feature "
+                           f"file; plan-tasks names it")
     if git(repo, "rev-parse", "--verify", "-q", f"refs/heads/{base}")[0] != 0:
         out.append(f"Missing: {given(repo)}: a git repository with the branch {base}")
     elif task is not None:
         for k in task["waits"]:
             if not merged(repo, base, n, k):
                 out.append(f'Missing: {given(repo)} {base}: {k} merged in, a commit "M{n} {k}: …"; {k} is built first')
-        if not task["skeleton"] and git(repo, "cat-file", "-e", f"{base}:components.md")[0] != 0:
-            out.append(f"Missing: {given(repo)} {base}: components.md, the skeleton's map of each component to its "
-                       f"paths")
+    if task is not None and not task["skeleton"] and not os.path.isfile(os.path.join(tasks, "T1", "components.md")):
+        out.append(f"Missing: {given(tasks, 'T1', 'components.md')}: the skeleton's map of each component to its paths")
     return out
 
 
@@ -317,6 +334,64 @@ def parse_components(text):
     return comps, shared, fails
 
 
+def task_map(tasks, tid):
+    """A task's T<n>/components.md, as text, or None."""
+    try:
+        return read(os.path.join(tasks, tid, "components.md"))
+    except OSError:
+        return None
+
+
+def maps_before(tasks, waits):
+    """The maps of the tasks a task waits on, together: ({(service, component): [paths]}, [shared paths])."""
+    comps, shared = {}, []
+    for k in waits:
+        c, s, _ = parse_components(task_map(tasks, k)) if task_map(tasks, k) is not None else ({}, [], [])
+        for key, paths in c.items():
+            comps[key] = list(dict.fromkeys(comps.get(key, []) + paths))
+        shared = list(dict.fromkeys(shared + s))
+    return comps, shared
+
+
+def go_requires(text):
+    """The modules go.mod requires directly (not `// indirect`)."""
+    out, block = set(), False
+    for l in (text or "").splitlines():
+        block = (block or l.startswith("require (")) and not l.startswith(")")
+        m = GO_REQUIRE.match(l) if block or l.startswith("require ") else None
+        if m and "indirect" not in (m.group(2) or ""):
+            out.add(m.group(1))
+    return out
+
+
+def web_packages(text):
+    try:
+        p = json.loads(text or "{}")
+    except ValueError:
+        return set()
+    return set(p.get("dependencies", {})) | set(p.get("devDependencies", {}))
+
+
+def standard_packages():
+    p = subprocess.run(["bash", INSTALL, "--pins"], capture_output=True, text=True)
+    return {pin.rsplit("@", 1)[0] for _, pin in (l.split(" ", 1) for l in p.stdout.splitlines() if " " in l)}
+
+
+def unnamed_libraries(repo, base_rev, head, web, design):
+    """Each Go module or site package the commit adds that the tech design doesn't name (by its path or its name, the
+    last word of its path less a major version), the standard's own packages aside."""
+    added = go_requires(show(repo, head, "go.mod")) - go_requires(show(repo, base_rev, "go.mod"))
+    added |= (web_packages(show(repo, head, f"{web}/package.json"))
+              - web_packages(show(repo, base_rev, f"{web}/package.json")) - standard_packages())
+    words = design.lower()
+    out = []
+    for lib in sorted(added):
+        name = re.sub(r"/v\d+$", "", lib).rsplit("/", 1)[-1].lower()
+        if lib.lower() not in words and not re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", words):
+            out.append(lib)
+    return out
+
+
 def pushed(repo, b, head, count):
     """Why the branch counts as pushed, or None: an upstream, a remote branch of its name, or one holding its commit."""
     if git(repo, "config", f"branch.{b}.remote")[1].strip():
@@ -373,7 +448,13 @@ def run(command, cwd):
 
 
 def says(line, name, word):
-    return name in line and bool(word.search(line.replace(name, " ")))
+    """Whether a line names the test, whole (`01-1` is not in `01-10`; Go writes a subtest's spaces as `_`), and says
+    the word besides."""
+    for n in dict.fromkeys((name, name.replace(" ", "_"))):
+        whole = re.compile(rf"(?<![\w-]){re.escape(n)}(?![\w-])")
+        if whole.search(line) and word.search(whole.sub(" ", line)):
+            return True
+    return False
 
 
 def fails_own(line, name, path):
@@ -396,9 +477,40 @@ def build_failure(lines):
     return None
 
 
+def scenario_steps(text, name):
+    """The step lines of the Gherkin scenario named name in a .feature file's text, or None when it has none."""
+    lines = (text or "").splitlines()
+    at = next((i for i, l in enumerate(lines) if re.match(rf"^\s*Scenario(?: Outline)?:\s*{re.escape(name)}\s*$", l)),
+              None)
+    if at is None:
+        return None
+    steps = []
+    for l in lines[at + 1:]:
+        if STEP.match(l):
+            steps.append(" ".join(l.split()))
+        elif l.strip() and not l.strip().startswith("#"):
+            break
+    return steps
+
+
+def story_steps(stories, sid):
+    """A story scenario `<NN>-<n>` as its Given, When and Then step lines, read with write-stories' check-story.py."""
+    cs = load("check_story", CHECK_STORY)
+    nn, n = sid.split("-")
+    for f in cs.story_files(stories):
+        if f.split("-")[0] == nn:
+            for k, text, _, _ in cs.parse(read(os.path.join(stories, f)))["scenarios"]:
+                g = cs.gwt(text) if k == int(n) else None
+                if g:
+                    return [f"Given {g[0]}", f"When {g[1]}", f"Then {g[2]}"]
+    return None
+
+
 def holds_test(text, name, path):
     if text is None:
         return False
+    if path.endswith(".feature"):
+        return scenario_steps(text, name) is not None
     if path.endswith(".go"):
         return re.search(rf"\bfunc {re.escape(name)}\(", text) is not None
     return any(f"{q}{name}{q}" in text for q in ('"', "'", "`"))
@@ -429,11 +541,9 @@ def own_tests(path, files):
         m = re.match(rf"^{re.escape(stem)}\.(?:test|spec)\.[^.]+$", fb)
         if not m:
             continue
-        if fd == folder:
-            own.append(f)
-        elif os.path.splitext(path)[1] in SCRIPT_EXT and (
-                fd in (folder + "/tests", folder + "/__tests__") or
-                fd == re.sub(r"(^|/)src(/|$)", r"\1tests\2", folder, count=1)):
+        if fd == folder or fd == re.sub(r"(^|/)src(/|$)", r"\1tests\2", folder, count=1):
+            own.append(f)  # beside it, or under tests/ where it sits under src/ (a page's: Astro routes src/pages/)
+        elif os.path.splitext(path)[1] in SCRIPT_EXT and fd in (folder + "/tests", folder + "/__tests__"):
             own.append(f)
     return own
 
@@ -563,11 +673,20 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
         f = t["tests"].get(x, {}).get("file")
         if f and not holds_test(show(repo, head, f), x, f):
             fails.append(f"tests: `{x}` isn't in `{f}` at the commit by that name")
+    for b_ in task["behavior"]:  # a behavior test's steps are its story scenario's, word for word
+        got = scenario_steps(show(repo, head, b_["file"]), b_["name"]) if b_["file"].endswith(".feature") else None
+        # the skeleton's scenario is no story's, and a part before the last proves only what it adds
+        want = story_steps(stories, b_["for"]) if b_["name"] == b_["for"] != "skeleton" else None
+        if got is not None and want is not None and got != want:
+            fails.append(f"tests: `{b_['name']}`'s steps in `{b_['file']}` aren't its scenario's word for word, each a "
+                         f"line: " + "; ".join(want))
     # every test the task writes passes on the commit; a behavior test was also red before its code, while an e2e or
     # chaos test is written last, after the code, so it has no Red (the e2e task)
     mine = [x for x in r["tests"] + r["e2e"] + r["chaos"] if x["name"] in own]
     first = [x for x in r["tests"] if x["name"] in own]
-    shared_now = parse_components(show(repo, head, "components.md"))[1]
+    shared_now = parse_components(task_map(tasks, tid))[1]
+    # the task's test files: its tests' own and the test files beside them (a .feature file's steps)
+    test_files = sorted(p for p in changed if (TEST_PATH.search(p) or p in own_files) and p not in other_files)
     for x in first:
         if not fails_own(x["red"] or "", x["name"], t["tests"].get(x["name"], {}).get("file", "")):
             fails.append(f"red: `{x['name']}`'s Red line doesn't show it failing: {(x['red'] or '')[:70]}")
@@ -580,7 +699,7 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
     try:
         if first:
             with Checkout(repo, base_rev) as co:
-                add_files(repo, head, co, sorted(own_files) + shared_now)
+                add_files(repo, head, co, test_files + shared_now)
                 for x in first:
                     code, out = run(x["command"], co)
                     on_check = [l for l in out if fails_own(l, x["name"], t["tests"][x["name"]]["file"])
@@ -602,7 +721,7 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
                         fails.append(f"green: `{x['name']}`, run by its command on the commit, doesn't pass "
                                      f"(exit {code}): {(out[-1] if out else 'no output')[:80]}")
         # the unit tests
-        skip = std | {".gitignore", "components.md"}
+        skip = std | {".gitignore"}
         code_files = [p for p in changed if is_code(p) and p not in own_files and p not in skip]
         if task["e2e_task"] and code_files and not r["note"]:
             fails.append(f"scope: {tid}, an e2e task, changes app code ({', '.join(f'`{p}`' for p in code_files[:3])}): "
@@ -632,7 +751,6 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
                 fails.append(f"units: `{u['name']}`'s Green line doesn't show its unit tests passing: "
                              f"{(u['green'] or '')[:70]}")
         if units:
-            test_files = sorted(p for p in changed if TEST_PATH.search(p) and p not in other_files)
             with Checkout(repo, base_rev) as co:
                 add_files(repo, head, co, test_files + shared_now)
                 for u in units:
@@ -655,23 +773,19 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
                                      f"tested function (`run(args, …) error`) and let `main()` only call it")
     except RuntimeError as e:
         fails.append(f"red: {e}")
-    # others: no other task's tests, and no pending file
+    # others: no other task's tests
     for p in changed:
         if p in other_files:
             whose = [k for k, v in t["tests"].items() if v["file"] == p]
             fails.append(f"others: `{p}` holds {', '.join(f'`{w}`' for w in whose[:2])}, another task's test: "
                          f"{tid} never changes it")
-    if show(repo, head, PENDING) is not None:  # no test is left pending: each is green by the end of its own task
-        fails.append(f"others: `{PENDING}` is at the commit: no test is left red or pending, each is green by the end "
-                     f"of its task")
-    # scope
-    had = show(repo, base_rev, "components.md")
-    before, before_shared, _ = parse_components(had) if had is not None else ({}, [], [])
-    text = show(repo, head, "components.md")
+    # scope: the task's map, T<n>/components.md in the tasks folder, against the maps of the tasks it waits on
+    before, before_shared = maps_before(tasks, task["waits"])
+    text = task_map(tasks, tid)
     comps, shared, cform = parse_components(text)
     if text is None:
-        fails.append(f"scope: {tid} has no components.md at the commit: the skeleton writes it, each task adds the "
-                     f"components it names")
+        fails.append(f"scope: no {tid}/components.md in the tasks folder: the map of each component to its paths, "
+                     f"the skeleton's and then each task's with the components it names added")
     else:
         fails += [f"scope: components.md: {f}" for f in cform]
     mine_c = list(task["comps"])
@@ -680,8 +794,8 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
             fails.append(f"scope: components.md maps no `{c}` in `{svc}`, which {tid} names")
     for key, paths in before.items():
         if not set(paths) <= set(comps.get(key, [])):
-            fails.append(f"scope: components.md drops a path of the line for `{key[1]}` in `{key[0]}`, which {base} "
-                         f"maps")
+            fails.append(f"scope: components.md drops a path of the line for `{key[1]}` in `{key[0]}`, which the "
+                         f"tasks before it map")
         elif comps.get(key) != paths and key not in mine_c:
             fails.append(f"scope: components.md changes the line for `{key[1]}` in `{key[0]}`, which {tid} doesn't "
                          f"name")
@@ -690,7 +804,7 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
             fails.append(f"scope: components.md adds a line for `{key[1]}` in `{key[0]}`, which {tid} doesn't name")
     for p in before_shared:
         if p not in shared:
-            fails.append(f"scope: components.md drops the shared path `{p}`, which {base} has")
+            fails.append(f"scope: components.md drops the shared path `{p}`, which the tasks before it have")
     for key, paths in comps.items():
         for p in paths:
             if git(repo, "cat-file", "-e", f"{head}:{p.rstrip('/')}")[0] != 0:
@@ -703,11 +817,17 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
         roots += comps.get(c, [])
     installs = show(repo, base_rev, "Taskfile.yml") is None  # the task that finds no standard installs it
     theirs = (std | {".gitignore"}) if installs else set()
+    beside = {os.path.dirname(f) for f in own_files}  # a .feature file's steps and runner, in its folder
     for p in changed:
-        if not (under(p, roots) or p in own_files or p in theirs or p == "components.md"):
+        if not (under(p, roots) or p in own_files or p in theirs
+                or (TEST_PATH.search(p) and p not in other_files and under(p, beside))):
             fails.append(f"scope: {tid} changes `{p}`, outside the components it names ("
-                         + ", ".join(f"`{c[1]}`" for c in mine_c) + "), its behavior tests, the shared paths and, for "
-                         "the task that installs the standard, the standard's files")
+                         + ", ".join(f"`{c[1]}`" for c in mine_c) + "), its tests and the test files beside them, "
+                         "the shared paths and, for the task that installs the standard, the standard's files")
+    design = "\n".join(read(os.path.join(sys_folder, "data", f)) for f in sorted(os.listdir(os.path.join(
+        sys_folder, "data"))) if f.endswith(".md") and f != "decisions.md")
+    for lib in unnamed_libraries(repo, base_rev, head, web, design):
+        fails.append(f"scope: {tid} adds `{lib}`, a library the tech design doesn't name: use one it names, or ask")
     # lines
     lines = sum((a or 0) + (d or 0) for a, d, p in rows if p not in std)
     est = task["lines"]
@@ -718,13 +838,12 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
         fails.append(f"lines: {lines} lines changed, past 1.5 times the estimate of about {est}, and no ## Note says "
                      f"why")
     # standard
-    if taskfile is None or not re.search(r"^  validate:", taskfile, re.M) or not re.search(r"^  fast:", taskfile, re.M):
-        fails.append("standard: no Taskfile.yml with `validate` and `fast` at the commit: the skeleton installs the "
-                     "standard checks")
+    if taskfile is None or not re.search(r"^  validate:", taskfile, re.M):
+        fails.append("standard: no Taskfile.yml with `validate` at the commit: the skeleton installs the standard "
+                     "checks")
     if show(repo, head, "scripts/checks.sh") is None:
         fails.append("standard: no scripts/checks.sh at the commit")
-    for f in ("Taskfile.yml", ".golangci.yml", ".github/workflows/checks.yml", f"{web}/eslint.config.js",
-              f"{web}/astro.config.mjs", f"{web}/vitest.config.ts"):
+    for f in sorted(std):
         if "FILL-ME" in (show(repo, head, f) or ""):
             fails.append(f"standard: {f} has a FILL-ME left: fill each spot install.sh lists")
     tree = git(repo, "ls-tree", "-r", "--name-only", head)[1].splitlines()

@@ -32,9 +32,14 @@ with open(os.path.join(CASE, MD), encoding="utf-8") as _f:
 # Level 1 as written, to move it out of its place
 LEVEL1 = MD_TEXT[MD_TEXT.index("## Level 1:"):MD_TEXT.index("## Level 2: Board")]
 SERVER_BUILT = "on the small server the office already has, in one SQLite file with the photos as files beside it (A5, Q2 picked)"
-TESTED = ("- part, attach and flow tests: part tests run items on its own with go test on a temporary folder, and the "
-          "board's scripts in a headless browser; attach tests run the board against items on a temporary folder; "
-          "flows run the app as people use it (Playwright on a phone-sized browser)\n")
+TESTED = ("- unit, behavior and e2e tests: unit tests run items on its own with go test on a temporary folder, and the "
+          "board's scripts in a headless browser; behavior tests run the board against items on a temporary folder; "
+          "behavior tests run each scenario's Given/When/Then word for word (playwright-bdd on the board against "
+          "items, godog for scenarios items alone serves); e2e tests run the app as people use it (Playwright on a "
+          "phone-sized browser)\n")
+OLD_TESTED = ("- part, attach and flow tests: part tests run items on its own with go test on a temporary folder; attach "
+              "tests run the board against items; flows run the app as people use it (Playwright on a phone-sized "
+              "browser)\n")
 ITEM_DATA = ("- `item`: what it is, where it was found, its photo, the day it was added, claimed or not, kept in `items`, "
              "for A1, A2, A3, A4, A5.\n")
 RUNS = ("- get the board: open its web address on a phone (A1)\n- update: a new items program is put on the office "
@@ -147,14 +152,13 @@ ROWS = [
      "diagram: level-2-board.svg marks an arrow (c)"),
     # tested
     ("no How it's tested line", (TESTED, ""), "tested: How it's tested isn't one line"),
-    ("test layers by other names", (TESTED, "- unit, integration and e2e tests: go test and Playwright\n"),
-     "tested: How it's tested isn't one line"),
+    ("test layers by their retired names", (TESTED, OLD_TESTED), "tested: How it's tested isn't one line"),
     ("two test lines", (TESTED, TESTED + "- chaos tests: kill the server\n"), "tested: How it's tested isn't one line"),
-    ("chaos flows no requirement asks for", ("(Playwright on a phone-sized browser)",
-                                             "(Playwright on a phone-sized browser, with a chaos variant)"),
+    ("chaos e2e tests no requirement asks for",
+     ("(Playwright on a phone-sized browser)", "(Playwright on a phone-sized browser, with a chaos variant)"),
      "tested: `chaos` tests named with no requirement id"),
-    ("a perf flow a requirement asks for passes", ("(Playwright on a phone-sized browser)",
-                                                   "(Playwright on a phone-sized browser, a perf variant for A1)"),
+    ("a perf e2e variant a requirement asks for passes",
+     ("(Playwright on a phone-sized browser)", "(Playwright on a phone-sized browser, a perf variant for A1)"),
      None),
     # stands
     ("no stands.md", ("rm", STANDS), "stands: no stands.md"),

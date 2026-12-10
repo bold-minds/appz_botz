@@ -86,7 +86,7 @@ def found_md(md, brk):
     if brk == "chaos unasked":
         md = swap(md, "(Playwright on a phone-sized browser)", "(Playwright on a phone-sized browser, with chaos runs)")
     if brk == "layers renamed":
-        md = swap(md, "- part, attach and flow tests:", "- unit and e2e tests:")
+        md = swap(md, "- unit, behavior and e2e tests:", "- part, attach and flow tests:")
     if brk == "replaced quoted":
         md = swap(md, "on a phone (A1)", 'on a phone, to "take it off the board" (A1)')
     if brk == "ruled-out term":
@@ -160,7 +160,7 @@ def found_revise(brk):
     d = dec.parse(read(os.path.join(FROZEN, "decisions.md")))
     dec.apply(d, read(os.path.join(CASES, "revise-found-it", "case", "system", "calls.md")),
               "2026-12-08" if brk == "date reformatted" else DATE)
-    changes = ['- "Q1: answer: Python; the office\'s other scripts are Python": the language and the part tests are '
+    changes = ['- "Q1: answer: Python; the office\'s other scripts are Python": the language and the unit tests are '
                'Python now',
                '- "Q2: pick": one SQLite file, as it was',
                '- "Our IT person only knows Python.": nothing more; the answer gives Python',
@@ -365,7 +365,7 @@ ENDPOINTS = "each service other parts call has its API from design-api"
 NAMES = "arrows join boxes of their level"
 DIAGRAM = "each level's drawing is hand-drawn SVG"
 LEVELS = "drawn in levels"
-TESTED = "tests are part, attach and flow"
+TESTED = "tests are unit, behavior and e2e"
 QUOTE = "no quote rests on a line"
 TERM = "no ## Ruled out term"
 DECISIONS = "decisions.md holds only questions"

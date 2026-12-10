@@ -1,52 +1,68 @@
-//go:build attach
+//go:build behavior
 
-package attach_test
+package features_test
 
 import (
 	"bytes"
+	"context"
+	"fmt"
 	"path/filepath"
-	"testing"
+	"strings"
+
+	"github.com/cucumber/godog"
 
 	"tally/commands"
 	"tally/counts"
 )
 
-// run runs tally's commands on real counts, as the installed command does, and gives what they show.
-func run(t *testing.T, c *counts.Counts, args ...string) string {
-	t.Helper()
-	var out bytes.Buffer
-	if code := commands.Run(c, args, &out); code != 0 {
-		t.Fatalf("tally %v exited %d: %s", args, code, out.String())
+// addAndShowSteps run tally's commands on real counts, as the command does, all in one run.
+func addAndShowSteps(sc *godog.ScenarioContext) {
+	var home string
+	var c *counts.Counts
+	var shown string
+	homeFolder(sc, &home)
+	sc.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
+		var err error
+		c, err = counts.Open(filepath.Join(home, ".tally"))
+		return ctx, err
+	})
+	tally := func(args ...string) error {
+		var out bytes.Buffer
+		if code := commands.Run(c, args, &out); code != 0 {
+			return fmt.Errorf("tally %v exited %d: %s", args, code, out.String())
+		}
+		shown = out.String()
+		return nil
 	}
-	return out.String()
-}
-
-func open(t *testing.T) *counts.Counts {
-	t.Helper()
-	c, err := counts.Open(filepath.Join(t.TempDir(), "tally"))
-	if err != nil {
-		t.Fatalf("Open: %v", err)
+	counted := func(thing string, times int) error {
+		for range times {
+			if err := tally("add", thing); err != nil {
+				return err
+			}
+		}
+		return nil
 	}
-	return c
-}
-
-// 01-1: given "cup" was counted once, when someone runs tally add cup, then cup's count is 2.
-func TestAddCountsOneMore(t *testing.T) {
-	c := open(t)
-	run(t, c, "add", "cup")
-	run(t, c, "add", "cup")
-	if got := run(t, c, "show"); got != "cup 2\n" {
-		t.Errorf("tally show after adding cup twice = %q, want %q", got, "cup 2\n")
-	}
-}
-
-// 01-2: given cup was counted three times and tea once, when someone runs tally show, then cup is listed first.
-func TestShowListsMostFirst(t *testing.T) {
-	c := open(t)
-	for _, thing := range []string{"tea", "cup", "cup", "cup"} {
-		run(t, c, "add", thing)
-	}
-	if got := run(t, c, "show"); got != "cup 3\ntea 1\n" {
-		t.Errorf("tally show = %q, want %q", got, "cup 3\ntea 1\n")
-	}
+	sc.Step(`^"([^"]*)" has been counted once$`, func(thing string) error { return counted(thing, 1) })
+	sc.Step(`^"([^"]*)" has been counted three times and "([^"]*)" once$`, func(a, b string) error {
+		if err := counted(a, 3); err != nil {
+			return err
+		}
+		return counted(b, 1)
+	})
+	sc.Step(`^someone runs tally (.+)$`, func(args string) error { return tally(strings.Fields(args)...) })
+	sc.Step(`^(\w+)'s count is (\d+), one more than before$`, func(thing string, n int) error {
+		if err := tally("show"); err != nil {
+			return err
+		}
+		if want := fmt.Sprintf("%s %d\n", thing, n); shown != want {
+			return fmt.Errorf("tally show = %q, want %q", shown, want)
+		}
+		return nil
+	})
+	sc.Step(`^it lists (\w+) with (\d+) first, then (\w+) with (\d+)$`, func(a string, n int, b string, m int) error {
+		if want := fmt.Sprintf("%s %d\n%s %d\n", a, n, b, m); shown != want {
+			return fmt.Errorf("tally show = %q, want %q", shown, want)
+		}
+		return nil
+	})
 }

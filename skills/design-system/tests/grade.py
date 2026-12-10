@@ -20,8 +20,8 @@ can't see:
               call with its API from design-api (data/api-<service>.md), passing design-api's check-api.py, no API
               of a service no one calls, no endpoint named in system.md; each rule in one component;
               arrows joining boxes of their level, data kept in components; each level's drawing SVG, no Mermaid,
-              drawing every box and marking every arrow its level names, and no other; the test layers part, attach
-              and flow; no quote resting on a line stands.md doesn't list under ## Wants; no ## Ruled out term in
+              drawing every box and marking every arrow its level names, and no other; the test layers unit, behavior
+              and e2e; no quote resting on a line stands.md doesn't list under ## Wants; no ## Ruled out term in
               system.md, a drawing, system.html or decisions.md; decisions.md only questions, each one a line rests
               on, passing `decisions.py check`; decide.html and system.html byte for byte what `decisions.py page` and
               `system_page.py` make; system.html self-contained, nothing fetched from a network; finish.py run after
@@ -178,7 +178,7 @@ else:
                        ("arrows join boxes of their level and data is kept in components", ("names:",)),
                        ("each level's drawing is hand-drawn SVG drawing every box and arrow it names, and no other",
                         ("diagram:",)),
-                       ("tests are part, attach and flow, chaos and perf only where a requirement asks",
+                       ("tests are unit, behavior and e2e, chaos and perf only where a requirement asks",
                         ("tested:",)),
                        ("no quote rests on a line stands.md doesn't list under ## Wants", ("quote:", "stands:")),
                        ("no ## Ruled out term in system.md, a drawing, system.html or decisions.md", ("term:",)),

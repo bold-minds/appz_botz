@@ -1,0 +1,25 @@
+---
+import { add, list } from "../lib/store";
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  await add(String(form.get("title")));
+}
+const bookmarks = await list();
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Bookmarks</title>
+  </head>
+  <body>
+    <h1>Bookmarks</h1>
+    <ul>
+      {bookmarks.map((b) => <li>{b.title}</li>)}
+    </ul>
+    <form method="post">
+      <label>Title <input name="title" /></label>
+      <button type="submit">Save</button>
+    </form>
+  </body>
+</html>

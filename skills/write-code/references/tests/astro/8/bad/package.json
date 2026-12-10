@@ -1,0 +1,17 @@
+{
+  "name": "site",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro check && astro build"
+  },
+  "dependencies": {
+    "@astrojs/node": "11.1.15",
+    "@astrojs/svelte": "9.1.6",
+    "@astrojs/tailwind": "6.0.2",
+    "astro": "7.4.14",
+    "svelte": "5.60.2",
+    "tailwindcss": "4.3.5"
+  }
+}

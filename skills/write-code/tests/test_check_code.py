@@ -44,6 +44,7 @@ class Trial:
         self.report = os.path.join(self.dir, "case", "tasks", self.tid, "report.md")
         self.validate = os.path.join(self.dir, "case", "tasks", self.tid, "validate.txt")
         self.tasks = os.path.join(self.dir, "case", "tasks", "data")
+        self.map = os.path.join(self.dir, "case", "tasks", self.tid, "components.md")
 
     def close(self):
         shutil.rmtree(self.dir, ignore_errors=True)
@@ -96,6 +97,9 @@ class Trial:
 
 BUILT = "\n## Built"
 TASK = "M1 T2: 01-1, 01-2: add a thing and show the counts"
+RED = "Red: FAIL\ttally/features [build failed]"
+RUN_01_1 = "`go test -tags behavior -count=1 -run 'TestFeatures/^01-1$' -v ./features`"
+FEATURE = "features/add-and-show.feature"
 
 def code_in_base(repo):
     setup.copy_tree(os.path.join(HERE, "fixtures", "repos", "added-early"), repo)
@@ -108,8 +112,7 @@ def scenario_breaks(t):
     return [
         ("a title not the task's", lambda: t.swap(t.report, "T2: 01-1", "T3: 01-1"), {"form"}, None),
         ("a section the form lacks", lambda: t.swap(t.report, BUILT, "\n## Notes\nsmall\n" + BUILT), {"form"}, None),
-        ("a Red line missing", lambda: t.swap(t.report, "  Red: FAIL\ttally/attach [build failed]\n", "", ),
-         {"form", "red"}, None),
+        ("a Red line missing", lambda: t.swap(t.report, f"  {RED}\n", "", ), {"form", "red"}, None),
         ("a question not in its form", lambda: t.swap(t.report, BUILT, "\n## Questions\n- what now?\n" + BUILT),
          {"form"}, None),
         ("the tasks not approved", lambda: os.remove(os.path.join(t.tasks, "approved.md")), {"inputs"}, None),
@@ -120,7 +123,7 @@ def scenario_breaks(t):
         ("no worktree on the branch",
          lambda: setup.git(t.repo, "worktree", "remove", "--force", t.wt), {"branch"}, "branch: no worktree on"),
         ("the task's code already on the base", lambda: t.revalidate(), {"red", "units"},
-         "red: `TestAddCountsOneMore`, run by its command on milestone/m1 with the task's tests added, doesn't fail"),
+         "red: `01-1`, run by its command on milestone/m1 with the task's tests added, doesn't fail"),
         ("two commits", lambda: (t.git("commit", "-q", "--allow-empty", "-m", "more"), t.revalidate()), {"commit"},
          None),
         ("a subject not the task's", lambda: (t.git("commit", "-q", "--amend", "-m", "counts"), t.revalidate()),
@@ -129,28 +132,30 @@ def scenario_breaks(t):
         ("an upstream set", lambda: t.git("config", "branch.task/m1-t2.remote", "origin"), {"pushed"}, None),
         ("a behavior test the task names not in the report",
          lambda: write(t.report, "\n".join(l for l in read(t.report).splitlines()
-                                           if "TestShowListsMostFirst" not in l) + "\n"), {"tests", "form"}, None),
+                                           if "01-2`" not in l and "/01-2 " not in l) + "\n"), {"tests", "form"}, None),
         ("a behavior test in the report the task doesn't name",
          lambda: t.swap(t.report, "\n## Unit tests",
                         "- `TestOther`: `true`\n  Red: --- FAIL: TestOther\n  Green: --- PASS: TestOther\n\n## Unit tests"),
          {"tests"}, None),
         ("a behavior test renamed in its file",
-         lambda: t.recommit({"attach/add_and_show_test.go": t.wtfile("attach/add_and_show_test.go").replace(
-             "func TestAddCountsOneMore(", "func TestAddCountsOneMoreOf(")}), {"tests", "green"}, None),
+         lambda: t.recommit({FEATURE: t.wtfile(FEATURE).replace("Scenario: 01-1\n", "Scenario: 01-1 again\n")}),
+         {"tests", "green"}, "tests: `01-1` isn't in `features/add-and-show.feature`"),
+        ("a behavior test's steps not its scenario's word for word",
+         lambda: t.swap(os.path.join(t.dir, "case", "stories", "01-count-a-thing.md"), "When someone runs tally add cup",
+                        "When someone runs tally add cup again"), {"tests"},
+         "tests: `01-1`'s steps in `features/add-and-show.feature` aren't its scenario's word for word"),
         ("a Red line showing a pass",
-         lambda: t.swap(t.report, "Red: FAIL\ttally/attach [build failed]", "Red: --- PASS: TestAddCountsOneMore (0.00s)"),
-         {"red"}, None),
+         lambda: t.swap(t.report, RED, "Red: --- PASS: TestFeatures/01-1 (0.00s)"), {"red"}, None),
         ("a Red line that is a build or install error, not the test's assertion",
-         lambda: t.swap(t.report, "Red: FAIL\ttally/attach [build failed]", "Red: FAIL\ttally/attach npm ERR! build "
-                        "script failed"), {"red"}, "red: `TestAddCountsOneMore`'s Red line is a build or install error"),
+         lambda: t.swap(t.report, RED, "Red: FAIL\ttally/features npm ERR! build script failed"), {"red"},
+         "red: `01-1`'s Red line is a build or install error"),
         ("a Red line that is an assertion naming install or build, passing",
-         lambda: t.swap(t.report, "Red: FAIL\ttally/attach [build failed]", "Red: FAIL\ttally/attach Error: "
-                        "expect(locator).toHaveText(\"Install the build\")"), set(), None),
+         lambda: t.swap(t.report, RED, "Red: FAIL\ttally/features Error: expect(locator).toHaveText(\"Install the "
+                        "build\")"), set(), None),
         ("a behavior test that, run on the base, fails on a build or install error",
-         lambda: t.swap(t.report, "`go test -tags attach -count=1 -run '^TestAddCountsOneMore$' -v ./attach`",
-                        "`echo 'FAIL tally/attach npm ERR! build'; exit 1`"), {"red", "green"},
-         "red: `TestAddCountsOneMore`, run by its command on milestone/m1 with the task's tests added, fails on a "
-         "build or install error"),
+         lambda: t.swap(t.report, RUN_01_1, "`echo 'FAIL tally/features npm ERR! build'; exit 1`"), {"red", "green"},
+         "red: `01-1`, run by its command on milestone/m1 with the task's tests added, fails on a build or install "
+         "error"),
         ("a commit message with a session link trailer",
          lambda: (t.git("commit", "-q", "--amend", "-m", TASK + "\n\nClaude-Session: https://claude.ai/code/session_1"),
                   t.revalidate()), {"commit"}, "commit: the message holds a session link"),
@@ -165,50 +170,53 @@ def scenario_breaks(t):
                   t.revalidate()), set(), None),
         ("a behavior test that fails on the commit",
          lambda: t.recommit({"counts/counts.go": t.wtfile("counts/counts.go").replace("c.n[thing]++", "_ = thing")}),
-         {"green", "units"}, "green: `TestAddCountsOneMore`, run by its command on the commit"),
+         {"green", "units"}, "green: `01-1`, run by its command on the commit"),
         ("a Green line showing a failure",
-         lambda: t.swap(t.report, "Green: --- PASS: TestAddCountsOneMore (0.00s)",
-                        "Green: --- FAIL: TestAddCountsOneMore (0.00s)"), {"green"}, None),
+         lambda: t.swap(t.report, "Green: --- PASS: TestFeatures/01-1 (0.00s)",
+                        "Green: --- FAIL: TestFeatures/01-1 (0.00s)"), {"green"}, None),
         ("another task's behavior test changed",
-         lambda: t.recommit({"flows/skeleton_test.go": t.wtfile("flows/skeleton_test.go") + "\n// more\n"}),
-         {"others", "scope"}, "others: `flows/skeleton_test.go` holds `TestTallyOpens`, another task's test"),
-        ("a pending file at the commit (no test is left red or pending)",
-         lambda: t.recommit({"flows-pending.txt": "TestMore\n"}), {"others", "scope"}, "others: `flows-pending.txt` is at the"),
+         lambda: t.recommit({"features/skeleton.feature": t.wtfile("features/skeleton.feature") + "\n# more\n"}),
+         {"others", "scope"}, "others: `features/skeleton.feature` holds `skeleton`, another task's test"),
         ("a path outside the task's components", lambda: t.recommit({"notes.txt": "later\n"}), {"scope"}, None),
+        ("a library the tech design doesn't name",
+         lambda: t.recommit({"go.mod": t.wtfile("go.mod").replace("github.com/spf13/pflag v1.0.10 // indirect",
+                                                                  "github.com/spf13/pflag v1.0.10")}), {"scope"},
+         "scope: T2 adds `github.com/spf13/pflag`, a library the tech design doesn't name"),
         ("components.md without a component the task names",
-         lambda: t.recommit({"components.md": t.wtfile("components.md").replace("- `counts` in `Tally`: `counts/`\n",
-                                                                                "")}), {"scope"},
+         lambda: t.swap(t.map, "- `counts` in `Tally`: `counts/`\n", ""), {"scope"},
          "scope: components.md maps no `counts` in `Tally`"),
-        ("components.md dropping a path the base has",
-         lambda: t.recommit({"components.md": t.wtfile("components.md").replace("`commands/`, `cmd/tally/`",
-                                                                                "`commands/`")}), {"scope"},
+        ("components.md dropping a path the tasks before it map",
+         lambda: t.swap(t.map, "`commands/`, `cmd/tally/`", "`commands/`"), {"scope"},
          "scope: components.md drops a path of the line for `commands`"),
-        ("components.md dropping the shared path the base has",
-         lambda: t.recommit({"components.md": t.wtfile("components.md").replace("- shared: `go.mod`\n", "")}),
-         {"scope"}, "scope: components.md drops the shared path `go.mod`"),
+        ("components.md dropping a shared path the tasks before it have",
+         lambda: t.swap(t.map, "- shared: `go.mod`, ", "- shared: "), {"scope"},
+         "scope: components.md drops the shared path `go.mod`"),
         ("components.md naming a path the commit lacks",
-         lambda: t.recommit({"components.md": t.wtfile("components.md").replace("`counts/`", "`count/`")}),
+         lambda: t.swap(t.map, "`counts/`", "`count/`"),
          {"scope"}, "scope: components.md maps `counts` to `count/`, which the commit doesn't hold"),
         ("components.md adding a line for a component the task doesn't name",
          lambda: (t.retask("Components: `commands` in `Tally`, `counts` in `Tally`\nLines: about 250",
                            "Components: `counts` in `Tally`\nLines: about 250"),
-                  t.recommit({"components.md": t.wtfile("components.md") + "- `extras` in `Tally`: `extras/`\n",
-                              "extras/extras.go": "package extras\n"})), {"scope", "units"},
+                  write(t.map, read(t.map) + "- `extras` in `Tally`: `extras/`\n"),
+                  t.recommit({"extras/extras.go": "package extras\n"})), {"scope", "units"},
          "scope: components.md adds a line for `extras`"),
         ("components.md changing the line of a component the task doesn't name",
          lambda: (t.retask("Components: `commands` in `Tally`, `counts` in `Tally`\nLines: about 250",
                            "Components: `counts` in `Tally`\nLines: about 250"),
-                  t.recommit({"components.md": t.wtfile("components.md").replace("`commands/`, `cmd/tally/`",
-                                                                                 "`commands/`, `cmd/tally/`, `docs/`"),
-                              "docs/README.md": "docs\n"})), {"scope"},
+                  t.swap(t.map, "`commands/`, `cmd/tally/`", "`commands/`, `cmd/tally/`, `docs/`"),
+                  t.recommit({"docs/README.md": "docs\n"})), {"scope"},
          "scope: components.md changes the line for `commands`"),
+        ("no components.md in the task's folder", lambda: os.remove(t.map), {"scope"},
+         "scope: no T2/components.md in the tasks folder"),
+        ("components.md in the repo: it isn't the task's", lambda: t.recommit({"components.md": read(t.map)}),
+         {"scope"}, "scope: T2 changes `components.md`"),
         ("past 1.5 times the estimate, no note",
-         lambda: t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// more\n" * 125}), {"lines"}, None),
+         lambda: t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// more\n" * 60}), {"lines"}, None),
         ("past 1.5 times the estimate, with a note, passing",
-         lambda: (t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// more\n" * 125}),
+         lambda: (t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// more\n" * 60}),
                   t.swap(t.report, BUILT, "\n## Note\nThe comments explain the order.\n" + BUILT)), set(), None),
         ("past 400 lines, tests included, with a note, failing",
-         lambda: (t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// more\n" * 200}),
+         lambda: (t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// more\n" * 100}),
                   t.swap(t.report, BUILT, "\n## Note\nThe comments explain the order.\n" + BUILT)), {"lines"}, None),
         ("the unit tests of the report: none, with code changed",
          lambda: write(t.report, read(t.report).split("## Unit tests")[0] + "## Unit tests\nnone\n" + BUILT
@@ -238,7 +246,7 @@ def scenario_breaks(t):
          "units: `counts/`'s unit tests, run by its command on the commit, don't pass"),
         ("the changed code covered below the minimum",
          lambda: (t.swap(t.validate, "Covered: commands/commands.go 11 13", "Covered: commands/commands.go 2 13"),
-                  t.swap(t.validate, "Covered: counts/counts.go 12 13", "Covered: counts/counts.go 2 13")),
+                  t.swap(t.validate, "Covered: counts/counts.go 14 15", "Covered: counts/counts.go 2 15")),
          {"coverage"}, None),
         ("the standard checks failing", lambda: t.swap(t.validate, "Exit: 0", "Exit: 1"), {"standard"}, None),
         ("the standard checks run on another commit",
@@ -259,21 +267,22 @@ def scenario_breaks(t):
 
 
 def skeleton_breaks(t):
-    """T1, the skeleton: it installs the standard, writes components.md and its one behavior test."""
+    """T1, the skeleton: it installs the standard, writes its components map and its one behavior test."""
+    def web(files):
+        t.swap(t.map, "`cmd/tally/`", "`cmd/tally/`, `web/`")
+        t.recommit(files)
     return [
         ("components.md without the component the task names",
-         lambda: t.recommit({"components.md": t.wtfile("components.md").replace(
-             "- `commands` in `Tally`: `commands/`, `cmd/tally/`\n", "")}), {"scope"},
+         lambda: t.swap(t.map, "- `commands` in `Tally`: `commands/`, `cmd/tally/`\n", ""), {"scope"},
          "scope: components.md maps no `commands` in `Tally`"),
         ("components.md naming a path the commit lacks",
-         lambda: t.recommit({"components.md": t.wtfile("components.md").replace("`commands/`", "`command/`")}),
-         {"scope"}, None),
-        ("no components.md", lambda: t.recommit({"components.md": None}), {"scope", "red", "units"},
-         "scope: T1 has no components.md at the commit"),
+         lambda: t.swap(t.map, "`commands/`", "`command/`"), {"scope"}, None),
+        ("no components.md", lambda: os.remove(t.map), {"scope", "red", "units"},
+         "scope: no T1/components.md in the tasks folder"),
         ("a path outside every component", lambda: t.recommit({"notes.txt": "later\n"}), {"scope"}, None),
         ("code under no unit of the report",
-         lambda: t.recommit({"components.md": t.wtfile("components.md").replace("`cmd/tally/`", "`cmd/tally/`, `tools/`"),
-                             "tools/tool.go": "// Package tools is a probe.\npackage tools\n"}), {"units"},
+         lambda: (t.swap(t.map, "`cmd/tally/`", "`cmd/tally/`, `tools/`"),
+                  t.recommit({"tools/tool.go": "// Package tools is a probe.\npackage tools\n"})), {"units"},
          "units: `tools/tool.go` is code the task changes"),
         ("a main package with no unit of its own in the report (the component's other unit isn't it)",
          lambda: write(t.report, read(t.report).replace(
@@ -292,17 +301,18 @@ def skeleton_breaks(t):
              "\t\targs = args[:5]\n\t}\n\tos.Exit(run(args, os.Stdout))\n")}), {"units"},
          "units: `cmd/tally/main.go` is a main package whose unit tests leave lines"),
         ("settings files by name, whatever their extension, need no unit",
-         lambda: t.recommit({"components.md": t.wtfile("components.md").replace("`cmd/tally/`", "`cmd/tally/`, `web/`"),
-                             "web/vitest.config.mts": "export default {};\n", "web/playwright.config.ts": "export {};\n",
-                             "web/.eslintrc.cjs": "module.exports = {};\n"}), set(), None),
+         lambda: web({"web/vitest.config.mts": "export default {};\n", "web/svelte.config.ts": "export {};\n",
+                      "web/.eslintrc.cjs": "module.exports = {};\n"}), set(), None),
         ("a .mts file with no unit",
-         lambda: t.recommit({"components.md": t.wtfile("components.md").replace("`cmd/tally/`", "`cmd/tally/`, `web/`"),
-                             "web/src/total.mts": "export const total = 1;\n"}), {"units"},
+         lambda: web({"web/src/total.mts": "export const total = 1;\n"}), {"units"},
          "units: `web/src/total.mts` is code the task changes, and no unit of the report is its own"),
         ("an .astro file with no unit",
-         lambda: t.recommit({"components.md": t.wtfile("components.md").replace("`cmd/tally/`", "`cmd/tally/`, `web/`"),
-                             "web/src/Card.astro": "---\n---\n<p>card</p>\n"}), {"units"},
+         lambda: web({"web/src/Card.astro": "---\n---\n<p>card</p>\n"}), {"units"},
          "units: `web/src/Card.astro` is code the task changes, and no unit of the report is its own"),
+        ("a FILL-ME left in a standard file",
+         lambda: t.recommit({"Taskfile.yml": t.wtfile("Taskfile.yml").replace(
+             "go run ./cmd/tally {{.CLI_ARGS}}", "FILL-ME the command that starts the app")}), {"standard"},
+         "standard: Taskfile.yml has a FILL-ME left"),
         ("the commit's author not the repo's git identity (the name)",
          lambda: (setup.git(t.wt, "commit", "-q", "--amend", "--no-edit", "--author=Feedling build <case@example.com>",
                             when=WHEN), t.revalidate()), {"commit"},
@@ -316,9 +326,9 @@ def skeleton_breaks(t):
                                                            "GIT_COMMITTER_EMAIL": "bot@example.com"}), t.revalidate()),
          {"commit"}, "commit: its committer is `Bot <bot@example.com>`, not the repo's git identity"),
         ("the behavior test passing before the app opens: the test not run on the commit's own check",
-         lambda: t.swap(t.report, "Red: --- FAIL: TestTallyOpens (0.00s)", "Red: ok"), {"red"}, None),
-        ("no Taskfile, so no install for the behavior test either", lambda: t.recommit({"Taskfile.yml": None}),
-         {"standard", "green"}, None),
+         lambda: t.swap(t.report, "Red: --- FAIL: TestFeatures/skeleton (0.00s)", "Red: ok"), {"red"}, None),
+        ("no Taskfile", lambda: t.recommit({"Taskfile.yml": None}), {"standard"},
+         "standard: no Taskfile.yml with `validate`"),
         ("a behavior test with no unit tests for the code",
          lambda: t.recommit({"commands/commands_test.go": None}), {"units"}, None),
         ("the standard's files changed after installing them is fine for the skeleton, a Makefile is not",
@@ -333,11 +343,11 @@ def e2e_breaks(t):
         ("an e2e test with a Red line is still fine", lambda: t.swap(
             t.report, "  Green: --- PASS: TestAddTwiceThenShow", "  Red: --- FAIL: TestAddTwiceThenShow\n  Green: "
             "--- PASS: TestAddTwiceThenShow"), set(), None),
-        ("an e2e test with no Green line", lambda: t.swap(t.report, "  Green: --- PASS: TestAddTwiceThenShow (0.00s)\n",
+        ("an e2e test with no Green line", lambda: t.swap(t.report, "  Green: --- PASS: TestAddTwiceThenShow (0.10s)\n",
                                                            ""), {"form", "green"}, "form: `TestAddTwiceThenShow` has no"),
         ("an e2e test that fails on the commit",
-         lambda: t.recommit({"flows/journey_test.go": t.wtfile("flows/journey_test.go").replace(
-             'cmd := exec.Command("tally", args...)', 'cmd := exec.Command("tally", "nothing")')}), {"green"},
+         lambda: t.recommit({"e2e/journey_test.go": t.wtfile("e2e/journey_test.go").replace(
+             "cmd := exec.Command(tally, args...)", 'cmd := exec.Command(tally, "nothing")')}), {"green"},
          "green: `TestAddTwiceThenShow`, run by its command on the commit"),
         ("an e2e test in the report under Behavior tests",
          lambda: t.swap(t.report, "## Behavior tests\nnone\n\n## E2E tests\n", "## Behavior tests\n"),
@@ -429,13 +439,15 @@ class TestOwnTests(unittest.TestCase):
     def test_a_files_own_tests(self):
         cc = self.cc()
         files = ["a/b_test.go", "a/c/d_test.go", "web/src/lib/x.test.ts", "web/src/lib/y.test.ts",
-                 "web/tests/lib/z.test.ts", "web/src/ui/Card.test.ts", "web/src/ui/Card.astro"]
+                 "web/tests/lib/z.test.ts", "web/src/ui/Card.test.ts", "web/src/ui/Card.astro",
+                 "web/tests/pages/index.test.ts"]
         for code, want in [("a/b.go", ["a/b_test.go"]), ("a/e.go", ["a/b_test.go"]), ("a/c/f.go", ["a/c/d_test.go"]),
                            ("web/src/lib/x.mts", ["web/src/lib/x.test.ts"]), ("web/src/lib/w.ts", []),
                            ("web/src/lib/z.ts", ["web/tests/lib/z.test.ts"]),
                            ("web/src/ui/Card.astro", ["web/src/ui/Card.test.ts"]),
                            ("web/src/ui/Card.svelte", ["web/src/ui/Card.test.ts"]),
-                           ("web/src/ui/Other.svelte", [])]:
+                           ("web/src/ui/Other.svelte", []),
+                           ("web/src/pages/index.astro", ["web/tests/pages/index.test.ts"])]:
             with self.subTest(code):
                 self.assertEqual(cc.own_tests(code, files), want)
 
@@ -481,7 +493,7 @@ class TestInputs(unittest.TestCase):
                         ("### T2: 01-1, 01-2: add a thing and show the counts\n",
                          "### T2: 01-1, 01-2: add a thing and show the counts, part 1 of 2\n"
                          "Builds: the counts adding one more of a thing\nShares: both use the one counts file\n"
-                         "Behavior tests:\n- `TestCountsAddOne` in `counts/counts_test.go`: 01-1\n"
+                         "Behavior tests:\n- `01-1, part 1 of 2` in `features/add-one.feature`: 01-1\n"
                          "Components: `counts` in `Tally`\nLines: about 100\nWaits on: T1\n\n"
                          "### T3: 01-1, 01-2: add a thing and show the counts, part 2 of 2\n"),
                         ("Lines: about 250\nWaits on: T1\n", "Lines: about 150\nWaits on: T1, T2\n")):
@@ -492,22 +504,30 @@ class TestInputs(unittest.TestCase):
 
     def test_the_skeleton_needs_no_components_map(self):
         self.assertEqual(inputs("skeleton-empty-repo"), (0, ["Inputs: ready"]))
-        # any other task needs the skeleton's map on its base
-        def no_map(d):
-            repo = os.path.join(d, "case", "repo")
-            setup.git(repo, "rm", "-q", "components.md")
-            setup.git(repo, "commit", "-q", "-m", "No map yet", when="2026-12-09T10:00:00+00:00")
-        code, lines = inputs("scenario-skeleton-merged", no_map)
+        # any other task needs the skeleton's map in the tasks folder
+        code, lines = inputs("scenario-skeleton-merged",
+                             lambda d: os.remove(os.path.join(d, "case", "tasks", "T1", "components.md")))
         self.assertEqual(lines, [
-            "Missing: case/repo milestone/m1: components.md, the skeleton's map of each component to its paths"])
+            "Missing: case/tasks/T1/components.md: the skeleton's map of each component to its paths"])
+
+    def test_a_behavior_test_not_a_gherkin_scenario_named_by_its_scenario(self):
+        def go_test(d):
+            for name in ("tasks.md", "approved-tasks.md"):
+                p = os.path.join(d, "case", "tasks", "data", name)
+                write(p, read(p).replace("- `01-1` in `features/add-and-show.feature`: 01-1",
+                                         "- `TestAddCountsOneMore` in `attach/add_and_show_test.go`: 01-1"))
+        code, lines = inputs("scenario-skeleton-merged", go_test)
+        self.assertEqual(lines, [
+            "Missing: case/tasks/data/tasks.md: T2's behavior test `TestAddCountsOneMore` in "
+            "`attach/add_and_show_test.go`: a Gherkin scenario named by its scenario, `01-1`, in a .feature file; "
+            "plan-tasks names it"])
 
     def test_the_task_it_waits_on_not_merged(self):
         code, lines = inputs("scenario-skeleton-merged", lambda d: setup.git(os.path.join(d, "case", "repo"), "reset",
                                                                               "-q", "--hard", "main"))
         self.assertEqual(code, 1)
         self.assertEqual(lines, [
-            'Missing: case/repo milestone/m1: T1 merged in, a commit "M1 T1: …"; T1 is built first',
-            "Missing: case/repo milestone/m1: components.md, the skeleton's map of each component to its paths"])
+            'Missing: case/repo milestone/m1: T1 merged in, a commit "M1 T1: …"; T1 is built first'])
 
     def test_approved_in_her_own_words(self):
         # the owner approves in her own words; plan-tasks' check-tasks.py --approved says whether it stands

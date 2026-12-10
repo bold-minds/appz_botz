@@ -1,6 +1,13 @@
 # Astro
 
-Read when: writing or changing the Astro site: its pages, layouts, and the Svelte components that run in the browser.
+Read when: writing or changing the Astro site: its pages, layouts, and the Svelte components that run in the browser, their styles and their component tests.
+
+## Contents
+- Islands
+- Data
+- Motion
+- Styling
+- Component tests
 
 ## Islands
 
@@ -55,4 +62,75 @@ Bad:
 .banner {
   animation: slide-in 250ms ease-out;
 }
+```
+
+## Styling
+
+**R6. Set each design token (a brand colour, a font) once in `@theme` in `src/styles/global.css` and use it by its utility class (`text-brand`, `font-display`); never a raw value (a hex colour, a font name) in a `style` attribute or an arbitrary-value class.**
+Source: owner-rulings.md, "Styling: Tailwind v4 (CSS-first, `@import "tailwindcss"`, design tokens such as the brand colour in `@theme`)"
+Good:
+```astro
+<!-- src/styles/global.css: @theme { --color-brand: #17785b; --font-display: "Fraunces", serif; } -->
+<h1 class="font-display text-4xl text-brand">Welcome</h1>
+```
+Bad:
+```astro
+<!-- src/styles/global.css: @theme { --color-brand: #17785b; --font-display: "Fraunces", serif; } -->
+<h1 class="text-4xl" style="color: #17785b; font-family: Fraunces, serif">Welcome</h1>
+```
+
+**R7. Wire Tailwind by its Vite plugin (`@tailwindcss/vite` in the site config's `vite.plugins`) and a `src/styles/global.css` the layout loads in its frontmatter; never the `@astrojs/tailwind` integration.**
+Source: owner-rulings.md, "wired the way Astro's current docs say; no legacy @astrojs/tailwind"
+Good:
+```js
+// astro.config.mjs
+import tailwindcss from "@tailwindcss/vite";
+export default defineConfig({ vite: { plugins: [tailwindcss()] } });
+
+// src/styles/global.css: @import "tailwindcss";
+// src/layouts/Base.astro, in its frontmatter: import "../styles/global.css";
+```
+Bad:
+```js
+// astro.config.mjs
+import tailwind from "@astrojs/tailwind";
+export default defineConfig({ integrations: [tailwind()] });
+
+// src/styles/global.css: @import "tailwindcss";
+// src/layouts/Base.astro, in its frontmatter: import "../styles/global.css";
+```
+
+## Component tests
+
+**R8. Test a component by a Vitest snapshot of what it renders (`toMatchSnapshot()` or `toMatchFileSnapshot()`) and, for what a person reads or does, role queries (`getByRole`, `within`); never a regex on its HTML.**
+Source: owner-rulings.md, "Vitest snapshots (toMatchSnapshot/toMatchFileSnapshot) plus role-based assertions where behaviour matters; no hand-written regex on HTML."
+Good:
+```ts
+// @vitest-environment node
+import { within } from "@testing-library/dom";
+import { experimental_AstroContainer as AstroContainer } from "astro/container";
+import { JSDOM } from "jsdom";
+import { expect, test } from "vitest";
+import Banner from "./Banner.astro";
+
+test("the banner shows its title as a heading", async () => {
+  const container = await AstroContainer.create();
+  const html = await container.renderToString(Banner, { props: { title: "Spring sale" } });
+  expect(html).toMatchSnapshot();
+  const { document } = new JSDOM(html).window;
+  expect(within(document.body).getByRole("heading", { name: "Spring sale" })).toBeTruthy();
+});
+```
+Bad:
+```ts
+// @vitest-environment node
+import { experimental_AstroContainer as AstroContainer } from "astro/container";
+import { expect, test } from "vitest";
+import Banner from "./Banner.astro";
+
+test("the banner shows its title as a heading", async () => {
+  const container = await AstroContainer.create();
+  const html = await container.renderToString(Banner, { props: { title: "Spring sale" } });
+  expect(html).toMatch(/<h2[^>]*>\s*Spring sale\s*<\/h2>/);
+});
 ```

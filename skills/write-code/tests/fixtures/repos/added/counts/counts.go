@@ -3,6 +3,9 @@ package counts
 
 import (
 	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
 	"sort"
 )
 
@@ -17,8 +20,11 @@ type Counts struct {
 	n map[string]int
 }
 
-// Open opens the counts kept in file.
+// Open opens the counts kept in file, in a folder that must be there.
 func Open(file string) (*Counts, error) {
+	if _, err := os.Stat(filepath.Dir(file)); err != nil {
+		return nil, fmt.Errorf("opening the counts: %w", err)
+	}
 	return &Counts{n: map[string]int{}}, nil
 }
 

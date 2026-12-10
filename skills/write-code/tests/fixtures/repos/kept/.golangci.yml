@@ -1,14 +1,12 @@
-# The standard Go lint, run by `task lint` with golangci-lint v2 (the version is pinned in scripts/checks.sh).
-# Each limit below is a rule of write-code's references/code.md that a linter can check; the rest of that file is
-# what no tool checks.
+# The Go lint, run by `task lint` with golangci-lint v2 (`task setup` installs it).
 version: "2"
 
 run:
   relative-path-mode: wd
-  # Attach and flow test files carry these tags; lint them too.
+  # Behavior and e2e test files carry these tags; lint them too.
   build-tags:
-    - attach
-    - flow
+    - behavior
+    - e2e
 
 linters:
   default: none
@@ -17,8 +15,8 @@ linters:
     - containedctx # a context is passed, never kept in a struct
     - contextcheck # a function passes on the context it was given
     - cyclop # a function's complexity at most 15
-    - depguard # only the libraries the tech design names
-    - errcheck
+    - depguard # no web framework but Fiber v3
+    - errcheck # no error dropped, `_ =` included
     - errorlint # wrapped errors compared with errors.Is and errors.As, never ==
     - funlen # a function at most 50 lines
     - gochecknoinits # no init()
@@ -42,16 +40,22 @@ linters:
       max-complexity: 15
     depguard:
       rules:
-        main:
-          files:
-            - $all
-          allow:
-            - $gostd
-            # PER-REPO: this module's own path, then each library the code imports (as the design's Libraries
-            # names them). The standard's install.sh writes the module path on the line below.
-            - tally
+        web:
+          list-mode: lax
+          deny:
+            - pkg: github.com/gofiber/fiber/v2
+              desc: Fiber v3 (github.com/gofiber/fiber/v3) is the web framework
+            - pkg: github.com/go-chi/chi
+              desc: Fiber v3 (github.com/gofiber/fiber/v3) is the web framework
+            - pkg: github.com/gin-gonic/gin
+              desc: Fiber v3 (github.com/gofiber/fiber/v3) is the web framework
+            - pkg: github.com/labstack/echo
+              desc: Fiber v3 (github.com/gofiber/fiber/v3) is the web framework
+            - pkg: github.com/gorilla/mux
+              desc: Fiber v3 (github.com/gofiber/fiber/v3) is the web framework
     errcheck:
       check-type-assertions: true
+      check-blank: true
     funlen:
       lines: 50
       statements: -1

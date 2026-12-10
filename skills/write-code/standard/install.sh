@@ -1,20 +1,30 @@
 #!/usr/bin/env bash
-# install.sh <repo>: put the standard checks into a repo that has none.
-# Copies each standard file the repo lacks and keeps each it already has, writes the module path into the Go lint's
-# allow-list, adds each pinned web tool the web page's package.json lacks, gitignores the checks' own files, and
-# lists the per-repo spots left to fill. Run it again after adding a stack (for example a web/package.json).
+# install.sh <repo>: put the standard checks into a repo that has none; install.sh --pins: print the site's packages.
+# Copies each standard file the repo lacks and keeps each it has; for a site ($WEB_DIR/package.json), adds each of the
+# site's packages its package.json lacks, at the version below, and writes its lockfile; gitignores what the checks
+# and the tools write; and lists the FILL-ME spots left to fill. Run it again after adding a stack.
 set -eu
 std="$(cd "$(dirname "$0")" && pwd)"
-repo="$(cd "${1:?usage: install.sh <repo>}" && pwd)"
 web="${WEB_DIR:-web}"
 
-put() { # put <path>: copy the standard's file to the same path in the repo, unless the repo has one
-  if [ -e "$repo/$1" ]; then
-    echo "kept   $1 (the repo has its own)"
-  else
-    mkdir -p "$(dirname "$repo/$1")"
-    cp -p "$std/$1" "$repo/$1"
-    echo "added  $1"
+# The site's packages: what its program needs where it runs, then what builds, lints and tests it.
+RUNTIME="astro@7.4.14 @astrojs/node@11.1.15 @astrojs/svelte@9.1.6 svelte@5.60.2 tailwindcss@4.3.5
+@tailwindcss/vite@4.3.5"
+DEV="@astrojs/check@0.9.12 @eslint/js@10.0.1 @playwright/test@1.65.2 @testing-library/dom@10.4.2
+@testing-library/svelte@5.4.2 @types/jsdom@30.0.0 @types/node@26.6.11 @vitest/coverage-v8@5.1.2 eslint@10.16.0 eslint-plugin-astro@3.2.3 eslint-plugin-svelte@3.24.1
+globals@17.15.0 jsdom@31.0.1 playwright-bdd@9.2.1 prettier@3.10.2 prettier-plugin-astro@1.1.2 prettier-plugin-svelte@4.2.0
+typescript@6.0.3 typescript-eslint@8.75.0 vitest@5.1.2"
+if [ "${1:-}" = --pins ]; then
+  for p in $RUNTIME; do echo "dependencies $p"; done
+  for p in $DEV; do echo "devDependencies $p"; done
+  exit 0
+fi
+repo="$(cd "${1:?usage: install.sh <repo> | --pins}" && pwd)"
+
+put() { # put <path> [<to>]: copy the standard's file to the repo, unless the repo has one
+  local to="${2:-$1}"
+  if [ -e "$repo/$to" ]; then echo "kept   $to (the repo has its own)"; else
+    mkdir -p "$(dirname "$repo/$to")" && cp -p "$std/$1" "$repo/$to" && echo "added  $to"
   fi
 }
 
@@ -22,57 +32,40 @@ put Taskfile.yml
 put scripts/checks.sh
 put .github/workflows/checks.yml
 put .github/workflows/close-issues.yml
-if [ -f "$repo/go.mod" ]; then
-  if [ -e "$repo/.golangci.yml" ]; then
-    echo "kept   .golangci.yml (the repo has its own)"
-  else
-    module="$(awk '/^module /{print $2; exit}' "$repo/go.mod")"
-    sed "s#FILL-ME/module/path#$module#" "$std/.golangci.yml" >"$repo/.golangci.yml"
-    echo "added  .golangci.yml (depguard allows $module)"
-  fi
-fi
+[ -f "$repo/go.mod" ] && put .golangci.yml
 
 if [ -f "$repo/$web/package.json" ]; then
-  for f in .npmrc .prettierrc.json .prettierignore astro-modules.d.ts astro.config.mjs eslint.config.js svelte.config.js tsconfig.json vitest.config.ts; do
-    if [ -e "$repo/$web/$f" ]; then echo "kept   $web/$f (the repo has its own)"; else cp -p "$std/web/$f" "$repo/$web/$f"; echo "added  $web/$f"; fi
-  done
+  for f in "$std"/web/* "$std"/web/.[!.]*; do put "web/${f##*/}" "$web/${f##*/}"; done
   if [ -f "$repo/go.mod" ] && [ ! -e "$repo/$web/go.mod" ]; then
-    # node_modules can hold .go files; a module of its own keeps Go's ./... out of the web folder.
+    # node_modules can hold .go files; a module of its own keeps Go's ./... out of the site's folder.
     printf '%s\nmodule %s/%s\n\ngo %s\n' "// Not Go code. This file keeps the Go tools out of this folder and its node_modules." \
       "$(awk '/^module /{print $2; exit}' "$repo/go.mod")" "$web" "$(awk '/^go /{print $2; exit}' "$repo/go.mod")" >"$repo/$web/go.mod"
     echo "added  $web/go.mod (keeps Go's ./... out of $web/)"
   fi
   added=0
-  runtime=" $(bash "$std/scripts/checks.sh" runtime-pins | tr '\n' ' ')"
-  for pin in $(bash "$std/scripts/checks.sh" pins); do
+  while read -r kind pin; do
     name="${pin%@*}" version="${pin##*@}"
-    [ "$name" = "@playwright/test" ] && ! ls "$repo/$web"/playwright.config.* >/dev/null 2>&1 && continue
-    # the page's own program needs astro, its adapter and its Svelte integration where it runs: dependencies
-    kind=devDependencies
-    case "$runtime" in *" $pin "*) kind=dependencies ;; esac
     if ! node -e 'const p = require(process.argv[1]), n = process.argv[2];
       process.exit((p.dependencies || {})[n] || (p.devDependencies || {})[n] ? 0 : 1)' "$repo/$web/package.json" "$name"; then
-      (cd "$repo/$web" && npm pkg set "$kind.$name=$version")
-      echo "pinned $web/package.json $kind $name $version"
+      (cd "$repo/$web" && npm pkg set "$kind.$name=$version") && echo "added  $web/package.json $kind $name $version"
       added=1
     fi
-  done
+  done < <(bash "$0" --pins)
   if [ "$added" = 1 ] || [ ! -f "$repo/$web/package-lock.json" ]; then
-    # npm 10 fails writing a fresh lockfile for these pins (its resolver trips on vitest's optional peers);
-    # it installs from the lockfile fine, so only this write uses a pinned npm 11.
-    (cd "$repo/$web" && npx -y npm@11.21.3 install --no-audit --no-fund)
-    echo "wrote  $web/package-lock.json"
+    # npm 10 fails writing a fresh lockfile for these packages (its resolver trips on vitest's optional peers);
+    # it installs from the lockfile fine, so only this write uses npm 11.
+    (cd "$repo/$web" && npx -y npm@11.21.3 install --no-audit --no-fund) && echo "wrote  $web/package-lock.json"
   fi
 fi
 
 touch "$repo/.gitignore"
-for ignore in /.checks/ "/$web/node_modules/" "/$web/.astro/" "/$web/dist/" "/$web/coverage/" "/$web/test-results/" "/$web/playwright-report/"; do
+for ignore in /.checks/ "/$web/node_modules/" "/$web/.astro/" "/$web/dist/" "/$web/.features-gen/" \
+  "/$web/test-results/" "/$web/playwright-report/"; do
   case "$ignore" in "/$web/"*) [ -f "$repo/$web/package.json" ] || continue ;; esac
-  grep -qxF "$ignore" "$repo/.gitignore" || { echo "$ignore" >>"$repo/.gitignore"; echo "ignore $ignore"; }
+  grep -qxF "$ignore" "$repo/.gitignore" || { echo "$ignore" >>"$repo/.gitignore" && echo "ignore $ignore"; }
 done
 
-[ "$web" = web ] || echo "note   WEB_DIR is $web: set WEB_DIR in Taskfile.yml and the web/ paths in .github/workflows/checks.yml to it"
+[ "$web" = web ] || echo "note   WEB_DIR is $web: set it in Taskfile.yml and the web/ paths in .github/workflows/checks.yml"
 echo
-echo "Per-repo spots (FILL-ME must be filled before \`task env\` passes):"
-(cd "$repo" && grep -n 'FILL-ME\|PER-REPO' Taskfile.yml .golangci.yml .github/workflows/checks.yml \
-  "$web"/eslint.config.js "$web"/astro.config.mjs "$web"/vitest.config.ts 2>/dev/null || true)
+echo "Fill each FILL-ME:"
+(cd "$repo" && grep -rn 'FILL-ME' Taskfile.yml "$web"/playwright.config.ts 2>/dev/null || true)

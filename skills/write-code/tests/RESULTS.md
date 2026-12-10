@@ -1,5 +1,9 @@
 # write-code test results
 
+## 2026-12-09: reworked to the owner's review of Feedling PR 2; unit only, no trials
+
+Behavior tests are Gherkin scenarios named by their story scenario (godog, playwright-bdd); the standard keeps only real code checks (`scripts/checks.sh` 617 to 129 lines; entry points `setup`, `run`, `validate`, `lint`, `build`, `unit`, `behavior`, `e2e`, `coverage`); Fiber v3 by depguard, no `_ =` by errcheck; Tailwind v4 by its Vite plugin; Playwright's `webServer` list; the component map in the task's folder; the guards moved to `check-code.py` (FILL-ME, a library the tech design doesn't name). The frozen trees, the chain's tasks and system, and the right trials' validate.txt rebuilt (the right trials pass `check-code.py` with `FAILS: 0`, validate.sh on each). Unit: 50 tests OK (6 min 23 s). No `run.sh` trial yet; one try per case is estimated at about $1.20.
+
 ## 2026-12-09: trial run v5, 1 try per case (`write-code-2026-12-09-v5`): 1 of 5 as graded; 2 grader fixes, 1 case fixed, 1 skill line moved, 1 line tightened; reruns v6, v7, v8
 
 Checked first whether the December 8th grader fixes were lost in the last rework: none was. The `Missing:` lines with absolute paths, a unit test seen failing in the command that writes it, `Ready:` counted only when written alone, and the `Branch:`/`Report:` paths as printed are all still in grade.py. (plan-tasks' grader never had the absolute-path `Missing:` fix; see its RESULTS.)

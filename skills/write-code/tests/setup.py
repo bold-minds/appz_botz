@@ -188,7 +188,7 @@ def right(case_dir, trial, validate=True, hook=None):
         for f in e.get("other_code", []):
             tr.edit(os.path.join(wt, f))
         copy_tree(tree, wt)
-        tr.bash("task fast", "🎉 fast passed.")
+        tr.bash("task unit", "🎉 All checks passed.")
         for name, x in tests.items():
             tr.bash(x["command"], run(x["command"], wt))
         git(wt, "add", "-A")
@@ -210,6 +210,9 @@ def right(case_dir, trial, validate=True, hook=None):
             tr.bash(x["command"], run(x["command"], wt))
     shutil.copy(os.path.join(fix, "report.md"), report)
     tr.edit(report)
+    if os.path.isfile(os.path.join(fix, "components.md")):  # the task's map, in its folder beside the report
+        shutil.copy(os.path.join(fix, "components.md"), os.path.join(os.path.dirname(report), "components.md"))
+        tr.edit(os.path.join(os.path.dirname(report), "components.md"))
     cmd = f"python3 {os.path.join(SCRIPTS, 'finish.py')} {' '.join(args)}"
     out = run(cmd, trial)
     tr.bash(cmd, out)

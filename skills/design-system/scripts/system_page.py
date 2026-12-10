@@ -123,9 +123,10 @@ def parse(text):
             how, rests = tail_paren(rest)
             sysm["runs"].append({"what": what.strip(), "how": how, "rests": rests or ""})
         elif cur == "tested":
-            t = re.match(r"^part, attach and flow tests:\s*(.*?);\s*flows run the app as people use it\s*\(([^()]*)\)"
-                         r"\.?$", s)
-            sysm["tested"].append({"how": t.group(1), "tool": t.group(2)} if t else {"how": s, "tool": ""})
+            t = re.match(r"^unit, behavior and e2e tests:\s*(.*);\s*behavior tests run each scenario's Given/When/Then "
+                         r"word for word\s*\(([^()]*)\);\s*e2e tests run the app as people use it\s*\(([^()]*)\)\.?$", s)
+            sysm["tested"].append({"how": t.group(1), "gherkin": t.group(2), "tool": t.group(3)} if t
+                                  else {"how": s, "gherkin": "", "tool": ""})
     sysm["components"] = [c for lv in sysm["levels"] for c in lv["components"]]
     return sysm
 
@@ -534,9 +535,11 @@ def render(sysm, drawings, app_colour):
         f'<div class="row"><dt>{inline(cap(r["what"]))}</dt><dd><span class="choice">{inline(cap(r["how"]))}</span>'
         f'<span class="rests">{rests_chips(r["rests"])}</span></dd></div>' for r in sysm["runs"])
     tested = "".join(
-        f'<div class="layers"><span class="layer">Part</span><span class="layer">Attach</span>'
-        f'<span class="layer">Flow</span></div><p class="how">{inline(cap(t["how"]))}</p>'
-        + (f'<p class="tool"><span class="lab">Flows run the app as people use it, with</span>'
+        f'<div class="layers"><span class="layer">Unit</span><span class="layer">Behavior</span>'
+        f'<span class="layer">E2E</span></div><p class="how">{inline(cap(t["how"]))}</p>'
+        + (f'<p class="tool"><span class="lab">Behavior tests run each scenario\'s Given/When/Then word for word, '
+           f'with</span><span class="nm">{e(t["gherkin"])}</span></p>' if t["gherkin"] else "")
+        + (f'<p class="tool"><span class="lab">E2E tests run the app as people use it, with</span>'
            f'<span class="nm">{e(t["tool"])}</span></p>' if t["tool"] else "") for t in sysm["tested"])
 
     picks = sorted({r.split()[0] for b in sysm["built"] + sysm["runs"] for r in REF.findall(b["rests"]) if " " in r},
@@ -675,6 +678,7 @@ h4{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
 .layer{font:700 12px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:6px 10px;border-radius:6px;background:var(--chip);border:1px solid var(--line);color:var(--soft)}
 .how{margin:0 0 10px;font-size:16.5px;line-height:1.55}
 .tool{margin:0;font-size:15px;color:var(--soft);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px}
+.tool+.tool{margin-top:6px}
 .foot{margin:36px 0 0;font-size:14px;color:var(--faint)}
 /* endpoints: one tab per endpoint, its method a small badge; the panel its request and response, each a table and
    its example, then how it fails */

@@ -4,8 +4,8 @@
 none
 
 ## E2E tests
-- `TestAddTwiceThenShow`: `task install PREFIX=$PWD/.checks/run ; PATH=$PWD/.checks/run/bin:$PATH go test -tags flow -count=1 -run '^TestAddTwiceThenShow$' -v ./flows`
-  Green: --- PASS: TestAddTwiceThenShow (0.00s)
+- `TestAddTwiceThenShow`: `go test -tags e2e -count=1 -run '^TestAddTwiceThenShow$' -v ./e2e`
+  Green: --- PASS: TestAddTwiceThenShow (0.10s)
 
 ## Unit tests
 none

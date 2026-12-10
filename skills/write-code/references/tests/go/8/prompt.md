@@ -1,0 +1,1 @@
+Write `api/api.go`, package `api`: `New()` gives the app's HTTP API, in which `GET /api/greeting?name=Ana` replies with the JSON `{"greeting":"Hello, Ana"}`, and with `Hello, friend` when no name is given.
