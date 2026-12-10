@@ -36,7 +36,7 @@
 - `Routes`: answers the web app: its page files, and each call to the Feedling program's API, handed to Reading or Subscriptions. Interface: the page files, and the API: your items, read batches, feeds, topics and settings.
 - `Reading`: decides what each list shows, and holds the read and starred marks and the last read batch. Owns: All items is every feed in one stream (A5); All items shows its unread total and every feed its unread count (A6, A25); items sort newest or oldest first (A13); read and starred are two separate marks: a read item leaves All items and its feed but is still in Starred (A12, A16); Mark all read can be undone (A15). Interface: Items(feed, starred, unread, sort), Item(id), ChangeItem(id, read, starred), NewReadBatch(feed), DeleteReadBatch(id), UnreadCounts(), Settings(), ReplaceSettings(settings).
 - `Subscriptions`: knows the topics and your feeds. Owns: the topics and their feeds come with the app (A29); Preview reads a feed's latest 3 items and keeps nothing (A31); subscribe, unsubscribe and rename a feed (A26, A27). Interface: Feeds(), AddFeed(feed), ChangeFeed(id, name), RemoveFeed(id), Topics(), TopicFeedItems(topic, feed, limit), Article(item), Refresh().
-- `Feed reader`: fetches a feed or an article from the web and reads RSS and Atom, with Go's own XML package. Interface: Fetch(url), Article(url).
+- `Feed reader`: fetches a feed or an article from the web and reads RSS and Atom, with the gofeed library. Interface: Fetch(url), Article(url).
 - `Refresher`: reads every feed again when Feedling starts, then on a timer. Interface: Start(), Stop().
 - `Store`: keeps everything Feedling saves, in your data files. Owns: everything is kept on this computer and nowhere else (A4); for reading offline it keeps unread items newest first, then starred, up to 2,000 (A23, A24). Interface: Feeds(), SaveFeeds(feeds), Items(), SaveItems(items), Settings(), SaveSettings(settings), Trim(2000).
 - (1) `Web app` -> `Routes`.
@@ -55,7 +55,7 @@
 - the Feedling program: one Go program on this computer, giving your browser the web app's pages at an address only this computer opens (said: "This is a local only website at this time.", Q2 picked)
 - where your feeds and items are kept: three JSON files on this computer, feeds.json, items.json and settings.json, kept by Store; each is written whole to a new file that then takes the old one's place, so a save never leaves half a file (A4, Q3 picked)
 - reading feeds and articles: the Feedling program's own web requests, so any feed can be read (said: "This is a local only website at this time.", Q1 picked)
-- reading RSS and Atom: a small reader of our own over Go's own XML package (default: a feed is a short XML file; Go's XML package comes with the language, nothing to add)
+- reading RSS and Atom: gofeed, the widely used Go library for RSS, Atom and JSON feeds (default: a widely used library reads every feed dialect, so there is no reader to write)
 - knowing an item has left view: the browser's IntersectionObserver (default: built into every browser, nothing to add)
 - reading your feeds again: when Feedling starts, then every 30 minutes while it runs (Q6 picked)
 - sharing: Copy link in every browser; Email through your email app; another app through the browser's own share menu, offered only where the browser has one (A18, Q5 picked)

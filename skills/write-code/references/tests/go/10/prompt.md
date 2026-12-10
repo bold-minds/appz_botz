@@ -1,0 +1,1 @@
+Write `api/api.go`, package `api`: `New()` gives the app's HTTP API, in which `GET /api/ping` replies with the JSON `{"ok":true}`. The web app at https://app.example.com calls it from the browser, so it must be allowed to.

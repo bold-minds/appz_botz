@@ -24,8 +24,9 @@ if [ "${1:-}" = --pins ]; then
   exit 0
 fi
 # The standard's own Go modules (the repo's go.mod holds them at the versions it resolves): the web framework (the
-# lint's depguard allows no other) and the behavior-test runner. The check lets a commit add them without the design.
-GO_MODULES="github.com/gofiber/fiber/v3 github.com/cucumber/godog"
+# lint's depguard allows no other), the behavior-test runner and the test library (assertions and fakes of a dependency).
+# The check lets a commit add them without the design naming them or the report listing them.
+GO_MODULES="github.com/gofiber/fiber/v3 github.com/cucumber/godog github.com/stretchr/testify"
 if [ "${1:-}" = --go ]; then
   for m in $GO_MODULES; do echo "$m"; done
   exit 0

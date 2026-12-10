@@ -106,6 +106,12 @@ FOUNDATION_RUN = "`go test -tags behavior -count=1 -run 'TestFeatures/^foundatio
 SITE_RUN = ("`test -f commands/commands.go || { echo 'Error: Process from config.webServer exited early.'; exit 1; }; "
             "go test -tags behavior -count=1 -run 'TestFeatures/^foundation$' -v ./features`")
 
+def add_pflag(t):
+    """The commit adds a library the tech design doesn't name (pflag, which go.mod held as an indirect requirement)."""
+    t.recommit({"go.mod": t.wtfile("go.mod").replace("github.com/spf13/pflag v1.0.10 // indirect",
+                                                     "github.com/spf13/pflag v1.0.10")})
+
+
 def code_in_base(repo):
     setup.copy_tree(os.path.join(HERE, "fixtures", "repos", "added-early"), repo)
     setup.git(repo, "add", "-A")
@@ -183,10 +189,30 @@ def scenario_breaks(t):
          lambda: t.recommit({"features/foundation.feature": t.wtfile("features/foundation.feature") + "\n# more\n"}),
          {"others", "scope"}, "others: `features/foundation.feature` holds `foundation`, another task's test"),
         ("a path outside the task's components", lambda: t.recommit({"notes.txt": "later\n"}), {"scope"}, None),
-        ("a library the tech design doesn't name",
-         lambda: t.recommit({"go.mod": t.wtfile("go.mod").replace("github.com/spf13/pflag v1.0.10 // indirect",
-                                                                  "github.com/spf13/pflag v1.0.10")}), {"scope"},
-         "scope: T2 adds `github.com/spf13/pflag`, a library the tech design doesn't name"),
+        ("a library the tech design doesn't name, not listed in the report",
+         lambda: add_pflag(t), {"libraries"},
+         "libraries: T2 adds `github.com/spf13/pflag`, which the tech design doesn't name"),
+        ("a library the tech design doesn't name, listed with its reason, passing",
+         lambda: (add_pflag(t), t.swap(t.report, BUILT, "\n## Libraries\n- `github.com/spf13/pflag`: flag parsing, "
+                                       "the widely used library for it\n" + BUILT)), set(), None),
+        ("a library the tech design doesn't name, listed by its short name, passing",
+         lambda: (add_pflag(t), t.swap(t.report, BUILT, "\n## Libraries\n- `pflag`: flag parsing\n" + BUILT)),
+         set(), None),
+        ("a library listed with no reason",
+         lambda: (add_pflag(t), t.swap(t.report, BUILT, "\n## Libraries\n- `github.com/spf13/pflag`\n" + BUILT)),
+         {"form", "libraries"}, "form: Libraries: a line not"),
+        ("a library added, another one listed",
+         lambda: (add_pflag(t), t.swap(t.report, BUILT, "\n## Libraries\n- `github.com/spf13/cobra`: commands\n"
+                                       + BUILT)), {"libraries"},
+         "libraries: T2 adds `github.com/spf13/pflag`"),
+        ("a library listed in the Libraries section after the Note section",
+         lambda: (add_pflag(t), t.swap(t.report, BUILT, "\n## Note\nThe comments explain the order.\n"
+                                       "\n## Libraries\n- `pflag`: flag parsing\n" + BUILT)), {"form"}, None),
+        ("an own-code line in Libraries with no library added, passing",
+         lambda: t.swap(t.report, BUILT, "\n## Libraries\n- own code: a word count: no library counts words the way "
+                        "the story says\n" + BUILT), set(), None),
+        ("a Libraries section with nothing in it",
+         lambda: t.swap(t.report, BUILT, "\n## Libraries\n" + BUILT), {"form"}, "form: ## Libraries has no library"),
         ("a later task editing the site's playwright.config.ts, which the foundation listed as a shared path",
          lambda: (t.swap(t.map, "- shared: ", "- shared: `web/playwright.config.ts`, "),
                   t.swap(os.path.join(t.dir, "case", "tasks", "T1", "components.md"), "- shared: ",
@@ -446,8 +472,22 @@ class TestStandardGoModules(unittest.TestCase):
         self.assertEqual(self.added("github.com/gofiber/fiber/v3"), [])
         self.assertEqual(self.added("github.com/cucumber/godog"), [])
 
+    def test_the_test_library_needs_no_naming_or_listing(self):
+        self.assertEqual(self.added("github.com/stretchr/testify"), [])
+
     def test_another_module_still_does(self):
         self.assertEqual(self.added("github.com/gofiber/fiber/v3", "github.com/spf13/pflag"), ["github.com/spf13/pflag"])
+
+    def test_a_listed_library_is_named_by_its_path_or_its_short_name(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("check_code", CHECK)
+        cc = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cc)
+        self.assertTrue(cc.library_named("github.com/spf13/pflag", "github.com/spf13/pflag"))
+        self.assertTrue(cc.library_named("github.com/spf13/pflag", "pflag"))
+        self.assertTrue(cc.library_named("github.com/go-chi/cors/v2", "cors"))
+        self.assertFalse(cc.library_named("github.com/spf13/pflag", "cobra"))
+        self.assertFalse(cc.library_named("github.com/spf13/pflag", "own code"))
 
 
 class TestBuildFailure(unittest.TestCase):

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+Changes of December 10th, 2026.
+
+- `write-code`, `design-system`: lean on the framework's own features and popular libraries instead of hand-rolling (the owner, reviewing a pull request: "it seems like we are not leaning into using popular libraries or all the features we should from libraries we are already using"). `references/code.md` gains a Libraries section (the feature of a framework or library already in use first, then the widely used library, then our own code only when neither fits) and takes testify for Go assertions and fakes of a dependency instead of hand-written fakes; `go.md` gains rules for the router's own middleware (R10), testify assertions (R11) and testify mocks (R12), `astro.md` one for `astro:env` (R10), each with a use task. The standard's Go lint turns on revive's `exported` (a stuttering name) and testifylint; testify joins the standard's Go modules. `check-code.py` no longer fails a library the tech design doesn't name: the report's `## Libraries` lists each one the commit adds with its reason, and the new `libraries:` check fails only one added and not listed. `design-system`'s Built with names the widely used library for each job by default; a choice of our own code (`of our own`, `hand-written`) needs a requirement, a pick or the owner's words, and `check-system.py` fails one resting on a `default:`.
+
 Changes of December 9th, 2026.
 
 - `plan-tasks`: a task holds one scenario, or two that share all their new code (said in a `Shares` line); no grouping of three or more. Each part of a split scenario has a behavior test of its own, red then green in that part, and the last part proves the whole scenario. Every failure a tech-design arrow names is in the `Failures` list, with a recovery journey or a question.

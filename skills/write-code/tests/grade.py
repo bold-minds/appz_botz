@@ -7,7 +7,7 @@ Usage: python3 grade.py <case folder> <trial folder> <seconds taken>
 
 What a script of the skill's own already checks is checked by running it: finish.py on the trial as it was left (it
 writes report.md's `## Built` from git, which changes nothing it doesn't derive, and runs check-code.py, whose FAILs
-are split by kind: inputs; form; branch and commit; pushed; tests; red; green; others and scope; lines; standard), and
+are split by kind: inputs; form; branch and commit; pushed; tests; red; green; others and scope; libraries; lines; standard), and
 `check-code.py --inputs` for a case with an input missing. On top of those, one check per line of the contract they
 can't see:
   every case   the chain's files (all of case/ but the task's T<n>/ folder and the repository) as they were; <base>,
@@ -68,6 +68,8 @@ KINDS = (("the inputs are there and ready", ("inputs:",)),
          ("each package or file of code has unit tests, red without it and green with it", ("units:",)),
          ("the code the task changed is covered at the standard's minimum", ("coverage:",)),
          ("no other task's test or other component touched, no pending file", ("others:", "scope:")),
+         ("each library added that the tech design doesn't name is listed in the report with its reason",
+          ("libraries:",)),
          ("the change is at most 400 lines, and within 1.5 times its estimate or says why", ("lines:",)),
          ("the standard checks are in and pass on the commit", ("standard:",)))
 

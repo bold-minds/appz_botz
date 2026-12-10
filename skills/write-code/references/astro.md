@@ -5,6 +5,7 @@ Read when: writing or changing the Astro site: its pages, layouts, and the Svelt
 ## Contents
 - Islands
 - Data
+- Settings
 - Motion
 - Styling
 - Component tests
@@ -43,6 +44,26 @@ Bad:
 {!result.ok ? <p>Something went wrong.</p> : result.value.length === 0 ? <p>No data.</p> : (
   <InvoiceList invoices={result.value} />
 )}
+```
+
+## Settings
+
+**R10. Declare each setting the site reads from the environment once, in `env.schema` of the site config (`envField`), and import it from `astro:env/server` or `astro:env/client`; never read `process.env` or `import.meta.env` in a module.**
+Source: code.md, "Astro's `astro:env` typed settings, declared once in the site config, not environment variables read deep in a module"
+Good:
+```ts
+// astro.config.mjs: env: { schema: { CATALOG_URL: envField.string({ context: "server", access: "secret" }) } }
+// src/lib/catalog.ts
+import { CATALOG_URL } from "astro:env/server";
+
+export const loadCatalog = () => fetch(`${CATALOG_URL}/items`, { signal: AbortSignal.timeout(10_000) });
+```
+Bad:
+```ts
+// src/lib/catalog.ts
+const CATALOG_URL = process.env.CATALOG_URL ?? "http://localhost:8080";
+
+export const loadCatalog = () => fetch(`${CATALOG_URL}/items`, { signal: AbortSignal.timeout(10_000) });
 ```
 
 ## Motion

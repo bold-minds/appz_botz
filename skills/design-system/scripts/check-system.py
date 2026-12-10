@@ -26,7 +26,9 @@ Fails, each FAIL line starting with its kind:
               components, its other end the Level 1 arrow's), or a Level 1 arrow to or from the service that its Level 2
               doesn't carry by its number;
   - rests:    a line resting on nothing: a Built with line not ending `(A<n>, …)`, `(Q<n> picked)`,
-              `(said: "<words>")` or `(default: <why>)`; an Owns rule not ending with its requirement ids; a Data line
+              `(said: "<words>")` or `(default: <why>)`; a Built with choice that is code we write ourselves (`of
+              our own`, `our own code`, `hand-written`, `hand-rolled`, `written by us`, `home-grown`) resting on a
+              `default:`, which is never a reason for our own code; an Owns rule not ending with its requirement ids; a Data line
               with no `for A<n>, …`; a How it runs line not ending with its ids, picks or `said: "<words>"`; an id that
               is no requirement; a `Q<n> picked` with no Q<n> in decisions.md; with --ids, a named id that is no
               requirement, or that no line of system.md rests on;
@@ -87,6 +89,10 @@ EXAMPLE_JSON = re.compile(r"^(    - Example (?:request|response): |- Shape: )`[^
 DATA = re.compile(r"^- `([^`]+)`: (\S.*), kept in `?([^`,]+?)`?, for (A\d+(?:, A\d+)*)\.?$")
 RUNS = re.compile(r"^- ([^`:][^:]*): (\S.*)$")
 BUILT = re.compile(r"^- ([^`:][^:]*): (\S.*)$")
+# a choice that is code we write ourselves: it needs a reason of its own (a requirement, a pick, the owner's words),
+# never a default (the owner, December 10th, 2026: "it seems like we are not leaning into using popular libraries")
+OWN = re.compile(r"\b(?:of our own|our own code|hand-?written|hand-?rolled|written (?:by us|ourselves)|home-?grown)\b",
+                 re.I)
 RULE = re.compile(r"^(\S.*?) \((A\d+(?:, A\d+)*)\)$")
 TESTED = re.compile(r"^- unit, behavior and e2e tests: (\S.*); behavior tests run each scenario's Given/When/Then word "
                     r"for word \(([^()]+)\); e2e tests run the app as people use it \(([^()]+)\)\.?$")
@@ -229,6 +235,10 @@ def parse(text):
                                  f"`(said: \"<words>\")` or `(default: <why>)`")
                 elif REFS.match(inside):
                     sys_["refs"].append((f"Built with `{b.group(1).strip()}`", inside))
+                elif OWN.search(choice):
+                    fails.append(f"rests: Built with `{b.group(1).strip()}` is built by us on a `default:`: name the "
+                                 f"widely used library for the job, or rest the choice on a requirement, a question "
+                                 f"or the owner's words that ask for our own")
         elif head == "Data":
             for l in rows:
                 d = DATA.match(l)

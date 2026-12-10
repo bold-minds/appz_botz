@@ -163,6 +163,38 @@ class GoLint(unittest.TestCase):
         self.assertIn("Fiber v3 (github.com/gofiber/fiber/v3) is the web framework (depguard)", out)
 
 
+    STUTTER = ("// Package subscriptions is a probe.\npackage subscriptions\n\n"
+               "// {name} is a set of subscriptions.\ntype {name} struct{{}}\n")
+
+    def test_a_name_that_stutters_fails(self):
+        """An exported name that starts with its package's name says it twice (revive's `exported`; a name that is
+        only the package's name is not one it flags)."""
+        code, out = self.lint({"subscriptions.go": self.STUTTER.format(name="SubscriptionsStore")})
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("will be used as subscriptions.SubscriptionsStore by other packages, and that stutters", out)
+        self.assertIn("(revive)", out)
+        code, out = self.lint({"subscriptions.go": self.STUTTER.format(name="Store")})
+        self.assertEqual(code, 0, out)
+
+    # testify, stood in for by a module of the same path (the lint reads names and paths, and no network is needed)
+    TESTIFY = {"go.mod": "module example.com/feeds\n\ngo 1.24\n\nrequire github.com/stretchr/testify v1.11.1\n\n"
+                         "replace github.com/stretchr/testify => ./testify\n",
+               "testify/go.mod": "module github.com/stretchr/testify\n\ngo 1.24\n",
+               "testify/assert/assert.go": "// Package assert stands in for testify's.\npackage assert\n\n"
+                                           "// TestingT is what a test hands over.\ntype TestingT interface{ Errorf(string, ...any) }\n\n"
+                                           "// Equal compares.\nfunc Equal(t TestingT, expected, actual any, msg ...any) bool {\n"
+                                           "\treturn expected == actual\n}\n"}
+
+    def test_testify_used_the_wrong_way_round_fails(self):
+        test = ("package feeds_test\n\nimport (\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/assert\"\n)\n\n"
+                "func TestIt(t *testing.T) {{\n\tgot := 2 + 3\n\tassert.Equal(t, {a}, {b})\n}}\n")
+        code, out = self.lint({**self.TESTIFY, "feeds_test.go": test.format(a="got", b="5")})
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("(testifylint)", out)
+        code, out = self.lint({**self.TESTIFY, "feeds_test.go": test.format(a="5", b="got")})
+        self.assertEqual(code, 0, out)
+
+
 class SiteSetup(unittest.TestCase):
     """The site (the owner, December 8th, 2026: "I want to use Astro (and Svelte as needed) for the front-end and ...
     I don't want the front-end hosted via the golang backend service"; December 9th, 2026, Tailwind v4 wired as
@@ -182,7 +214,7 @@ class SiteSetup(unittest.TestCase):
 
     def test_the_standards_go_modules_are_listed_in_one_place(self):
         p = subprocess.run(["bash", os.path.join(STANDARD, "install.sh"), "--go"], capture_output=True, text=True)
-        self.assertEqual(p.stdout.split(), ["github.com/gofiber/fiber/v3", "github.com/cucumber/godog"])
+        self.assertEqual(p.stdout.split(), ["github.com/gofiber/fiber/v3", "github.com/cucumber/godog", "github.com/stretchr/testify"])
 
     def test_tailwind_runs_as_astros_vite_plugin_and_astro_serves_itself(self):
         config = text_of("web", "astro.config.mjs")

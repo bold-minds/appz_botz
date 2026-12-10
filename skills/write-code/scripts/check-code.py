@@ -5,8 +5,8 @@ written first and seen failing on their own check, then passing; the last stage'
 tests after the code exists (no Red), each passing on the commit; none is left red; every package or file of code
 the task adds or changes covered by unit tests that were red before its code and are green on the commit, at the
 standard's coverage minimum; nothing changed outside the components the task names, as its map in the tasks folder
-gives them, and no library the tech design doesn't name; the standard checks passing on the commit; the report in its
-form.
+gives them, and every library the tech design doesn't name that it adds listed in the report with its reason; the
+standard checks passing on the commit; the report in its form.
 
 Usage: python3 check-code.py <tasks folder> T<n> <plan folder> <N> <stories folder> <system folder>
                              <requirements folder> <round> <repo> <base>
@@ -26,7 +26,8 @@ Fails, each FAIL line starting with its kind:
   - form:     report.md not in the contract's form: `# Code: <app>, Milestone <N>, T<n>: <heading>`, then `## Behavior
               tests`, `## E2E tests` and `## Chaos tests` (when the task has any; their entries need only a Green
               line) and `## Unit tests` (each ``- `<test or path>`: `<command>` `` with `Red:` and `Green:` lines; a
-              unit's lines may be `none` when the task changes no code), `## Note` and `## Questions`
+              unit's lines may be `none` when the task changes no code), `## Libraries` (``- `<library>`: <why>`` or
+              `- own code: <the need>: <why neither the framework nor a library fits>`), `## Note` and `## Questions`
               (``- Q<n>: <question> Pick: <pick>``) when there are any, `## Built` (finish.py's) last; a title not the
               task's;
   - branch:   no branch task/m<N>-t<n>; more than one commit past <base>, or not from it; no worktree on it at
@@ -66,10 +67,12 @@ Fails, each FAIL line starting with its kind:
               files beside them, the shared paths and, for the task that finds no Taskfile.yml on <base>, the
               standard's files; a component the task names that T<n>/components.md doesn't map; T<n>/components.md
               missing or not in its form, dropping a path or line the maps of the tasks it waits on have, changing
-              the line of a component the task doesn't name, or naming a path the commit lacks; a Go module the commit
-              adds to go.mod's requires, or a package to the site's package.json (the standard's own aside: install.sh --go
-              and --pins), that
-              system.md doesn't name;
+              the line of a component the task doesn't name, or naming a path the commit lacks;
+  - libraries: a Go module the commit adds to go.mod's requires, or a package to the site's package.json (the
+              standard's own aside: install.sh --go and --pins), that system.md doesn't name and `## Libraries` in
+              the report doesn't list, by its path or its name, with its reason (the design's own libraries and the
+              standard's need no listing; a library not named is allowed when listed: the owner, December 10th, 2026,
+              wants the builder to lean on popular libraries, not hand-write);
   - lines:    the changed lines, less the standard's own files, what install.sh writes and README.md, tests included, past
               MAX_LINES (400, the most a pull request holds), note or not, or the task's own `Limit:` in tasks.md
               (the owner's words lifting it for that task only; plan-tasks' check holds its form); past 1.5 times
@@ -100,6 +103,7 @@ INSTALL = os.path.join(STANDARD, "install.sh")
 TITLE = re.compile(r"^# Code: (\S.*?), Milestone (\d+), (T\d+): (\S.*)$")
 TEST = re.compile(r"^- `([^`]+)`: `(.+)`$")
 QUESTION = re.compile(r"^- (Q\d+): (\S.*?) Pick: (\S.*)$")
+LIBRARY = re.compile(r"^- (`[^`]+`|own code): (\S.*)$")  # a `## Libraries` line: the library, or own code, and why
 COMPONENT = re.compile(r"^- `([^`]+)` in `([^`]+)`: (`[^`]+`(?:, `[^`]+`)*)$")
 SHARED = re.compile(r"^- shared: (`[^`]+`(?:, `[^`]+`)*)$")
 COVERED = re.compile(r"^Covered: (\S+) (\d+) (\d+)$")
@@ -126,7 +130,7 @@ BUILD_ERROR = re.compile(
 ASSERTION = re.compile(r"\bexpect\(|\.to[A-Z]\w+\(|AssertionError|\bwant\b|\bgot\b", re.I)
 SESSION_LINK = re.compile(r"^Claude-Session:|claude\.ai/", re.I | re.M)
 MAKEFILES = ("Makefile", "makefile", "GNUmakefile")
-SECTIONS = ("Behavior tests", "E2E tests", "Chaos tests", "Unit tests", "Note", "Questions", "Built")
+SECTIONS = ("Behavior tests", "E2E tests", "Chaos tests", "Unit tests", "Libraries", "Note", "Questions", "Built")
 STEP = re.compile(r"^\s*(Given|When|Then|And|But)\s+\S")
 GO_REQUIRE = re.compile(r"^\s*(?:require\s+)?([a-z0-9.\-]+\.[a-z]{2,}/\S+)\s+v\S+\s*(//.*)?$")
 MAIN_CALL_LINES = 3  # the most lines of main()'s body that unit tests may leave: the call that starts the program
@@ -244,7 +248,8 @@ def parse_tests(rows, what, fails):
 
 def parse_report(text):
     """report.md as this check reads it, and its form FAILs."""
-    r = {"title": None, "tests": [], "e2e": [], "chaos": [], "units": [], "no_units": False, "note": "", "questions": [], "heads": []}
+    r = {"title": None, "tests": [], "e2e": [], "chaos": [], "units": [], "no_units": False, "libraries": [], "note": "",
+         "questions": [], "heads": []}
     fails = []
     lines = text.splitlines()
     first = next((l for l in lines if l.strip()), "")
@@ -267,12 +272,21 @@ def parse_report(text):
     want = [h for h in SECTIONS if h in r["heads"]]
     if r["heads"] != want or any(h not in r["heads"] for h in ("Behavior tests", "Unit tests", "Built")):
         fails.append(f"form: the sections are {r['heads']}, not Behavior tests, E2E tests and Chaos tests when the "
-                     f"task has any, Unit tests, Note and Questions when there are any, and Built (finish.py writes "
-                     f"it) in that order")
+                     f"task has any, Unit tests, Libraries, Note and Questions when there are any, and Built "
+                     f"(finish.py writes it) in that order")
     r["tests"], _ = parse_tests([l for l in secs.get("Behavior tests", []) if l.strip()], "Behavior tests", fails)
     r["e2e"], _ = parse_tests([l for l in secs.get("E2E tests", []) if l.strip()], "E2E tests", fails)
     r["chaos"], _ = parse_tests([l for l in secs.get("Chaos tests", []) if l.strip()], "Chaos tests", fails)
     r["units"], r["no_units"] = parse_tests([l for l in secs.get("Unit tests", []) if l.strip()], "Unit tests", fails)
+    for l in (l for l in secs.get("Libraries", []) if l.strip()):
+        lm = LIBRARY.match(l)
+        if lm:
+            r["libraries"].append((lm.group(1).strip("`"), lm.group(2)))
+        else:
+            fails.append(f"form: Libraries: a line not ``- `<library>`: <why>`` or `- own code: <the need>: <why>`: "
+                         f"{l[:80]}")
+    if "Libraries" in secs and not r["libraries"] and not any("Libraries: a line" in f for f in fails):
+        fails.append("form: ## Libraries has no library")
     r["note"] = "\n".join(l for l in secs.get("Note", []) if l.strip())
     if "Note" in secs and not r["note"]:
         fails.append("form: ## Note is empty")
@@ -401,6 +415,12 @@ def unnamed_libraries(repo, base_rev, head, web, design):
         if lib.lower() not in words and not re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", words):
             out.append(lib)
     return out
+
+
+def library_named(lib, name):
+    """Whether a `## Libraries` line's name is this library: its path or the last word of its path less a major version."""
+    short = lambda s: re.sub(r"/v\d+$", "", s.lower()).rsplit("/", 1)[-1]
+    return name.lower() == lib.lower() or short(name) == short(lib)
 
 
 def pushed(repo, b, head, count):
@@ -848,7 +868,10 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
     design = "\n".join(read(os.path.join(sys_folder, "data", f)) for f in sorted(os.listdir(os.path.join(
         sys_folder, "data"))) if f.endswith(".md") and f != "decisions.md")
     for lib in unnamed_libraries(repo, base_rev, head, web, design):
-        fails.append(f"scope: {tid} adds `{lib}`, a library the tech design doesn't name: use one it names, or ask")
+        if not any(library_named(lib, name) for name, _ in r["libraries"]):
+            fails.append(f"libraries: {tid} adds `{lib}`, which the tech design doesn't name, and `## Libraries` in "
+                         f"the report doesn't list it with its reason: take the feature a framework or library "
+                         f"already in use has, else the widely used library for the job, and list each one added")
     # lines
     lines = sum((a or 0) + (d or 0) for a, d, p in rows if p not in std and p not in NOT_COUNTED)
     est = task["lines"]

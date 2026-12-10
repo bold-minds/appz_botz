@@ -3,11 +3,11 @@ package slug_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"app/slug"
 )
 
 func TestMake(t *testing.T) {
-	if got := slug.Make("Hello  World"); got != "hello-world" {
-		t.Fatalf("got %q", got)
-	}
+	assert.Equal(t, "hello-world", slug.Make("Hello  World"))
 }
