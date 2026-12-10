@@ -12,19 +12,25 @@ repo's `origin` (read with `git ls-remote`). Then, with `gh`:
   - opens a pull request, <base> <- <task branch>, when none is open for that head; else updates it (only when its
     title, body or base differ). Title: the first line of <tasks folder>/T<n>/pr.md; body: the lines from the third on;
   - sets the milestone to the task's issue's, adds that issue's labels (it removes none), adds the pull request to the
-    Project issues.md names, and assigns the authenticated user, each only when it isn't so already;
-  - requests no reviewer: the author is the one it would be, and GitHub refuses that.
+    Project issues.md names, and assigns the signed-in gh user, each only when it isn't so already;
+  - acts as the GitHub App (app_token.py) when one is configured: every gh call runs with a token for this one
+    repository, so the pull request's author is the bot, and the signed-in gh user (read without that token) is its
+    assignee and requested reviewer. With no App config it falls back to the signed-in user, who is then the author,
+    and requests no reviewer (GitHub refuses one's own). The Project is read with the App's token first; when the App
+    can't see it, only the Project step uses the user's token, and the Project line says so.
 The task's issue is the one `<tasks folder>/data/issues.md` gives (`- T<n>: #<number> <url>`), its Project the line
 `Project: <url>`. A second run changes nothing and opens no second pull request.
 
 Prints, each on its own line:
   PR: <url>
+  Author: <bot login>, or <login> (no App: the signed-in gh user)
   Milestone: <title or none>
   Labels: <names, comma-separated, or none>
   Project: <title>
   Assignee: <login>
+  Reviewer: <login>, or none
   Closes: #<the task's issue>
-  FAIL <kind>: <what>      when it can't go on: check-pr, branch, issues, github
+  FAIL <kind>: <what>      when it can't go on: check-pr, branch, issues, github, app
   FAILS: <n>               last; the exit is 1 when n > 0
 """
 import importlib.util
@@ -35,6 +41,10 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import app_token  # noqa: E402
+
+TOKEN = None  # the App's token for this one repository; None means the signed-in gh user acts
 CHECK_PR = os.path.join(HERE, "check-pr.py")
 
 REPO_Q = """query($o:String!,$n:String!){repository(owner:$o,name:$n){projectsV2(first:50){nodes{id title url}}}}"""
@@ -59,30 +69,35 @@ def read(path):
         return None
 
 
-def gh(args, body=None):
-    """One `gh` call; its JSON answer (None when it answers nothing). Anything GitHub refuses is a Stop('github')."""
-    p = subprocess.run(["gh", *args], input=None if body is None else json.dumps(body), capture_output=True, text=True)
+def gh(args, body=None, as_user=False):
+    """One `gh` call; its JSON answer (None when it answers nothing). Anything GitHub refuses is a Stop('github').
+    It runs with the App's token unless `as_user`; the token goes in the environment, nowhere else."""
+    env = dict(os.environ)
+    if TOKEN and not as_user:
+        env["GH_TOKEN"] = TOKEN
+    p = subprocess.run(["gh", *args], input=None if body is None else json.dumps(body), capture_output=True, text=True,
+                       env=env)
     if p.returncode != 0:
         raise Stop("github", ((p.stderr or p.stdout).strip().splitlines() or ["gh failed"])[0][:200])
     return json.loads(p.stdout) if p.stdout.strip() else None
 
 
-def rest(method, path, body=None):
-    return gh(["api", path, "-X", method] + (["--input", "-"] if body is not None else []), body)
+def rest(method, path, body=None, as_user=False):
+    return gh(["api", path, "-X", method] + (["--input", "-"] if body is not None else []), body, as_user)
 
 
-def graphql(query, **variables):
-    got = gh(["api", "graphql", "--input", "-"], {"query": query, "variables": variables})
+def graphql(query, as_user=False, **variables):
+    got = gh(["api", "graphql", "--input", "-"], {"query": query, "variables": variables}, as_user)
     if got.get("errors"):
         raise Stop("github", got["errors"][0].get("message", "graphql refused")[:200])
     return got["data"]
 
 
-def held(project_id):
+def held(project_id, as_user=False):
     """The node ids of the pull requests the Project holds."""
     out, cursor = set(), None
     while True:
-        items = graphql(ITEMS_Q, p=project_id, c=cursor)["node"]["items"]
+        items = graphql(ITEMS_Q, as_user, p=project_id, c=cursor)["node"]["items"]
         out |= {i["content"]["id"] for i in items["nodes"] if i.get("content")}
         if not items["pageInfo"]["hasNextPage"]:
             return out
@@ -94,6 +109,7 @@ def same(a, b):
 
 
 def open_pr(a, repo, branch):
+    global TOKEN
     tasks, tid, base = a[0], a[1], a[9]
     local = a[8]
 
@@ -120,13 +136,31 @@ def open_pr(a, repo, branch):
     title, body = text[0], "\n".join(text[2:]).rstrip("\n") + "\n"
     owner, name = repo.split("/")
 
+    # who acts: the App when configured (one token, this repository only), else the signed-in gh user
+    try:
+        cfg = app_token.load_config()
+        TOKEN = app_token.token_for(repo, cfg)
+    except app_token.AppError as e:
+        raise Stop("app", str(e))
+    me = rest("GET", "/user", as_user=True)["login"]  # the human who reviews, read without the App's token
+    author = app_token.login(cfg) if TOKEN else f"{me} (no App: the signed-in gh user)"
+
     # what is read, before anything is written
-    me = rest("GET", "/user")["login"]
     issue = rest("GET", f"/repos/{repo}/issues/{number}")
     milestone = issue.get("milestone")
     labels = [l["name"] for l in issue.get("labels", [])]
-    projects = graphql(REPO_Q, o=owner, n=name)["repository"]["projectsV2"]["nodes"]
-    project = next((x for x in projects if x["url"] == project_url), None)
+    project, project_user = None, False
+    for as_user in ([False, True] if TOKEN else [True]):
+        try:
+            projects = graphql(REPO_Q, as_user, o=owner, n=name)["repository"]["projectsV2"]["nodes"]
+        except Stop:
+            if as_user:
+                raise
+            continue
+        project = next((x for x in projects if x["url"] == project_url), None)
+        if project is not None:
+            project_user = as_user and bool(TOKEN)
+            break
     if project is None:
         raise Stop("github", f"the Project {project_url} isn't one of {repo}'s")
     open_ones = rest("GET", f"/repos/{repo}/pulls?state=open&head={owner}:{branch}&per_page=100") or []
@@ -152,14 +186,17 @@ def open_pr(a, repo, branch):
         change["labels"] = have_labels + [l for l in labels if l not in have_labels]
     if me not in have_who:
         change["assignees"] = have_who + [me]
+    asked = [u["login"] for u in pr.get("requested_reviewers") or []]
+    if TOKEN and me not in asked:
+        rest("POST", f"/repos/{repo}/pulls/{pr['number']}/requested_reviewers", {"reviewers": [me]})
     if change:
         rest("PATCH", f"/repos/{repo}/issues/{pr['number']}", change)
-    if pr["node_id"] not in held(project["id"]):
-        graphql(ADD_Q, p=project["id"], c=pr["node_id"])
+    if pr["node_id"] not in held(project["id"], project_user):
+        graphql(ADD_Q, project_user, p=project["id"], c=pr["node_id"])
 
-    return [f"PR: {pr['html_url']}", f"Milestone: {milestone['title'] if milestone else 'none'}",
-            f"Labels: {', '.join(labels) or 'none'}", f"Project: {project['title']}", f"Assignee: {me}",
-            f"Closes: #{number}"]
+    return [f"PR: {pr['html_url']}", f"Author: {author}", f"Milestone: {milestone['title'] if milestone else 'none'}",
+            f"Labels: {', '.join(labels) or 'none'}", f"Project: {project['title']}{' (the App cannot see it: added with your token)' if project_user else ''}",
+            f"Assignee: {me}", f"Reviewer: {me if TOKEN else 'none'}", f"Closes: #{number}"]
 
 
 def main(a):

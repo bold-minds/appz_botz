@@ -228,6 +228,8 @@ def scenario_breaks(t):
         ("past 400 lines, tests included, with a note, failing",
          lambda: (t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// more\n" * 100}),
                   t.swap(t.report, BUILT, "\n## Note\nThe comments explain the order.\n" + BUILT)), {"lines"}, None),
+        ("a README past 400 lines isn't counted: prose, not code to trace, passing",
+         lambda: t.recommit({"README.md": t.wtfile("README.md") + "More about the app.\n" * 450}), set(), None),
         ("the unit tests of the report: none, with code changed",
          lambda: write(t.report, read(t.report).split("## Unit tests")[0] + "## Unit tests\nnone\n" + BUILT
                        + read(t.report).split(BUILT)[1]), {"units"}, "units: the report says none, but the task changes code"),

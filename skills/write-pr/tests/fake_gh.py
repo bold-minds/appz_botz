@@ -4,8 +4,10 @@ second run meets what the first made, and records each call.
 
   FAKE_GH_STATE  the state file (JSON), seeded by the test: {"user", "issues": {number: issue}, "pulls": [], "project",
                  "items": [], "next"}
-  FAKE_GH_LOG    each call appended as one JSON line: {"method", "path", "body"}; a graphql call's path is
-                 `graphql:<the mutation or query's kind>`
+  FAKE_GH_LOG    each call appended as one JSON line: {"method", "path", "body", "token"}; a graphql call's path is
+                 `graphql:<the mutation or query's kind>`; "token" is the GH_TOKEN the call ran with (None when unset)
+  state "app_blind_project": true makes every graphql call made with a GH_TOKEN answer "not accessible" (an App
+                 without the organization-projects permission)
 """
 import json
 import os
@@ -22,7 +24,7 @@ def fail(msg):
 
 def log(method, path, body):
     with open(os.environ["FAKE_GH_LOG"], "a", encoding="utf-8") as f:
-        f.write(json.dumps({"method": method, "path": path, "body": body}) + "\n")
+        f.write(json.dumps({"method": method, "path": path, "body": body, "token": os.environ.get("GH_TOKEN")}) + "\n")
 
 
 def rest(s, method, path, body):
@@ -45,6 +47,9 @@ def rest(s, method, path, body):
             s["issues"][str(n)] = {"number": n, "milestone": None, "labels": [], "assignees": []}
             return pr
         pr = next(p for p in s["pulls"] if p["number"] == int(parts[1]))
+        if len(parts) == 3 and parts[2] == "requested_reviewers":
+            pr.setdefault("requested_reviewers", []).extend({"login": u} for u in body["reviewers"])
+            return pr
         if "base" in body:
             body = {**body, "base": {"ref": body["base"]}}
         pr.update(body)
@@ -81,6 +86,9 @@ def main(a):
             kind = "repository"
             out = {"repository": {"projectsV2": {"nodes": [state["project"]]}}}
         log("POST", f"graphql:{kind}", v)
+        if state.get("app_blind_project") and os.environ.get("GH_TOKEN"):
+            print(json.dumps({"errors": [{"message": "Resource not accessible by integration"}]}))
+            return
         print(json.dumps({"data": out}))
     else:
         method = a[a.index("-X") + 1] if "-X" in a else "GET"

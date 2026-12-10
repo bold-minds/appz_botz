@@ -68,7 +68,7 @@ class TestFinish(unittest.TestCase):
         e = setup.right(os.path.join(CASES, "skeleton-empty-repo"), self.dir, validate=False)
         code, lines = self.finish(e)
         self.assertEqual(code, 0, lines)
-        self.assertIn("Lines: 185 changed, estimate about 180", lines)
+        self.assertIn("Lines: 183 changed, estimate about 180", lines)  # README.md's 2 lines aren't counted
         self.assertIn("Tests: 1: skeleton", lines)
         self.assertIn("Units: 2: commands/, cmd/tally/", lines)
 

@@ -20,6 +20,7 @@ FAKE = os.path.join(HERE, "fake_gh.py")
 CASES = os.path.join(HERE, "cases")
 sys.path.insert(0, HERE)
 import setup  # noqa: E402
+import fake_app  # noqa: E402
 
 BRANCH = "task/m1-t2"
 URL = "https://github.com/acme/tally/pull/40"
@@ -52,7 +53,8 @@ class OpenPr(unittest.TestCase):
         self.state_file = os.path.join(self.tmp, "state.json")
         self.log_file = os.path.join(self.tmp, "log")
         self.env = {**os.environ, "PATH": bin_ + os.pathsep + os.environ["PATH"], "FAKE_GH_STATE": self.state_file,
-                    "FAKE_GH_LOG": self.log_file}
+                    "FAKE_GH_LOG": self.log_file,
+                    "APPZ_APP": os.path.join(self.tmp, "no-app.json")}  # no App, whatever this machine has
         self.save({"user": "dana", "next": 40, "pulls": [], "items": [],
                    "project": {"id": "PVT_1", "title": "Tally", "url": PROJECT},
                    "issues": {"12": {"number": 12, "labels": [{"name": "story 02: See the counts"}, {"name": "size: S"}],
@@ -82,8 +84,9 @@ class OpenPr(unittest.TestCase):
     def test_opens_when_none_is_open(self):
         code, out = self.run_open()
         self.assertEqual((code, out), (0, [
-            f"PR: {URL}", "Milestone: M1: Count things and see them", "Labels: story 02: See the counts, size: S",
-            "Project: Tally", "Assignee: dana", "Closes: #12", "FAILS: 0"]))
+            f"PR: {URL}", "Author: dana (no App: the signed-in gh user)", "Milestone: M1: Count things and see them",
+            "Labels: story 02: See the counts, size: S", "Project: Tally", "Assignee: dana", "Reviewer: none",
+            "Closes: #12", "FAILS: 0"]))
         s = self.state()
         self.assertEqual(len(s["pulls"]), 1)
         pr = s["pulls"][0]
@@ -128,6 +131,59 @@ class OpenPr(unittest.TestCase):
         self.assertEqual([c for c in self.calls()[before:] if c["method"] != "GET" and c["path"] != "graphql:items"
                           and c["path"] != "graphql:repository"], [])
         self.assertEqual(self.state(), first)
+
+    def use_app(self, blind_project=False):
+        app = fake_app.FakeApp(self.tmp)
+        self.addCleanup(app.close)
+        self.env.update(app.env())
+        if blind_project:
+            s = self.state()
+            s["app_blind_project"] = True
+            self.save(s)
+        return app
+
+    def test_with_an_app_every_gh_call_runs_on_its_token_and_the_user_reviews(self):
+        app = self.use_app()
+        code, out = self.run_open()
+        self.assertEqual((code, out), (0, [
+            f"PR: {URL}", "Author: acme-bot[bot]", "Milestone: M1: Count things and see them",
+            "Labels: story 02: See the counts, size: S", "Project: Tally", "Assignee: dana", "Reviewer: dana",
+            "Closes: #12", "FAILS: 0"]))
+        self.assertEqual([r["body"] for r in app.requests if r["method"] == "POST"], [{"repositories": ["tally"]}])
+        by_user = [c["path"] for c in self.calls() if c["token"] is None]
+        self.assertEqual(by_user, ["/user"])  # only the reviewer is looked up without the App's token
+        self.assertTrue(all(c["token"] == fake_app.TOKEN for c in self.calls() if c["path"] != "/user"))
+        review = [c for c in self.calls() if c["path"].endswith("/requested_reviewers")]
+        self.assertEqual([c["body"] for c in review], [{"reviewers": ["dana"]}])
+        s = self.state()
+        self.assertEqual([u["login"] for u in s["issues"]["40"]["assignees"]], ["dana"])
+        self.assertEqual(s["items"], ["PR_40"])
+
+    def test_with_an_app_a_second_run_asks_for_no_second_review(self):
+        self.use_app()
+        self.run_open()
+        before = len(self.calls())
+        self.run_open()
+        self.assertEqual([c for c in self.calls()[before:] if "requested_reviewers" in c["path"]], [])
+
+    def test_without_an_app_it_falls_back_and_says_so(self):
+        code, out = self.run_open()
+        self.assertEqual(out[1], "Author: dana (no App: the signed-in gh user)")
+        self.assertTrue(all(c["token"] is None for c in self.calls()))
+        self.assertEqual([c for c in self.calls() if "requested_reviewers" in c["path"]], [])
+
+    def test_when_the_app_cannot_see_the_project_only_that_step_uses_the_users_token(self):
+        self.use_app(blind_project=True)
+        code, out = self.run_open()
+        self.assertEqual((code, out[0], out[-1]), (0, f"PR: {URL}", "FAILS: 0"))
+        self.assertIn("Project: Tally (the App cannot see it: added with your token)", out)
+        self.assertIn("Author: acme-bot[bot]", out)
+        gql = [c for c in self.calls() if c["path"].startswith("graphql:")]
+        self.assertEqual([c["token"] is None for c in gql if c["path"] == "graphql:repository"], [False, True])  # tried the App first
+        self.assertEqual({c["token"] for c in gql if c["path"] != "graphql:repository"}, {None})
+        self.assertEqual(self.state()["items"], ["PR_40"])
+        self.assertTrue(all(c["token"] == fake_app.TOKEN for c in self.calls() if not c["path"].startswith("graphql:")
+                            and c["path"] != "/user"))
 
     def test_refuses_when_check_pr_fails(self):
         write(self.pr, read(self.pr).replace("M1 T2: add", "M1 T3: add", 1))

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # install.sh <repo>: put the standard checks into a repo that has none; install.sh --pins: print the site's packages;
 # install.sh --go: print the standard's Go modules.
-# Copies each standard file the repo lacks and keeps each it has; for a site ($WEB_DIR/package.json), adds each of the
+# Copies each standard file the repo lacks and keeps each it has (a LICENSE too, dated this year); for a site ($WEB_DIR/package.json), adds each of the
 # site's packages its package.json lacks, at the version below, and writes its lockfile; gitignores what the checks
 # and the tools write; and lists the FILL-ME spots left to fill. Run it again after adding a stack.
 set -eu
@@ -9,8 +9,11 @@ std="$(cd "$(dirname "$0")" && pwd)"
 web="${WEB_DIR:-web}"
 
 # The site's packages: what its program needs where it runs, then what builds, lints and tests it.
-RUNTIME="astro@7.4.14 @astrojs/node@11.1.15 @astrojs/svelte@9.1.6 svelte@5.60.2 tailwindcss@4.3.5
-@tailwindcss/vite@4.3.5"
+# @astrojs/vite-plugin-astro is astro's own dependency, pinned here: its 0.1.5 (December 10th, 2026) breaks astro 7.4.14's
+# build (the server cannot resolve a client:load component: "Unable to resolve [/src/components/Counter.svelte]").
+# Drop the pin when astro is bumped to a version that goes with a newer plugin.
+RUNTIME="astro@7.4.14 @astrojs/node@11.1.15 @astrojs/svelte@9.1.6 @astrojs/vite-plugin-astro@0.1.4 svelte@5.60.2
+tailwindcss@4.3.5 @tailwindcss/vite@4.3.5"
 DEV="@astrojs/check@0.9.12 @eslint/js@10.0.1 @playwright/test@1.65.2 @testing-library/dom@10.4.2
 @testing-library/svelte@5.4.2 @types/jsdom@30.0.0 @types/node@26.6.11 @vitest/coverage-v8@5.1.2 eslint@10.16.0 eslint-plugin-astro@3.2.3 eslint-plugin-svelte@3.24.1
 globals@17.15.0 jsdom@31.0.1 playwright-bdd@9.2.1 prettier@3.10.2 prettier-plugin-astro@1.1.2 prettier-plugin-svelte@4.2.0
@@ -36,6 +39,11 @@ put() { # put <path> [<to>]: copy the standard's file to the repo, unless the re
   fi
 }
 
+# The owner's open-source default: MIT, held by Bold Minds, dated the year it is added.
+if [ -e "$repo/LICENSE" ]; then echo "kept   LICENSE (the repo has its own)"; else
+  license="$(cat "$std/LICENSE")"
+  printf '%s\n' "${license/<year>/$(date +%Y)}" >"$repo/LICENSE" && echo "added  LICENSE (MIT, Bold Minds)"
+fi
 put Taskfile.yml
 put scripts/checks.sh
 put .github/workflows/checks.yml

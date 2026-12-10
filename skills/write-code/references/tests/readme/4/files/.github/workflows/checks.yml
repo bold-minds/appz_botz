@@ -1,0 +1,23 @@
+name: checks
+
+"on":
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: arduino/setup-task@v2
+        with:
+          version: 3.49.1
+      - run: task setup
+      - run: task validate

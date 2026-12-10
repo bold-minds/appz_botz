@@ -1,5 +1,6 @@
 """Unit test: the standard checks (contract, `standard/`): coverage below COVERAGE_MIN always fails; behavior and e2e
-tests, Go test files tagged `behavior` and `e2e`, must pass; a repo with no README fails lint; the Go lint fails a
+tests, Go test files tagged `behavior` and `e2e`, must pass; a repo with no README fails lint; install.sh adds an MIT LICENSE held by Bold Minds when the repo has
+none and keeps its own; the Go lint fails a
 camelCase JSON tag, a dropped error and a web framework but Fiber v3; the site's setup (Astro with Tailwind v4 by its
 Vite plugin, the packages install.sh adds, Playwright's webServer, the Taskfile's entry points); and, with npm's
 registry reachable, `fixtures/web/` set up by install.sh, its steps passing and each broken one way failing the step
@@ -81,6 +82,34 @@ class Docs(unittest.TestCase):
         self.assertIn("❌ docs: README.md", out)
         code, out = checks({"README.md": "# m\n\nStart it with `task run`.\n"}, "lint")
         self.assertEqual(code, 0, out)
+
+
+class License(unittest.TestCase):
+    """install.sh adds the owner's open-source license, MIT held by Bold Minds, when the repo has none (the owner,
+    December 10th, 2026, on PR 2: "Looking for OSS level quality README"), and keeps the repo's own."""
+
+    def install(self, files):
+        with tempfile.TemporaryDirectory() as tmp:
+            for rel, text in files.items():
+                with open(os.path.join(tmp, rel), "w", encoding="utf-8") as f:
+                    f.write(text)
+            p = subprocess.run(["bash", os.path.join(STANDARD, "install.sh"), tmp], capture_output=True, text=True)
+            with open(os.path.join(tmp, "LICENSE"), encoding="utf-8") as f:
+                return p.returncode, p.stdout, f.read()
+
+    def test_a_repo_with_none_gets_mit_held_by_bold_minds_this_year(self):
+        code, out, text = self.install({})
+        self.assertEqual(code, 0, out)
+        self.assertIn("added  LICENSE", out)
+        year = subprocess.run(["date", "+%Y"], capture_output=True, text=True).stdout.strip()
+        self.assertTrue(text.startswith(f"MIT License\n\nCopyright (c) {year} Bold Minds\n\nPermission is hereby"), text)
+        self.assertNotIn("<year>", text)
+
+    def test_a_repo_with_its_own_keeps_it(self):
+        code, out, text = self.install({"LICENSE": "Apache License 2.0\n"})
+        self.assertEqual(code, 0, out)
+        self.assertIn("kept   LICENSE", out)
+        self.assertEqual(text, "Apache License 2.0\n")
 
 
 @unittest.skipUnless(shutil.which("golangci-lint"), "golangci-lint isn't on the PATH")

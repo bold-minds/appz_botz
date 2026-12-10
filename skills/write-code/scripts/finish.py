@@ -63,7 +63,7 @@ def state(tasks, tid, n, repo, base, task):
             web = cc.var(cc.show(repo, head, "Taskfile.yml"), "WEB_DIR", "web")
             std = cc.standard_files(web)
             s["rows"] = cc.numstat(repo, s["base_sha"], head)
-            counted = [(a or 0, d or 0) for a, d, p in s["rows"] if p not in std]
+            counted = [(a or 0, d or 0) for a, d, p in s["rows"] if p not in std and p not in cc.NOT_COUNTED]
             s["added"], s["removed"] = sum(a for a, _ in counted), sum(d for _, d in counted)
             s["lines"] = s["added"] + s["removed"]
         s["pushed"] = cc.pushed(repo, b, head, count) is not None

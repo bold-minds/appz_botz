@@ -1,0 +1,30 @@
+version: '3'
+
+tasks:
+  setup:
+    desc: 'Install the Go modules, the site packages and a browser for the tests'
+    cmds: [go mod download, cd web && npm ci && npx playwright install chromium]
+  run:
+    desc: 'Start the app'
+    cmds: ['go run ./cmd/pantry & (cd web && npx astro build && PORT=4421 node dist/server/entry.mjs) & wait']
+  validate:
+    desc: 'Every check in order'
+    cmds: [scripts/checks.sh lint build unit behavior e2e coverage]
+  lint:
+    desc: 'gofmt, golangci-lint, prettier, eslint'
+    cmds: [scripts/checks.sh lint]
+  build:
+    desc: 'go build, astro build'
+    cmds: [scripts/checks.sh build]
+  unit:
+    desc: 'Unit tests: go test, vitest'
+    cmds: [scripts/checks.sh unit]
+  behavior:
+    desc: 'Behavior tests: Gherkin, run by playwright-bdd'
+    cmds: [scripts/checks.sh behavior]
+  e2e:
+    desc: 'E2E tests: Playwright'
+    cmds: [scripts/checks.sh e2e]
+  coverage:
+    desc: 'Unit-test coverage, at least 80%'
+    cmds: [scripts/checks.sh coverage]

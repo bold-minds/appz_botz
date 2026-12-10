@@ -70,7 +70,7 @@ Fails, each FAIL line starting with its kind:
               adds to go.mod's requires, or a package to the site's package.json (the standard's own aside: install.sh --go
               and --pins), that
               system.md doesn't name;
-  - lines:    the changed lines, less the standard's own files and what install.sh writes, tests included, past
+  - lines:    the changed lines, less the standard's own files, what install.sh writes and README.md, tests included, past
               MAX_LINES (400, the most a pull request holds), note or not; past 1.5 times the estimate with no
               `## Note`;
   - standard: no Taskfile.yml with `validate`, or no scripts/checks.sh, at the commit; `FILL-ME` left in a standard
@@ -130,6 +130,7 @@ STEP = re.compile(r"^\s*(Given|When|Then|And|But)\s+\S")
 GO_REQUIRE = re.compile(r"^\s*(?:require\s+)?([a-z0-9.\-]+\.[a-z]{2,}/\S+)\s+v\S+\s*(//.*)?$")
 MAIN_CALL_LINES = 3  # the most lines of main()'s body that unit tests may leave: the call that starts the program
 MAX_LINES = 400 # the owner, November 19th, 2026: "Keep PRs under 400 lines of changes, tests included"
+NOT_COUNTED = {"README.md"}  # prose the readme guide sizes, not code to trace: the owner, December 10th, 2026, "yes"
 TIMEOUT = 600
 
 
@@ -848,7 +849,7 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
     for lib in unnamed_libraries(repo, base_rev, head, web, design):
         fails.append(f"scope: {tid} adds `{lib}`, a library the tech design doesn't name: use one it names, or ask")
     # lines
-    lines = sum((a or 0) + (d or 0) for a, d, p in rows if p not in std)
+    lines = sum((a or 0) + (d or 0) for a, d, p in rows if p not in std and p not in NOT_COUNTED)
     est = task["lines"]
     if lines > MAX_LINES:
         fails.append(f"lines: {lines} lines changed, tests included, past the {MAX_LINES} a pull request holds: cut "
