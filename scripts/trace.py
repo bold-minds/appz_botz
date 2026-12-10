@@ -48,9 +48,12 @@ Input formats:
   or a constraint with no action) is covered, in `scenarios`, by a line `- <id>: <why>` under `## Shown by the whole
   milestone` in any of those files (write-stories keeps it in `whole.md`) as well as by a scenario naming it.
 - Milestone design (the map): a `## Scenario → test` section, one line per scenario:
-  ``- `03-2` part `TestStoreCancel` `` (kind `part`, `attach` or `flow`; the last field is the test's name in the repo).
-- Repo: test files are those whose path has `test`, `tests`, `spec`, `e2e` or `flow(s)` as a word. A mapped test
-  is there when its name is a whole word in one, or a test file is named after it; that file carries the scenario id.
+  ``- `03-2` behavior `03-2` `` (kind `unit`, `behavior`, `e2e` or `chaos`; the last field is the test's name in the
+  repo: a behavior test is a Gherkin scenario in a `.feature` file named by its scenario id, `03-2`, a unit, e2e or
+  chaos test the name of its Go function or spec).
+- Repo: test files are those whose path has `test`, `tests`, `spec`, `e2e`, `flow(s)` or `feature(s)` as a word. A
+  mapped test is there when its name is a whole word in one, or a test file is named after it; that file carries the
+  scenario id.
 - Results: `go test -json` or `go test -v` output, or one passing test name per line (`PASS <name>` counts too).
 """
 import argparse
@@ -61,7 +64,8 @@ import sys
 
 ID_PAT = r"[A-Z][A-Z0-9]*-\d+|[A-Z]{1,3}\d+"
 SKIP_DIRS = {".git", "node_modules", "vendor", "dist", "build", "__pycache__", ".venv"}
-TEST_PATH = re.compile(r"(^|[/_.\-])(tests?|spec|specs|e2e|flows?)([/_.\-]|$)", re.I)
+TEST_PATH = re.compile(r"(^|[/_.\-])(tests?|spec|specs|e2e|flows?|features?)([/_.\-]|$)", re.I)
+TEST_KINDS = ("unit", "behavior", "e2e", "chaos")
 
 
 class InputError(Exception):
@@ -383,8 +387,8 @@ def parse_map(path, gap):
                     gap(f"{path}: map line not in the form - `03-2` part `TestName`: {line.strip()[:100]}")
                     continue
                 kind = m.group(3)
-                if kind not in ("part", "attach", "flow"):
-                    gap(f"{path}: `{m.group(1)}-{m.group(2)}` has kind `{kind}`, not part, attach or flow")
+                if kind not in TEST_KINDS:
+                    gap(f"{path}: `{m.group(1)}-{m.group(2)}` has kind `{kind}`, not unit, behavior, e2e or chaos")
                 rows.append({"key": (int(m.group(1)), int(m.group(2))), "label": f"{m.group(1)}-{m.group(2)}",
                              "kind": kind, "test": m.group(4).strip(), "file": path})
     if not found:

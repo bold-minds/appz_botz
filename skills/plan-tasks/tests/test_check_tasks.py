@@ -63,14 +63,14 @@ def reopen(root, rel, item):
 
 T = "case/tasks/data/tasks.md"
 T5_HEAD = "### T5: 02-1, 02-2: see what's in the box\n"
-BOX_1 = "`in-the-box: each item shows what it is and where it was found` in `e2e/in-the-box.spec.js`: 02-1"
-BOX_2 = "`in-the-box: the newest item is listed first` in `e2e/in-the-box.spec.js`: 02-2"
+BOX_1 = "`02-1` in `web/features/in-the-box.feature`: 02-1"
+BOX_2 = "`02-2` in `web/features/in-the-box.feature`: 02-2"
 E2E_BOX = ("`add-and-see: an item added with its photo is the first thing In the box shows` in "
-           "`e2e/journey-box.spec.js`: `add-and-see` through 01-1, 02-2; point 01-1, 02-2")
+           "`web/e2e/journey-box.spec.ts`: `add-and-see` through 01-1, 02-2; point 01-1, 02-2")
 E2E_DOWN = ("`add-and-see: after the server was down, the same person adds an item without a photo` in "
-            "`e2e/journey-down.spec.js`: `add-and-see` through 01-4, 01-2; point 01-4; recovers 01-4, (1), (a)")
+            "`web/e2e/journey-down.spec.ts`: `add-and-see` through 01-4, 01-2; point 01-4; recovers 01-4, (1), (a)")
 E2E_PHOTO = ("`add-and-see: after the photo can't be saved, the same person adds the item without it` in "
-             "`e2e/journey-photo.spec.js`: `add-and-see` through 01-1, 01-2; point 01-2; recovers (2), (b)")
+             "`web/e2e/journey-photo.spec.ts`: `add-and-see` through 01-1, 01-2; point 01-2; recovers (2), (b)")
 DOWN = "`add-and-see: after the server was down, the same person adds an item without a photo`"
 PHOTO = "`add-and-see: after the photo can't be saved, the same person adds the item without it`"
 FAILED = f"01-4: recovered by {DOWN}\n"
@@ -78,7 +78,8 @@ FAILED_ALL = (FAILED + f"- (1): recovered by {DOWN}\n- (a): recovered by {DOWN}\
               f"- (b): recovered by {PHOTO}\n")
 T2_HEAD = "### T2: 01-1, 01-2: add a found item\n"
 SHARES = "Shares: with and without a photo are the same add, route and keeping; only the photo's file differs\n"
-KEPT = "`kept-on-the-server: an item added on one phone is on the board on another phone`"
+KEPT = "`01-3` in `web/features/kept-on-the-server.feature`: 01-3"
+DOWN_TEST = "`01-4` in `web/features/server-down.feature`: 01-4"
 
 
 def brk(root, how):
@@ -95,7 +96,7 @@ def brk(root, how):
     if how == "task line missing":
         e("Lines: about 140\n", "")
     if how == "behavior test line not in form":
-        e("e2e/skeleton.spec.js`: skeleton", "e2e/skeleton.spec.js`")
+        e("web/features/skeleton.feature`: skeleton", "web/features/skeleton.feature`")
     if how == "components not in form":
         e("Components: `screens` in `Board`, `routes` in `Items program`\nLines: about 150",
           "Components: screens, routes\nLines: about 150")
@@ -127,34 +128,43 @@ def brk(root, how):
         e("- " + BOX_2 + "\n", "")
     if how == "scenario in two tasks":
         e("### T4: 01-4:", "### T4: 01-2, 01-4:")
-        e("Behavior tests:\n- `server-down", "Shares: both show the same thing\nBehavior tests:\n- `server-down")
-        e("in `e2e/server-down.spec.js`: 01-4\n", "in `e2e/server-down.spec.js`: 01-4\n- `again: an item added "
-          "without a photo` in `e2e/again.spec.js`: 01-2\n")
+        e("Behavior tests:\n- " + DOWN_TEST, "Shares: both show the same thing\nBehavior tests:\n- " + DOWN_TEST)
+        e(DOWN_TEST + "\n", DOWN_TEST + "\n- `01-2` in `web/features/server-down.feature`: 01-2\n")
     if how == "test for a scenario no story holds":
-        e("in `e2e/in-the-box.spec.js`: 02-2", "in `e2e/in-the-box.spec.js`: 03-1")
+        e(BOX_2, "`03-1` in `web/features/in-the-box.feature`: 03-1")
         e(T5_HEAD, "### T5: 02-1, 03-1: see what's in the box\n")
     if how == "heading naming what its tests don't prove":
         e("### T3: 01-3:", "### T3: 01-3, 01-4:")
         e("Behavior tests:\n- " + KEPT, "Shares: both show the same thing\nBehavior tests:\n- " + KEPT)
     if how == "skeleton test proves a scenario":
-        e("e2e/skeleton.spec.js`: skeleton", "e2e/skeleton.spec.js`: 01-1")
+        e("web/features/skeleton.feature`: skeleton", "web/features/skeleton.feature`: 01-1")
     if how == "task with no behavior test":
-        e("- `server-down: the board says so and keeps what was typed when the server doesn't answer` in "
-          "`e2e/server-down.spec.js`: 01-4\n", "")
+        e("- " + DOWN_TEST + "\n", "")
     if how == "test named in two tasks":
-        e("`server-down: the board says so and keeps what was typed when the server doesn't answer`",
-          KEPT)
+        e("- " + DOWN_TEST, "- `01-3` in `web/features/server-down.feature`: 01-3")
     if how == "test named twice in a task":
-        e("e2e/server-down.spec.js`: 01-4\n", "e2e/server-down.spec.js`: 01-4\n- `server-down: the board says so and "
-          "keeps what was typed when the server doesn't answer` in `e2e/server-down.spec.js`: 01-4\n")
+        e("- " + DOWN_TEST + "\n", "- " + DOWN_TEST + "\n- " + DOWN_TEST + "\n")
     if how == "a skeleton test for no one":
-        e("in `e2e/kept-on-the-server.spec.js`: 01-3", "in `e2e/kept-on-the-server.spec.js`: skeleton")
+        e(KEPT, "`01-3` in `web/features/kept-on-the-server.feature`: skeleton")
     if how == "red until, a form the contract dropped":
-        e("e2e/server-down.spec.js`: 01-4", "e2e/server-down.spec.js`: 01-4; red until T5")
+        e("web/features/server-down.feature`: 01-4", "web/features/server-down.feature`: 01-4; red until T5")
+    if how == "behavior test named the old way":
+        e(DOWN_TEST, "`server-down: the board says so and keeps what was typed when the server doesn't answer` in "
+          "`e2e/server-down.spec.js`: 01-4")
+    if how == "behavior test in a file that isn't a feature":
+        e(DOWN_TEST, "`01-4` in `web/features/server-down.ts`: 01-4")
+    if how == "behavior test named by a scenario it doesn't prove":
+        e(DOWN_TEST, "`01-3` in `web/features/server-down.feature`: 01-4")
+    if how == "feature file named by two tasks":
+        e(DOWN_TEST, "`01-4` in `web/features/kept-on-the-server.feature`: 01-4")
+    if how == "a task with two feature files":
+        e(BOX_2, "`02-2` in `web/features/newest-first.feature`: 02-2")
+    if how == "e2e test in a feature file":
+        e("`web/e2e/journey-box.spec.ts`", "`web/features/journey-box.feature`")
     if how == "e2e test named in two tasks":
         e("after the server was down, the same person adds an item without a photo", "an item added with its photo "
           "is the first thing In the box shows")
-        e("`e2e/journey-down.spec.js`", "`e2e/journey-box.spec.js`")
+        e("`web/e2e/journey-down.spec.ts`", "`web/e2e/journey-box.spec.ts`")
     if how == "flow with no e2e test":
         e("E2E tests:\n- " + E2E_BOX + "\n- " + E2E_DOWN + "\n- " + E2E_PHOTO + "\n", "")
         e("\n## Failures\n- " + FAILED_ALL, "")
@@ -257,13 +267,19 @@ ROWS = [  # (how, the kinds that must fail and no other)
     ("a later task a skeleton", {"tasks", "scenarios", "tests"}),
     ("tasks not in order", {"tasks", "waits"}),
     ("scenario in no task", {"scenarios"}),
-    ("scenario in two tasks", {"scenarios"}),
+    ("scenario in two tasks", {"scenarios", "tests"}),
     ("test for a scenario no story holds", {"scenarios"}),
     ("heading naming what its tests don't prove", {"scenarios"}),
     ("skeleton test proves a scenario", {"scenarios", "tests"}),
     ("task with no behavior test", {"tests", "scenarios"}),
-    ("test named in two tasks", {"tests"}),
+    ("test named in two tasks", {"tests", "scenarios"}),
     ("test named twice in a task", {"tests"}),
+    ("behavior test named the old way", {"tests"}),
+    ("behavior test in a file that isn't a feature", {"tests"}),
+    ("behavior test named by a scenario it doesn't prove", {"tests"}),
+    ("feature file named by two tasks", {"tests"}),
+    ("a task with two feature files", {"tests"}),
+    ("e2e test in a feature file", {"tests"}),
     ("a skeleton test for no one", {"tests", "scenarios"}),
     ("red until, a form the contract dropped", {"form", "tests", "scenarios"}),
     ("e2e test named in two tasks", {"tests", "e2e"}),
@@ -297,7 +313,7 @@ ROWS = [  # (how, the kinds that must fail and no other)
     ("proposal in decisions", {"decisions"}),
 ]
 
-PART_TEST = "`the list answers the newest item first` in `items/list_test.go`: 02-2"  # part 1's: the program's API
+PART_TEST = "`02-2, part 1 of 2` in `items/features/newest-first.feature`: 02-2"  # part 1's: the program's API
 SPLIT_1 = (T5_HEAD.replace("\n", ", part 1 of 2\n") + "Builds: the items program keeping and listing the items, newest "
            "first\n" + SHARES + "Behavior tests:\n- " + PART_TEST + "\nComponents: `routes` in `Items program`, `items` "
            "in `Items program`\nLines: about 90\nWaits on: T1, T2, T3\n\n")
@@ -326,8 +342,14 @@ SPLIT_ROWS = [  # (how, a line of the FAILs that must be there; None: no FAIL at
                     "E2E tests:\n- " + E2E_BOX + "\nComponents: `routes` in `Items program`, `items` in "
                     "`Items program`\nLines: about 90"),
      "tests: T5 lists e2e or chaos tests"),
-    (lambda r: edit(r, T, "`items/list_test.go`: 02-2", "`items/list_test.go`: 01-3"),
+    (lambda r: edit(r, T, "`items/features/newest-first.feature`: 02-2", "`items/features/newest-first.feature`: 01-3"),
      "scenarios: T5's heading names 02-1, 02-2 but its tests prove 01-3"),
+    (lambda r: edit(r, T, "`02-2, part 1 of 2`", "`02-2`"), "tests: `02-2` in `items/features/newest-first.feature`"),
+    (lambda r: edit(r, T, "`02-2, part 1 of 2`", "`02-2, part 2 of 2`"), "tests: `02-2, part 2 of 2` in "),
+    (lambda r: edit(r, T, BOX_1, "`02-1, part 2 of 2` in `web/features/in-the-box.feature`: 02-1"),
+     "tests: `02-1, part 2 of 2` in "),
+    (lambda r: edit(r, T, "`items/features/newest-first.feature`", "`web/features/in-the-box.feature`"),
+     "tests: `web/features/in-the-box.feature` is named by T5 and T6"),
     (lambda r: edit(r, T, "part 2 of 2", "part 3 of 3"),
      "tasks: the parts of `see what's in the box` are T5 part 1 of 2, T6 part 3 of 3"),
     (lambda r: edit(r, T, "Waits on: T1, T5\n", "Waits on: T1, T3\n"),
@@ -358,6 +380,12 @@ class CheckTasks(unittest.TestCase):
                 fails = self.run_check(how)
                 got = {f.split(":", 1)[0] for f in fails}
                 self.assertEqual(got, want, "\n".join(fails))
+
+    def test_old_form_message(self):
+        """An old-style behavior test line fails with a message that says the new form."""
+        fails = self.run_check("behavior test named the old way")
+        self.assertTrue(any("not a behavior test in the new form" in f and "`<path>.feature`" in f for f in fails),
+                        "\n".join(fails))
 
     def test_split_task(self):
         """A scenario split by the components it touches into parts passes; each way it can break fails with its own

@@ -30,8 +30,8 @@ Fails, each FAIL line starting with its kind:
   - form:       tasks.md not in the contract's form: `# Tasks: <app>, Milestone <N>: <name>`; `## Tasks` (`### T<n>:
                 skeleton`, `### T<n>: <NN>-<n>, …: <short name>` with `, part <k> of <m>` for a split task, or the
                 last stage's `### T<n>: e2e: <short name>`, each with `Builds:`, `Shares:` (only a task of two
-                scenarios), `Behavior tests:` (``- `<test>` in `<file>`: <NN>-<n> | skeleton``; scenario tasks and
-                each of their parts), `E2E tests:` (``- `<test>` in `<file>`: `<flow>` through <NN>-<n>, …; point
+                scenarios), `Behavior tests:` (``- `<NN>-<n>` in `<path>.feature`: <NN>-<n>``, the skeleton's ``- `skeleton`
+                in `features/skeleton.feature`: skeleton``; scenario tasks and each of their parts), `E2E tests:` (``- `<test>` in `<file>`: `<flow>` through <NN>-<n>, …; point
                 <NN>-<n>, …`` and, for a recovery journey, `; recovers <failure>, …`; e2e tasks), `Chaos tests:`
                 (``- `<test>` in `<file>`: <NN>-<n>``; e2e tasks), `Components:` (``- `<component>` in `<service>`
                 ``, …), `Lines: about <n>`, `Waits on:`); an optional `## Failures` (``- <failure>: recovered by
@@ -50,7 +50,10 @@ Fails, each FAIL line starting with its kind:
                 don't prove (a part before the last may prove some of them), or the skeleton's test proving a scenario;
   - tests:      a scenario task, or a part of a split one, with no behavior test of its own, or with e2e or chaos
                 tests; an e2e task with no e2e test or with behavior tests; a test named twice; the skeleton with a
-                test that isn't `skeleton`;
+                test that isn't `skeleton`; a behavior test not in the new form (a Gherkin scenario named by its
+                scenario id in a `.feature` file: the skeleton's `skeleton`, a split task's earlier part `<NN>-<n>,
+                part <k> of <m>`); a task with two feature files, or a feature file named by two tasks; an e2e or
+                chaos test in a `.feature` file;
   - failures:   an arrow of the milestone whose `Fails:` the tech design gives, missing from `## Failures`; Failures
                 listing an arrow the milestone lacks or the tech design gives no failure;
   - e2e:        a milestone with no final e2e task; a flow of the milestone with no e2e test; an e2e test for a flow
@@ -482,7 +485,7 @@ def check_scenarios(t, scen):
 def check_tests(t):
     """A scenario task writes behavior tests, each part of a split one its own, the final e2e task(s) write the e2e and
     chaos tests, and no test is named twice."""
-    fails, seen = [], {}
+    fails, seen, feature_of = [], {}, {}
     for x in t["tasks"]:
         if x["e2e_task"]:
             if "Behavior tests" in x["fields"]:
@@ -497,12 +500,34 @@ def check_tests(t):
             if not x["behavior"]:
                 fails.append(f"tests: {x['id']} has no behavior test of its own: each task, and each part of a split "
                              f"one, writes at least one at the level it builds")
+        files = []
         for b in x["behavior"]:
+            part = x["part"]
+            names = {f"{b['for']}, part {part[0]} of {part[1]}"} if part and part[0] < part[1] else {b["for"]}
+            if b["name"] not in names or not b["file"].endswith(".feature"):
+                fails.append(f"tests: `{b['name']}` in `{b['file']}` is not a behavior test in the new form: a Gherkin "
+                             f"scenario named by its scenario id, ``- `{b['for']}` in `<path>.feature`: {b['for']}`` "
+                             f"(a split task's earlier part: `{b['for']}, part <k> of <m>`), not a Go or Playwright "
+                             f"test's name")
+            if b["file"] not in files:
+                files.append(b["file"])
             if x["skeleton"] and b["for"] != "skeleton":
                 fails.append(f"tests: `{b['name']}` in the skeleton proves {b['for']}: the skeleton's test is for "
                              f"`skeleton`")
             if not x["skeleton"] and b["for"] == "skeleton":
                 fails.append(f"tests: `{b['name']}` in {x['id']} is for `skeleton`: only T1's is")
+        if len(files) > 1:
+            fails.append(f"tests: {x['id']} names {len(files)} feature files, {', '.join(f'`{f}`' for f in files)}: "
+                         f"one feature file per task")
+        for f in files:
+            if f in feature_of:
+                fails.append(f"tests: `{f}` is named by {feature_of[f]} and {x['id']}: a task never edits another "
+                             f"task's feature file")
+            feature_of.setdefault(f, x["id"])
+        for b in x["e2e"] + x["chaos"]:
+            if b["file"].endswith(".feature"):
+                fails.append(f"tests: `{b['name']}` in `{b['file']}`: an e2e or chaos test is code (a Go test with "
+                             f"`//go:build e2e`, or a Playwright test under `<web>/e2e/`), never a .feature file")
         for name in x["tests"]:
             if name in seen:
                 fails.append(f"tests: `{name}` is named in {seen[name]} and {x['id']}: one task writes each test")

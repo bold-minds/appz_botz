@@ -8,7 +8,7 @@ description: Plan one milestone's build, once per milestone after its plan is ap
 ## In
 - `<plan folder>/data/milestones.md`, from `plan-milestones`, approved: `plan-milestones`' `check-milestones.py --approved <plan folder>` prints `Approved: yes`. The milestone to plan: its number, a `## Milestone <N>:` with its `Flows:`, `Parts:` and `Arrows:`.
 - `<stories folder>/`, from `write-stories`, ready: its `finish.py` prints `Ready: yes` for the milestone (its stories pass `check-story.py` and `trace.py scenarios`, and nothing in its `decisions.md` is open). Scenario `<n>` of story `<NN>` is `<NN>-<n>`; each ends with the requirement ids it shows. A requirement in `whole.md` has no scenario, so no task.
-- `<system folder>/data/system.md` and its `api-<service>.md` files, from `design-system` and `design-api`, ready: its `finish.py` prints `Ready: yes`. Each `## Level 2: <service>` names its components (each with its job, `Owns:` rules ending with their ids, and `Interface:`) and its lettered arrows; `## How it's tested` names how its part, attach and flow tests are run (the part tests are the unit tests, the attach and flow tests the behavior tests); `## How it runs` says how the app installs and starts.
+- `<system folder>/data/system.md` and its `api-<service>.md` files, from `design-system` and `design-api`, ready: its `finish.py` prints `Ready: yes`. Each `## Level 2: <service>` names its components (each with its job, `Owns:` rules ending with their ids, and `Interface:`) and its lettered arrows; `## How it's tested` names how its unit, behavior and e2e tests are run, each with its tool (behavior tests run each scenario's Given/When/Then word for word: godog for Go, playwright-bdd for the site); `## How it runs` says how the app installs and starts.
 - `<requirements folder>/` and `<design folder>/round-<k>/`, the approved round: the checks read them, and `stands.md`'s `## Ruled out` terms.
 - The app's code, when there is any.
 - A folder to write in.
@@ -27,7 +27,7 @@ Written in `<folder>/data/`:
   ### T1: skeleton
   Builds: <what: the app installing and starting as the tech design says, the behavior-test setup ready, one behavior test passing>
   Behavior tests:
-  - `<test>` in `<file>`: skeleton
+  - `skeleton` in `<path>.feature`: skeleton
   Components: `<component>` in `<service>`, `<component>` in `<service>`
   Lines: about <n>
   Waits on: nothing
@@ -35,7 +35,7 @@ Written in `<folder>/data/`:
   ### T2: <NN>-<n>: <short name>
   Builds: <what>
   Behavior tests:
-  - `<test>` in `<file>`: <NN>-<n>
+  - `<NN>-<n>` in `<path>.feature`: <NN>-<n>
   Components: `<component>` in `<service>`
   Lines: about <n>
   Waits on: T1
@@ -44,8 +44,8 @@ Written in `<folder>/data/`:
   Builds: <what>
   Shares: <why the two share all their new code>
   Behavior tests:
-  - `<test>` in `<file>`: <NN>-<n>
-  - `<test>` in `<file>`: <NN>-<n>
+  - `<NN>-<n>` in `<path>.feature`: <NN>-<n>
+  - `<NN>-<n>` in `<path>.feature`: <NN>-<n>
   Components: `<component>` in `<service>`
   Lines: about <n>
   Waits on: T1, T2
@@ -53,7 +53,7 @@ Written in `<folder>/data/`:
   ### T4: <NN>-<n>: <short name>, part 1 of 2
   Builds: <what this part builds>
   Behavior tests:
-  - `<test>` in `<file>`: <NN>-<n>
+  - `<NN>-<n>, part 1 of 2` in `<path>.feature`: <NN>-<n>
   Components: `<component>` in `<service>`
   Lines: about <n>
   Waits on: T1, T2
@@ -61,7 +61,7 @@ Written in `<folder>/data/`:
   ### T5: <NN>-<n>: <short name>, part 2 of 2
   Builds: <what this part builds>
   Behavior tests:
-  - `<test>` in `<file>`: <NN>-<n>
+  - `<NN>-<n>` in `<path>.feature`: <NN>-<n>
   Components: `<component>` in `<service>`
   Lines: about <n>
   Waits on: T1, T4
@@ -84,7 +84,7 @@ Written in `<folder>/data/`:
   ## Defaults taken
   - <what was picked>: <why>
   ```
-  T1 is the skeleton; its one test proves the app opens at its address. Every other task is one scenario, in story order, its heading naming its id and a short name; two scenarios only when they share all their new code (nothing one builds is left for the other), both ids in the heading and a `Shares:` line saying why, and never more than two. A behavior test proves one scenario: `Behavior tests:` lists, per scenario of the heading, each test that proves it: its name as it will be in the repo, its file, and its scenario; a scenario has at least one, and no task or part is without one. A scenario is in exactly one task, or one split task's parts, the one that writes its behavior test. An e2e test travels one of the milestone's flows (its `Flows:` lines): a few scenarios in the order a person does them. The milestone ends with e2e task(s), `### T<n>: e2e: <short name>`, written last once the code exists, each waiting on every scenario task; one task more when the tests pass 300 lines (by flow, say). `E2E tests:` lists each test as its name, its file, the flow, the scenarios it travels (`through`, at least two, in order) and the ones that are its point (`point`, which no other e2e test has as its point; steps it only passes through for setup don't count). A flow has as many e2e tests as it needs, each a focused journey, never one big walk, and at least one. Every failure the inputs name is in `## Failures`: those a scenario shows, those the requirements name, each `Fails:` of the milestone's arrows in `system.md`, and each failure code of the `api-*.md` files. Its key is the scenario's `<NN>-<n>`, the arrow's mark in parentheses (`(1)`, `(a)`), or, for any other, its name in backticks. A recovery journey (`; recovers <failure>, <failure>`, as many as one journey's path covers) has the person hit the failure and still get on (back, retry, another choice), proving they are not stuck; `## Failures` lists each failure with `recovered by` that e2e test, or, when no way on exists, `no way on, asked in Q<n>`, a question to the owner in `decisions.md`. `Chaos tests:` only for a failure `## Failures` lists (a requirement or accepted proposal names it): its name, its file and the scenario. A task about 300 lines at most, tests included, is a single task; a scenario that needs more is split by the components it touches into parts, each heading ending `, part <k> of <m>`; each part lists at least one behavior test of its own, at the level it builds (for a program part, a test of the API or of the component's behavior through its interface, as "asking for the list returns what was saved"; for a site part, the page behavior it adds), and the last part lists the scenario's whole behavior test. A scenario task's, and each part's, tests are red before its code and green by its end; the e2e tasks' tests pass by theirs; none is ever left red outside its task. `Components:` the components of the tech design the task touches, each as `<component>` in `<service>`. `Lines:` the changed lines, tests included, at most 300; unit tests are never listed, they are written with the code. `Waits on:` the tasks before it whose code it builds on, T1 among them directly or through another; a part waits on the part before it. `## Defaults taken` only when something was picked that nobody stated.
+  T1 is the skeleton; its one test proves the app opens at its address. Every other task is one scenario, in story order, its heading naming its id and a short name; two scenarios only when they share all their new code (nothing one builds is left for the other), both ids in the heading and a `Shares:` line saying why, and never more than two. A behavior test is a Gherkin scenario that proves one scenario of the stories, named by that scenario's id: `Behavior tests:` lists, per scenario of the heading, ``- `<NN>-<n>` in `<path>.feature`: <NN>-<n>`` (the skeleton's is ``- `skeleton` in `<path>.feature`: skeleton``, a split task's earlier part's ``- `<NN>-<n>, part <k> of <m>` in …``); a scenario has at least one, and no task or part is without one. A task has one feature file and never edits another task's (no file is named by two tasks): the site's scenarios go under `web/features/` (the site's folder as the tech design names it), a Go program's in the folder that holds its godog runner. A Go or Playwright test's name in a code file is no behavior test's name. A scenario is in exactly one task, or one split task's parts, the one that writes its behavior test. An e2e test travels one of the milestone's flows (its `Flows:` lines): a few scenarios in the order a person does them. The milestone ends with e2e task(s), `### T<n>: e2e: <short name>`, written last once the code exists, each waiting on every scenario task; one task more when the tests pass 300 lines (by flow, say). An e2e or chaos test is code, never a `.feature` file (a Go test file with `//go:build e2e`, or a Playwright spec under `<web>/e2e/`): `E2E tests:` lists each test as its name (the Go function or the spec's title), its file, the flow, the scenarios it travels (`through`, at least two, in order) and the ones that are its point (`point`, which no other e2e test has as its point; steps it only passes through for setup don't count). A flow has as many e2e tests as it needs, each a focused journey, never one big walk, and at least one. Every failure the inputs name is in `## Failures`: those a scenario shows, those the requirements name, each `Fails:` of the milestone's arrows in `system.md`, and each failure code of the `api-*.md` files. Its key is the scenario's `<NN>-<n>`, the arrow's mark in parentheses (`(1)`, `(a)`), or, for any other, its name in backticks. A recovery journey (`; recovers <failure>, <failure>`, as many as one journey's path covers) has the person hit the failure and still get on (back, retry, another choice), proving they are not stuck; `## Failures` lists each failure with `recovered by` that e2e test, or, when no way on exists, `no way on, asked in Q<n>`, a question to the owner in `decisions.md`. `Chaos tests:` only for a failure `## Failures` lists (a requirement or accepted proposal names it): its name, its file and the scenario. A task about 300 lines at most, tests included, is a single task; a scenario that needs more is split by the components it touches into parts, each heading ending `, part <k> of <m>`; each part lists at least one behavior test of its own, at the level it builds (for a program part, a test of the API or of the component's behavior through its interface, as "asking for the list returns what was saved"; for a site part, the page behavior it adds), and the last part lists the scenario's whole behavior test. A scenario task's, and each part's, tests are red before its code and green by its end; the e2e tasks' tests pass by theirs; none is ever left red outside its task. `Components:` the components of the tech design the task touches, each as `<component>` in `<service>`. `Lines:` the changed lines, tests included, at most 300; unit tests are never listed, they are written with the code. `Waits on:` the tasks before it whose code it builds on, T1 among them directly or through another; a part waits on the part before it. `## Defaults taken` only when something was picked that nobody stated.
 - `tasks.html`: the page the owner reads and comments on, built by `scripts/tasks_page.py` from `tasks.md` and the stories: a simple ordered list of the tasks (the setup, then each scenario's task), each a chip linking to its card; each card with its scenarios in their own words, its behavior tests, its e2e and chaos tests (steps, the point of each marked), the components it touches and its size; then the failures and how the person gets on. No drawing.
 - `decisions.md` and `decide.html`: only when a choice that is hard to undo is left that nothing settles, a `### Q<n>` with a pick, in the form `decisions.py check` passes; otherwise neither is written.
 - When revising: `changes.md`, one line per comment, call and note, `- "<the words, or the call's line, as given>": <what changed>`.
@@ -109,8 +109,8 @@ Otherwise returned: the lines `scripts/finish.py` prints, as printed by its last
 - Does the app open at its address with the least that installs and starts it, as `## How it runs` says? That is the skeleton, and nothing else.
 - Is this scenario its own task? Two share one only when nothing one builds is left for the other, and the task says why.
 - Is each scenario proved by a behavior test that runs the real app, or real components together, with the tool the tech design names, and never by one component alone?
-- Does any scenario need a test the others don't: a failure, a limit, the same thing twice? Then it has its own test; never one from habit.
-- Did a requirement or an accepted proposal name a failure or a performance limit, in words to quote? If not, there is no chaos or performance test; if so, a chaos test is in the e2e task, a limit a variant of the scenario's test.
+- Does any scenario need a test the others don't: a failure, a limit, the same thing twice? Then the stories hold it as a scenario of its own, with its own id; a behavior test is one Gherkin scenario named by its id, never a second one for the same id.
+- Did a requirement or an accepted proposal name a failure or a performance limit, in words to quote? If not, there is no chaos or performance test; if so, a chaos test is in the e2e task, a limit a scenario of the stories.
 - Which components does this task's code touch, in the tech design's names? Do they hold only what the scenarios of this task need?
 - Is this estimate honest, tests and unit tests included? Can the task fit about 300 lines, or is it split by components, each part with a behavior test of its own and the whole in the last part?
 - Does each e2e test travel several behaviors in the order a person does them, with its own point no other journey has, and none walk the whole flow? Where could the person be stuck, and which journey shows they are not? Which failures do the requirements, the stories, the tech design's arrows and the APIs' failure codes name, and is each in `## Failures`? (The e2e tests come last, after the code, so they are not written red first.)
@@ -127,7 +127,7 @@ Otherwise returned: the lines `scripts/finish.py` prints, as printed by its last
 3. Revising: run `python3 decisions.py apply <folder>/data/decisions.md <folder>/calls.md "<date>"` when calls came back, and write each answer in where its question blocked. A `### <NN>-<n>` comment changes that scenario's test or task as its words say (its name, file or task); a `### T<n>` comment changes that task. A note is a comment on its card. One that asks rather than says changes nothing and is settled as a question (step 7). Keep every task's id and every task, test and line no comment or call touches as it was; change what they force elsewhere. Write `data/changes.md`, one line per comment, call and note, in `## Out`'s form.
 4. The skeleton, T1: what lets the app install and start as `## How it runs` says, the behavior-test setup the tech design's tools need, and one behavior test that opens the app at its address and passes. List the components it touches.
 5. One task per scenario, in story order (a story's scenarios in their order, stories in theirs). For each, in the tech design's words:
-   - the behavior tests that prove it, at least one per scenario: named as they will be in the repo, in the file where the tool's package keeps such tests, running the real app or the real components together; a failure or a limit a scenario shows is its own test; chaos or performance only as a variant a requirement asks for, quoting its words in the test's name;
+   - the behavior tests that prove it, at least one per scenario: a Gherkin scenario named by the scenario's id, in the task's one `.feature` file (the site's under `web/features/`, a Go program's in the folder holding its godog runner), running the real app or the real components together; a failure or a limit a scenario shows is its own scenario of the stories, so its own id; chaos or performance only as an e2e-stage chaos test a requirement asks for, quoting its words in the test's name;
    - the components of the tech design it touches, each in its service;
    - the changed lines, tests and unit tests included, honestly estimated; past 300, split it into parts by the components it touches, each part about 300 lines at most, each part listing a behavior test of its own at the level it builds and the last the scenario's whole;
    - what it waits on: the tasks before it whose code it builds on, and a part on the part before it. Every task builds on T1.
@@ -141,7 +141,7 @@ Otherwise returned: the lines `scripts/finish.py` prints, as printed by its last
     - `plan:`, `stories:`, `system:` the inputs' own: return the `Missing:` lines step 1 gives;
     - `tasks:` T1 the skeleton and no other, numbered in order, a split's parts `part 1 of <m>` to `part <m> of <m>`, one scenario a task, or two with a `Shares:` line;
     - `scenarios:` put each scenario in exactly one task, the heading naming the scenarios its tests prove;
-    - `tests:` give each task and each part of a split a behavior test of its own, never a test named twice;
+    - `tests:` give each task and each part of a split a behavior test of its own in the new form (``- `<NN>-<n>` in `<path>.feature`: <NN>-<n>``), one feature file a task, no file named by two tasks, never a test named twice, no e2e or chaos test in a `.feature` file;
     - `failures:` put each failure the tech design's arrows name in `## Failures`;
     - `e2e:` end the milestone with an e2e task, give each flow its journeys, none sharing a point, each failure a recovery journey or a question, chaos only for a listed failure;
     - `lines:` split a task over 300 into parts by its components, or ask (step 7);

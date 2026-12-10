@@ -518,6 +518,7 @@ class TestInputs(unittest.TestCase):
                                          "- `TestAddCountsOneMore` in `attach/add_and_show_test.go`: 01-1"))
         code, lines = inputs("scenario-skeleton-merged", go_test)
         self.assertEqual(lines, [
+            "Missing: case/tasks/data/tasks.md: plan-tasks' check passing; check-tasks.py prints FAILS: 2",
             "Missing: case/tasks/data/tasks.md: T2's behavior test `TestAddCountsOneMore` in "
             "`attach/add_and_show_test.go`: a Gherkin scenario named by its scenario, `01-1`, in a .feature file; "
             "plan-tasks names it"])

@@ -127,13 +127,13 @@ Design: screens.html#inbox
 
 MAP_1 = """# Milestone 1 design
 ## Scenario → test
-- `01-1` flow `send-and-read`
-- `01-2` attach `TestSendServerDown`
+- `01-1` behavior `01-1`
+- `01-2` e2e `TestSendServerDown`
 """
 
 MAP_2 = """# Milestone 2 design
 ## Scenario -> test
-- `02-1` flow `kept-after-restart`
+- `02-1` behavior `02-1`
 """
 
 TEST_GO = """package server
@@ -141,12 +141,12 @@ TEST_GO = """package server
 func TestSendServerDown(t *testing.T) {}
 """
 
-FLOW_1 = "#!/bin/sh\n# 01-1\necho send\n"
-FLOW_2 = "#!/bin/sh\n# 02-1\necho kept\n"
+FEATURE_1 = "Feature: send a message\n  Scenario: 01-1\n    Given a message\n    When I send it\n    Then I read it\n"
+FEATURE_2 = "Feature: kept after restart\n  Scenario: 02-1\n    Given a sent message\n    When the app restarts\n    Then the Inbox shows it\n"
 
 RESULTS = """{"Action":"pass","Test":"TestSendServerDown"}
-PASS send-and-read
-PASS kept-after-restart
+PASS TestFeatures/01-1
+PASS TestFeatures/02-1
 """
 
 
@@ -213,8 +213,8 @@ class Trace(unittest.TestCase):
             "system.md": DESIGN, "requirements.md": REQS, "milestones.md": MILESTONES,
             "stories/01-send-a-message.md": STORY_1, "stories/02-find-after-closing.md": STORY_2,
             "M1.design.md": MAP_1, "M2.design.md": MAP_2,
-            "repo/server/send_test.go": TEST_GO, "repo/flows/send-and-read.sh": FLOW_1,
-            "repo/flows/kept-after-restart.sh": FLOW_2, "repo/server/send.go": "package server\n",
+            "repo/server/send_test.go": TEST_GO, "repo/web/features/send.feature": FEATURE_1,
+            "repo/web/features/kept.feature": FEATURE_2, "repo/server/send.go": "package server\n",
             "results.txt": RESULTS,
         }
         self.write()
@@ -438,21 +438,33 @@ class Trace(unittest.TestCase):
 
     # Scenario -> test.
     def test_scenario_with_no_test(self):
-        self.change("M1.design.md", "- `01-2` attach `TestSendServerDown`\n", "")
+        self.change("M1.design.md", "- `01-2` e2e `TestSendServerDown`\n", "")
         self.assertGaps("tests", 1, "scenario 01-2 has no test")
 
     def test_scenario_with_two_tests(self):
-        self.change("M2.design.md", "- `02-1` flow `kept-after-restart`", "- `02-1` flow `kept-after-restart`\n- `2-1` part `TestSendServerDown`")
+        self.change("M2.design.md", "- `02-1` behavior `02-1`", "- `02-1` behavior `02-1`\n- `2-1` unit `TestSendServerDown`")
         self.assertGaps("tests", 2, "scenario 02-1 has 2 tests", "carries its scenario id 2-1")
 
-    def test_map_names_unknown_scenario_and_bad_kind(self):
-        self.change("M2.design.md", "- `02-1` flow `kept-after-restart`", "- `02-1` flow `kept-after-restart`\n- `05-1` unit `TestSendServerDown`")
-        self.assertGaps("tests", 3, "kind `unit`", "names scenario 05-1, which no story holds",
-                        "carries its scenario id 05-1")
+    def test_map_names_unknown_scenario(self):
+        self.change("M2.design.md", "- `02-1` behavior `02-1`", "- `02-1` behavior `02-1`\n- `05-1` chaos `TestSendServerDown`")
+        self.assertGaps("tests", 2, "names scenario 05-1, which no story holds", "carries its scenario id 05-1")
+
+    def test_old_kinds_are_refused(self):
+        """part, attach and flow were the kinds before behavior tests became Gherkin scenarios."""
+        self.change("M2.design.md", "- `02-1` behavior `02-1`", "- `02-1` behavior `02-1`\n- `05-1` part `TestSendServerDown`")
+        self.change("M1.design.md", "- `01-1` behavior `01-1`", "- `01-1` flow `01-1`")
+        self.change("M1.design.md", "- `01-2` e2e `TestSendServerDown`", "- `01-2` attach `TestSendServerDown`")
+        self.assertGaps("tests", 5, "kind `part`, not unit, behavior, e2e or chaos", "kind `flow`", "kind `attach`",
+                        "names scenario 05-1, which no story holds", "carries its scenario id 05-1")
+
+    def test_behavior_test_is_a_feature_file_scenario(self):
+        """A behavior test named by its scenario id is found in a .feature file, and must pass under that name."""
+        self.change("repo/web/features/send.feature", "Scenario: 01-1", "Scenario: 01-9")
+        self.assertGaps("tests", 1, "mapped test `01-1` for 01-1 is not in the repo")
 
     def test_malformed_map_line_and_missing_section(self):
         self.change("M2.design.md", "## Scenario -> test", "## Tests")
-        self.change("M1.design.md", "- `01-2` attach `TestSendServerDown`", "- 01-2: TestSendServerDown")
+        self.change("M1.design.md", "- `01-2` e2e `TestSendServerDown`", "- 01-2: TestSendServerDown")
         self.assertGaps("tests", 4, "has no `## Scenario → test` section", "map line not in the form",
                         "scenario 01-2 has no test", "scenario 02-1 has no test")
 
@@ -472,11 +484,11 @@ class Trace(unittest.TestCase):
         self.assertGaps("tests", 1, "carries its scenario id 01-2")
 
     def test_mapped_test_that_did_not_pass(self):
-        self.change("results.txt", "PASS kept-after-restart\n", "--- FAIL: kept-after-restart\n")
-        self.assertGaps("tests", 1, "`kept-after-restart` for 02-1 did not pass")
+        self.change("results.txt", "PASS TestFeatures/02-1\n", "--- FAIL: TestFeatures/02-1\n")
+        self.assertGaps("tests", 1, "`02-1` for 02-1 did not pass")
 
     def test_go_test_verbose_results(self):
-        self.files["results.txt"] = "=== RUN   TestSendServerDown\n--- PASS: TestSendServerDown (0.00s)\nok send-and-read\nPASS kept-after-restart\nPASS\n"
+        self.files["results.txt"] = "=== RUN   TestSendServerDown\n--- PASS: TestSendServerDown (0.00s)\nPASS TestFeatures/01-1\nPASS TestFeatures/02-1\nPASS\n"
         self.write()
         self.assertGaps("tests", 0)
 
@@ -490,7 +502,7 @@ class Trace(unittest.TestCase):
     def test_full_reports_each_stage(self):
         self.change("requirements.md", "From: round-1/screens.html#inbox\n", "")
         self.change("milestones.md", "| start | Milestone 1 |", "| start | N/A |")
-        self.change("M1.design.md", "- `01-2` attach `TestSendServerDown`\n", "")
+        self.change("M1.design.md", "- `01-2` e2e `TestSendServerDown`\n", "")
         code, out = self.run_trace("full")
         self.assertIn("GAP requirements:", out)
         self.assertIn("GAP milestones:", out)

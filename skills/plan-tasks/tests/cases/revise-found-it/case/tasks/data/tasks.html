@@ -114,7 +114,7 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   
   <h4>What it proves</h4>
   <p class="none">No scenario yet: the app is set up and opens at its address.</p>
-  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">skeleton: the board opens at its address</code><p class="tf"><span class="file">e2e/skeleton.spec.js</span><span class="for sc">the app opens</span></p></li></ul>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">skeleton</code><p class="tf"><span class="file">web/features/skeleton.feature</span><span class="for sc">the app opens</span></p></li></ul>
   
   <h4>Components it touches</h4>
   <p class="comps"><span class="comp"><span class="nm">screens</span><span class="in"> in Board</span></span><span class="comp"><span class="nm">routes</span><span class="in"> in Items program</span></span></p>
@@ -127,7 +127,7 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <p class="builds">Shares all their new code: with and without a photo are the same add, route and keeping; only the photo&#x27;s file differs</p>
   <h4>What it proves</h4>
   <ul class="proves"><li><span class="sid">01-1</span><p class="said">Given someone found &quot;Blue umbrella&quot; in &quot;Kitchen, by the fridge&quot;, When they add what it is, where they found it and a photo, Then the board shows the item with what it is, where it was found and its photo</p></li><li><span class="sid">01-2</span><p class="said">Given someone found &quot;Car keys on a red ring&quot; and can&#x27;t take a photo, When they add what it is and where they found it, Then the item is added without a photo</p></li></ul>
-  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">add-and-see: an item added with its photo is on the board with what it is, where it was found and its photo</code><p class="tf"><span class="file">e2e/add-and-see.spec.js</span><span class="for sc">01-1</span></p></li><li><code class="tn">add-without-photo: an item added without a photo is on the board without one</code><p class="tf"><span class="file">e2e/add-without-photo.spec.js</span><span class="for sc">01-2</span></p></li></ul>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">01-1</code><p class="tf"><span class="file">web/features/add-a-found-item.feature</span></p></li><li><code class="tn">01-2</code><p class="tf"><span class="file">web/features/add-a-found-item.feature</span></p></li></ul>
   
   <h4>Components it touches</h4>
   <p class="comps"><span class="comp"><span class="nm">screens</span><span class="in"> in Board</span></span><span class="comp"><span class="nm">items client</span><span class="in"> in Board</span></span><span class="comp"><span class="nm">routes</span><span class="in"> in Items program</span></span><span class="comp"><span class="nm">items</span><span class="in"> in Items program</span></span></p>
@@ -140,7 +140,7 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   
   <h4>What it proves</h4>
   <ul class="proves"><li><span class="sid">01-3</span><p class="said">Given &quot;Blue umbrella&quot; was added on one phone, When anyone in the office opens the board on their phone, Then it shows that item, kept on the office&#x27;s server</p></li></ul>
-  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">kept-on-the-server: an item added on one phone is on the board on another phone</code><p class="tf"><span class="file">e2e/kept-on-the-server.spec.js</span><span class="for sc">01-3</span></p></li></ul>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">01-3</code><p class="tf"><span class="file">web/features/kept-on-the-server.feature</span></p></li></ul>
   
   <h4>Components it touches</h4>
   <p class="comps"><span class="comp"><span class="nm">routes</span><span class="in"> in Items program</span></span><span class="comp"><span class="nm">items</span><span class="in"> in Items program</span></span></p>
@@ -153,7 +153,7 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   
   <h4>What it proves</h4>
   <ul class="proves"><li><span class="sid">01-4</span><p class="said">Given the board can&#x27;t reach the office&#x27;s server as someone adds &quot;Blue umbrella&quot;, When they choose &quot;Add to the board&quot;, Then the item isn&#x27;t added and the board says so, so they can add it again</p></li></ul>
-  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">server-down: the board says so and keeps what was typed when the server doesn&#x27;t answer</code><p class="tf"><span class="file">e2e/server-down.spec.js</span><span class="for sc">01-4</span></p></li></ul>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">01-4</code><p class="tf"><span class="file">web/features/server-down.feature</span></p></li></ul>
   
   <h4>Components it touches</h4>
   <p class="comps"><span class="comp"><span class="nm">screens</span><span class="in"> in Board</span></span><span class="comp"><span class="nm">items client</span><span class="in"> in Board</span></span></p>
@@ -166,7 +166,7 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <p class="builds">Shares all their new code: what each item shows and the order they come in are one list, read and drawn once</p>
   <h4>What it proves</h4>
   <ul class="proves"><li><span class="sid">02-1</span><p class="said">Given the box holds &quot;Blue umbrella&quot; and &quot;Car keys on a red ring&quot;, When anyone opens the board, Then In the box shows each item with what it is and where it was found</p></li><li><span class="sid">02-2</span><p class="said">Given &quot;Grey wool scarf&quot; was added after &quot;Blue umbrella&quot;, When anyone opens the board, Then &quot;Grey wool scarf&quot; is listed first</p></li></ul>
-  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">in-the-box: each item shows what it is and where it was found</code><p class="tf"><span class="file">e2e/in-the-box.spec.js</span><span class="for sc">02-1</span></p></li><li><code class="tn">in-the-box: the newest item is listed first</code><p class="tf"><span class="file">e2e/in-the-box.spec.js</span><span class="for sc">02-2</span></p></li></ul>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">02-1</code><p class="tf"><span class="file">web/features/in-the-box.feature</span></p></li><li><code class="tn">02-2</code><p class="tf"><span class="file">web/features/in-the-box.feature</span></p></li></ul>
   
   <h4>Components it touches</h4>
   <p class="comps"><span class="comp"><span class="nm">screens</span><span class="in"> in Board</span></span><span class="comp"><span class="nm">items client</span><span class="in"> in Board</span></span><span class="comp"><span class="nm">routes</span><span class="in"> in Items program</span></span><span class="comp"><span class="nm">items</span><span class="in"> in Items program</span></span></p>
@@ -180,7 +180,7 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <h4>What it proves</h4>
   <p class="none">No scenario of its own: the journeys across them, written last.</p>
   
-  <h4>E2E tests it writes (the point of each underlined)</h4><ul class="tests"><li><code class="tn">add-and-see: an item added with its photo is the first thing In the box shows</code><p class="tf"><span class="file">e2e/journey-box.spec.js</span><span class="for sc">add-and-see</span></p><p class="tf"><span class="pt">01-1</span> → <span class="pt">02-2</span></p></li><li><code class="tn">add-and-see: after the server was down, the same person adds an item without a photo</code><p class="tf"><span class="file">e2e/journey-down.spec.js</span><span class="for sc">add-and-see</span><span class="for red">recovers 01-4, (1), (a)</span></p><p class="tf"><span class="pt">01-4</span> → <span class="st">01-2</span></p></li><li><code class="tn">add-and-see: after the photo can&#x27;t be saved, the same person adds the item without it</code><p class="tf"><span class="file">e2e/journey-photo.spec.js</span><span class="for sc">add-and-see</span><span class="for red">recovers (2), (b)</span></p><p class="tf"><span class="st">01-1</span> → <span class="pt">01-2</span></p></li></ul>
+  <h4>E2E tests it writes (the point of each underlined)</h4><ul class="tests"><li><code class="tn">add-and-see: an item added with its photo is the first thing In the box shows</code><p class="tf"><span class="file">web/e2e/journey-box.spec.ts</span><span class="for sc">add-and-see</span></p><p class="tf"><span class="pt">01-1</span> → <span class="pt">02-2</span></p></li><li><code class="tn">add-and-see: after the server was down, the same person adds an item without a photo</code><p class="tf"><span class="file">web/e2e/journey-down.spec.ts</span><span class="for sc">add-and-see</span><span class="for red">recovers 01-4, (1), (a)</span></p><p class="tf"><span class="pt">01-4</span> → <span class="st">01-2</span></p></li><li><code class="tn">add-and-see: after the photo can&#x27;t be saved, the same person adds the item without it</code><p class="tf"><span class="file">web/e2e/journey-photo.spec.ts</span><span class="for sc">add-and-see</span><span class="for red">recovers (2), (b)</span></p><p class="tf"><span class="st">01-1</span> → <span class="pt">01-2</span></p></li></ul>
   <h4>Components it touches</h4>
   <p class="comps"><span class="comp"><span class="nm">screens</span><span class="in"> in Board</span></span><span class="comp"><span class="nm">routes</span><span class="in"> in Items program</span></span></p>
   <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a><a class="tid" href="#t2">T2</a><a class="tid" href="#t3">T3</a><a class="tid" href="#t4">T4</a><a class="tid" href="#t5">T5</a></dd></div></dl>

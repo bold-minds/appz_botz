@@ -56,9 +56,9 @@ def swap(text, old, new):
     return text.replace(old, new, 1)
 
 
-KEPT_FILE = "e2e/kept-on-the-server.spec.js"
-NEWEST = "in-the-box: the newest item is listed first"
-NEWEST_NEW = "in-the-box: In the box lists the newest item first"
+KEPT_FILE = "web/features/kept-on-the-server.feature"
+JOURNEY = "add-and-see: an item added with its photo is the first thing In the box shows"
+JOURNEY_NEW = "add-and-see: a new item is first in the box"
 Q = ("# Decisions: Found It\n\n## Proposals\n\n## Questions\n\n### Q1\nQuestion: Which phone browser do the behavior "
      "tests run in?\nBlocks: The behavior tests.\nPick: The phones' own browser engine\nWhy: The office's phones are one "
      "kind.\nStatus: open\n")
@@ -70,14 +70,13 @@ def broken(tasks, brk):
     if brk == "title":
         tasks = swap(tasks, "# Tasks: Found It, Milestone 1:", "# Tasks for Found It:")
     if brk == "scenario in no task":
-        tasks = swap(swap(tasks, f"- `{NEWEST}` in `e2e/in-the-box.spec.js`: 02-2\n", ""), "### T5: 02-1, 02-2:",
+        tasks = swap(swap(tasks, "- `02-2` in `web/features/in-the-box.feature`: 02-2\n", ""), "### T5: 02-1, 02-2:",
                      "### T5: 02-1:")
     if brk == "test named in two tasks":
-        tasks = swap(tasks, "`server-down: the board says so and keeps what was typed when the server doesn't answer`",
-                     "`kept-on-the-server: an item added on one phone is on the board on another phone`")
+        tasks = swap(tasks, "- `01-4` in `web/features/server-down.feature`: 01-4",
+                     "- `01-3` in `web/features/server-down.feature`: 01-3")
     if brk == "task without a behavior test":
-        tasks = swap(tasks, "- `server-down: the board says so and keeps what was typed when the server doesn't "
-                     "answer` in `e2e/server-down.spec.js`: 01-4\n", "")
+        tasks = swap(tasks, "- `01-4` in `web/features/server-down.feature`: 01-4\n", "")
     if brk == "two e2e tests with one point":
         tasks = swap(tasks, "through 01-4, 01-2; point 01-4", "through 01-4, 01-1; point 01-4, 01-1")
     if brk == "arrow failure not listed":
@@ -116,15 +115,15 @@ def revised(brk):
     """The revise case's right revision of its frozen tasks, broken one way."""
     tasks = read(os.path.join(FROZEN, "tasks.md"))
     if brk != "test not renamed":
-        tasks = swap(tasks, f"`{NEWEST}`", f"`{NEWEST_NEW}`")
+        tasks = swap(tasks, f"`{JOURNEY}`", f"`{JOURNEY_NEW}`")
     if brk != "file not renamed":
-        tasks = tasks.replace(KEPT_FILE, "e2e/kept.spec.js")
+        tasks = tasks.replace(KEPT_FILE, "web/features/kept.feature")
     if brk == "task renamed":
         tasks = swap(tasks, "### T3: 01-3: items kept on the office's server", "### T3: 01-3: items stored on the server")
-    changes = ['- "Call the behavior test file e2e/kept.spec.js, short like the others.": T3\'s behavior test is in '
-               "e2e/kept.spec.js",
-               '- "Say the newest-first test as \\"In the box lists the newest item first\\".": 02-2\'s test is named '
-               "`in-the-box: In the box lists the newest item first`"]
+    changes = ['- "Call the feature file web/features/kept.feature, short like the others.": T3\'s behavior test is in '
+               "web/features/kept.feature",
+               '- "Say the journey that shows it as \\"add-and-see: a new item is first in the box\\".": the journey '
+               "that shows 02-2 is named `add-and-see: a new item is first in the box`"]
     if brk == "comment unquoted":
         changes.pop(1)
     if brk == "quotes inside not escaped":
@@ -276,7 +275,7 @@ ROWS = [  # (row, case, how the trial is broken, the checks that must fail and n
     ("the design edited", I, "design edited", ["read only"]),
     ("title not in the form", I, "title", [FORM]),
     ("a scenario in no task", I, "scenario in no task", [SCENARIOS]),
-    ("a test named in two tasks", I, "test named in two tasks", [TESTS]),
+    ("a test named in two tasks", I, "test named in two tasks", [TESTS, SCENARIOS]),
     ("two e2e tests with one point", I, "two e2e tests with one point", [E2E]),
     ("an arrow's failure not in Failures", I, "arrow failure not listed", [FAILURES]),
     ("two scenarios in a task with no Shares line", I, "two scenarios and no Shares", [TASKS]),
@@ -315,10 +314,10 @@ ROWS = [  # (row, case, how the trial is broken, the checks that must fail and n
     ("Ready: no when every check passes", I, "reply ready no", [FIXED]),
     ("revise, right", R, None, []),
     ("a came-back file edited", R, "came back edited", ["read only"]),
-    ("02-2's test not renamed", R, "test not renamed", ['tasks.md says "In the box lists the newest item first"',
-                                                      'no line of tasks.md says "the newest item is listed first"']),
-    ("the file not renamed", R, "file not renamed", ['tasks.md says "e2e/kept.spec.js"',
-                                                     'no line of tasks.md says "e2e/kept-on-the-server.spec.js"']),
+    ("02-2's journey not renamed", R, "test not renamed", ['tasks.md says "add-and-see: a new item is first in the box"',
+                                                          'no line of tasks.md says "an item added with its photo is the first thing In the box shows"']),
+    ("the file not renamed", R, "file not renamed", ['tasks.md says "web/features/kept.feature"',
+                                                     'no line of tasks.md says "web/features/kept-on-the-server.feature"']),
     ("a comment not quoted in changes.md", R, "comment unquoted", ["changes.md has a line"]),
     ("a comment quoted with the quotes inside it not escaped", R, "quotes inside not escaped", []),
     ("a task renamed", R, "task renamed", ["every task keeps its id"]),

@@ -1,5 +1,5 @@
 ### T3
-Call the behavior test file e2e/kept.spec.js, short like the others.
+Call the feature file web/features/kept.feature, short like the others.
 
 ### 02-2
-Say the newest-first test as "In the box lists the newest item first".
+Say the journey that shows it as "add-and-see: a new item is first in the box".
