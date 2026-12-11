@@ -28,6 +28,10 @@ jobs:
         with:
           python-version: "3.12"
 
+      # write-pr signs its GitHub App tokens with PyJWT; its tests make a throwaway key with cryptography.
+      - name: Python packages
+        run: python3 -m pip install --quiet "PyJWT==2.10.1" "cryptography==46.0.3"
+
       # write-code's fixtures are Go 1.26 modules; its standard needs Go, Node 22, Task and golangci-lint.
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
