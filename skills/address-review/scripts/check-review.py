@@ -8,8 +8,8 @@ Usage: python3 check-review.py <tasks folder> T<n> <plan folder> <N> <stories fo
        python3 check-review.py <the first eleven> --staff
   (the first ten are write-code's arguments; then the app's GitHub repository, the git repository holding the skills
   write-code, plan-tasks and design-system as skills/<name>/, and the file of review feedback given in chat, if any.
-  --staff: the round is staff-review's findings, not the owner's comments; it takes no skills repo (none is changed:
-  the skills these scripts sit among are read) and no chat)
+  --staff: the round is staff-review's findings (<tasks folder>/T<n>/staff/findings.md), not the owner's comments;
+  it takes no skills repo (none is changed: the skills these scripts sit among are read) and no chat)
 
 Reads the latest round of its kind (the owner's, or with --staff the findings'), <tasks folder>/T<n>/review-<r>/
 (review.json, written by read-review.py; review.md, its blocks filled), <tasks folder>/T<n>/fixes.md, comments.md,
@@ -32,7 +32,11 @@ Prints each FAIL, one per broken fact, each starting with its kind, then `FAILS:
            a use task folder (references/tests/<area>/<n>/) whose grade.py doesn't print `FAILS: 0` on good/ and more
            on bad/, or whose rule's line in references/<area>.md is the same at the commit's parent; a
            `<file>::<Class>.<method>` unit test that doesn't pass at the commit or doesn't fail at its parent with
-           the commit's test files added
+           the commit's test files added. A skill change is the owner's to review: no pull request on the skills
+           repo's GitHub repository (its origin) from skills/<app>-t<n>-r<round>, or the commit not one of its
+           commits, or on the skills repo's main while it is unmerged; its body without the comment quoted
+           (`> <comment>`); the Reply not linking it; the signed-in gh user not its assignee or, with an App, not
+           asked to review it
   slip:    a slip of the owner's comment whose cause the log already holds as a slip, with no commit making it a test
            case (a one-off slip and a finding's slip take none)
   fixes:   a fix with no line ``- `<key>`: …`` in T<n>/fixes.md, or a line there for no fix; fixes.md not on the
@@ -43,9 +47,11 @@ Prints each FAIL, one per broken fact, each starting with its kind, then `FAILS:
            pr-changes.md without a line `- "<comments.md's line>": …` for each
   replies: a comment without exactly one reply carrying its marker (`<!-- address-review: <key> -->`); a line
            comment's reply, or a chat item's that names a thread, not in that thread; another's not a comment on the
-           pull request quoting it; with an App configured, a reply not by the App
+           pull request quoting it; with an App configured, a reply not by the App. With --staff: a finding's reply on
+           the pull request at all (it is recorded in review.md's Reply, never posted)
   later:   a later's reply naming no issue `#<n>`, or that issue not there, not in the task issue's milestone, or not
-           carrying the comment's marker
+           carrying the comment's marker; with --staff, no issue carrying the finding's marker, or one in another
+           milestone
   checks:  the checks on the pull request's head: none, one not finished, or one that didn't pass
   log:     <tasks folder>/reviews.md without exactly one line per comment of the round, in the form
            `- T<n> #<pr> r<round> <key>: "<comment>" → <kind> → <cause> → <change> → <result>`
@@ -88,6 +94,9 @@ STAFF = re.compile(r"<!-- staff-review: (\d+) -->")
 STAFF_REVIEW = "<!-- staff-review: review -->"
 # a chat item's <where> naming the line-comment thread it answers
 THREAD = re.compile(r"^(?:thread |line-)(\d+)$")
+# a GitHub remote's URL, https or ssh
+GITHUB = re.compile(r"github\.com[:/]([^/\s]+)/([^/\s]+?)(?:\.git)?/?$")
+CHECK_STAFF = os.path.join(SKILLS, "staff-review", "scripts", "check-staff.py")
 
 
 def staff_marker(k):
@@ -176,6 +185,41 @@ class GitHub:
         """Every comment on the pull request: (line comments, reviews, conversation comments)."""
         return (self.pages(f"/pulls/{number}/comments"), self.pages(f"/pulls/{number}/reviews"),
                 self.pages(f"/issues/{number}/comments"))
+
+
+def me():
+    """The signed-in gh user, read without the App's token: the owner who reviews."""
+    p = subprocess.run(["gh", "api", "/user"], capture_output=True, text=True)
+    if p.returncode != 0:
+        raise GitHubError(((p.stderr or p.stdout).strip().splitlines() or ["gh failed"])[0][:200])
+    return json.loads(p.stdout)["login"]
+
+
+def skills_github(skills):
+    """The skills repo's GitHub repository, `<owner>/<name>`, from its origin's URL as configured; None without one."""
+    m = GITHUB.search(git(skills, "config", "--get", "remote.origin.url")[1].strip())
+    return f"{m.group(1)}/{m.group(2)}" if m else None
+
+
+def skills_branch(a, r):
+    """The skills repo's branch for round r's skill changes: skills/<the app's repository name>-t<n>-r<r>."""
+    return f"skills/{a[10].split('/')[1].lower()}-{a[1].lower()}-r{r}"
+
+
+def skills_pr(gh, branch):
+    """The skills repo's pull request from the branch, open, closed or merged; None when there is none."""
+    got = gh.get(f"/pulls?state=all&head={gh.repo.split('/')[0]}:{branch}") or []
+    return got[0] if got else None
+
+
+def on_main(skills, sha):
+    return git(skills, "merge-base", "--is-ancestor", sha, "refs/heads/main")[0] == 0
+
+
+def staff_issue(gh, key):
+    """The issue a later finding opened, found by its marker; None when there is none."""
+    return next((i["number"] for i in gh.pages("/issues?state=all")
+                 if marker(key) in (i.get("body") or "") and "pull_request" not in i), None)
 
 
 def is_bot(user, bot):
@@ -382,7 +426,7 @@ def pre_post(a, s, gh=None):
         if k not in keys:
             fails.append(f"form: review.md has `## {k}`, a comment the round doesn't hold")
     log = read(os.path.join(tasks, "reviews.md")) or ""
-    any_fix = False
+    any_fix, proposed = False, []
     for c in comments:
         b = s["blocks"].get(c["key"])
         if b is None:
@@ -442,6 +486,10 @@ def pre_post(a, s, gh=None):
             if not b.get("Test"):
                 fails.append(f"form: `{k}`'s Change {change[:7]} has no `Test:`")
             fails += changed(skills, k, c["text"], change, skill, b.get("Test"))
+            if git(skills, "rev-parse", "-q", "--verify", f"{change}^{{commit}}")[0] == 0:
+                proposed.append((k, c["text"], change, b.get("Reply", "")))
+    if proposed:
+        fails += skill_prs(a, s, proposed)
     # fixes.md: the code fixes for write-code's revise
     fx = read(os.path.join(tasks, tid, "fixes.md"))
     fixes = [c["key"] for c in comments if s["blocks"].get(c["key"], {}).get("Kind") == "fix"]
@@ -520,6 +568,46 @@ def changed(skills, key, text, sha, skill, test):
     return fails
 
 
+def skill_prs(a, s, proposed):
+    """Each skill change a pull request on the skills repo for the owner to review, never a commit on its main:
+    [(key, comment, commit, Reply)] -> FAILs."""
+    skills, branch = a[11], skills_branch(a, s["r"])
+    name = skills_github(skills)
+    if name is None:
+        return [f"change: the skills repo's origin isn't on GitHub, where its changes go as pull requests"]
+    try:
+        gs = GitHub(name)
+        pr = skills_pr(gs, branch)
+        if pr is None:
+            return [f"change: `{k}`'s commit {sha[:7]} is on no pull request of {name} from {branch}: push the "
+                    f"branch and run open-skills-pr.py" for k, _, sha, _ in proposed]
+        commits = {x["sha"] for x in gs.pages(f"/pulls/{pr['number']}/commits")}
+        owner = me()
+        assigned = [u["login"] for u in (gs.get(f"/issues/{pr['number']}") or {}).get("assignees", [])]
+        asked = any(e.get("event") == "review_requested" and (e.get("requested_reviewer") or {}).get("login") == owner
+                    for e in gs.pages(f"/issues/{pr['number']}/events"))
+    except GitHubError as e:
+        return [f"change: can't read {name}'s pull request from {branch}: {e}"]
+    fails, body, url = [], [l.rstrip() for l in (pr.get("body") or "").splitlines()], pr["html_url"]
+    for k, text, sha, reply in proposed:
+        full = git(skills, "rev-parse", f"{sha}^{{commit}}")[1].strip()
+        if full not in commits:
+            fails.append(f"change: `{k}`'s commit {sha[:7]} isn't one of {name} #{pr['number']}'s commits")
+        if not pr.get("merged_at") and on_main(skills, full):
+            fails.append(f"change: `{k}`'s commit {sha[:7]} is on the skills repo's main: a skill change goes to the "
+                         f"owner as a pull request")
+        if f"> {text}" not in body:
+            fails.append(f"change: {name} #{pr['number']} doesn't quote `{k}`'s comment word for word")
+        if url not in reply:
+            fails.append(f"change: `{k}`'s Reply doesn't link the skills pull request {url}")
+    if owner not in assigned:
+        fails.append(f"change: {name} #{pr['number']} isn't assigned to {owner}")
+    if gs.bot and not asked:
+        fails.append(f"change: {owner}'s review of {name} #{pr['number']} isn't requested")
+    s["skills_pr"] = url
+    return fails
+
+
 def posted(a, s):
     """The facts after posting: replies, later, checks."""
     gh, pr = s["gh"], s["pr"]
@@ -530,6 +618,21 @@ def posted(a, s):
     for c in s["data"]["comments"]:
         k, b = c["key"], s["blocks"].get(c["key"], {})
         mine = got.get(k, [])
+        if a[13]:  # a finding's reply is recorded in review.md, never posted; a later's issue is found by its marker
+            if mine:
+                fails.append(f"replies: `{k}`'s reply is on the pull request: a finding's reply stays in review.md")
+            if b.get("Kind") == "later":
+                n = staff_issue(gh, k)
+                if n is None:
+                    fails.append(f"later: `{k}` has no issue carrying its marker")
+                    continue
+                c["issue"] = n
+                if milestone is None:
+                    t = task_issue(a[0], a[1])
+                    milestone = ((gh.get(f"/issues/{t}") or {}).get("milestone") or {}).get("number") if t else None
+                if ((gh.get(f"/issues/{n}") or {}).get("milestone") or {}).get("number") != milestone:
+                    fails.append(f"later: `{k}`'s issue #{n} isn't in the task issue's milestone")
+            continue
         if len(mine) != 1:
             fails.append(f"replies: `{k}` has {len(mine)} replies, not one")
             continue

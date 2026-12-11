@@ -16,6 +16,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 POST = os.path.join(HERE, "..", "scripts", "post-review.py")
 CHECK = os.path.join(HERE, "..", "scripts", "check-review.py")
+OPEN_SKILLS = os.path.join(HERE, "..", "scripts", "open-skills-pr.py")
 sys.path.insert(0, HERE)
 import setup  # noqa: E402
 
@@ -120,6 +121,11 @@ class PostReview(unittest.TestCase):
         os.remove(os.path.join(self.dir, "gh.log"))
         app = fake_app.FakeApp(self.dir)
         self.addCleanup(app.close)
+        # the skills pull request, opened with no App, now asks the owner to review it, as the App
+        code, out = self.run_(OPEN_SKILLS, app.env())
+        self.assertEqual(out, [f"Skills PR: {setup.SKILLS_PR}", "FAILS: 0"])
+        self.assertIn(("POST", "/repos/acme/skills/pulls/1/requested_reviewers", fake_app.TOKEN),
+                      [(c["method"], c["path"], c["token"]) for c in self.writes()])
         code, out = self.run_(POST, app.env())
         self.assertEqual(code, 0, out)
         self.assertEqual(out[0], "Replies: 5 posted, 0 there already")

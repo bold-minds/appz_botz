@@ -11,10 +11,11 @@ to the trial's origin, the fake gh on PATH), with GitHub's state seeded from fix
 passing check on whatever the branch's head is.
 A right trial runs brief.py, puts the reviewer's answer (fixtures/findings.md, on the pull request's head: a finding on
 a line of the diff, one on a file, one on a line outside the diff, one on the change as a whole) in staff/findings.md,
-runs post-findings.py, then address-review --staff: read-review.py, review.md filled (fixtures/blocks.json: a one-off
-slip and an upstream gap asked, both fixes, a later and a question), write-code's revise (its tests' setup.revise),
-write-pr's revise (address-review's fixtures/right/pr.md) and its finish.py, push-as-app.py --force, open-pr.py,
-post-review.py and finish.py; then open-pr.py --ready. `app`, a running fake App (write-pr's fake_app.FakeApp), makes
+then address-review --staff: read-review.py (from findings.md; nothing on the pull request), review.md filled
+(fixtures/blocks.json: a one-off slip and an upstream gap asked, both fixes, a later and a question), write-code's
+revise (its tests' setup.revise), write-pr's revise (address-review's fixtures/right/pr.md, then the staff line and
+its question, SUMMARY) and its finish.py, push-as-app.py --force, open-pr.py, post-review.py (no reply posted; the
+later's issue) and finish.py; then open-pr.py --ready. `app`, a running fake App (write-pr's fake_app.FakeApp), makes
 every GitHub write the App's.
 """
 import importlib.util
@@ -31,6 +32,10 @@ SKILLS = os.path.join(HERE, "..", "..")
 ADDRESS = os.path.join(SKILLS, "address-review")
 WRITE_PR = os.path.join(SKILLS, "write-pr")
 REPO = "acme/tally"
+# write-pr's staff line for the right trial's round, and its one question for the owner
+SUMMARY = ("Staff review: 4 findings, 2 fixed, 1 kept as is, 1 later.\n- The usage words now sit in a JSON file the "
+           "commands embed. Should the tech design say where an app's words live? Pick: yes, in data files the code "
+           "reads.\n")
 
 
 def load(name, path):
@@ -98,13 +103,13 @@ def right(trial, app=None):
     e = case(trial)
     script(trial, "brief.py", e)
     answer(trial)
-    script(trial, "post-findings.py", e, app=app)
     address(trial, "read-review.py", e, app=app)
     folder = os.path.join(trial, "case", "tasks", "T2")
     rounds = sorted(d for d in os.listdir(folder) if d.startswith("review-"))
     ar.fill(os.path.join(folder, rounds[-1], "review.md"), json.loads(read(os.path.join(FIX, "blocks.json"))))
     wc.revise(trial, e, keys={"key1": "staff-1", "key2": "staff-2"})
-    write(os.path.join(folder, "pr.md"), read(os.path.join(ADDRESS, "tests", "fixtures", "right", "pr.md")))
+    write(os.path.join(folder, "pr.md"), read(os.path.join(ADDRESS, "tests", "fixtures", "right", "pr.md")).rstrip("\n")
+          + "\n\n" + SUMMARY)
     write(os.path.join(folder, "pr-changes.md"), "".join(
         f'- "{l}": {"the What says what changed" if l.startswith(("staff-1", "staff-2")) else "nothing in the text changed; it waits or asks"}\n'
         for l in read(os.path.join(folder, "comments.md")).splitlines() if l.strip()))

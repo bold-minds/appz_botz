@@ -32,9 +32,12 @@ class Finish(unittest.TestCase):
         lines = self.finish()
         self.assertEqual(lines, [
             "PR: https://github.com/acme/tally/pull/40",
-            "Review: 500 by dana, 4 findings: 1 on their lines, 3 in the body",
+            "Findings: case/tasks/T2/staff/findings.md: 4 findings",
             "Round: case/tasks/T2/review-1: 2 fix, 1 question, 0 owner's call, 1 later",
-            "Replies: 4 of 4", "Head: 4f1caf70364c -> 369be351f252", "Draft: no", "Reviewer: none",
+            "Replies: 4 of 4 recorded", "Summary: Staff review: 4 findings, 2 fixed, 1 kept as is, 1 later.",
+            "Ask: staff-2: The usage words now sit in a JSON file the commands embed. Should the tech design say where "
+            "an app's words live? Pick: yes, in data files the code reads.",
+            "Head: 4f1caf70364c -> 369be351f252", "Draft: no", "Reviewer: none",
             "check-staff.py: FAILS: 0", "Ready: yes"])
         self.assertEqual(self.finish(), lines)
 
@@ -66,13 +69,15 @@ class Finish(unittest.TestCase):
         e = setup.case(d)
         setup.script(d, "brief.py", e)
         setup.answer(d, "# Findings: M1 T2, pull request #40, on {sha}\n\nNothing.\n")
-        setup.script(d, "post-findings.py", e)
+        pr = os.path.join(d, "case", "tasks", "T2", "pr.md")  # write-pr's revise: the staff line
+        setup.write(pr, setup.read(pr).rstrip("\n") + "\n\nStaff review: nothing found.\n")
         setup.run(d, sys.executable, os.path.join(setup.WRITE_PR, "scripts", "open-pr.py"), *setup.wc.args_of(e),
                   setup.REPO, "task/m1-t2", "--ready")
         self.assertEqual(self.finish(d, e), [
-            "PR: https://github.com/acme/tally/pull/40", "Review: 500 by dana, 0 findings: 0 on their lines, 0 in the body",
-            "Round: none (nothing found)", "Replies: 0 of 0", "Head: 4f1caf70364c, unchanged", "Draft: no",
-            "Reviewer: none", "check-staff.py: FAILS: 0", "Ready: yes"])
+            "PR: https://github.com/acme/tally/pull/40", "Findings: case/tasks/T2/staff/findings.md: nothing found",
+            "Round: none (nothing found)", "Replies: 0 of 0 recorded", "Summary: Staff review: nothing found.",
+            "Ask: none", "Head: 4f1caf70364c, unchanged", "Draft: no", "Reviewer: none", "check-staff.py: FAILS: 0",
+            "Ready: yes"])
 
 
 if __name__ == "__main__":

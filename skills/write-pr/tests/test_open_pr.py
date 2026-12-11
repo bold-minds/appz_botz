@@ -220,6 +220,15 @@ class OpenPr(unittest.TestCase):
         self.assertEqual((code, out), (1, ["FAIL branch: task/m1-t9 isn't on origin; push it first", "FAILS: 1"]))
         self.assertEqual(self.calls(), [])
 
+    def test_ready_refuses_while_the_staff_review_is_unanswered(self):
+        os.makedirs(os.path.join(self.tmp, "case", "tasks", "T2", "staff"))
+        write(os.path.join(self.tmp, "case", "tasks", "T2", "staff", "findings.md"),
+              f"# Findings: M1 T2, pull request #40, on {'a' * 40}\n\n- Odd.\n")
+        code, out = self.run_open(BRANCH, "--ready")
+        self.assertEqual((code, out[0]), (1, "FAIL staff: the staff review isn't answered yet: the owner is asked "
+                                             "only once its line is in pr.md"))
+        self.assertEqual(self.calls(), [])
+
 
 if __name__ == "__main__":
     unittest.main()

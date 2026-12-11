@@ -25,8 +25,14 @@ Otherwise reads <tasks folder>/T<n>/pr.md and prints each FAIL, one check per ru
   private:  no session link, no attribution line, no home-folder or worktree path, no name or email of a commit's
             author
   changes:  when comments.md is there, pr-changes.md has one line `- "<comment>": <what changed>` for each comment
+  staff:    once the task's staff review is answered (<tasks folder>/T<n>/staff/findings.md, and address-review
+            --staff's latest round, every block with a Kind and a Reply; or findings.md's `Nothing.`), pr.md has one
+            line `Staff review: <k> findings, <f> fixed[, <q> kept as is][, <c> your call][, <l> later].` (or
+            `Staff review: nothing found.`), its counts the round's Kinds, and a line `- <its Reply>` for each block
+            whose Reply asks the owner (`Pick:`); with no findings.md, no `Staff review:` line
 """
 import importlib.util
+import json
 import os
 import re
 import subprocess
@@ -45,6 +51,8 @@ ISSUE = re.compile(r"^- (T\d+): #(\d+) https://\S+$")
 EXT = r"(?:go|py|md|js|jsx|ts|tsx|json|ya?ml|sh|toml|txt|html|css|sql|mod|sum|lock|cfg|ini|rs|rb|java|c|h)"
 FILE = re.compile(rf"^[\w.@+-]*\w\.{EXT}$", re.I)
 CODE_NAME = re.compile(r"\w\(\)|^[a-z]+[A-Z]\w*$|^\w+_\w+$|^[a-z]\w*\.[A-Z]\w*$")
+STAFF = "Staff review: "
+STAFF_WORDS = (("fix", "fixed"), ("question", "kept as is"), ("owner's call", "your call"), ("later", "later"))
 
 
 def load(name, path):
@@ -165,8 +173,54 @@ def code_like(word):
     return None
 
 
+def staff_summary(tasks, tid):
+    """The task's staff review as its description carries it: (`Staff review: …` line, [each question's line]); None
+    with no staff review (no findings.md) or one not answered yet (a block of its round with no Kind or Reply)."""
+    folder = os.path.join(tasks, tid)
+    found = read(os.path.join(folder, "staff", "findings.md"))
+    if found is None:
+        return None
+    if [l.strip() for l in found.splitlines()[1:] if l.strip()] == ["Nothing."]:
+        return f"{STAFF}nothing found.", []
+    rounds = []
+    for name in os.listdir(folder):
+        m = re.fullmatch(r"review-(\d+)", name)
+        data = read(os.path.join(folder, name, "review.json")) if m else None
+        if data and json.loads(data).get("staff"):
+            rounds.append((int(m.group(1)), name))
+    if not rounds:
+        return None
+    blocks, cur = [], None
+    for l in (read(os.path.join(folder, max(rounds)[1], "review.md")) or "").splitlines():
+        if l.startswith("## "):
+            cur = {}
+            blocks.append(cur)
+        elif cur is not None and (m := re.match(r"^(Kind|Reply): ?(.*)$", l)):
+            cur[m.group(1)] = m.group(2).strip()
+    if not blocks or any(not b.get("Kind") or not b.get("Reply") for b in blocks):
+        return None
+    kinds = [b["Kind"] for b in blocks]
+    parts = [f"{len(kinds)} finding{'' if len(kinds) == 1 else 's'}"] + \
+        [f"{kinds.count(k)} {w}" for k, w in STAFF_WORDS if kinds.count(k)]
+    return STAFF + ", ".join(parts) + ".", [f"- {b['Reply']}" for b in blocks if "Pick:" in b["Reply"]]
+
+
+def staff_fails(text, want):
+    """The staff: FAILs of a description `text` against staff_summary's `want`."""
+    lines = [l.rstrip() for l in text.splitlines()]
+    have = [l for l in lines if l.startswith(STAFF)]
+    if want is None:
+        return [f"staff: a `{STAFF}` line, and no answered staff review behind it"] if have else []
+    line, questions = want
+    if have != [line]:
+        return [f"staff: {'no line' if not have else '`' + have[0][:60] + '`, not'} `{line}`, the staff round's "
+                f"counts"]
+    return [f"staff: no line `{q[:60]}`, the staff round's question for the owner" for q in questions
+            if q not in lines]
+
+
 def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base):
-    args = [tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base]
+    args =[tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base]
     missing = inputs(*args)
     if missing:
         return [f"inputs: {l[len('Missing: '):]}" for l in missing]
@@ -230,6 +284,8 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
 
     # how to check
     how = secs.get("How to check")
+    if how is not None:  # the staff review's line and its questions close the body; they don't say how to check
+        how = how[:next((i for i, l in enumerate(how) if l.startswith(STAFF)), len(how))]
     if how is None or not any(l.strip() for l in how):
         fails.append("how: there is no `## How to check` section with a line of text")
 
@@ -259,6 +315,11 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
             for l in have:
                 if not any(l.startswith(f'- "{w}": ') for w in want):
                     fails.append(f"changes: a line of pr-changes.md for no comment: {l[:60]}")
+
+    # staff: the staff review's one line, once it is answered
+    want = staff_summary(tasks, tid)
+    if want is not None or read(given(tasks, tid, "staff", "findings.md")) is None:
+        fails += staff_fails(text, want)
     return fails
 
 

@@ -17,12 +17,14 @@ skills/write-code/SKILL.md with a clean worktree; the chat file not in its form 
 Otherwise reads, through `gh` (as the App when one is configured), the pull request's line comments, reviews and
 conversation comments, and keeps each one by a person (not a bot, not the App) that no reply carrying its marker
 answers yet, and each chat item no reply answers yet. Each is a comment of the round, keyed `line-<id>`,
-`review-<id>`, `talk-<id>` or `chat-<7 hex>`. staff-review's findings (marked `<!-- staff-review: <k> -->`) are never
-the owner's comments. A chat item naming a thread keeps that thread's first comment as its `thread`, so its reply goes
+`review-<id>`, `talk-<id>` or `chat-<7 hex>`. Anything marked by staff-review (`<!-- staff-review: <k> -->`) is never
+the owner's comment. A chat item naming a thread keeps that thread's first comment as its `thread`, so its reply goes
 there.
-With --staff the round's comments are staff-review's findings instead, whoever posted them: each line comment carrying
-a finding's mark, and each line of the review body (marked `<!-- staff-review: review -->`) carrying one, keyed
-`staff-<k>`; review.json says `"staff": true`.
+With --staff the round's comments are staff-review's findings instead, read from <tasks folder>/T<n>/staff/findings.md
+(never from the pull request: findings stay off it), each line a comment keyed `staff-<k>`, its text the line as
+given, less its `- `; a finding a staff round already holds is not read again; review.json says `"staff": true`.
+--inputs then also needs findings.md there, in its form (staff-review's check-staff.py reads it), for this task and
+its open pull request; and, without --staff, the skills repo's origin on GitHub.
 The round is <tasks folder>/T<n>/review-<r>/, numbered across both kinds. A new one starts when the last round's
 comments are all in the log (<tasks folder>/reviews.md), or the last round is of the other kind; then the last
 round's comments.md, pr-changes.md and fixes.md move into its folder. Else the last round goes on, gaining any new
@@ -79,6 +81,17 @@ def inputs(a, gh=None):
                 or cr.git(skills, "status", "--porcelain")[1].strip():
             out.append(f"Missing: {cr.given(skills)}: a git repository holding skills/write-code/SKILL.md, its "
                        f"worktree clean")
+        elif cr.skills_github(skills) is None:
+            out.append(f"Missing: {cr.given(skills)}: an origin on GitHub, where its skill changes go as pull requests")
+    else:
+        where = cr.given(tasks, tid, "staff", "findings.md")
+        head, _, bad = staff_findings(a)
+        if cr.read(os.path.join(tasks, tid, "staff", "findings.md")) is None:
+            out.append(f"Missing: {where}: staff-review's findings")
+        elif head is None or bad:
+            out.append(f"Missing: {where}: staff-review's findings, in its form: {bad[0][len('findings: '):]}")
+        elif (head["n"], head["tid"]) != (n, tid):
+            out.append(f"Missing: {where}: findings for M{n} {tid}, not M{head['n']} {head['tid']}")
     items = []
     if chat is not None:
         items, bad = cr.chat_items(chat)
@@ -90,6 +103,9 @@ def inputs(a, gh=None):
         pr = gh.pull(f"task/m{n}-{tid.lower()}")
         if pr is None:
             out.append(f"Missing: {a[10]}: an open pull request from task/m{n}-{tid.lower()}")
+        elif a[13] and staff_findings(a)[0]["pr"] != pr["number"]:
+            out.append(f"Missing: {cr.given(tasks, tid, 'staff', 'findings.md')}: findings on pull request "
+                       f"#{pr['number']}, not #{staff_findings(a)[0]['pr']}")
         elif any(x["answers"] for x in items):
             lines = {c["id"] for c in gh.pages(f"/pulls/{pr['number']}/comments")}
             out += [f"Missing: {chat}: `{x['where']}` names no line comment on pull request #{pr['number']}"
@@ -106,6 +122,9 @@ def where_of(c):
         return f"the review, {c['state'].lower().replace('_', ' ')}"
     if c["kind"] == "chat":
         return f"`{c['path']}`, in chat, {c['date']}" + (f", thread line-{c['thread']}" if c.get("thread") else "")
+    if c["kind"] == "finding":
+        return (f"`{c['path']}{':' + str(c['line']) if c['line'] else ''}`" if c["path"] else "the change") + \
+            ", in staff-review's findings"
     return "the conversation"
 
 
@@ -113,31 +132,22 @@ def block(c):
     return (f"## {c['key']}\nComment: \"{c['text']}\"\nWhere: {where_of(c)}\nKind:\nCause:\nChange:\nReply:\n")
 
 
-def findings(gh, pr):
-    """staff-review's findings on the pull request, that no marked reply answers: (comments, state)."""
-    lines, reviews, talk = gh.comments(pr["number"])
-    answered = set(cr.replies_of(lines, talk))
-    out, state = [], "none"
-    for c in lines:
-        m = cr.STAFF.search(c.get("body") or "")
-        if m and not cr.MARKED.search(c.get("body") or ""):
-            out.append({"key": f"staff-{m.group(1)}", "kind": "line", "id": c["id"],
-                        "text": cr.plain(cr.STAFF.sub("", c.get("body") or "")), "path": c.get("path"),
-                        "line": c.get("line") or c.get("original_line"),
-                        "thread": c.get("in_reply_to_id") or c["id"], "user": c["user"]["login"]})
-    for v in reviews:
-        if cr.STAFF_REVIEW not in (v.get("body") or ""):
-            continue
-        state = f"{v.get('state', '').lower().replace('_', ' ')} by {v['user']['login']}"
-        for l in (v.get("body") or "").splitlines():
-            m = cr.STAFF.search(l)
-            if m:
-                text = cr.plain(cr.STAFF.sub("", l))
-                out.append({"key": f"staff-{m.group(1)}", "kind": "review", "id": v["id"],
-                            "text": text[2:] if text.startswith("- ") else text, "state": v.get("state", ""),
-                            "user": v["user"]["login"]})
-    out.sort(key=lambda c: int(c["key"].split("-")[1]))
-    return [c for c in out if c["key"] not in answered], state
+def staff_findings(a):
+    """staff-review's findings.md: ({n, tid, pr, sha}, [{k, path, line, why}], FAILs), read by its own check."""
+    cs = load("check_staff", cr.CHECK_STAFF)
+    return cs.parse_findings(cr.read(os.path.join(a[0], a[1], "staff", "findings.md")))
+
+
+def findings(a):
+    """staff-review's findings, from findings.md, that no staff round holds yet: (comments, state). They are never
+    on the pull request."""
+    cs = load("check_staff", cr.CHECK_STAFF)
+    _, found, _ = staff_findings(a)
+    seen = {c["key"] for _, folder in cr.rounds(a[0], a[1]) if cr.is_staff_round(folder)
+            for c in json.loads(cr.read(os.path.join(folder, "review.json")))["comments"]}
+    out = [{"key": f"staff-{f['k']}", "kind": "finding", "text": cr.plain(cs.where(f) + f["why"]),
+            "path": f["path"], "line": f["line"]} for f in found]
+    return [c for c in out if c["key"] not in seen], "staff-review's findings.md"
 
 
 def unanswered(gh, pr, chat):
@@ -179,7 +189,7 @@ def read_review(a, gh=None):
     gh = gh or cr.GitHub(a[10])
     pr = gh.pull(f"task/m{n}-{tid.lower()}")
     items = cr.chat_items(chat)[0] if chat else []
-    fresh, state = findings(gh, pr) if staff else unanswered(gh, pr, items)
+    fresh, state = findings(a) if staff else unanswered(gh, pr, items)
     found = cr.rounds(tasks, tid)
     log = cr.read(os.path.join(tasks, "reviews.md")) or ""
     last = found[-1] if found else None

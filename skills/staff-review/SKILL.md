@@ -1,6 +1,6 @@
 ---
 name: staff-review
-description: Review one task's pull request before the owner sees it, once per task after write-pr and open-pr have opened it as a draft - a fresh subagent that did not build the task reads the diff, the task, its stories' scenarios and the tech design, and answers one question, "What would a Staff Software Engineer reviewing this PR find weird or wrong?", with no checklist, rule list or past comments; its findings (each with its file and line when it has one, and a one-line why; nothing is a valid answer) are posted on the pull request as one review by the App, each marked; address-review then answers them as a round of its own, fixing the task but never changing a skill, since findings are not the owner's words; then the pull request is marked ready and the owner asked; checked by script. Use whenever a task's pull request is open as a draft and the owner has not been asked yet.
+description: Review one task's pull request before the owner sees it, once per task after write-pr and open-pr have opened it as a draft - a fresh subagent that did not build the task reads the diff, the task, its stories' scenarios and the tech design, and answers one question, "What would a Staff Software Engineer reviewing this PR find weird or wrong?", with no checklist, rule list or past comments; its findings (each with its file and line when it has one, and a one-line why; nothing is a valid answer) stay in the task's folder and never go on the pull request; address-review answers them as a round of its own, each reply recorded in the round, fixing the task but never changing a skill, since findings are not the owner's words; write-pr puts one line on the round in the description, with any question for the owner and its pick; then the pull request is marked ready and the owner asked; checked by script. Use whenever a task's pull request is open as a draft and the owner has not been asked yet.
 ---
 
 # Staff review
@@ -22,9 +22,10 @@ description: Review one task's pull request before the owner sees it, once per t
   - <the same, for the change as a whole>
   ```
   or, after the heading, the one line `Nothing.`.
-- On GitHub, as the App: one review on the pull request's head, each finding a line comment where its line is in the diff and a line of the review's body otherwise, each carrying `<!-- staff-review: <k> -->`, the body `<!-- staff-review: review -->`; address-review's round of the findings (its `## Out`, run with `--staff`: the fixes pushed, a reply under each finding, an issue per later, the log); then the pull request marked ready for review and the owner asked.
+- With findings, address-review's round of them (its `## Out`, run with `--staff`): each finding's handling and reply in the round's `review.md`, nothing posted on the pull request; the fixes pushed; an issue per later.
+- In `pr.md`, by write-pr, its staff line from the round (`Staff review: <k> findings, <f> fixed…`, or `Staff review: nothing found.`) and each question for the owner with its pick; the pull request refreshed, marked ready and the owner asked, after that. Nothing else of the staff review on GitHub.
 
-Returned when an input is missing: nothing written or posted, the `Missing:` lines `brief.py --inputs` prints, as printed. Otherwise the lines `scripts/finish.py` prints, as printed by its last run: `PR:`, `Review:`, `Round:`, `Replies:`, `Head:`, `Draft:`, `Reviewer:`, `check-staff.py: <its last line>`, `Ready: yes|no`.
+Returned when an input is missing: nothing written or posted, the `Missing:` lines `brief.py --inputs` prints, as printed. Otherwise the lines `scripts/finish.py` prints, as printed by its last run: `PR:`, `Findings:`, `Round:`, `Replies:`, `Summary:`, an `Ask:` line per question for the owner (or `Ask: none`), `Head:`, `Draft:`, `Reviewer:`, `check-staff.py: <its last line>`, `Ready: yes|no`. The caller asks the owner each `Ask:` question in chat.
 
 ## Think
 - Does the reviewer get only the brief: no rule, no checklist, nothing from past reviews, nothing from the session that built the task?
@@ -32,20 +33,21 @@ Returned when an input is missing: nothing written or posted, the `Missing:` lin
 - Would this fix change a skill? A finding never does: it is a slip, or an upstream gap asked of the owner.
 
 ## Act
-`scripts/` is this SKILL.md's folder's; `<write-pr>` and `<address-review>` are those skills' folders. Arguments: `<args> <owner>/<name>` (call them `<staff args>`).
+`scripts/` is this SKILL.md's folder's; `<write-pr>` and `<address-review>` are those skills' folders. Arguments: `<args> <owner>/<name>` (call them `<staff args>`). Post nothing of the review on the pull request.
 
-1. Check each input against `## In`: run `python3 scripts/brief.py --inputs <staff args>`. Unless it prints `Inputs: ready`, write and post nothing, and return its `Missing:` lines as printed.
+1. Check each input against `## In`: run `python3 scripts/brief.py --inputs <staff args>`. Unless it prints `Inputs: ready`, write nothing and return its `Missing:` lines as printed.
 2. Write the brief: `python3 scripts/brief.py <staff args>`. It prints the brief's path and the findings' path.
-3. Start a fresh subagent (sonnet, high effort) that did not build the task, and give it only this: "Read `<the brief's path>`. Write your answer where it says, in its form." Nothing else: no rule, no checklist, no past comment. Don't change its findings; when post-findings.py refuses one for its form, send the refusal back to the same subagent.
-4. Post them: `python3 scripts/post-findings.py <staff args>`. It posts one review and never posts twice.
-5. With findings: follow `address-review` with `<staff args> --staff` as its arguments, in this session, until its finish.py prints `Ready: yes`. Its subagents for write-code's and write-pr's revise run as it says.
-6. Ask the owner: `python3 <write-pr>/scripts/open-pr.py <args> <owner>/<name> task/m<N>-t<n> --ready`. It marks the draft ready and requests the owner's review.
+3. Start a fresh subagent (sonnet, high effort) that did not build the task, and give it only this: "Read `<the brief's path>`. Write your answer where it says, in its form." Nothing else: no rule, no checklist, no past comment. Don't change its findings; when `python3 <address-review>/scripts/read-review.py --inputs <staff args> --staff` prints a `findings.md` line, send it back to the same subagent.
+4. With findings: follow `address-review` with `<staff args> --staff` as its arguments, in this session, until its finish.py prints `Ready: yes`. Its subagents for write-code's and write-pr's revise run as it says; each reply is written in the round's `review.md` and never posted.
+5. Hand `<args>` to `write-pr` in a fresh subagent (sonnet), for its revise mode, until it returns `Ready: yes`: the description gains the staff line from the round, and each question for the owner with its pick.
+6. Ask the owner: `python3 <write-pr>/scripts/open-pr.py <args> <owner>/<name> task/m<N>-t<n> --ready`. It refreshes the description, marks the draft ready and requests the owner's review.
 7. Run `python3 scripts/finish.py <staff args>`: it runs check-staff.py and prints each FAIL, then the fixed lines. Fix each FAIL and run it again until `Ready: yes`:
    - `inputs:` return the `Missing:` lines step 1 gives;
-   - `findings:` the reviewer's answer in its form (step 3);
-   - `review:` run post-findings.py; a review posted twice, or not by the App, is the owner's to clear: return it;
-   - `order:` the owner was asked before the staff review: return it;
-   - `replies:`, `round:`, `head:` finish address-review's round (step 5);
-   - `ready:` step 6.
+   - `findings:` the reviewer's answer in its form, for this task and pull request (step 3);
+   - `off:` a finding, its reply or a staff review on the pull request is the owner's to clear: return it;
+   - `replies:`, `round:`, `head:` finish address-review's round (step 4);
+   - `summary:` step 5, then step 6;
+   - `ready:` step 6;
+   - `order:` the owner was asked before the round's fixes were pushed: return it.
    It is the last thing run.
 8. Return what `## Out` says: finish.py's lines from its last run, as printed.

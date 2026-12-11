@@ -7,11 +7,13 @@ Usage: python3 finish.py <tasks folder> T<n> <plan folder> <N> <stories folder> 
 When an input is missing: prints check-staff.py's inputs as `Missing:` lines, exits 1. Otherwise prints each
 `FAIL check-staff.py: <what>`, then:
   PR: <url>
-  Review: <id> by <login>, <k> findings: <l> on their lines, <b> in the body      or  Review: none
+  Findings: <tasks folder>/T<n>/staff/findings.md: <k> findings      or  …: nothing found   or  Findings: none
   Round: <tasks folder>/T<n>/review-<r>: <f> fix, <q> question, <c> owner's call, <l> later
-                                                       or  Round: none (nothing found)
-  Replies: <k> of <k>
-  Head: <the review's sha12> -> <now sha12>    or  Head: <sha12>, unchanged
+                                                       or  Round: none (nothing found)  or  Round: none
+  Replies: <k> of <k> recorded                 in review.md; none is posted
+  Summary: <the description's staff line>      or  Summary: none
+  Ask: <key>: <the question, with its Pick:>   one line per question for the owner, to ask in chat; or  Ask: none
+  Head: <findings.md's sha12> -> <now sha12>   or  Head: <sha12>, unchanged
   Draft: yes | no
   Reviewer: <login> | none
   check-staff.py: <its last line>
@@ -46,30 +48,30 @@ def finish(a):
     except cr.GitHubError as e:
         fails = [f"github: {e}"]
     out = [f"FAIL check-staff.py: {f}" for f in fails]
-    last = f"FAILS: {len(fails)}"
-    pr, review, found = s.get("pr"), s.get("review"), s.get("findings") or []
+    pr, head, found = s.get("pr"), s.get("head"), s.get("findings") or []
     shown = a[0].rstrip("/")
-    if review:
-        lines_ = cs.diff_lines(a[8], a[9], review.get("commit_id") or "")
-        on = sum(cs.on_line(f, lines_) for f in found)
-        out.append(f"PR: {pr['html_url']}")
-        out.append(f"Review: {review['id']} by {review['user']['login']}, {len(found)} findings: {on} on their lines, "
-                   f"{len(found) - on} in the body")
+    out.append(f"PR: {pr['html_url'] if pr else 'none'}")
+    if head:
+        out.append(f"Findings: {shown}/{a[1]}/staff/findings.md: " +
+                   (f"{len(found)} finding{'' if len(found) == 1 else 's'}" if found else "nothing found"))
     else:
-        out += [f"PR: {pr['html_url'] if pr else 'none'}", "Review: none"]
+        out.append("Findings: none")
     if s.get("round"):
         blocks, _, _ = cr.parse_review(cs.read(os.path.join(s["round"][1], "review.md")))
         kinds = [b.get("Kind") for b in blocks.values()]
-        out.append(f"Round: {shown}/{a[1]}/review-{s['round'][0]}: " + ", ".join(f"{kinds.count(k)} {k}" for k in cr.KINDS))
+        out.append(f"Round: {shown}/{a[1]}/review-{s['round'][0]}: " +
+                   ", ".join(f"{kinds.count(k)} {k}" for k in cr.KINDS))
     else:
-        out.append("Round: none (nothing found)" if review and not found else "Round: none")
-    out.append(f"Replies: {s.get('replied', 0)} of {len(found)}")
-    was, now = (review or {}).get("commit_id") or "", pr["head"]["sha"] if pr else ""
+        out.append("Round: none (nothing found)" if head and not found else "Round: none")
+    out.append(f"Replies: {s.get('replied', 0)} of {len(found)} recorded")
+    out.append(f"Summary: {s.get('summary') or 'none'}")
+    out += [f"Ask: {k}: {q}" for k, q in s.get("asks", [])] or ["Ask: none"]
+    was, now = (head or {}).get("sha") or "", pr["head"]["sha"] if pr else ""
     out.append(f"Head: {was[:12]} -> {now[:12]}" if was and was != now else f"Head: {now[:12]}, unchanged")
     out.append(f"Draft: {'yes' if pr and pr.get('draft') else 'no'}")
     out.append(f"Reviewer: {s['owner'] if s.get('asked') else 'none'}")
     ok = not fails
-    out += [f"check-staff.py: {last}", "Ready: yes" if ok else "Ready: no"]
+    out += [f"check-staff.py: FAILS: {len(fails)}", "Ready: yes" if ok else "Ready: no"]
     return out, ok
 
 
