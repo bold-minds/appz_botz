@@ -1,16 +1,64 @@
 name: checks
 
+# A branch is checked through its pull request; main is checked on each push. One commit, one run.
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
   contents: read
 
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  checks:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: appz
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Validate plugin and marketplace
+        run: claude plugin validate --strict appz
+
+  # Every folder with unit tests, so a new skill's suite is picked up without editing this file.
+  suites:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: list
+        run: |
+          for d in scripts skills/*/tests skills/*/scripts; do
+            if ls "$d"/test_*.py >/dev/null 2>&1; then echo "$d"; fi
+          done > suites.txt
+          test -s suites.txt
+          echo "list=$(jq -R . suites.txt | jq -cs .)" >> "$GITHUB_OUTPUT"
+
+  # One job per suite, side by side: the slowest suite sets the time, not the sum of them.
+  # Unit tests only: model trials (skills/*/tests/run.sh) cost money and are not run here.
+  tests:
+    needs: suites
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.suites.outputs.list) }}
+    env:
+      # write-code's suite builds and runs its standard's fixtures; the review skills reuse those fixtures.
+      TOOLCHAIN: ${{ contains(fromJSON('["skills/write-code/tests","skills/write-pr/tests","skills/address-review/tests","skills/staff-review/tests"]'), matrix.suite) }}
+      BROWSER: ${{ matrix.suite == 'skills/write-code/tests' }}
     steps:
       - name: Check out appz
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -33,45 +81,35 @@ jobs:
         run: python3 -m pip install --quiet "PyJWT==2.10.1" "cryptography==46.0.3"
 
       # write-code's fixtures are Go 1.26 modules; its standard needs Go, Node 22, Task and golangci-lint.
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - if: env.TOOLCHAIN == 'true'
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version: "1.26"
           cache: false
 
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - if: env.TOOLCHAIN == 'true'
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22
 
-      - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
+      - if: env.TOOLCHAIN == 'true'
+        uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
         with:
           version: 3.49.1
           repo-token: ${{ secrets.GITHUB_TOKEN }}
 
       # The version write-code's standard pins (scripts/checks.sh).
-      - name: Install golangci-lint
+      - if: env.TOOLCHAIN == 'true'
+        name: Install golangci-lint
         run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.11.4
 
       # The browser for the standard's web fixture flows, at the Playwright version the standard pins.
-      - name: Install Playwright's browser
+      - if: env.BROWSER == 'true'
+        name: Install Playwright's browser
         run: npx -y playwright@1.65.2 install --with-deps chromium
 
-      - name: Install Claude Code
-        run: npm install -g @anthropic-ai/claude-code
-
-      - name: Validate plugin and marketplace
-        run: claude plugin validate --strict appz
-
-      # Unit tests only: model trials (skills/*/tests/run.sh) cost money and are not run here.
-      # Tests that need the network (the npm registry) run here.
       - name: Unit tests
         working-directory: appz
-        run: |
-          found=0
-          for dir in scripts skills/*/tests skills/*/scripts; do
-            ls "$dir"/test_*.py >/dev/null 2>&1 || continue
-            found=1
-            echo "::group::$dir"
-            python3 -m unittest discover -s "$dir" -p 'test_*.py'
-            echo "::endgroup::"
-          done
-          test "$found" -eq 1
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: python3 -m unittest discover -s "$SUITE" -p 'test_*.py'
