@@ -14,6 +14,7 @@ What the standard checks can check, they do: `standard/.golangci.yml` (function 
 - The report's `## Libraries` lists each library the commit adds that the tech design doesn't name, with its reason (`check-code.py` fails a library added and not listed), and each need met by our own code where a library exists, with why neither the framework nor a library fits.
 
 ## Names
+- A file is named for what it holds, never for a story, scenario, task or milestone id: a feature file's step definitions take its name (`steps/topic-feeds.ts` for `topic-feeds.feature`, never `steps/01-3-topic-feeds.ts`): the owner, reviewing a pull request, "We should not be naming files that reference point in time documentation."
 - A Go package's exported names never repeat the package's name (`subscriptions.Subscriptions`, `store.Store`): a type is named for what it is to a caller, such as `subscriptions.List` or `store.Files`. The lint catches a prefix repeated (`subscriptions.SubscriptionsStore`), not an exact repeat: the owner, December 10th, 2026, "How is subscriptions.Subscriptions passing the linting?"
 
 ## Data

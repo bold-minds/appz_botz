@@ -53,7 +53,8 @@ Fails, each FAIL line starting with its kind:
                 test that isn't `foundation`; a behavior test not in the new form (a Gherkin scenario named by its
                 scenario id in a `.feature` file: the foundation's `foundation`, a split task's earlier part `<NN>-<n>,
                 part <k> of <m>`); a task with two feature files, or a feature file named by two tasks; an e2e or
-                chaos test in a `.feature` file;
+                chaos test in a `.feature` file; a test file named for a story, scenario, task or milestone id
+                (`01-3-topic-feeds.feature`, `t4.spec.ts`) rather than for what it holds;
   - failures:   an arrow of the milestone whose `Fails:` the tech design gives, missing from `## Failures`; Failures
                 listing an arrow the milestone lacks or the tech design gives no failure;
   - e2e:        a milestone with no final e2e task; a flow of the milestone with no e2e test; an e2e test for a flow
@@ -107,7 +108,11 @@ SCENARIO = re.compile(r"^\d+-\d+$")
 COMP = re.compile(r"`([^`]+)` in `([^`]+)`")
 COMPS = re.compile(r"^`[^`]+` in `[^`]+`(?:, `[^`]+` in `[^`]+`)*$")
 SCEN = re.compile(r"^\d+-\d+$")
-FIELDS = ("Builds", "Behavior tests", "E2E tests", "Chaos tests", "Components", "Lines", "Limit", "Waits on")
+# a test file's name holding a story's (`01`), scenario's (`01-3`), task's (`t4`) or milestone's (`m1`) id, as a word of
+# it: a file is named for what it holds, never for a point in time of the plan (the owner, reviewing a pull request:
+# "We should not be naming files that reference point in time documentation.")
+ID_IN_NAME = re.compile(r"(?:^|[-_.])(?:\d{2}(?:-\d+)?|[tm]\d+)(?=[-_.]|$)", re.I)
+FIELDS =("Builds", "Behavior tests", "E2E tests", "Chaos tests", "Components", "Lines", "Limit", "Waits on")
 OPTIONAL = ("Behavior tests", "E2E tests", "Chaos tests", "Limit")  # a task has the ones its kind has (check_tests)
 # the owner, December 8th, 2026: "300 seems really small but a good place to start experiementing"; December 10th, 2026,
 # a 746-line task reviewed: "size seems fine to me", and "go" to about 600 a task, 750 at most
@@ -562,6 +567,10 @@ def check_tests(t):
                 fails.append(f"tests: `{f}` is named by {feature_of[f]} and {x['id']}: a task never edits another "
                              f"task's feature file")
             feature_of.setdefault(f, x["id"])
+        for f in dict.fromkeys(b["file"] for b in x["behavior"] + x["e2e"] + x["chaos"]):
+            if ID_IN_NAME.search(os.path.basename(f)):
+                fails.append(f"tests: `{f}` is named for an id of the stories or the plan: a test file is named for "
+                             f"what it holds, never for a story, scenario, task or milestone id")
         for b in x["e2e"] + x["chaos"]:
             if b["file"].endswith(".feature"):
                 fails.append(f"tests: `{b['name']}` in `{b['file']}`: an e2e or chaos test is code (a Go test with "
