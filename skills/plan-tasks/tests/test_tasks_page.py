@@ -71,11 +71,11 @@ class TasksPage(unittest.TestCase):
             p = os.path.join(data, "tasks.md")
             text = read(p)
             with open(p, "w", encoding="utf-8") as f:
-                f.write(text.replace("Lines: about 170\n", 'Lines: about 470\nLimit: 520 lines (chat, December 10th, '
+                f.write(text.replace("Lines: about 170\n", 'Lines: about 800\nLimit: 900 lines (chat, December 10th, '
                                      '2026, owner) "go"\n', 1))
         _, page = self.build(lift)
         card = re.search(r'<li class="task scenario" id="t5">(.*?)</li>\n<li class="task', page, re.S).group(1)
-        self.assertIn("Line limit lifted to 520 for this task, in the owner's words: (chat, December 10th, 2026, "
+        self.assertIn("Line limit lifted to 900 for this task, in the owner's words: (chat, December 10th, 2026, "
                       'owner) &quot;go&quot;', card)
         self.assertEqual(page.count("Line limit lifted"), 1)
         _, plain = self.build()

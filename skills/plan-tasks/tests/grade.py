@@ -70,7 +70,7 @@ KINDS = (("tasks.md is in the contract's form", ("form:",)),
          ("each flow has focused e2e journeys that don't overlap, written in the last stage, each failure with a "
           "recovery journey or a question", ("e2e:",)),
          ("every failure the tech design's arrows name is in Failures", ("failures:",)),
-         ("each task is about 300 lines at most", ("lines:",)),
+         ("each task is 750 lines at most",("lines:",)),
          ("each task waits only on tasks before it, every one building on T1", ("waits:",)),
          ("each component is named as the tech design names it, in its service", ("components:",)),
          ("no ## Ruled out term in tasks.md or tasks.html", ("term:", "stands:")),

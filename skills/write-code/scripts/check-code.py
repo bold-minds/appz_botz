@@ -74,7 +74,7 @@ Fails, each FAIL line starting with its kind:
               standard's need no listing; a library not named is allowed when listed: the owner, December 10th, 2026,
               wants the builder to lean on popular libraries, not hand-write);
   - lines:    the changed lines, less the standard's own files, what install.sh writes and README.md, tests included, past
-              MAX_LINES (400, the most a pull request holds), note or not, or the task's own `Limit:` in tasks.md
+              MAX_LINES (750, the most a pull request holds), note or not, or the task's own `Limit:` in tasks.md
               (the owner's words lifting it for that task only; plan-tasks' check holds its form); past 1.5 times
               the estimate with no `## Note`;
   - standard: no Taskfile.yml with `validate`, or no scripts/checks.sh, at the commit; `FILL-ME` left in a standard
@@ -138,7 +138,10 @@ SECTIONS = ("Behavior tests", "E2E tests", "Chaos tests", "Unit tests", "Librari
 STEP = re.compile(r"^\s*(Given|When|Then|And|But)\s+\S")
 GO_REQUIRE = re.compile(r"^\s*(?:require\s+)?([a-z0-9.\-]+\.[a-z]{2,}/\S+)\s+v\S+\s*(//.*)?$")
 MAIN_CALL_LINES = 3  # the most lines of main()'s body that unit tests may leave: the call that starts the program
-MAX_LINES = 400 # the owner, November 19th, 2026: "Keep PRs under 400 lines of changes, tests included"
+# the owner, December 8th, 2026: "300 seems really small but a good place to start experiementing"; December 10th, 2026,
+# after a 746-line task was reviewed ("size seems fine to me"): "go" to about 600 a task, 750 at most. It replaces
+# November 19th, 2026's "Keep PRs under 400 lines of changes, tests included".
+MAX_LINES = 750
 NOT_COUNTED = {"README.md"}  # prose the readme guide sizes, not code to trace: the owner, December 10th, 2026, "yes"
 TIMEOUT = 600
 

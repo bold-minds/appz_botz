@@ -5,7 +5,7 @@ one, writing a behavior test of its own, then the e2e task(s) written last: the 
 non-overlapping journeys (a few scenarios in the order a person does them), a recovery journey for each failure, every
 failure the tech design's arrows name in Failures, chaos tests only for named failures,
 waiting on every scenario task; each
-about 300 lines at most, waiting only on the tasks before it, touching only components the tech design has; nothing
+about 600 lines aimed at and 750 at most, waiting only on the tasks before it, touching only components the tech design has; nothing
 resting on what no longer stands.
 
 Usage: python3 check-tasks.py <folder> <plan folder> <N> <stories folder> <system folder> <requirements folder> <round>
@@ -61,9 +61,9 @@ Fails, each FAIL line starting with its kind:
                 point that isn't among its steps; two e2e tests with a scenario as the point of both; a failure listed
                 with no recovery journey that `recovers` it, or with a question that isn't in decisions.md; a journey
                 recovering a failure the list lacks; a chaos test for a failure Failures doesn't list;
-  - lines:      an estimate not a whole number from 1 to 300, unless the task has a `Limit:` line (the owner's own
+  - lines:      an estimate not a whole number from 1 to 750, unless the task has a `Limit:` line (the owner's own
                 words lifting the pull request line limit for that task) at least as big as the estimate; a Limit
-                line not in its form (a number of lines, the owner, quoted words) or under 400;
+                line not in its form (a number of lines, the owner, quoted words) or not above 750;
   - waits:      a task waiting on a task that isn't one or isn't before it, T1 waiting on any, a task that doesn't
                 build on T1 (waiting on it or on a task that does), a split part not waiting on the part before it,
                 an e2e task not waiting on every scenario task;
@@ -109,8 +109,10 @@ COMPS = re.compile(r"^`[^`]+` in `[^`]+`(?:, `[^`]+` in `[^`]+`)*$")
 SCEN = re.compile(r"^\d+-\d+$")
 FIELDS = ("Builds", "Shares", "Behavior tests", "E2E tests", "Chaos tests", "Components", "Lines", "Limit", "Waits on")
 OPTIONAL = ("Shares", "Behavior tests", "E2E tests", "Chaos tests", "Limit")  # a task has the ones its kind has (check_tests)
-MAX_LINES = 300
-MIN_LIMIT = 400  # the most a pull request holds; a Limit line only ever lifts it
+# the owner, December 8th, 2026: "300 seems really small but a good place to start experiementing"; December 10th, 2026,
+# a 746-line task reviewed: "size seems fine to me", and "go" to about 600 a task, 750 at most
+MAX_LINES = 750  # the most a pull request holds
+MIN_LIMIT = 751  # a Limit line only ever lifts MAX_LINES, so it is above it
 # `Limit: <n> lines (<where>, <date>, owner) "<the owner's words>"`
 LIMIT_LINE = re.compile(r'(\d+) lines \((\S[^()]*?), owner\) "(\S.*)"')
 MAX_SHARED = 2  # scenarios one task may build together
@@ -257,7 +259,7 @@ def parse(text):
                                  f"owner's words>\"`, the owner's own words quoted: {lim[:60]}")
                 elif limm and task["limit"] < MIN_LIMIT:
                     fails.append(f"lines: {task['id']}'s Limit is {task['limit']} lines: a Limit only lifts the "
-                                 f"{MIN_LIMIT} a pull request holds, so it is {MIN_LIMIT} or more")
+                                 f"{MAX_LINES} a pull request holds, so it is above {MAX_LINES}")
                 v = task["fields"].get("Waits on", "nothing")
                 task["waits"] = [] if v == "nothing" else ids(v)
                 if v != "nothing" and not re.fullmatch(r"T\d+(?:, T\d+)*", v):
@@ -629,7 +631,7 @@ def check_lines(t):
         n, lim = x["lines"], x.get("limit")
         if n is None or 1 <= n <= (lim if lim is not None and lim >= MIN_LIMIT else MAX_LINES):
             continue
-        out.append(f"lines: {x['id']} is about {n} lines: each task is about {MAX_LINES} at most, tests included, "
+        out.append(f"lines: {x['id']} is about {n} lines: each task is {MAX_LINES} at most, tests included, "
                    f"unless the owner's words lift it: `Limit: <n> lines (<where>, <date>, owner) \"<their words>\"` "
                    f"with <n> at least {n}")
     return out

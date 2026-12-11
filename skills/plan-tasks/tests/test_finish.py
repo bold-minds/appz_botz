@@ -98,11 +98,11 @@ class Finish(unittest.TestCase):
     def test_fail_first(self):
         def brk(d):
             write(os.path.join(d, "tasks.md"), read(os.path.join(d, "tasks.md")).replace("Lines: about 140",
-                                                                                         "Lines: about 500"))
+                                                                                         "Lines: about 900"))
         code, out, _, _, _ = self.run_finish(brk)
-        self.assertTrue(out[0].startswith("FAIL check-tasks.py: lines: T3 is about 500 lines: each task is about 300 "
+        self.assertTrue(out[0].startswith("FAIL check-tasks.py: lines: T3 is about 900 lines: each task is 750 "
                                           "at most, tests included, unless the owner's words lift it"), out[0])
-        self.assertIn("T3: 01-3: items kept on the office's server — about 500 lines, 1 test, waits on T1, T2", out)
+        self.assertIn("T3: 01-3: items kept on the office's server — about 900 lines, 1 test, waits on T1, T2", out)
         self.assertEqual(out[-2:], ["check-tasks.py: FAILS: 1", "Ready: no"])
         self.assertEqual(code, 1)
 

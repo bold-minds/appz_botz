@@ -1,5 +1,9 @@
 # write-code test results
 
+## 2026-12-10: the line limit is 750 (unit only, no trials yet)
+
+The owner, December 8th: "300 seems really small but a good place to start experiementing"; December 10th, after a 746-line task was reviewed: "size seems fine to me", then "go" to about 600 a task, 750 at most. `check-code.py` `MAX_LINES` 750 (was 400, November 19th's "Keep PRs under 400 lines of changes, tests included", now superseded); a task's `Limit:` still overrides. `test_check_code.py` rows: a 750-plus commit with a note fails; an 800-line commit with no `Limit:` fails ("past the 750 a pull request holds"); a 600-line commit near its estimate passes; 800 with a `Limit:` of 900 passes; 940 with 900 fails; an 800-line README is not counted. Model trials were not rerun.
+
 ## 2026-12-09: reworked to the owner's review of Feedling PR 2; unit only, no trials
 
 Behavior tests are Gherkin scenarios named by their story scenario (godog, playwright-bdd); the standard keeps only real code checks (`scripts/checks.sh` 617 to 129 lines; entry points `setup`, `run`, `validate`, `lint`, `build`, `unit`, `behavior`, `e2e`, `coverage`); Fiber v3 by depguard, no `_ =` by errcheck; Tailwind v4 by its Vite plugin; Playwright's `webServer` list; the component map in the task's folder; the guards moved to `check-code.py` (FILL-ME, a library the tech design doesn't name). The frozen trees, the chain's tasks and system, and the right trials' validate.txt rebuilt (the right trials pass `check-code.py` with `FAILS: 0`, validate.sh on each). Unit: 50 tests OK (6 min 23 s). No `run.sh` trial yet; one try per case is estimated at about $1.20.

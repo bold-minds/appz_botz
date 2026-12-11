@@ -104,17 +104,19 @@ def brk(root, how):
         e("### T3: 01-3: items kept on the office's server", "### T3: items kept on the office's server")
     if how == "lines not a number":
         e("Lines: about 140", "Lines: about many")
-    if how == "lines over 300":
-        e("Lines: about 140", "Lines: about 420")
+    if how == "lines over 750":
+        e("Lines: about 140", "Lines: about 800")
+    if how == "lines at 750":
+        e("Lines: about 140", "Lines: about 750")
     if how.startswith("limit"):  # the first task's estimate and, maybe, an owner's Limit line after it
         est, limit = {
-            "limit: 480, no Limit": ("480", ""),
-            "limit: 480, Limit 520 quoted": ("480", '\nLimit: 520 lines (chat, December 10th, 2026, owner) "go"'),
-            "limit: 480, Limit 300": ("480", '\nLimit: 300 lines (chat, December 10th, 2026, owner) "go"'),
-            "limit: 140, Limit 300": ("140", '\nLimit: 300 lines (chat, December 10th, 2026, owner) "go"'),
-            "limit: 560, Limit 520": ("560", '\nLimit: 520 lines (chat, December 10th, 2026, owner) "go"'),
-            "limit: Limit with no quoted words": ("480", "\nLimit: 520 lines (chat, December 10th, 2026, owner)"),
-            "limit: Limit with no owner": ("480", '\nLimit: 520 lines (chat, December 10th, 2026) "go"'),
+            "limit: 900, no Limit": ("900", ""),
+            "limit: 900, Limit 950 quoted": ("900", '\nLimit: 950 lines (chat, December 10th, 2026, owner) "go"'),
+            "limit: 900, Limit 750": ("900", '\nLimit: 750 lines (chat, December 10th, 2026, owner) "go"'),
+            "limit: 140, Limit 750": ("140", '\nLimit: 750 lines (chat, December 10th, 2026, owner) "go"'),
+            "limit: 1000, Limit 950": ("1000", '\nLimit: 950 lines (chat, December 10th, 2026, owner) "go"'),
+            "limit: Limit with no quoted words": ("900", "\nLimit: 950 lines (chat, December 10th, 2026, owner)"),
+            "limit: Limit with no owner": ("900", '\nLimit: 950 lines (chat, December 10th, 2026) "go"'),
         }[how]
         e("Lines: about 140", f"Lines: about {est}{limit}")
     if how == "default with no reason":
@@ -268,12 +270,13 @@ ROWS = [  # (how, the kinds that must fail and no other)
     ("components not in form", {"form"}),
     ("heading not in form", {"form", "tasks", "waits", "scenarios"}),
     ("lines not a number", {"lines"}),
-    ("lines over 300", {"lines"}),
-    ("limit: 480, no Limit", {"lines"}),
-    ("limit: 480, Limit 520 quoted", set()),
-    ("limit: 480, Limit 300", {"lines"}),
-    ("limit: 140, Limit 300", {"lines"}),
-    ("limit: 560, Limit 520", {"lines"}),
+    ("lines over 750", {"lines"}),
+    ("lines at 750", set()),
+    ("limit: 900, no Limit", {"lines"}),
+    ("limit: 900, Limit 950 quoted", set()),
+    ("limit: 900, Limit 750", {"lines"}),
+    ("limit: 140, Limit 750", {"lines"}),
+    ("limit: 1000, Limit 950", {"lines"}),
     ("limit: Limit with no quoted words", {"lines"}),
     ("limit: Limit with no owner", {"lines"}),
     ("default with no reason", {"form"}),

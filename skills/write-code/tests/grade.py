@@ -70,7 +70,7 @@ KINDS = (("the inputs are there and ready", ("inputs:",)),
          ("no other task's test or other component touched, no pending file", ("others:", "scope:")),
          ("each library added that the tech design doesn't name is listed in the report with its reason",
           ("libraries:",)),
-         ("the change is at most 400 lines, and within 1.5 times its estimate or says why", ("lines:",)),
+         ("the change is at most 750 lines, and within 1.5 times its estimate or says why", ("lines:",)),
          ("the standard checks are in and pass on the commit", ("standard:",)))
 
 if len(sys.argv) != 4:

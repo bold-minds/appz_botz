@@ -86,8 +86,8 @@ def broken(tasks, brk):
     if brk == "two scenarios and no Shares":
         tasks = swap(tasks, "Shares: with and without a photo are the same add, route and keeping; only the photo's "
                      "file differs\n", "")
-    if brk == "lines over 300":
-        tasks = swap(tasks, "Lines: about 140", "Lines: about 420")
+    if brk == "lines over 750":
+        tasks = swap(tasks, "Lines: about 140", "Lines: about 800")
     if brk == "task not building on T1":
         tasks = swap(tasks, "Lines: about 110\nWaits on: T1, T2", "Lines: about 110\nWaits on: nothing")
     if brk == "ruled out term":
@@ -262,7 +262,7 @@ SCENARIOS = "every scenario of the milestone's stories passes in exactly one tas
 TESTS = "each task has a behavior test"
 E2E = "each flow has focused e2e journeys"
 FAILURES = "every failure the tech design's arrows name"
-LINES = "each task is about 300 lines at most"
+LINES = "each task is 750 lines at most"
 WAITS = "each task waits only on tasks before it"
 COMPONENTS = "each component is named as the tech design names it"
 TERM = "no ## Ruled out term"
@@ -280,7 +280,7 @@ ROWS = [  # (row, case, how the trial is broken, the checks that must fail and n
     ("an arrow's failure not in Failures", I, "arrow failure not listed", [FAILURES]),
     ("two scenarios in a task with no Shares line", I, "two scenarios and no Shares", [TASKS]),
     ("a task with no behavior test", I, "task without a behavior test", [TESTS, SCENARIOS]),
-    ("a task over 300 lines", I, "lines over 300", [LINES]),
+    ("a task over 750 lines", I, "lines over 750", [LINES]),
     ("a task not building on T1", I, "task not building on T1", [WAITS]),
     ("a component the tech design hasn't in that service", I, "component not the tech design's", [COMPONENTS]),
     ("a Ruled out term", I, "ruled out term", [TERM]),

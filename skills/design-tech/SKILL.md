@@ -11,7 +11,7 @@ description: Write and evaluate the technical design of one story, before any of
 - The parts of the interface the story touches, in whatever form people or code use them (screens, endpoints, commands, library functions), designed or already running.
 - The app's repo: its code, and its approved decisions (for example ADRs).
 - The `skillz:settle-question` skill.
-- Optional: the changed lines a PR aims to stay under, tests included. Default 400.
+- Optional: the changed lines a PR aims to stay under, tests included. Default 750.
 - Optional: the milestone's contract, written from the designs of its stories: their build order; each part more than one design adds, changes or names, with its one name, the story that owns it and what later stories add; and the milestone's numbered questions, each with its pick and the stories whose lines rest on it.
 - Optional, when revising: the earlier design, and the caller's markup or answers on it.
 
