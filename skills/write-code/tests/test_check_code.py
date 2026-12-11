@@ -426,9 +426,44 @@ def e2e_breaks(t):
     ]
 
 
+class Revised(Trial):
+    """A right trial of the scenario case, then a right revise of it: pushed, fixes.md, the fixes in the one commit."""
+
+    def __init__(self, case, hook=None):
+        super().__init__(case, hook)
+        setup.revise(self.dir, self.e)
+        self.fixes = os.path.join(self.dir, "case", "tasks", self.tid, "fixes.md")
+
+
+def revise_breaks(t):
+    """A revise, broken one way at a time: (how, what it does, the kinds it must fail, a line of its FAILs or None)."""
+    pushed = lambda: read(t.fixes).splitlines()[0].rsplit(" ", 1)[1]
+    return [
+        ("no fixes.md: the pushed branch is a fault again", lambda: os.remove(t.fixes), {"pushed"}, None),
+        ("fixes.md's first line not its form", lambda: t.swap(t.fixes, "# Fixes: M1 T2, on", "# Fixes for T2,"),
+         {"fixes"}, "fixes: fixes.md's first line"),
+        ("fixes.md for another task", lambda: t.swap(t.fixes, "M1 T2,", "M1 T3,"), {"fixes"},
+         "fixes: fixes.md is for M1 T3"),
+        ("the pushed commit not a commit", lambda: t.swap(t.fixes, pushed(), "0" * 40), {"fixes"},
+         "fixes: fixes.md's `0000"),
+        ("no fix in the commit: the pushed one still", lambda: t.swap(t.fixes, pushed(), t.git("rev-parse", "HEAD")
+                                                                       .strip()), {"fixes"}, "fixes: the task's commit is still"),
+        ("a fix with no line in the report", lambda: t.swap(t.report, "- `chat-1`: the usage words", "- `chat-9`: the "
+                                                            "usage words"), {"fixes"}, "fixes: `chat-1` of fixes.md has 0"),
+        ("a fix with no Test line", lambda: t.swap(t.report, "  Test: none: tally says the same words, read from the "
+                                                             "file\n", ""), {"form"}, "form: Fixes: `chat-1` has no"),
+        ("a Test that names no test or unit", lambda: t.swap(t.report, "Test: `commands/`", "Test: `words/`"),
+         {"fixes"}, "fixes: `line-101`'s Test `words/` is no"),
+        ("a Test that passes on the pushed commit: not written first",
+         lambda: t.swap(t.report, "Test: `commands/`", "Test: `counts/`"), {"fixes"},
+         "fixes: `line-101`'s Test `counts/`, run on the pushed commit"),
+    ]
+
+
 class TestCheckCode(unittest.TestCase):
-    def run_rows(self, case, rows_of, hooks=None):
-        t = Trial(case)
+    def run_rows(self, case, rows_of, hooks=None, trial=None):
+        Trial_ = trial or Trial
+        t = Trial_(case)
         try:
             got, out = t.kinds()
             self.assertEqual(got, set(), out)
@@ -436,7 +471,7 @@ class TestCheckCode(unittest.TestCase):
         finally:
             t.close()
         for i, name in enumerate(names):
-            t = Trial(case, hook=(hooks or {}).get(name))
+            t = Trial_(case, hook=(hooks or {}).get(name))
             try:
                 how, do, want, line = rows_of(t)[i]
                 with self.subTest(how):
@@ -457,6 +492,9 @@ class TestCheckCode(unittest.TestCase):
 
     def test_e2e_task(self):
         self.run_rows("e2e-task", e2e_breaks)
+
+    def test_revise(self):
+        self.run_rows("scenario-foundation-merged", revise_breaks, trial=Revised)
 
 
 class TestStandardGoModules(unittest.TestCase):

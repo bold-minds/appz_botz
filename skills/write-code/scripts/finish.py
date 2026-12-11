@@ -19,6 +19,8 @@ result), runs check-code.py, and prints what failed first, one `FAIL check-code.
                                                                        Units: none
   Lines: <n> changed, estimate about <e>                               `; noted` added when the report has a note
   Standard checks: passed on <short sha> | failed on <short sha> | not run
+  Fixes: <k>: <key>, <key>, on <short sha>                             revising only (T<n>/fixes.md is there): the
+                                                                       fixes, and the pushed commit they were asked on
   Q<n>: <question> Pick: <pick>                                        one per question, in the report's order
   check-code.py: <its last line>
   Ready: yes | no                     yes only when every check passes and no question is asked
@@ -143,6 +145,10 @@ def finish(args):
                + ("; noted" if r["note"] else ""))
     out.append(f"Standard checks: {s['validate']} on {s['validate_sha'][:12]}" if s["validate_sha"]
                else "Standard checks: not run")
+    fx, _ = cc.fixes_of(tasks, tid)
+    if fx is not None:
+        keys = [k for k, _ in fx["fixes"]]
+        out.append(f"Fixes: {len(keys)}: {', '.join(keys) or 'none'}, on {(fx['sha'] or 'no commit')[:12]}")
     out += [f"{q}: {text} Pick: {pick}" for q, text, pick in r["questions"]]
     ok = p.returncode == 0 and last == "FAILS: 0"
     out += [f"check-code.py: {last}", "Ready: yes" if ok and not r["questions"] else "Ready: no"]

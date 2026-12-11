@@ -1,0 +1,35 @@
+{
+ "user": "dana",
+ "bot": "acme-bot[bot]",
+ "next": 500,
+ "pulls": [
+  {"number": 40, "node_id": "PR_40", "html_url": "https://github.com/acme/tally/pull/40", "state": "open",
+   "title": "M1 T2: add a thing and show the counts", "body": "first text\n",
+   "head": {"ref": "task/m1-t2", "sha": null}, "base": {"ref": "milestone/m1"}}
+ ],
+ "issues": {
+  "12": {"number": 12, "node_id": "I_12", "title": "T2", "body": "", "assignees": [],
+         "labels": [{"name": "story 01: Count a thing"}, {"name": "size: S"}],
+         "milestone": {"number": 3, "title": "M1: Count things and see them"}},
+  "40": {"number": 40, "node_id": "I_40", "title": "M1 T2", "body": "", "pull_request": {}, "assignees": [],
+         "labels": [], "milestone": null}
+ },
+ "review_comments": [
+  {"id": 101, "pull_request_review_id": 201, "path": "commands/commands.go", "line": 16, "in_reply_to_id": null,
+   "user": {"login": "dana", "type": "User"}, "body": "Errors go to stderr, not stdout."},
+  {"id": 102, "pull_request_review_id": 201, "path": "counts/counts.go", "line": 24, "in_reply_to_id": null,
+   "user": {"login": "dana", "type": "User"}, "body": "Why does Open check the folder\nbut not make it?"}
+ ],
+ "reviews": [
+  {"id": 201, "state": "CHANGES_REQUESTED", "user": {"login": "dana", "type": "User"},
+   "body": "Should tally show print nothing, or a line saying nothing is counted yet, when nothing is?"}
+ ],
+ "issue_comments": [
+  {"id": 301, "issue": 40, "user": {"login": "dana", "type": "User"},
+   "body": "At some point we'll want the counts kept per day."},
+  {"id": 302, "issue": 40, "user": {"login": "github-actions[bot]", "type": "Bot"}, "body": "Checks started."}
+ ],
+ "project": {"id": "PVT_1", "title": "Tally", "url": "https://github.com/orgs/acme/projects/1"},
+ "items": [],
+ "check_runs": [{"name": "checks", "status": "completed", "conclusion": "success"}]
+}

@@ -223,6 +223,50 @@ def right(case_dir, trial, validate=True, hook=None):
     return e
 
 
+REVISE_KEYS = {"key1": "line-101", "key2": "chat-1"}
+
+
+def revise(trial, e, keys=None, validate=False):
+    """A right revise on a right trial of the scenario case (T2): its branch pushed, as for its pull request; the
+    review's fixes listed in fixes.md (fixtures/right/revise/, `{key1}` and `{key2}` from `keys`); each made, test
+    first, in the tree fixtures/repos/added-fixed/, kept in the one commit; the report's `## Fixes`; validate.txt (the
+    frozen one, its HEAD the new commit, unless validate); finish.py. Returns finish.py's output."""
+    keys = keys or REVISE_KEYS
+    fix = os.path.join(FIX, "right", "revise")
+    tid, n = e["task"], e["milestone"]
+    repo = os.path.join(trial, "case", "repo")
+    wt = f"{repo}-m{n}-{tid.lower()}"
+    folder = os.path.join(trial, "case", "tasks", tid)
+    git(repo, "push", "-q", "origin", f"task/m{n}-{tid.lower()}")  # the caller's push, for the pull request
+    pushed = git(wt, "rev-parse", "HEAD").strip()
+    with open(os.path.join(fix, "fixes.md"), encoding="utf-8") as f:
+        text = f.read().format_map({**keys, "pushed": pushed})
+    with open(os.path.join(folder, "fixes.md"), "w", encoding="utf-8") as f:
+        f.write(text)
+    copy_tree(os.path.join(FIX, "repos", "added-fixed"), wt)
+    git(wt, "add", "-A")
+    git(wt, "commit", "-q", "--amend", "--no-edit", when="2026-12-11T11:00:00+00:00")
+    subprocess.run([sys.executable, os.path.join(SCRIPTS, "report.py"), os.path.join(trial, "case", "tasks"), tid],
+                   check=True, capture_output=True)
+    with open(os.path.join(fix, "built-fixes.md"), encoding="utf-8") as f:
+        lines = f.read().format_map(keys)
+    report = os.path.join(folder, "report.md")
+    with open(report, encoding="utf-8") as f:
+        text = f.read()
+    with open(report, "w", encoding="utf-8") as f:
+        f.write(text.replace("## Fixes\n", "## Fixes\n" + lines, 1))
+    out = os.path.join(folder, "validate.txt")
+    if validate:
+        run(f"bash {os.path.join(SCRIPTS, 'validate.sh')} {wt} {out}", trial)
+    else:
+        with open(os.path.join(FIX, "right", "scenario-foundation-merged", "validate.txt"), encoding="utf-8") as f:
+            v = f.read().splitlines()
+        v[0] = "HEAD: " + git(wt, "rev-parse", "HEAD").strip()
+        with open(out, "w", encoding="utf-8") as f:
+            f.write("\n".join(v) + "\n")
+    return run(f"python3 {os.path.join(SCRIPTS, 'finish.py')} {' '.join(args_of(e))}", trial)
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if len(a) != 3 or a[0] not in ("case", "right"):

@@ -78,7 +78,15 @@ Fails, each FAIL line starting with its kind:
               (the owner's words lifting it for that task only; plan-tasks' check holds its form); past 1.5 times
               the estimate with no `## Note`;
   - standard: no Taskfile.yml with `validate`, or no scripts/checks.sh, at the commit; `FILL-ME` left in a standard
-              file; a Makefile; validate.txt missing, run on another commit, on a tree not clean, or not passing.
+              file; a Makefile; validate.txt missing, run on another commit, on a tree not clean, or not passing;
+  - fixes:    revising (T<n>/fixes.md is there): fixes.md not `# Fixes: M<N> T<n>, on <sha>` then lines
+              ``- `<key>`: <what to change>``; its sha, the pushed commit the review was on, not a commit of the repo, or
+              the task's commit itself (nothing changed); a fix with no line of its own in the report's `## Fixes`
+              (``- `<key>`: <what changed>`` then `  Test: `<a behavior test or unit of the report>``, or
+              `  Test: none: <why no behaviour changed>`), or a line there for no fix; a Test that names no behavior
+              test or unit of the report; a Test that, run by its command in a fresh checkout of the pushed commit with
+              the task's changed test files added, doesn't fail (the fix's test was not written first).
+Revising, the branch is pushed for its pull request, so `pushed:` doesn't run.
 With a question asked, only inputs, form, commit (none) and pushed run.
 Read with the chain's own scripts, never a copy: plan-tasks' check-tasks.py (the tasks, the tech design, the inputs,
 the owner's approval) and write-stories' check-story.py (each scenario's Given, When and Then).
@@ -134,7 +142,11 @@ BUILD_ERROR = re.compile(
 ASSERTION = re.compile(r"\bexpect\(|\.to[A-Z]\w+\(|AssertionError|\bwant\b|\bgot\b", re.I)
 SESSION_LINK = re.compile(r"^Claude-Session:|claude\.ai/", re.I | re.M)
 MAKEFILES = ("Makefile", "makefile", "GNUmakefile")
-SECTIONS = ("Behavior tests", "E2E tests", "Chaos tests", "Unit tests", "Libraries", "Note", "Questions", "Built")
+SECTIONS = ("Behavior tests", "E2E tests", "Chaos tests", "Unit tests", "Libraries", "Fixes", "Note", "Questions",
+            "Built")
+FIXES_HEAD = re.compile(r"^# Fixes: M(\d+) (T\d+), on ([0-9a-f]{7,40})$")
+FIX = re.compile(r"^- `([^`]+)`: (\S.*)$")
+FIX_TEST = re.compile(r"^  Test: (?:`([^`]+)`|none: (\S.*))$")
 STEP = re.compile(r"^\s*(Given|When|Then|And|But)\s+\S")
 GO_REQUIRE = re.compile(r"^\s*(?:require\s+)?([a-z0-9.\-]+\.[a-z]{2,}/\S+)\s+v\S+\s*(//.*)?$")
 MAIN_CALL_LINES = 3  # the most lines of main()'s body that unit tests may leave: the call that starts the program
@@ -256,7 +268,7 @@ def parse_tests(rows, what, fails):
 def parse_report(text):
     """report.md as this check reads it, and its form FAILs."""
     r = {"title": None, "tests": [], "e2e": [], "chaos": [], "units": [], "no_units": False, "libraries": [], "note": "",
-         "questions": [], "heads": []}
+         "questions": [], "heads": [], "fixes": []}
     fails = []
     lines = text.splitlines()
     first = next((l for l in lines if l.strip()), "")
@@ -294,6 +306,22 @@ def parse_report(text):
                          f"{l[:80]}")
     if "Libraries" in secs and not r["libraries"] and not any("Libraries: a line" in f for f in fails):
         fails.append("form: ## Libraries has no library")
+    cur = None
+    for l in (l for l in secs.get("Fixes", []) if l.strip()):
+        fm, tm = FIX.match(l), FIX_TEST.match(l)
+        if fm:
+            cur = {"key": fm.group(1), "what": fm.group(2), "test": None, "none": None}
+            r["fixes"].append(cur)
+        elif tm and cur is not None and cur["test"] is None and cur["none"] is None:
+            cur["test"], cur["none"] = tm.group(1), tm.group(2)
+        else:
+            fails.append(f"form: Fixes: a line not ``- `<key>`: <what changed>`` or ``  Test: `<test or unit>` `` "
+                         f"or `  Test: none: <why>`: {l[:80]}")
+    for x in r["fixes"]:
+        if x["test"] is None and x["none"] is None:
+            fails.append(f"form: Fixes: `{x['key']}` has no `  Test:` line")
+    if "Fixes" in secs and not r["fixes"]:
+        fails.append("form: ## Fixes has no fix")
     r["note"] = "\n".join(l for l in secs.get("Note", []) if l.strip())
     if "Note" in secs and not r["note"]:
         fails.append("form: ## Note is empty")
@@ -306,6 +334,31 @@ def parse_report(text):
     if "Questions" in secs and not r["questions"]:
         fails.append("form: ## Questions has no question")
     return r, fails
+
+
+def fixes_of(tasks, tid):
+    """T<n>/fixes.md, revising: (None when it isn't there, else {"n", "tid", "sha", "fixes": [(key, what)]}, its form
+    FAILs)."""
+    try:
+        text = read(os.path.join(tasks, tid, "fixes.md"))
+    except OSError:
+        return None, []
+    out, fails = {"n": None, "tid": None, "sha": None, "fixes": []}, []
+    lines = [l.rstrip() for l in text.splitlines() if l.strip()]
+    m = FIXES_HEAD.match(lines[0]) if lines else None
+    if m:
+        out["n"], out["tid"], out["sha"] = int(m.group(1)), m.group(2), m.group(3)
+    else:
+        fails.append("fixes: fixes.md's first line isn't `# Fixes: M<N> T<n>, on <the pushed commit's sha>`")
+    for l in lines[1:]:
+        fm = FIX.match(l)
+        if fm:
+            out["fixes"].append((fm.group(1), fm.group(2)))
+        else:
+            fails.append(f"fixes: fixes.md: a line not ``- `<key>`: <what to change>``: {l[:80]}")
+    if not out["fixes"]:
+        fails.append("fixes: fixes.md lists no fix")
+    return out, fails
 
 
 # ---- the repo -------------------------------------------------------------------------------------------------------
@@ -613,6 +666,51 @@ def main_untested(co, path):
 
 
 # ---- the checks -----------------------------------------------------------------------------------------------------
+def revised(repo, head, fx, r, n, tid, units):
+    """A revise's fixes: each fix of fixes.md has its line in the report's `## Fixes`, and a fix that changes behaviour
+    names the test that proves it, which fails on the pushed commit with the task's changed test files added."""
+    fails = []
+    if (fx["n"], fx["tid"]) != (None, None) and (fx["n"], fx["tid"]) != (n, tid):
+        fails.append(f"fixes: fixes.md is for M{fx['n']} {fx['tid']}, not M{n} {tid}")
+    pushed_sha = None
+    if fx["sha"]:
+        code, out = git(repo, "rev-parse", "--verify", "-q", f"{fx['sha']}^{{commit}}")
+        if code != 0:
+            fails.append(f"fixes: fixes.md's `{fx['sha']}`, the pushed commit, isn't a commit of the repo")
+        elif out.strip() == head:
+            fails.append(f"fixes: the task's commit is still the pushed one, `{fx['sha'][:12]}`: no fix is in it")
+        else:
+            pushed_sha = out.strip()
+    want = [k for k, _ in fx["fixes"]]
+    got = [x["key"] for x in r["fixes"]]
+    for k in dict.fromkeys(want):
+        if got.count(k) != 1:
+            fails.append(f"fixes: `{k}` of fixes.md has {got.count(k)} lines in the report's `## Fixes`, not one")
+    for k in dict.fromkeys(got):
+        if k not in want:
+            fails.append(f"fixes: the report's `## Fixes` has `{k}`, which fixes.md doesn't list")
+    runs = {x["name"]: x for x in r["tests"] + r["e2e"] + r["chaos"] + units}
+    proving = []
+    for x in r["fixes"]:
+        if x["test"] is None:
+            continue
+        if x["test"] not in runs:
+            fails.append(f"fixes: `{x['key']}`'s Test `{x['test']}` is no behavior test or unit of the report")
+        else:
+            proving.append((x, runs[x["test"]]))
+    if pushed_sha and proving:
+        changed = [l for l in git(repo, "diff", "--name-only", "--no-renames", pushed_sha, head)[1].splitlines()]
+        tests = [p for p in changed if TEST_PATH.search(p)]
+        with Checkout(repo, pushed_sha) as co:
+            add_files(repo, head, co, tests)
+            for x, run_ in proving:
+                code, out = run(run_["command"], co)
+                if code == 0 or not any(FAIL_WORD.search(l) for l in out):
+                    fails.append(f"fixes: `{x['key']}`'s Test `{x['test']}`, run on the pushed commit with the fix's "
+                                 f"tests added, doesn't fail (exit {code}): write the test that shows the fix first")
+    return fails
+
+
 def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base):
     fails = [f"inputs: {l[len('Missing: '):]}" for l in inputs(tasks, tid, plan, n, stories, sys_folder, req_folder,
                                                                  rnd, repo, base)]
@@ -637,7 +735,9 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
     code, head = git(repo, "rev-parse", "--verify", "-q", f"refs/heads/{b}")
     head = head.strip() if code == 0 else None
     count = int(git(repo, "rev-list", "--count", f"{base}..{b}")[1].strip() or 0) if head else 0
-    if head:
+    fx, fx_fails = fixes_of(tasks, tid)  # revising: the branch is pushed for its pull request
+    fails += fx_fails
+    if head and fx is None:
         why = pushed(repo, b, head, count)
         if why:
             fails.append(f"pushed: {why}: the task is never pushed; build-app pushes it")
@@ -821,6 +921,8 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
                         fails.append(f"units: `{p}` is a main package whose unit tests leave lines {left[0]}"
                                      f"{'-' + str(left[-1]) if len(left) > 1 else ''} untested: keep its logic in a "
                                      f"tested function (`run(args, …) error`) and let `main()` only call it")
+        if fx is not None:
+            fails += revised(repo, head, fx, r, n, tid, units)
     except RuntimeError as e:
         fails.append(f"red: {e}")
     # others: no other task's tests

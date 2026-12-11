@@ -1,0 +1,152 @@
+"""A fake `gh` for address-review's tests: no network. It answers the calls read-review.py, post-review.py,
+check-review.py, finish.py and write-pr's open-pr.py make, from a state file, so a run meets what the one before made,
+and records each call.
+
+  FAKE_GH_STATE   the state file (JSON), seeded by the test: {"user", "bot", "next", "pulls", "issues",
+                  "review_comments", "reviews", "issue_comments", "project", "items", "check_runs"}
+  FAKE_GH_LOG     each call appended as one JSON line: {"method", "path", "body", "token"}
+  FAKE_GH_ORIGIN  the bare repository the pull request's branch is pushed to: a pull request's head.sha is that
+                  branch's commit there, read each call, as GitHub shows it
+A write made with a GH_TOKEN (the App's) is the bot's; without one, the signed-in user's. `check_runs` answers for the
+pull request's current head only; any other commit has none.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+
+REPO = "https://github.com/acme/tally"
+
+
+def fail(msg):
+    print(msg, file=sys.stderr)
+    sys.exit(1)
+
+
+def log(method, path, body):
+    with open(os.environ["FAKE_GH_LOG"], "a", encoding="utf-8") as f:
+        f.write(json.dumps({"method": method, "path": path, "body": body, "token": os.environ.get("GH_TOKEN")}) + "\n")
+
+
+def head_of(ref):
+    p = subprocess.run(["git", "--git-dir", os.environ["FAKE_GH_ORIGIN"], "rev-parse", f"refs/heads/{ref}"],
+                       capture_output=True, text=True)
+    return p.stdout.strip() if p.returncode == 0 else None
+
+
+def who(s):
+    if os.environ.get("GH_TOKEN"):
+        return {"login": s["bot"], "type": "Bot"}
+    return {"login": s["user"], "type": "User"}
+
+
+def page(items, query):
+    n = int((re.search(r"(?:^|&)page=(\d+)", query) or [0, 1])[1])
+    return items[(n - 1) * 100:n * 100]
+
+
+def pull(s, pr):
+    pr["head"]["sha"] = head_of(pr["head"]["ref"])
+    return pr
+
+
+def rest(s, method, path, body):
+    path, _, query = path.partition("?")
+    parts = path.strip("/").split("/")
+    if parts == ["user"]:
+        return {"login": s["user"]}
+    parts = parts[3:]  # after repos/<owner>/<name>
+    if parts[0] == "pulls":
+        if len(parts) == 1 and method == "GET":
+            head = re.search(r"head=([^&]+)", query).group(1)
+            return [pull(s, p) for p in s["pulls"] if p["state"] == "open" and "acme:" + p["head"]["ref"] == head]
+        if len(parts) == 1:
+            fail("fake gh: this fake opens no pull request")
+        pr = next(p for p in s["pulls"] if p["number"] == int(parts[1]))
+        if len(parts) == 3 and parts[2] == "comments":
+            return page(s["review_comments"], query)
+        if len(parts) == 3 and parts[2] == "reviews":
+            return page(s["reviews"], query)
+        if len(parts) == 5 and parts[2] == "comments" and parts[4] == "replies":
+            root = next((c for c in s["review_comments"] if c["id"] == int(parts[3])), None)
+            if root is None or root.get("in_reply_to_id"):
+                fail("fake gh: HTTP 404 a reply goes to its thread's first comment")
+            c = {"id": s["next"], "body": body["body"], "user": who(s), "path": root["path"], "line": root["line"],
+                 "in_reply_to_id": root["id"]}
+            s["next"] += 1
+            s["review_comments"].append(c)
+            return c
+        if len(parts) == 3 and parts[2] == "requested_reviewers":
+            pr.setdefault("requested_reviewers", []).extend({"login": u} for u in body["reviewers"])
+            return pr
+        if "base" in body:
+            body = {**body, "base": {"ref": body["base"]}}
+        pr.update(body)
+        return pull(s, pr)
+    if parts[0] == "issues":
+        if len(parts) == 1 and method == "GET":
+            return page([i for i in s["issues"].values()], query)
+        if len(parts) == 1:
+            n = s["next"]
+            s["next"] += 1
+            ms = body.get("milestone")
+            s["issues"][str(n)] = {"number": n, "node_id": f"I_{n}", "title": body["title"], "body": body["body"],
+                                   "labels": [{"name": l} for l in body.get("labels", [])], "assignees": [],
+                                   "milestone": {"number": ms, "title": f"M{ms}"} if ms else None}
+            return s["issues"][str(n)]
+        if len(parts) == 3 and parts[2] == "comments":
+            if method == "GET":
+                return page([c for c in s["issue_comments"] if c["issue"] == int(parts[1])], query)
+            c = {"id": s["next"], "issue": int(parts[1]), "body": body["body"], "user": who(s)}
+            s["next"] += 1
+            s["issue_comments"].append(c)
+            return c
+        if parts[1] not in s["issues"]:
+            fail("fake gh: HTTP 404 Not Found")
+        issue = s["issues"][parts[1]]
+        if method == "GET":
+            return issue
+        if "milestone" in body:
+            issue["milestone"] = {"number": body["milestone"], "title": f"M{body['milestone']}"}
+        if "labels" in body:
+            issue["labels"] = [{"name": n} for n in body["labels"]]
+        if "assignees" in body:
+            issue["assignees"] = [{"login": n} for n in body["assignees"]]
+        return issue
+    if parts[0] == "commits" and parts[2:] == ["check-runs"]:
+        heads = {head_of(p["head"]["ref"]) for p in s["pulls"]}
+        runs = s["check_runs"] if parts[1] in heads else []
+        return {"total_count": len(runs), "check_runs": runs}
+    fail(f"fake gh: no route {method} {path}")
+
+
+def main(a):
+    body = json.load(sys.stdin) if "--input" in a else None
+    with open(os.environ["FAKE_GH_STATE"], encoding="utf-8") as f:
+        state = json.load(f)
+    if a[1] == "graphql":
+        q, v = body["query"], body["variables"]
+        if "addProjectV2ItemById" in q:
+            kind = "addProjectV2ItemById"
+            state["items"].append(v["c"])
+            out = {"addProjectV2ItemById": {"item": {"id": "PVTI_1"}}}
+        elif "items(first" in q:
+            kind = "items"
+            out = {"node": {"items": {"pageInfo": {"hasNextPage": False, "endCursor": None},
+                                      "nodes": [{"content": {"id": i}} for i in state["items"]]}}}
+        else:
+            kind = "repository"
+            out = {"repository": {"projectsV2": {"nodes": [state["project"]]}}}
+        log("POST", f"graphql:{kind}", v)
+        print(json.dumps({"data": out}))
+    else:
+        method = a[a.index("-X") + 1] if "-X" in a else "GET"
+        log(method, a[1].split("?")[0], body)
+        print(json.dumps(rest(state, method, a[1], body)))
+    with open(os.environ["FAKE_GH_STATE"], "w", encoding="utf-8") as f:
+        json.dump(state, f)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

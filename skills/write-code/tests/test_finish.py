@@ -64,6 +64,14 @@ class TestFinish(unittest.TestCase):
         self.assertEqual(read(os.path.join(self.dir, "case", "tasks", "T2", "report.md")), report,
                          "run twice, the same report")
 
+    def test_a_revise(self):
+        e = setup.right(os.path.join(CASES, "scenario-foundation-merged"), self.dir, validate=False)
+        lines = setup.revise(self.dir, e).splitlines()
+        self.assertEqual(lines[3:], [
+            "Pushed: yes", "Tests: 2: 01-1, 01-2", "Units: 3: counts/, commands/, cmd/tally/",
+            "Lines: 357 changed, estimate about 250", f"Standard checks: passed on {lines[2].split()[1]}",
+            "Fixes: 2: line-101, chat-1, on 4f1caf70364c", "check-code.py: FAILS: 0", "Ready: yes"])
+
     def test_the_foundation_leaves_out_the_standards_files(self):
         e = setup.right(os.path.join(CASES, "foundation-empty-repo"), self.dir, validate=False)
         code, lines = self.finish(e)

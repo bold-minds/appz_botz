@@ -1,0 +1,72 @@
+---
+name: address-review
+description: Address the owner's review of one task's pull request, and any review feedback they gave in chat, once per review round after write-pr - read every comment with its file, line, thread and the review's state; sort each (a fix, a question, the owner's call, or later); find each fix's root cause (a rule missing or wrong in write-code, a gap upstream in plan-tasks or design-system, or a slip); change the skill first, at once when the rule is the owner's own words (quoted, with a test that fails without it, committed) and as a question with a pick when it reads more into them; then fix the task with write-code's and write-pr's revise modes, push and refresh the pull request as the App, reply under each comment with what changed and which rule now prevents it, open an issue for each later, and log comment, kind, cause, change and result; checked by script. Use whenever the owner has reviewed a task's pull request, or given feedback on one in chat.
+---
+
+# Address review
+
+## In
+- `<args>`, write-code's ten arguments for the task `T<n>`: `<tasks folder> T<n> <plan folder> <N> <stories folder> <system folder> <requirements folder> <design folder>/round-<k>/ <repo> <base>`. The task built by `write-code` (`report.md` naming a commit), its `pr.md` from `write-pr`, `<tasks folder>/data/issues.md` from `plan-tasks` with the task's issue, and its pull request open from `task/m<N>-t<n>`.
+- `<owner>/<name>`: the app's GitHub repository; `gh` signed in, and the GitHub App configured as `write-pr`'s `## Out` says (without one, the signed-in user acts).
+- `<skills repo>`: the git repository holding `skills/write-code/`, `skills/plan-tasks/` and `skills/design-system/`, its worktree clean, on the branch skill changes are committed to.
+- Optional, `--chat <file>`: feedback the owner gave in chat, one item a line, `- <Month> <day>, <year>, <where it applies: a path, or the PR>: <the owner's words, as given>`.
+- The skills `write-code`, `write-pr`, `write-reference`, `plan-tasks` and `design-system`.
+
+## Out
+The round, `<tasks folder>/T<n>/review-<r>/`:
+- `review.json`, written by `scripts/read-review.py`;
+- `review.md`, a block per comment, its heading the comment's key, in this form (read-review.py writes `Comment:` and `Where:`):
+  ```
+  ## <key>
+  Comment: "<the comment, as given, on one line>"
+  Where: <`<file>:<line>`, thread <key> | the review, <its state> | the conversation | `<where>`, in chat, <date>>
+  Kind: fix | question | owner's call | later
+  Cause: missing: write-code <file> | wrong: write-code <file> | upstream: <skill> <file> | slip: <skill> <file> <rule> | none
+  Change: <the skills repo's commit> | asked | none
+  Test: <the use task folder, or <test file>::<Class>.<method>, that fails without the change>
+  Issue: <the issue's title>
+  Reply: <one line, posted under the comment>
+  ```
+  `Test:` only with a commit; `Issue:` only for a later.
+
+In `<tasks folder>/T<n>/`: `fixes.md`, when there is a fix (`# Fixes: M<N> T<n>, on <review.md's Head>`, then ``- `<key>`: <what to change>`` per fix: write-code's revise input); `comments.md` (read-review.py's) and `pr-changes.md` (write-pr's revise).
+
+`<tasks folder>/reviews.md`, the log, written by `scripts/finish.py`: a line per comment, `- T<n> #<pr> r<r> <key>: "<comment>" → <kind> → <cause> → <change> → <result>`.
+
+In the skills repo, a commit per skill change, never pushed, its message quoting its comment word for word. On GitHub, as the App: the task branch pushed with the fixes, the pull request refreshed, one reply per comment (in its thread for a line comment; else one comment on the pull request quoting it), and an issue per later in the task's milestone and Project.
+
+Returned when an input is missing: nothing written, the `Missing:` lines `read-review.py --inputs` prints, as printed. When nothing needs an answer: read-review.py's lines. Otherwise the lines `scripts/finish.py` prints, as printed by its last run: `Round:`, `PR:`, `Head:`, `Comments:`, `Skill changes:`, `Asked:`, `Issues:`, `Replies:`, `Checks:`, `Log:`, `check-review.py: <its last line>`, `Ready: yes|no`.
+
+## Think
+- Does this comment ask for a change, ask a question, leave two reasonable ways, or ask for what lies past this task?
+- Which rule, had it been there, would have made the code right the first time? Was it there already (a slip)?
+- Is the rule I would write the owner's own words, or am I reading more into them?
+- Has the log seen this slip before?
+- Does each reply say what changed in the code and which rule now prevents it, so the owner needn't open the diff?
+
+## Act
+`scripts/` is this SKILL.md's folder's; `<write-pr>` is the write-pr skill's folder. Arguments: `<args> <owner>/<name> <skills repo>`, then `--chat <file>` when given (call them `<review args>`).
+
+1. Check each input against `## In`: run `python3 scripts/read-review.py --inputs <review args>`. Unless it prints `Inputs: ready`, write nothing and return its `Missing:` lines as printed.
+2. Read the review: `python3 scripts/read-review.py <review args>`. It reads GitHub and writes the round, posting nothing. With `Comments: 0`, return its lines.
+3. Sort each comment, in review.md's `Kind:`: `fix` (the code or its tests change), `question` (answered only), `owner's call` (two reasonable ways), `later` (past this task: give it `Issue: <title>`). A question, an owner's call and a later take `Cause: none` and `Change: none`.
+4. Root cause of each fix. Read the task's report and diff, write-code's SKILL.md, what `scripts/guides.sh <area>` of write-code prints, its `standard/` and `scripts/check-code.py`, and plan-tasks' tasks.md and the tech design for the task. `Cause:` is `missing: write-code <file>` or `wrong: write-code <file>` (the file to change: its SKILL.md, a `references/` guide, `standard/…`, `scripts/check-code.py`); `upstream: plan-tasks <file>` or `upstream: design-system <file>` (the tasks or the tech design should have settled it); or `slip: <skill> <file> <rule>` (the rule was there and wasn't followed).
+5. Change the skill first, in the skills repo, a commit per rule:
+   - The rule is the comment's own words: make the change without asking. A guide rule follows `write-reference`: the rule, its `Source:` quoting the comment, and a use task whose `grade.py` prints `FAILS: 0` on `good/` and more on `bad/`. A rule a script or the standard holds gets a unit test row that fails without it. Run the skill's unit suite (`python3 -m unittest discover -s skills/<skill>/tests -p 'test_*.py'`) until it passes, then commit: subject `feat(<skill>): <the rule, short>`, body `The owner, reviewing pull request #<pr>: "<the comment, word for word>"` (`… #<pr> in chat: "…"` for a chat item). Write `Change: <the commit>` and `Test: <the use task folder, or <test file>::<Class>.<method>>`.
+   - A rule that reads more into the words than they say: change nothing; `Change: asked`, and its reply asks for the rule with `Pick:`.
+   - Upstream: change plan-tasks or design-system the same way; when the owner's words settle it, fix its document too (`tasks.md`, `system.md`) and run that skill's `finish.py` until `Ready: yes`.
+   - A slip: `Change: none`. When the log already holds the same `slip:` cause, this is the second: commit a test case that fails on it (a use task, or a test row) and write `Change:` and `Test:`.
+6. Fix the task: when there is a fix, write `<tasks folder>/T<n>/fixes.md` in `## Out`'s form, one line per fix saying what to change. Hand `<args>` to `write-code` in a fresh subagent (sonnet), for its revise mode on the same branch, then to `write-pr` (sonnet), for its revise mode from comments.md; each until it returns `Ready: yes`.
+7. Push and refresh, when a fix changed the code: `python3 <write-pr>/scripts/push-as-app.py <repo> <owner>/<name> task/m<N>-t<n> --force`, then `python3 <write-pr>/scripts/open-pr.py <args> <owner>/<name> task/m<N>-t<n>`.
+8. Write each `Reply:`, one line, with the edit tool: a fix says what changed in the code and which rule now prevents it (skill, file, rule, short commit), or, for a slip, the rule it broke; a question, the answer; an owner's call or an asked rule, both ways and `Pick:` one; a later, why it waits. Then run `python3 scripts/post-review.py <review args>`: it posts each reply, opens each later's issue, and never posts twice.
+9. Run `python3 scripts/finish.py <review args>`: it writes the log, runs `scripts/check-review.py`, and prints each FAIL, then the fixed lines. Fix each FAIL and run it again until `Ready: yes`:
+   - `inputs:` return the `Missing:` lines step 1 gives;
+   - `form:`, `ask:` fill the block in `## Out`'s form; a pick in each owner's call and asked rule;
+   - `change:` the commit quotes its comment word for word and changes the skill its Cause names; its Test passes with it and fails without it;
+   - `slip:` a slip seen twice gets its test case (step 5);
+   - `fixes:`, `head:`, `pr:` redo steps 6 and 7 for what they name;
+   - `replies:`, `later:` run post-review.py again;
+   - `checks:` waiting: run finish.py again once they finish; failing: fix the task (step 6) and push again;
+   - `log:` run finish.py again.
+   It is the last thing run.
+10. Return what `## Out` says: finish.py's lines from its last run, as printed.
