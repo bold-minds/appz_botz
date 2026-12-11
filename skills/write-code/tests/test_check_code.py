@@ -490,6 +490,32 @@ class TestStandardGoModules(unittest.TestCase):
         self.assertFalse(cc.library_named("github.com/spf13/pflag", "own code"))
 
 
+class TestAddFiles(unittest.TestCase):
+    """A file laid over the base keeps the mode the commit gives it, so a script the test command runs still runs."""
+
+    def test_a_script_stays_runnable(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("check_code", CHECK)
+        cc = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cc)
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        repo, co = os.path.join(tmp, "repo"), os.path.join(tmp, "co")
+        os.makedirs(os.path.join(repo, "scripts"))
+        os.makedirs(co)
+        for name, mode in (("run.sh", 0o755), ("notes.txt", 0o644)):
+            path = os.path.join(repo, "scripts", name)
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("#!/bin/sh\necho ok\n")
+            os.chmod(path, mode)
+        for args in (["init", "-q"], ["add", "-A"],
+                     ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "one"]):
+            subprocess.run(["git", "-C", repo, *args], check=True, capture_output=True)
+        cc.add_files(repo, "HEAD", co, ["scripts/run.sh", "scripts/notes.txt"])
+        self.assertTrue(os.access(os.path.join(co, "scripts", "run.sh"), os.X_OK))
+        self.assertFalse(os.access(os.path.join(co, "scripts", "notes.txt"), os.X_OK))
+
+
 class TestBuildFailure(unittest.TestCase):
     """build_failure reads a runner's output: a build, compile or install error is not a test's own failure."""
 

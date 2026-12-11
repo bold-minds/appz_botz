@@ -465,13 +465,15 @@ class Checkout:
 
 
 def add_files(repo, rev, co, paths):
-    """Put each path as the commit holds it into a checkout."""
+    """Put each path as the commit holds it into a checkout, its mode too (a script stays runnable)."""
     for f in paths:
         body = show(repo, rev, f)
         if body is not None:
             os.makedirs(os.path.dirname(os.path.join(co, f)) or co, exist_ok=True)
             with open(os.path.join(co, f), "w", encoding="utf-8") as fh:
                 fh.write(body)
+            if git(repo, "ls-tree", rev, "--", f)[1].startswith("100755"):
+                os.chmod(os.path.join(co, f), 0o755)
 
 
 def run(command, cwd):
