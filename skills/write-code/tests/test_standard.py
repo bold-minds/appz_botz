@@ -480,7 +480,11 @@ class ComposeProgram(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.dir = tempfile.mkdtemp(prefix="write-code-compose-")
+        # Compose names the project, and so its images, after the folder: a random temp name can hold "_" next to
+        # the "-" Compose adds, which Docker refuses as an image name; so the app sits in a folder of plain letters.
+        cls.root = tempfile.mkdtemp(prefix="write-code-compose-")
+        cls.dir = os.path.join(cls.root, "exp" + format(int.from_bytes(os.urandom(4), "big"), "x"))
+        os.makedirs(cls.dir)
         for rel, text in {"go.mod": "module example.com/exp\n\ngo 1.26\n", "cmd/app/main.go": PROGRAM,
                           "README.md": "# exp\n\nStart it with `task run`.\n"}.items():
             os.makedirs(os.path.dirname(os.path.join(cls.dir, rel)), exist_ok=True)
@@ -509,7 +513,7 @@ class ComposeProgram(unittest.TestCase):
     def tearDownClass(cls):
         subprocess.run(["docker", "compose", "down", "--volumes", "--remove-orphans"], cwd=cls.dir,
                        capture_output=True)
-        shutil.rmtree(cls.dir, ignore_errors=True)
+        shutil.rmtree(cls.root, ignore_errors=True)
 
     def behavior(self):
         env = {**os.environ, "GOFLAGS": "-mod=mod", "GOPROXY": "off"}
