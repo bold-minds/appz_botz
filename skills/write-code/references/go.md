@@ -6,6 +6,7 @@ Read when: writing or changing Go code, its tests included.
 - Concurrency
 - HTTP
 - Names
+- Data
 - Logging
 - Tests
 
@@ -116,6 +117,41 @@ package store
 type Store struct{ names []string }
 
 func New() *Store { return &Store{} }
+```
+
+## Data
+
+**R17. Keep a list of data the app ships (topics, feeds, any content) in a JSON file beside the code, embedded with `go:embed` and decoded with `encoding/json`; the code only reads it, and never holds the list as Go literals.**
+Source: code.md, "feed list is fine but the feed list should not be going into a .go file in the code. should be json"
+Good:
+```go
+//go:embed topics.json
+var data []byte
+
+// Names gives the name of each topic, in the order topics.json holds them.
+func Names() ([]string, error) {
+	var f struct {
+		Topics []struct {
+			Name string `json:"name"`
+		} `json:"topics"`
+	}
+	if err := json.Unmarshal(data, &f); err != nil {
+		return nil, fmt.Errorf("read topics.json: %w", err)
+	}
+	names := make([]string, 0, len(f.Topics))
+	for _, t := range f.Topics {
+		names = append(names, t.Name)
+	}
+	return names, nil
+}
+```
+Bad:
+```go
+var all = []Topic{
+	{ID: "go", Name: "Go"},
+	{ID: "rust", Name: "Rust"},
+	{ID: "zig", Name: "Zig"},
+}
 ```
 
 ## Logging
