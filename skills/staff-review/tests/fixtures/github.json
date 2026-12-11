@@ -1,0 +1,24 @@
+{
+ "user": "dana",
+ "bot": "acme-bot[bot]",
+ "next": 500,
+ "pulls": [
+  {"number": 40, "node_id": "PR_40", "html_url": "https://github.com/acme/tally/pull/40", "state": "open",
+   "draft": true, "title": "M1 T2: add a thing and show the counts", "body": "first text\n",
+   "head": {"ref": "task/m1-t2", "sha": null}, "base": {"ref": "milestone/m1"}}
+ ],
+ "issues": {
+  "12": {"number": 12, "node_id": "I_12", "title": "T2", "body": "", "assignees": [],
+         "labels": [{"name": "story 01: Count a thing"}, {"name": "size: S"}],
+         "milestone": {"number": 3, "title": "M1: Count things and see them"}},
+  "40": {"number": 40, "node_id": "I_40", "title": "M1 T2", "body": "", "pull_request": {}, "assignees": [],
+         "labels": [], "milestone": null}
+ },
+ "review_comments": [],
+ "reviews": [],
+ "issue_comments": [],
+ "events": [],
+ "project": {"id": "PVT_1", "title": "Tally", "url": "https://github.com/orgs/acme/projects/1"},
+ "items": [],
+ "check_runs": [{"name": "checks", "status": "completed", "conclusion": "success"}]
+}

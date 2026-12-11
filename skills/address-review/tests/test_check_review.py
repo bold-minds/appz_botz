@@ -131,6 +131,17 @@ def breaks(t):
             t.swap(os.path.join(t.tasks, "reviews.md"), "\n- T2 #40 r1 line-101",
                    "\n- T1 #39 r1 line-7: \"wrap it\" → fix → slip: write-code references/go.md R1 → none → head "
                    "abc1234, reply 9\n- T2 #40 r1 line-101")), {"slip", "log"}, "slip: `line-101`'s slip"),
+        ("a one-off slip, a judgement with no rule", lambda: (
+            t.block("line-101", "Cause", "slip: write-code one-off"), t.block("line-101", "Change", "none"),
+            t.block("line-101", "Test", None)), {"log"}, None),
+        ("a one-off slip seen twice takes no test case", lambda: (
+            t.block("line-101", "Cause", "slip: write-code one-off"), t.block("line-101", "Change", "none"),
+            t.block("line-101", "Test", None),
+            t.swap(os.path.join(t.tasks, "reviews.md"), "\n- T2 #40 r1 line-101",
+                   "\n- T1 #39 r1 line-7: \"call it Store\" → fix → slip: write-code one-off → none → head "
+                   "abc1234, reply 9\n- T2 #40 r1 line-101")), {"log"}, None),
+        ("a one-off slip with a skill commit", lambda: t.block("line-101", "Cause", "slip: write-code one-off"),
+         {"form", "log"}, "form: `line-101`, a one-off slip"),
         ("a slip seen once", lambda: (
             t.block("line-101", "Cause", "slip: write-code references/go.md R1"), t.block("line-101", "Change", "none"),
             t.block("line-101", "Test", None)), {"log"}, None),

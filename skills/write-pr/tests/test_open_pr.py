@@ -67,8 +67,8 @@ class OpenPr(unittest.TestCase):
     def state(self):
         return json.loads(read(self.state_file))
 
-    def run_open(self, branch=BRANCH):
-        p = subprocess.run([sys.executable, OPEN, *self.args, "acme/tally", branch], cwd=self.tmp,
+    def run_open(self, branch=BRANCH, *flags):
+        p = subprocess.run([sys.executable, OPEN, *self.args, "acme/tally", branch, *flags], cwd=self.tmp,
                            capture_output=True, text=True, env=self.env)
         return p.returncode, p.stdout.splitlines()
 
@@ -85,11 +85,12 @@ class OpenPr(unittest.TestCase):
         code, out = self.run_open()
         self.assertEqual((code, out), (0, [
             f"PR: {URL}", "Author: dana (no App: the signed-in gh user)", "Milestone: M1: Count things and see them",
-            "Labels: story 02: See the counts, size: S", "Project: Tally", "Assignee: dana", "Reviewer: none",
-            "Closes: #12", "FAILS: 0"]))
+            "Labels: story 02: See the counts, size: S", "Project: Tally", "Assignee: dana", "Draft: yes",
+            "Reviewer: none", "Closes: #12", "FAILS: 0"]))
         s = self.state()
         self.assertEqual(len(s["pulls"]), 1)
         pr = s["pulls"][0]
+        self.assertTrue(pr["draft"])
         text = read(self.pr).splitlines()
         self.assertEqual((pr["title"], pr["head"]["ref"], pr["base"]["ref"]), (text[0], BRANCH, "milestone/m1"))
         self.assertEqual(pr["body"], "\n".join(text[2:]) + "\n")  # `tail -n +3`
@@ -142,29 +143,50 @@ class OpenPr(unittest.TestCase):
             self.save(s)
         return app
 
-    def test_with_an_app_every_gh_call_runs_on_its_token_and_the_user_reviews(self):
+    def test_with_an_app_every_gh_call_runs_on_its_token_and_a_draft_asks_no_one(self):
         app = self.use_app()
         code, out = self.run_open()
         self.assertEqual((code, out), (0, [
             f"PR: {URL}", "Author: acme-bot[bot]", "Milestone: M1: Count things and see them",
-            "Labels: story 02: See the counts, size: S", "Project: Tally", "Assignee: dana", "Reviewer: dana",
-            "Closes: #12", "FAILS: 0"]))
+            "Labels: story 02: See the counts, size: S", "Project: Tally", "Assignee: dana", "Draft: yes",
+            "Reviewer: none", "Closes: #12", "FAILS: 0"]))
         self.assertEqual([r["body"] for r in app.requests if r["method"] == "POST"], [{"repositories": ["tally"]}])
         by_user = [c["path"] for c in self.calls() if c["token"] is None]
         self.assertEqual(by_user, ["/user"])  # only the reviewer is looked up without the App's token
         self.assertTrue(all(c["token"] == fake_app.TOKEN for c in self.calls() if c["path"] != "/user"))
-        review = [c for c in self.calls() if c["path"].endswith("/requested_reviewers")]
-        self.assertEqual([c["body"] for c in review], [{"reviewers": ["dana"]}])
+        self.assertEqual([c for c in self.calls() if "requested_reviewers" in c["path"]], [])
         s = self.state()
         self.assertEqual([u["login"] for u in s["issues"]["40"]["assignees"]], ["dana"])
         self.assertEqual(s["items"], ["PR_40"])
 
-    def test_with_an_app_a_second_run_asks_for_no_second_review(self):
+    def test_ready_marks_the_draft_ready_then_asks_the_owner_once(self):
         self.use_app()
         self.run_open()
         before = len(self.calls())
+        code, out = self.run_open(BRANCH, "--ready")
+        self.assertEqual((code, out[6:8], out[-1]), (0, ["Draft: no", "Reviewer: dana"], "FAILS: 0"))
+        after = self.calls()[before:]
+        kinds = [c["path"] for c in after if c["path"] in ("graphql:markPullRequestReadyForReview",)
+                 or c["path"].endswith("/requested_reviewers")]
+        self.assertEqual(kinds, ["graphql:markPullRequestReadyForReview", "/repos/acme/tally/pulls/40/requested_reviewers"])
+        self.assertTrue(all(c["token"] == fake_app.TOKEN for c in after if c["path"] != "/user"))
+        self.assertFalse(self.state()["pulls"][0]["draft"])
+        before = len(self.calls())
+        code, out = self.run_open(BRANCH, "--ready")  # a second run asks no one again
+        self.assertEqual(out[6:8], ["Draft: no", "Reviewer: dana"])
+        self.assertEqual([c for c in self.calls()[before:] if c["method"] != "GET" and c["path"] not in
+                          ("graphql:items", "graphql:repository")], [])
+        before = len(self.calls())
+        code, out = self.run_open()  # a refresh leaves a ready pull request ready
+        self.assertEqual(out[6], "Draft: no")
+        self.assertEqual([c for c in self.calls()[before:] if "requested_reviewers" in c["path"]
+                          or "ReadyForReview" in c["path"]], [])
+
+    def test_ready_without_an_app_asks_no_one(self):
         self.run_open()
-        self.assertEqual([c for c in self.calls()[before:] if "requested_reviewers" in c["path"]], [])
+        code, out = self.run_open(BRANCH, "--ready")
+        self.assertEqual((code, out[6:8]), (0, ["Draft: no", "Reviewer: none"]))
+        self.assertEqual([c for c in self.calls() if "requested_reviewers" in c["path"]], [])
 
     def test_without_an_app_it_falls_back_and_says_so(self):
         code, out = self.run_open()

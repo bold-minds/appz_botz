@@ -77,6 +77,39 @@ class PostReview(unittest.TestCase):
         chat = next(c for c in s["issue_comments"] if "address-review: chat-" in c["body"])
         self.assertTrue(chat["body"].startswith("> the usage words should not be going into a .go file"))
 
+    def test_a_chat_item_naming_a_thread_is_answered_in_it(self):
+        """The owner answers in chat a pick asked in a line comment's thread: the reply goes in that thread, and the
+        check fails when it goes on the pull request instead."""
+        self.e = setup.right(self.dir)
+        chat = os.path.join(self.dir, "chat.md")
+        setup.write(chat, setup.read(chat) + "- December 12th, 2026, thread 102: yes, leave it as it is\n")
+        out = setup.script(self.dir, "read-review.py", self.e).splitlines()
+        key = out[-1].split(": ")[-1]
+        self.assertEqual((out[0], out[-1]), ("Round: case/tasks/T2/review-2", f"Comments: 1: {key}"))
+        t2 = os.path.join(self.dir, "case", "tasks", "T2")
+        md = os.path.join(t2, "review-2", "review.md")
+        self.assertIn("Where: `thread 102`, in chat, December 12th, 2026, thread line-102\n", setup.read(md))
+        setup.fill(md, {key: {"Kind": "question", "Cause": "none", "Change": "none",
+                              "Reply": "Kept as it is: Open checks the folder and setup makes it."}})
+        setup.write(os.path.join(t2, "pr-changes.md"),
+                    f'- "{key}: yes, leave it as it is": nothing in the text changed; it answers a question\n')
+        code, out = self.run_(POST)
+        self.assertEqual((code, out[0]), (0, "Replies: 1 posted, 0 there already"))
+        s = self.state()
+        reply = next(c for c in s["review_comments"] if f"address-review: {key} " in c["body"])
+        self.assertEqual(reply["in_reply_to_id"], 102)
+        self.assertTrue(reply["body"].startswith("> yes, leave it as it is"), reply["body"])
+        self.assertEqual([c for c in s["issue_comments"] if f"address-review: {key} " in c["body"]], [])
+        code, out = self.run_(CHECK)
+        self.assertEqual(out[-1], "FAILS: 1", out)  # the log only: finish.py writes it
+        self.assertTrue(out[0].startswith("FAIL log: "), out)
+        # the same reply, posted on the pull request instead of in the thread
+        s["review_comments"].remove(reply)
+        s["issue_comments"].append({"id": 990, "issue": 40, "user": reply["user"], "body": reply["body"]})
+        setup.write(os.path.join(self.dir, "state.json"), json.dumps(s))
+        code, out = self.run_(CHECK)
+        self.assertIn(f"FAIL replies: `{key}`'s reply isn't in its thread", out)
+
     def test_as_the_app(self):
         self.e = setup.right(self.dir)
         s = self.state()  # take the replies and the issue away, so they are posted again, as the App

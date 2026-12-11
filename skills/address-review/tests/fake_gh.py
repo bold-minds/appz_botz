@@ -9,6 +9,10 @@ and records each call.
                   branch's commit there, read each call, as GitHub shows it
 A write made with a GH_TOKEN (the App's) is the bot's; without one, the signed-in user's. `check_runs` answers for the
 pull request's current head only; any other commit has none.
+A review posted (POST pulls/<n>/reviews) is kept with its line comments, each refused (HTTP 422) unless its line is
+on the right side of a hunk of the pull request's diff, as GitHub refuses it. Each write that GitHub stamps with a
+time (a review's submitted_at, an issue event's created_at) takes the next tick of state "clock", so order shows. A
+review request and markPullRequestReadyForReview each add an issue event (review_requested, ready_for_review).
 """
 import json
 import os
@@ -51,6 +55,31 @@ def pull(s, pr):
     return pr
 
 
+def tick(s):
+    s["clock"] = s.get("clock", 0) + 1
+    return f"2026-12-11T12:{s['clock'] // 60:02d}:{s['clock'] % 60:02d}Z"
+
+
+def diff_lines(pr):
+    """{path: the right-side lines of the pull request's diff hunks}, read from the origin."""
+    p = subprocess.run(["git", "--git-dir", os.environ["FAKE_GH_ORIGIN"], "diff", f"{pr['base']['ref']}...{pr['head']['ref']}"],
+                       capture_output=True, text=True)
+    out, path, n = {}, None, 0
+    for l in p.stdout.splitlines():
+        if l.startswith("+++ "):
+            path = l[6:] if l.startswith("+++ b/") else None
+        elif l.startswith("@@"):
+            n = int(re.match(r"@@ -\S+ \+(\d+)", l).group(1))
+        elif path and not l.startswith(("---", "\\")) and l[:1] in (" ", "+"):
+            out.setdefault(path, set()).add(n)
+            n += 1
+    return out
+
+
+def event(s, number, kind, **more):
+    s.setdefault("events", []).append({"issue": number, "event": kind, "created_at": tick(s), **more})
+
+
 def rest(s, method, path, body):
     path, _, query = path.partition("?")
     parts = path.strip("/").split("/")
@@ -66,8 +95,23 @@ def rest(s, method, path, body):
         pr = next(p for p in s["pulls"] if p["number"] == int(parts[1]))
         if len(parts) == 3 and parts[2] == "comments":
             return page(s["review_comments"], query)
-        if len(parts) == 3 and parts[2] == "reviews":
+        if len(parts) == 3 and parts[2] == "reviews" and method == "GET":
             return page(s["reviews"], query)
+        if len(parts) == 3 and parts[2] == "reviews":
+            on = diff_lines(pull(s, pr))
+            for c in body.get("comments", []):
+                if c["line"] not in on.get(c["path"], set()):
+                    fail(f"gh: HTTP 422 Unprocessable Entity: line {c['line']} of {c['path']} isn't in the diff")
+            v = {"id": s["next"], "user": who(s), "body": body.get("body", ""), "state": "COMMENTED",
+                 "commit_id": body.get("commit_id") or pr["head"]["sha"], "submitted_at": tick(s)}
+            s["next"] += 1
+            s["reviews"].append(v)
+            for c in body.get("comments", []):
+                s["review_comments"].append({"id": s["next"], "pull_request_review_id": v["id"], "path": c["path"],
+                                             "line": c["line"], "in_reply_to_id": None, "user": who(s),
+                                             "body": c["body"]})
+                s["next"] += 1
+            return v
         if len(parts) == 5 and parts[2] == "comments" and parts[4] == "replies":
             root = next((c for c in s["review_comments"] if c["id"] == int(parts[3])), None)
             if root is None or root.get("in_reply_to_id"):
@@ -79,6 +123,8 @@ def rest(s, method, path, body):
             return c
         if len(parts) == 3 and parts[2] == "requested_reviewers":
             pr.setdefault("requested_reviewers", []).extend({"login": u} for u in body["reviewers"])
+            for u in body["reviewers"]:
+                event(s, pr["number"], "review_requested", requested_reviewer={"login": u}, actor=who(s))
             return pr
         if "base" in body:
             body = {**body, "base": {"ref": body["base"]}}
@@ -95,6 +141,8 @@ def rest(s, method, path, body):
                                    "labels": [{"name": l} for l in body.get("labels", [])], "assignees": [],
                                    "milestone": {"number": ms, "title": f"M{ms}"} if ms else None}
             return s["issues"][str(n)]
+        if len(parts) == 3 and parts[2] == "events":
+            return page([x for x in s.get("events", []) if x["issue"] == int(parts[1])], query)
         if len(parts) == 3 and parts[2] == "comments":
             if method == "GET":
                 return page([c for c in s["issue_comments"] if c["issue"] == int(parts[1])], query)
@@ -131,6 +179,12 @@ def main(a):
             kind = "addProjectV2ItemById"
             state["items"].append(v["c"])
             out = {"addProjectV2ItemById": {"item": {"id": "PVTI_1"}}}
+        elif "markPullRequestReadyForReview" in q:
+            kind = "markPullRequestReadyForReview"
+            pr = next(p for p in state["pulls"] if p["node_id"] == v["id"])
+            pr["draft"] = False
+            event(state, pr["number"], "ready_for_review", actor=who(state))
+            out = {"markPullRequestReadyForReview": {"pullRequest": {"isDraft": False}}}
         elif "items(first" in q:
             kind = "items"
             out = {"node": {"items": {"pageInfo": {"hasNextPage": False, "endCursor": None},

@@ -3,7 +3,7 @@
 second run meets what the first made, and records each call.
 
   FAKE_GH_STATE  the state file (JSON), seeded by the test: {"user", "issues": {number: issue}, "pulls": [], "project",
-                 "items": [], "next"}
+                 "items": [], "next"}; a pull request opened with "draft" keeps it until markPullRequestReadyForReview
   FAKE_GH_LOG    each call appended as one JSON line: {"method", "path", "body", "token"}; a graphql call's path is
                  `graphql:<the mutation or query's kind>`; "token" is the GH_TOKEN the call ran with (None when unset)
   state "app_blind_project": true makes every graphql call made with a GH_TOKEN answer "not accessible" (an App
@@ -42,7 +42,7 @@ def rest(s, method, path, body):
             s["next"] += 1
             pr = {"number": n, "node_id": f"PR_{n}", "html_url": f"{REPO}/pull/{n}", "state": "open",
                   "title": body["title"], "body": body["body"], "head": {"ref": body["head"]},
-                  "base": {"ref": body["base"]}}
+                  "base": {"ref": body["base"]}, "draft": bool(body.get("draft"))}
             s["pulls"].append(pr)
             s["issues"][str(n)] = {"number": n, "milestone": None, "labels": [], "assignees": []}
             return pr
@@ -78,6 +78,10 @@ def main(a):
             kind = "addProjectV2ItemById"
             state["items"].append(v["c"])
             out = {"addProjectV2ItemById": {"item": {"id": "PVTI_1"}}}
+        elif "markPullRequestReadyForReview" in q:
+            kind = "markPullRequestReadyForReview"
+            next(p for p in state["pulls"] if p["node_id"] == v["id"])["draft"] = False
+            out = {"markPullRequestReadyForReview": {"pullRequest": {"isDraft": False}}}
         elif "items(first" in q:
             kind = "items"
             out = {"node": {"items": {"pageInfo": {"hasNextPage": False, "endCursor": None},

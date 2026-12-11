@@ -55,13 +55,13 @@ Otherwise, each on its own line, the lines `scripts/finish.py` prints, copied as
 
 ## Opening (the caller's tool; owner, December 9th, 2026, "go", after a task's pull request showed an empty sidebar: milestone, project, labels, assignee)
 
-write-pr never pushes or opens. `scripts/open-pr.py <tasks folder> T<n> <plan folder> <N> <stories folder> <system folder> <requirements folder> <round> <local repo> <base> <owner>/<name> <task branch>` (write-pr's ten arguments, then the app's GitHub repository and the task's branch) is what the caller runs to open it, with `gh`, after pushing the branch.
+write-pr never pushes or opens. `scripts/open-pr.py <tasks folder> T<n> <plan folder> <N> <stories folder> <system folder> <requirements folder> <round> <local repo> <base> <owner>/<name> <task branch> [--ready]` (write-pr's ten arguments, then the app's GitHub repository and the task's branch) is what the caller runs to open it, with `gh`, after pushing the branch.
 - Refuses, calling GitHub not at all, unless `check-pr.py` on the task prints `FAILS: 0` and the branch is on the local repo's `origin` (it never pushes). Prints `FAIL check-pr: <what>` or `FAIL branch: <what>`, then `FAILS: 1`; exits 1.
-- Opens the pull request, `<base>` <- `<task branch>`, when none is open for that head; else updates it, only when its title, body or base differ. Title: pr.md's first line; body: its lines from the third on (`tail -n +3`).
+- Opens the pull request, `<base>` <- `<task branch>`, as a draft, when none is open for that head; else updates it, only when its title, body or base differ, leaving it draft or ready as it is. Title: pr.md's first line; body: its lines from the third on (`tail -n +3`). The owner is asked only once staff-review has had its say: a draft first, ready with `--ready`.
 - Sets, each only when it isn't so already: the milestone to the task's issue's (the issue from issues.md's `- T<n>: #<number> <url>`, read with `gh`); the issue's labels, added, none removed; the pull request in the Project named by issues.md's `Project: <url>` line; the authenticated user (`gh api user`) as assignee.
-- Requests no reviewer: the author is the one it would be, and GitHub refuses that. No other reviewer logic.
+- Without `--ready`, requests no review. With `--ready`: marks a draft ready for review (GraphQL `markPullRequestReadyForReview`), then, with an App, requests the signed-in user's review when it isn't requested already; with no App none (the author would be the reviewer, and GitHub refuses that).
 - A second run changes nothing and opens no second pull request.
-- Prints, each on its own line, `FAILS: <n>` last: `PR: <url>`; `Milestone: <title, or none>`; `Labels: <names, comma-separated, or none>`; `Project: <title>`; `Assignee: <login>`; `Closes: #<the task's issue>`.
+- Prints, each on its own line, `FAILS: <n>` last: `PR: <url>`; `Author: <login>`; `Milestone: <title, or none>`; `Labels: <names, comma-separated, or none>`; `Project: <title>`; `Assignee: <login>`; `Draft: yes|no`; `Reviewer: <login>|none` (the signed-in user when GitHub shows their review requested); `Closes: #<the task's issue>`.
 
 Not checked by script: that open-pr.py works against live GitHub (the fake `gh` answers as GitHub's REST and GraphQL descriptions say; it has opened nothing on a real repository); that the Project's card lands in the right column.
 

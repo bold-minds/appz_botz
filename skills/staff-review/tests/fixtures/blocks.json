@@ -1,0 +1,10 @@
+{
+ "staff-1": {"Kind": "fix", "Cause": "slip: write-code one-off", "Change": "none",
+             "Reply": "Errors and the usage now go to the error stream; what tally shows stays on the output."},
+ "staff-2": {"Kind": "fix", "Cause": "upstream: design-system SKILL.md", "Change": "asked",
+             "Reply": "The usage words now sit in a JSON file the commands embed. Should the tech design say where an app's words live? Pick: yes, in data files the code reads."},
+ "staff-3": {"Kind": "later", "Cause": "none", "Change": "none", "Issue": "Give the module a path go install can fetch",
+             "Reply": "The module's path is the foundation's, past this task."},
+ "staff-4": {"Kind": "question", "Cause": "none", "Change": "none",
+             "Reply": "Each level checks its own job: the behavior test the scenario, the unit test the function. Nothing changed."}
+}

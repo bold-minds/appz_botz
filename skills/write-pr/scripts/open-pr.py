@@ -3,21 +3,25 @@
 after write-pr. It never pushes, and write-pr itself never runs it.
 
 Usage: python3 open-pr.py <tasks folder> T<n> <plan folder> <N> <stories folder> <system folder>
-                          <requirements folder> <round> <local repo> <base> <owner>/<name> <task branch>
+                          <requirements folder> <round> <local repo> <base> <owner>/<name> <task branch> [--ready]
   (the first ten arguments are write-pr's own, `<args>`: check-pr.py's; then the app's GitHub repository, and the
   task's branch, `task/m<N>-t<n>`, which must already be on origin: the caller pushed it)
 
 Refuses, with no write call to GitHub, unless check-pr.py on the task prints `FAILS: 0` and the branch is on the local
 repo's `origin` (read with `git ls-remote`). Then, with `gh`:
-  - opens a pull request, <base> <- <task branch>, when none is open for that head; else updates it (only when its
-    title, body or base differ). Title: the first line of <tasks folder>/T<n>/pr.md; body: the lines from the third on;
+  - opens a pull request, <base> <- <task branch>, as a draft, when none is open for that head; else updates it (only
+    when its title, body or base differ), leaving it draft or ready as it is. Title: the first line of
+    <tasks folder>/T<n>/pr.md; body: the lines from the third on;
   - sets the milestone to the task's issue's, adds that issue's labels (it removes none), adds the pull request to the
     Project issues.md names, and assigns the signed-in gh user, each only when it isn't so already;
+  - with --ready, then marks a draft ready for review and, with an App, requests the signed-in gh user's review (only
+    when it isn't requested already); without --ready it requests no review, so the owner is asked only once the
+    pull request is ready;
   - acts as the GitHub App (app_token.py) when one is configured: every gh call runs with a token for this one
     repository, so the pull request's author is the bot, and the signed-in gh user (read without that token) is its
-    assignee and requested reviewer. With no App config it falls back to the signed-in user, who is then the author,
-    and requests no reviewer (GitHub refuses one's own). The Project is read with the App's token first; when the App
-    can't see it, only the Project step uses the user's token, and the Project line says so.
+    assignee and, with --ready, its requested reviewer. With no App config it falls back to the signed-in user, who is
+    then the author, and requests no reviewer (GitHub refuses one's own). The Project is read with the App's token
+    first; when the App can't see it, only the Project step uses the user's token, and the Project line says so.
 The task's issue is the one `<tasks folder>/data/issues.md` gives (`- T<n>: #<number> <url>`), its Project the line
 `Project: <url>`. A second run changes nothing and opens no second pull request.
 
@@ -28,7 +32,8 @@ Prints, each on its own line:
   Labels: <names, comma-separated, or none>
   Project: <title>
   Assignee: <login>
-  Reviewer: <login>, or none
+  Draft: yes | no
+  Reviewer: <login>, or none     the signed-in gh user when GitHub shows their review requested
   Closes: #<the task's issue>
   FAIL <kind>: <what>      when it can't go on: check-pr, branch, issues, github, app
   FAILS: <n>               last; the exit is 1 when n > 0
@@ -51,6 +56,7 @@ REPO_Q = """query($o:String!,$n:String!){repository(owner:$o,name:$n){projectsV2
 ITEMS_Q = """query($p:ID!,$c:String){node(id:$p){... on ProjectV2{items(first:100,after:$c){pageInfo{hasNextPage endCursor}
 nodes{content{... on PullRequest{id}}}}}}}"""
 ADD_Q = """mutation($p:ID!,$c:ID!){addProjectV2ItemById(input:{projectId:$p,contentId:$c}){item{id}}}"""
+READY_Q = """mutation($id:ID!){markPullRequestReadyForReview(input:{pullRequestId:$id}){pullRequest{isDraft}}}"""
 
 
 class Stop(Exception):
@@ -108,7 +114,7 @@ def same(a, b):
     return (a or "").replace("\r\n", "\n").strip() == (b or "").replace("\r\n", "\n").strip()
 
 
-def open_pr(a, repo, branch):
+def open_pr(a, repo, branch, ready=False):
     global TOKEN
     tasks, tid, base = a[0], a[1], a[9]
     local = a[8]
@@ -173,7 +179,8 @@ def open_pr(a, repo, branch):
         if change:
             pr = rest("PATCH", f"/repos/{repo}/pulls/{pr['number']}", change)
     else:
-        pr = rest("POST", f"/repos/{repo}/pulls", {"title": title, "body": body, "head": branch, "base": base})
+        pr = rest("POST", f"/repos/{repo}/pulls", {"title": title, "body": body, "head": branch, "base": base,
+                                                    "draft": True})
 
     # its fields: the issue API holds a pull request's milestone, labels and assignees
     now = rest("GET", f"/repos/{repo}/issues/{pr['number']}")
@@ -186,26 +193,37 @@ def open_pr(a, repo, branch):
         change["labels"] = have_labels + [l for l in labels if l not in have_labels]
     if me not in have_who:
         change["assignees"] = have_who + [me]
-    asked = [u["login"] for u in pr.get("requested_reviewers") or []]
-    if TOKEN and me not in asked:
-        rest("POST", f"/repos/{repo}/pulls/{pr['number']}/requested_reviewers", {"reviewers": [me]})
     if change:
         rest("PATCH", f"/repos/{repo}/issues/{pr['number']}", change)
     if pr["node_id"] not in held(project["id"], project_user):
         graphql(ADD_Q, project_user, p=project["id"], c=pr["node_id"])
 
+    # ready for review, and only then the owner asked
+    draft = bool(pr.get("draft"))
+    asked = [u["login"] for u in pr.get("requested_reviewers") or []]
+    if ready:
+        if draft:
+            graphql(READY_Q, id=pr["node_id"])
+            draft = False
+        if TOKEN and me not in asked:
+            rest("POST", f"/repos/{repo}/pulls/{pr['number']}/requested_reviewers", {"reviewers": [me]})
+            asked.append(me)
+
     return [f"PR: {pr['html_url']}", f"Author: {author}", f"Milestone: {milestone['title'] if milestone else 'none'}",
             f"Labels: {', '.join(labels) or 'none'}", f"Project: {project['title']}{' (the App cannot see it: added with your token)' if project_user else ''}",
-            f"Assignee: {me}", f"Reviewer: {me if TOKEN else 'none'}", f"Closes: #{number}"]
+            f"Assignee: {me}", f"Draft: {'yes' if draft else 'no'}", f"Reviewer: {me if me in asked else 'none'}",
+            f"Closes: #{number}"]
 
 
 def main(a):
+    ready = "--ready" in a
+    a = [x for x in a if x != "--ready"]
     if len(a) != 12 or not a[3].isdigit() or a[10].count("/") != 1 or not re.fullmatch(r"T\d+", a[1]):
         print(__doc__)
         return 2
     a[7] = a[7].rstrip("/") or "/"
     try:
-        out, fails = open_pr(a[:10], a[10], a[11]), 0
+        out, fails = open_pr(a[:10], a[10], a[11], ready), 0
     except Stop as s:
         out, fails = [f"FAIL {s.kind}: {s.what}"], 1
     print("\n".join(out + [f"FAILS: {fails}"]))

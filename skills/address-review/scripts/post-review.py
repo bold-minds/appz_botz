@@ -5,6 +5,7 @@ refreshed.
 
 Usage: python3 post-review.py <tasks folder> T<n> <plan folder> <N> <stories folder> <system folder>
                               <requirements folder> <round> <repo> <base> <owner>/<name> <skills repo> [--chat <file>]
+       python3 post-review.py <the first eleven> --staff      (staff-review's findings: check-review.py's --staff)
 
 Refuses, with no write call to GitHub, unless check-review.py's facts that hold before posting pass (form, ask,
 change, slip, fixes, head, pr): prints `FAIL gate: <each FAIL>` and `FAILS: <n>`.
@@ -13,8 +14,9 @@ Then, for each comment of the latest round that no reply carrying its marker ans
     request it came from and the marker; the task issue's milestone and labels), and added to the Project issues.md
     names; its reply ends `Tracked in #<n>.`;
   - a line comment: its Reply, in its thread;
-  - any other (the review's body, a conversation comment, a chat item): one comment on the pull request, the comment
-    quoted (`> `), then its Reply;
+  - a chat item naming a line comment's thread: the owner's words quoted, then its Reply, in that thread;
+  - any other (the review's body, a conversation comment, any other chat item, a finding in staff-review's review
+    body): one comment on the pull request, the comment quoted (`> `), then its Reply;
 each reply ending with its marker, `<!-- address-review: <key> -->`. A second run posts nothing.
 Prints:
   Replies: <k> posted, <j> there already
@@ -91,7 +93,10 @@ def post(a):
             continue
         reply = b["Reply"] + (f" Tracked in #{issues[-1]}." if b.get("Kind") == "later" else "")
         reply += f"\n\n{cr.marker(c['key'])}"
-        if c["kind"] == "line":
+        if c["kind"] == "chat" and c.get("thread"):  # it answers a line comment's thread: its reply goes there
+            gh.call("POST", f"/repos/{gh.repo}/pulls/{pr['number']}/comments/{c['thread']}/replies",
+                    {"body": quoted(c["text"]) + f"(in chat, {c['date']})\n\n" + reply})
+        elif c["kind"] == "line":
             gh.call("POST", f"/repos/{gh.repo}/pulls/{pr['number']}/comments/{c['thread']}/replies", {"body": reply})
         else:
             where = f"(in chat, {c['date']}, on `{c['path']}`)\n\n" if c["kind"] == "chat" else ""

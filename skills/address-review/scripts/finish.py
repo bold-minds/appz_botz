@@ -3,7 +3,8 @@
 
 Usage: python3 finish.py <tasks folder> T<n> <plan folder> <N> <stories folder> <system folder>
                          <requirements folder> <round> <repo> <base> <owner>/<name> <skills repo> [--chat <file>]
-  (check-review.py's arguments)
+       python3 finish.py <the first eleven> --staff
+  (check-review.py's arguments; --staff finishes the round of staff-review's findings)
 
 When an input is missing (read-review.py --inputs): prints its `Missing:` lines, writes nothing, exits 1.
 Otherwise writes, in <tasks folder>/reviews.md (`# Reviews: <app>, Milestone <N>` first, when new), one line per
@@ -91,8 +92,8 @@ def finish(a):
         else:
             results[c["key"]] = reply
     k = write_log(a, s, results)
-    p = subprocess.run([sys.executable, os.path.join(HERE, "check-review.py"), *a[:12]]
-                       + (["--chat", a[12]] if a[12] else []), capture_output=True, text=True)
+    p = subprocess.run([sys.executable, os.path.join(HERE, "check-review.py"), *cr.argv_of(a)], capture_output=True,
+                       text=True)
     out_lines = p.stdout.splitlines()
     last = out_lines[-1] if out_lines else "no output"
     out = [f"FAIL check-review.py: {l[5:]}" for l in out_lines if l.startswith("FAIL ")]

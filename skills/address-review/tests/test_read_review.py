@@ -99,6 +99,24 @@ class ReadReview(unittest.TestCase):
         self.assertNotIn("line-102", out[-1])
         self.assertNotIn("line-150", out[-1])
 
+    def test_a_chat_item_naming_no_line_comment_is_missing(self):
+        setup.write(os.path.join(self.dir, "chat.md"), "- December 12th, 2026, thread 999: yes\n")
+        self.assertEqual(self.read("--inputs"),
+                         (1, ["Missing: chat.md: `thread 999` names no line comment on pull request #40"]))
+
+    def test_findings_are_never_the_owners_comments(self):
+        """A line comment and a review carrying staff-review's marks, posted as the signed-in user (no App), are left
+        out of the owner's round."""
+        self.state(lambda s: (s["review_comments"].append({
+            "id": 170, "path": "counts/counts.go", "line": 24, "in_reply_to_id": None, "user": {"login": "dana"},
+            "body": "Odd name.\n\n<!-- staff-review: 1 -->"}), s["reviews"].insert(0, {
+                "id": 270, "state": "COMMENTED", "user": {"login": "dana", "type": "User"},
+                "body": "- Odd. <!-- staff-review: 2 -->\n\n<!-- staff-review: review -->"})))
+        code, out = self.read()
+        self.assertNotIn("170", out[-1])
+        self.assertNotIn("270", out[-1])
+        self.assertEqual(out[-1].split(": ")[1], "5")
+
     def test_missing(self):
         self.state(lambda s: s["pulls"][0].update(state="closed"))
         self.assertEqual(self.read("--inputs"), (1, ["Missing: acme/tally: an open pull request from task/m1-t2"]))

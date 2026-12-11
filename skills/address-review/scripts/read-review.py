@@ -4,20 +4,29 @@ every comment not yet answered, with its file, line, thread and the review's sta
 
 Usage: python3 read-review.py [--inputs] <tasks folder> T<n> <plan folder> <N> <stories folder> <system folder>
                               <requirements folder> <round> <repo> <base> <owner>/<name> <skills repo> [--chat <file>]
+       python3 read-review.py [--inputs] <the first eleven> --staff
 
 --inputs prints each `Missing: <what>: <what it must be>` line, or `Inputs: ready`; exits 1 while anything is missing:
 write-code's own Missing: lines (check-code.py --inputs); report.md with no commit in its `## Built`; no pr.md; no
-line for the task in <tasks folder>/data/issues.md; the skills repo not a git repository holding
+line for the task in <tasks folder>/data/issues.md; the skills repo (not with --staff) not a git repository holding
 skills/write-code/SKILL.md with a clean worktree; the chat file not in its form (`- <Month> <day>, <year>, <where>:
-<the owner's words>`, one item a line); no open pull request from task/m<N>-t<n> on <owner>/<name>.
+<the owner's words>`, one item a line), or a chat item whose <where> names a thread (`thread <comment id>` or
+`line-<comment id>`) that isn't a line comment on the pull request; no open pull request from task/m<N>-t<n> on
+<owner>/<name>.
 
 Otherwise reads, through `gh` (as the App when one is configured), the pull request's line comments, reviews and
 conversation comments, and keeps each one by a person (not a bot, not the App) that no reply carrying its marker
 answers yet, and each chat item no reply answers yet. Each is a comment of the round, keyed `line-<id>`,
-`review-<id>`, `talk-<id>` or `chat-<7 hex>`.
-The round is <tasks folder>/T<n>/review-<r>/. A new one starts when the last round's comments are all in the log
-(<tasks folder>/reviews.md); then the last round's comments.md, pr-changes.md and fixes.md move into its folder. Else
-the last round goes on, gaining any new comment.
+`review-<id>`, `talk-<id>` or `chat-<7 hex>`. staff-review's findings (marked `<!-- staff-review: <k> -->`) are never
+the owner's comments. A chat item naming a thread keeps that thread's first comment as its `thread`, so its reply goes
+there.
+With --staff the round's comments are staff-review's findings instead, whoever posted them: each line comment carrying
+a finding's mark, and each line of the review body (marked `<!-- staff-review: review -->`) carrying one, keyed
+`staff-<k>`; review.json says `"staff": true`.
+The round is <tasks folder>/T<n>/review-<r>/, numbered across both kinds. A new one starts when the last round's
+comments are all in the log (<tasks folder>/reviews.md), or the last round is of the other kind; then the last
+round's comments.md, pr-changes.md and fixes.md move into its folder. Else the last round goes on, gaining any new
+comment.
 Writes the round's review.json (the pull request, its head, the review's state, each comment) and review.md (a
 block per comment, its Comment and Where filled; Kind, Cause, Change and Reply left for the caller, a block already
 filled kept as it is), and <tasks folder>/T<n>/comments.md (`<key>: <comment>`, one a line, for write-pr's revise).
@@ -64,20 +73,27 @@ def inputs(a, gh=None):
         out.append(f"Missing: {cr.given(tasks, tid, 'pr.md')}: write-pr's pull request text")
     if cr.task_issue(tasks, tid) is None:
         out.append(f"Missing: {cr.given(tasks, 'data', 'issues.md')}: a line `- {tid}: #<number> <url>` for {tid}")
-    code, top = cr.git(skills, "rev-parse", "--show-toplevel")
-    if code != 0 or not os.path.isfile(os.path.join(skills, "skills", "write-code", "SKILL.md")) \
-            or cr.git(skills, "status", "--porcelain")[1].strip():
-        out.append(f"Missing: {cr.given(skills)}: a git repository holding skills/write-code/SKILL.md, its worktree "
-                   f"clean")
+    if not a[13]:
+        code, top = cr.git(skills, "rev-parse", "--show-toplevel")
+        if code != 0 or not os.path.isfile(os.path.join(skills, "skills", "write-code", "SKILL.md")) \
+                or cr.git(skills, "status", "--porcelain")[1].strip():
+            out.append(f"Missing: {cr.given(skills)}: a git repository holding skills/write-code/SKILL.md, its "
+                       f"worktree clean")
+    items = []
     if chat is not None:
-        _, bad = cr.chat_items(chat)
+        items, bad = cr.chat_items(chat)
         out += [f"Missing: {b}" for b in bad]
     if out:
         return out
     try:
         gh = gh or cr.GitHub(a[10])
-        if gh.pull(f"task/m{n}-{tid.lower()}") is None:
+        pr = gh.pull(f"task/m{n}-{tid.lower()}")
+        if pr is None:
             out.append(f"Missing: {a[10]}: an open pull request from task/m{n}-{tid.lower()}")
+        elif any(x["answers"] for x in items):
+            lines = {c["id"] for c in gh.pages(f"/pulls/{pr['number']}/comments")}
+            out += [f"Missing: {chat}: `{x['where']}` names no line comment on pull request #{pr['number']}"
+                    for x in items if x["answers"] and x["answers"] not in lines]
     except cr.GitHubError as e:
         out.append(f"Missing: {a[10]}: gh reading it: {e}")
     return out
@@ -89,12 +105,39 @@ def where_of(c):
     if c["kind"] == "review":
         return f"the review, {c['state'].lower().replace('_', ' ')}"
     if c["kind"] == "chat":
-        return f"`{c['path']}`, in chat, {c['date']}"
+        return f"`{c['path']}`, in chat, {c['date']}" + (f", thread line-{c['thread']}" if c.get("thread") else "")
     return "the conversation"
 
 
 def block(c):
     return (f"## {c['key']}\nComment: \"{c['text']}\"\nWhere: {where_of(c)}\nKind:\nCause:\nChange:\nReply:\n")
+
+
+def findings(gh, pr):
+    """staff-review's findings on the pull request, that no marked reply answers: (comments, state)."""
+    lines, reviews, talk = gh.comments(pr["number"])
+    answered = set(cr.replies_of(lines, talk))
+    out, state = [], "none"
+    for c in lines:
+        m = cr.STAFF.search(c.get("body") or "")
+        if m and not cr.MARKED.search(c.get("body") or ""):
+            out.append({"key": f"staff-{m.group(1)}", "kind": "line", "id": c["id"],
+                        "text": cr.plain(cr.STAFF.sub("", c.get("body") or "")), "path": c.get("path"),
+                        "line": c.get("line") or c.get("original_line"),
+                        "thread": c.get("in_reply_to_id") or c["id"], "user": c["user"]["login"]})
+    for v in reviews:
+        if cr.STAFF_REVIEW not in (v.get("body") or ""):
+            continue
+        state = f"{v.get('state', '').lower().replace('_', ' ')} by {v['user']['login']}"
+        for l in (v.get("body") or "").splitlines():
+            m = cr.STAFF.search(l)
+            if m:
+                text = cr.plain(cr.STAFF.sub("", l))
+                out.append({"key": f"staff-{m.group(1)}", "kind": "review", "id": v["id"],
+                            "text": text[2:] if text.startswith("- ") else text, "state": v.get("state", ""),
+                            "user": v["user"]["login"]})
+    out.sort(key=lambda c: int(c["key"].split("-")[1]))
+    return [c for c in out if c["key"] not in answered], state
 
 
 def unanswered(gh, pr, chat):
@@ -103,14 +146,16 @@ def unanswered(gh, pr, chat):
     answered = set(cr.replies_of(lines, talk))
     out = []
     for c in lines:
-        if cr.is_bot(c.get("user"), gh.bot) or cr.MARKED.search(c.get("body") or ""):
+        body = c.get("body") or ""
+        if cr.is_bot(c.get("user"), gh.bot) or cr.MARKED.search(body) or cr.STAFF.search(body):
             continue
         out.append({"key": f"line-{c['id']}", "kind": "line", "id": c["id"], "text": cr.plain(c.get("body")),
                     "path": c.get("path"), "line": c.get("line") or c.get("original_line"),
                     "thread": c.get("in_reply_to_id") or c["id"], "user": c["user"]["login"]})
+    roots = {c["id"]: c.get("in_reply_to_id") or c["id"] for c in lines}
     state = "none"
     for v in reviews:
-        if cr.is_bot(v.get("user"), gh.bot):
+        if cr.is_bot(v.get("user"), gh.bot) or cr.STAFF_REVIEW in (v.get("body") or ""):
             continue
         state = f"{v.get('state', '').lower().replace('_', ' ')} by {v['user']['login']}"
         if cr.plain(v.get("body")):
@@ -122,16 +167,19 @@ def unanswered(gh, pr, chat):
         out.append({"key": f"talk-{c['id']}", "kind": "talk", "id": c["id"], "text": cr.plain(c.get("body")),
                     "user": c["user"]["login"]})
     for x in chat:
-        out.append({"key": x["key"], "kind": "chat", "text": x["words"], "path": x["where"], "date": x["date"]})
+        c = {"key": x["key"], "kind": "chat", "text": x["words"], "path": x["where"], "date": x["date"]}
+        if x["answers"] in roots:
+            c["thread"] = roots[x["answers"]]
+        out.append(c)
     return [c for c in out if c["key"] not in answered], state
 
 
 def read_review(a, gh=None):
-    tasks, tid, n, chat = a[0], a[1], int(a[3]), a[12]
+    tasks, tid, n, chat, staff = a[0], a[1], int(a[3]), a[12], a[13]
     gh = gh or cr.GitHub(a[10])
     pr = gh.pull(f"task/m{n}-{tid.lower()}")
     items = cr.chat_items(chat)[0] if chat else []
-    fresh, state = unanswered(gh, pr, items)
+    fresh, state = findings(gh, pr) if staff else unanswered(gh, pr, items)
     found = cr.rounds(tasks, tid)
     log = cr.read(os.path.join(tasks, "reviews.md")) or ""
     last = found[-1] if found else None
@@ -139,7 +187,7 @@ def read_review(a, gh=None):
     if last:
         data = json.loads(cr.read(os.path.join(last[1], "review.json")))
         done = all(cr.log_prefix(tid, data["pr"], last[0], c["key"]) in log for c in data["comments"])
-        going_on = not done
+        going_on = not done and bool(data.get("staff")) == staff
     if going_on:
         r, folder = last
         keep = data["comments"]
@@ -160,6 +208,8 @@ def read_review(a, gh=None):
         comments, head = fresh, pr["head"]["sha"]
     data = {"pr": pr["number"], "url": pr["html_url"], "branch": pr["head"]["ref"], "head": head, "state": state,
             "round": r, "comments": comments}
+    if staff:
+        data["staff"] = True
     with open(os.path.join(folder, "review.json"), "w", encoding="utf-8") as f:
         json.dump(data, f, indent=1)
     md = os.path.join(folder, "review.md")

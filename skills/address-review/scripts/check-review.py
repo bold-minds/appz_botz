@@ -5,29 +5,36 @@ fails without it, the pull request refreshed, its checks green, the log written.
 
 Usage: python3 check-review.py <tasks folder> T<n> <plan folder> <N> <stories folder> <system folder>
                                <requirements folder> <round> <repo> <base> <owner>/<name> <skills repo> [--chat <file>]
+       python3 check-review.py <the first eleven> --staff
   (the first ten are write-code's arguments; then the app's GitHub repository, the git repository holding the skills
-  write-code, plan-tasks and design-system as skills/<name>/, and the file of review feedback given in chat, if any)
+  write-code, plan-tasks and design-system as skills/<name>/, and the file of review feedback given in chat, if any.
+  --staff: the round is staff-review's findings, not the owner's comments; it takes no skills repo (none is changed:
+  the skills these scripts sit among are read) and no chat)
 
-Reads the latest round, <tasks folder>/T<n>/review-<r>/ (review.json, written by read-review.py; review.md, its blocks
-filled), <tasks folder>/T<n>/fixes.md, comments.md, pr.md, pr-changes.md, report.md and validate.txt,
-<tasks folder>/data/issues.md, <tasks folder>/reviews.md (the log), the skills repo, and GitHub through `gh` (as the
-App when one is configured: write-pr's app_token.py).
+Reads the latest round of its kind (the owner's, or with --staff the findings'), <tasks folder>/T<n>/review-<r>/
+(review.json, written by read-review.py; review.md, its blocks filled), <tasks folder>/T<n>/fixes.md, comments.md,
+pr.md, pr-changes.md, report.md and validate.txt, <tasks folder>/data/issues.md, <tasks folder>/reviews.md (the log),
+the skills repo, and GitHub through `gh` (as the App when one is configured: write-pr's app_token.py).
 
 Prints each FAIL, one per broken fact, each starting with its kind, then `FAILS: <n>` last; exits 1 when n > 0:
   inputs:  read-review.py --inputs' Missing: lines; no round read yet
   form:    a comment of review.json with no `## <key>` block in review.md, or a block for none; a block's Kind not
            fix, question, owner's call or later; a fix's Cause not `missing: write-code <file>`, `wrong: write-code
-           <file>`, `upstream: <skill> <file>` or `slip: <skill> <file> <rule>` (the file in skills/<skill>/), any
-           other kind's not `none`; a Change not a commit, `asked` (missing, wrong or upstream) or `none` (a slip, and
-           every kind but fix); a commit with no `Test:`; a later with no `Issue: <title>`; no Reply
+           <file>`, `upstream: <skill> <file>`, `slip: <skill> <file> <rule>` (the file in skills/<skill>/) or
+           `slip: <skill> one-off` (a judgement, no rule broken and none to write), any other kind's not `none`; a
+           finding's (`staff-<k>`) fix Cause not a slip or upstream; a Change not a commit, `asked` (missing, wrong or
+           upstream) or `none` (a slip, an upstream finding, and every kind but fix); a commit with no `Test:`; a
+           later with no `Issue: <title>`; no Reply
   ask:     an owner's call, or a fix whose rule is asked (Change: asked), with no `Pick:` in its Reply
-  change:  a Change that isn't a commit of the skills repo; a commit that changes nothing under skills/<skill>/ of its
+  change:  a finding's Change a commit (findings are not the owner's words: they never change a skill); a Change that
+           isn't a commit of the skills repo; a commit that changes nothing under skills/<skill>/ of its
            Cause; a commit message without the comment, in double quotes, word for word; a Test that doesn't prove it:
            a use task folder (references/tests/<area>/<n>/) whose grade.py doesn't print `FAILS: 0` on good/ and more
            on bad/, or whose rule's line in references/<area>.md is the same at the commit's parent; a
            `<file>::<Class>.<method>` unit test that doesn't pass at the commit or doesn't fail at its parent with
            the commit's test files added
-  slip:    a slip whose cause the log already holds as a slip, with no commit making it a test case
+  slip:    a slip of the owner's comment whose cause the log already holds as a slip, with no commit making it a test
+           case (a one-off slip and a finding's slip take none)
   fixes:   a fix with no line ``- `<key>`: …`` in T<n>/fixes.md, or a line there for no fix; fixes.md not on the
            round's head (`# Fixes: M<N> T<n>, on <sha>`)
   head:    with a fix: the pull request's head still the round's; not the task branch's commit; report.md's
@@ -35,8 +42,8 @@ Prints each FAIL, one per broken fact, each starting with its kind, then `FAILS:
   pr:      the pull request's title or body not pr.md's; comments.md not one line `<key>: <comment>` per comment;
            pr-changes.md without a line `- "<comments.md's line>": …` for each
   replies: a comment without exactly one reply carrying its marker (`<!-- address-review: <key> -->`); a line
-           comment's reply not in its thread; another's not a comment on the pull request quoting it; with an App
-           configured, a reply not by the App
+           comment's reply, or a chat item's that names a thread, not in that thread; another's not a comment on the
+           pull request quoting it; with an App configured, a reply not by the App
   later:   a later's reply naming no issue `#<n>`, or that issue not there, not in the task issue's milestone, or not
            carrying the comment's marker
   checks:  the checks on the pull request's head: none, one not finished, or one that didn't pass
@@ -76,6 +83,19 @@ def marker(key):
 
 
 MARKED = re.compile(r"<!-- address-review: (\S+) -->")
+# staff-review's marks: each finding's, and its review's body
+STAFF = re.compile(r"<!-- staff-review: (\d+) -->")
+STAFF_REVIEW = "<!-- staff-review: review -->"
+# a chat item's <where> naming the line-comment thread it answers
+THREAD = re.compile(r"^(?:thread |line-)(\d+)$")
+
+
+def staff_marker(k):
+    return f"<!-- staff-review: {k} -->"
+
+
+def is_finding(key):
+    return key.startswith("staff-")
 
 
 def read(path):
@@ -187,7 +207,9 @@ def chat_items(path):
             continue
         date, where, words = m.group(1), m.group(2).strip("`"), m.group(3)
         key = "chat-" + hashlib.sha1(f"{date}|{where}|{plain(words)}".encode()).hexdigest()[:7]
-        items.append({"key": key, "date": date, "where": where, "words": plain(words)})
+        t = THREAD.match(where)
+        items.append({"key": key, "date": date, "where": where, "words": plain(words),
+                      "answers": int(t.group(1)) if t else None})
     return items, fails
 
 
@@ -330,10 +352,15 @@ def prove(skills, sha, test, key):
 
 
 # ---- the check ------------------------------------------------------------------------------------------------------
+def is_staff_round(folder):
+    return bool(json.loads(read(os.path.join(folder, "review.json"))).get("staff"))
+
+
 def state(a):
-    """What the round is: the arguments, its folder, review.json and review.md's blocks."""
+    """What the round is: the arguments, its folder, review.json and review.md's blocks. The latest round of its kind:
+    the owner's, or with --staff the findings'."""
     tasks, tid = a[0], a[1]
-    found = rounds(tasks, tid)
+    found = [x for x in rounds(tasks, tid) if is_staff_round(x[1]) == a[13]]
     if not found:
         return None
     r, folder = found[-1]
@@ -376,24 +403,38 @@ def pre_post(a, s, gh=None):
             continue
         any_fix = True
         cm = CAUSE.match(cause)
+        one_off = bool(cm) and cm.group(1) == "slip" and cm.group(3) == "one-off" and not cm.group(4)
         if not cm or (cm.group(1) in ("missing", "wrong") and cm.group(2) != "write-code") or \
                 (cm.group(1) == "upstream" and cm.group(2) == "write-code") or \
-                (cm.group(1) == "slip" and not cm.group(4)):
+                (cm.group(1) == "slip" and not cm.group(4) and not one_off):
             fails.append(f"form: `{k}`'s Cause `{cause}` isn't `missing: write-code <file>`, `wrong: write-code "
-                         f"<file>`, `upstream: <skill> <file>` or `slip: <skill> <file> <rule>`")
+                         f"<file>`, `upstream: <skill> <file>`, `slip: <skill> <file> <rule>` or `slip: <skill> "
+                         f"one-off`")
             continue
         how, skill, file_ = cm.group(1), cm.group(2), cm.group(3)
+        finding = is_finding(k)
         if not os.path.isdir(os.path.join(skills, "skills", skill)):
             fails.append(f"form: `{k}`'s Cause names {skill}, which the skills repo doesn't hold")
+        if finding and how not in ("slip", "upstream"):
+            fails.append(f"form: `{k}`, a staff-review finding, has Cause `{cause}`: a finding's fix is a slip or an "
+                         f"upstream gap, never a rule of write-code")
+        if finding and SHA.match(change):
+            fails.append(f"change: `{k}`, a staff-review finding, has the skill commit {change[:7]}: findings are not "
+                         f"the owner's words and never change a skill")
+            continue
         if how == "slip":
-            if change != "none" and not SHA.match(change):
+            if one_off and change != "none":
+                fails.append(f"form: `{k}`, a one-off slip, has Change `{change}`: a judgement makes no rule, so none")
+            elif change != "none" and not SHA.match(change):
                 fails.append(f"form: `{k}`, a slip, has Change `{change}`, not none or a commit")
             seen = [l for l in log.splitlines() if f"{ARROW}fix{ARROW}{cause}{ARROW}" in l
                     and not l.startswith(log_prefix(tid, s["data"]["pr"], s["r"], k))]
-            if seen and not SHA.match(change):
+            if seen and not SHA.match(change) and not one_off and not finding:
                 fails.append(f"slip: `{k}`'s slip, `{cause}`, is in the log already: a slip seen twice becomes a test "
                              f"case, committed")
-        elif change != "asked" and not SHA.match(change):
+        elif finding and change not in ("asked", "none"):
+            fails.append(f"form: `{k}`, a staff-review finding, has Change `{change}`, not `asked` or `none`")
+        elif not finding and change != "asked" and not SHA.match(change):
             fails.append(f"form: `{k}`'s Change `{change}` is neither a commit of the skills repo nor `asked`")
         if change == "asked" and "Pick:" not in b.get("Reply", ""):
             fails.append(f"ask: `{k}`'s rule is asked, with no `Pick:` in its Reply")
@@ -493,9 +534,9 @@ def posted(a, s):
             fails.append(f"replies: `{k}` has {len(mine)} replies, not one")
             continue
         kind, reply = mine[0]
-        if c["kind"] == "line" and (kind != "line" or reply.get("in_reply_to_id") != c["thread"]):
+        if c.get("thread") and (kind != "line" or reply.get("in_reply_to_id") != c["thread"]):
             fails.append(f"replies: `{k}`'s reply isn't in its thread")
-        if c["kind"] != "line" and (kind != "talk" or not (reply.get("body") or "").startswith("> ")):
+        if not c.get("thread") and (kind != "talk" or not (reply.get("body") or "").startswith("> ")):
             fails.append(f"replies: `{k}`'s reply isn't a comment on the pull request quoting it")
         if gh.bot and (reply.get("user") or {}).get("login") != gh.bot:
             fails.append(f"replies: `{k}`'s reply is by {(reply.get('user') or {}).get('login')}, not the App")
@@ -570,18 +611,32 @@ def check(a):
 
 
 def args_of(argv):
-    """The arguments: ([12 positional], chat file or None), or None for a usage error."""
+    """The arguments: [12 positional, chat file or None, staff], or None for a usage error. With --staff there are
+    eleven positional and no chat; the skills repo is the one these scripts sit in, read only."""
     a, chat = list(argv), None
+    staff = "--staff" in a
+    a = [x for x in a if x != "--staff"]
     if "--chat" in a:
         i = a.index("--chat")
-        if i + 1 >= len(a):
+        if i + 1 >= len(a) or staff:
             return None
         chat = a[i + 1]
         del a[i:i + 2]
+    if staff:
+        if len(a) != 11:
+            return None
+        a.append(os.path.abspath(os.path.join(SKILLS, "..")))
     if len(a) != 12 or not a[3].isdigit() or a[10].count("/") != 1 or not re.fullmatch(r"T\d+", a[1]):
         return None
     a[7] = a[7].rstrip("/") or "/"
-    return a + [chat]
+    return a + [chat, staff]
+
+
+def argv_of(a):
+    """The command-line arguments a was read from, for another of these scripts."""
+    if a[13]:
+        return a[:11] + ["--staff"]
+    return a[:12] + (["--chat", a[12]] if a[12] else [])
 
 
 def main(argv):
