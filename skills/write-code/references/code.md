@@ -20,6 +20,7 @@ What the standard checks can check, they do: `standard/.golangci.yml` (function 
 - Every JSON field is snake_case (`feed_name`, never `feedName`), browser-facing APIs included, in what is sent, what is read and every struct tag or type that names one: the owner, November 19th, 2026, "snake_case for every JSON field, browser-facing APIs included". The API files name them so, and a field is written as they name it; the Go lint checks a struct's JSON tags, nothing checks a page's own.
 
 - A list of data the app ships (topics, feeds, any content) is a JSON file beside the code that the program reads (Go: embedded with `go:embed`), never Go literals in a `.go` file: the owner, December 11th, 2026, "feed list is fine but the feed list should not be going into a .go file in the code. should be json".
+- Every id in that file is unique across the whole file, and a unit test over what the program reads fails on a repeated id: the owner, December 11th, 2026, "so each feed id is unique".
 
 ## Errors
 - Each error is handled once: returned with what was being done, or logged and dropped, never both.

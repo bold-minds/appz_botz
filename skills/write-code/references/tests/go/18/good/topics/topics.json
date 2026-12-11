@@ -1,0 +1,7 @@
+{
+  "topics": [
+    {"id": "go", "name": "Go"},
+    {"id": "rust", "name": "Rust"},
+    {"id": "zig", "name": "Zig"}
+  ]
+}

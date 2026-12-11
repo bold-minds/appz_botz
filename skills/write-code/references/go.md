@@ -154,6 +154,29 @@ var all = []Topic{
 }
 ```
 
+**R18. Every id in a list of shipped data is unique across the whole file, and a unit test over the data the program reads fails on a repeated id.**
+Source: code.md, "so each feed id is unique"
+Good:
+```go
+func TestEveryIDIsUnique(t *testing.T) {
+	ids, err := topics.IDs()
+	require.NoError(t, err)
+	seen := map[string]bool{}
+	for _, id := range ids {
+		assert.False(t, seen[id], "duplicate id %q", id)
+		seen[id] = true
+	}
+}
+```
+Bad:
+```go
+// the ids are only listed back; a second "go" would pass
+func TestIDs(t *testing.T) {
+	got, _ := topics.IDs()
+	assert.Equal(t, []string{"go", "rust", "zig"}, got)
+}
+```
+
 ## Logging
 
 **R4. Log with `slog` and key-value pairs; never `log`, `fmt.Print*` or a format string.**
