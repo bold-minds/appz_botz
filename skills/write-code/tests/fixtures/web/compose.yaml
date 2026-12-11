@@ -1,0 +1,12 @@
+# The fixture app's one program: the Astro site, built from web/Dockerfile. (The shape install.sh's compose.yaml
+# has, filled in: no Go program, so none of its program service.)
+services:
+  site:
+    build: ./web
+    ports: ["127.0.0.1:${SITE_PORT:-4399}:4321"]
+    stop_grace_period: 1s
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:4321/"]
+      interval: 250ms
+      timeout: 2s
+      retries: 40

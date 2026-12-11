@@ -226,3 +226,91 @@ func TestConfirm(t *testing.T) {
 	assert.Len(t, m.delivered, 1)
 }
 ```
+
+**R14. Make a component take what it depends on as an interface of its own: declared in the component's package, where it is used, with only the methods it calls; never a concrete type, or an interface, from the package that provides it.**
+Source: owner-rulings.md, "Can we use a mock?"
+Good:
+```go
+package invoice
+
+// payer is the one call Charge makes on a payment service.
+type payer interface {
+	Pay(account string, cents int) error
+}
+
+func Charge(p payer, account string, cents int) error {
+	return p.Pay(account, cents)
+}
+```
+Bad:
+```go
+package invoice
+
+import "app/payment"
+
+func Charge(p *payment.Gateway, account string, cents int) error {
+	return p.Pay(account, cents)
+}
+```
+
+**R15. Unit-test an API handler in memory with `app.Test(req)`: no listener, no port, no real server.**
+Source: owner-rulings.md, "Why do we need to do all this?"
+Good:
+```go
+func TestListTags(t *testing.T) {
+	app := fiber.New()
+	routes(app)
+	res, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/tags", nil))
+	require.NoError(t, err)
+	assert.Equal(t, fiber.StatusOK, res.StatusCode)
+}
+```
+Bad:
+```go
+func TestListTags(t *testing.T) {
+	app := fiber.New()
+	routes(app)
+	go func() { _ = app.Listen("127.0.0.1:3000") }()
+	time.Sleep(200 * time.Millisecond)
+	res, err := http.Get("http://127.0.0.1:3000/api/tags")
+	require.NoError(t, err)
+	assert.Equal(t, fiber.StatusOK, res.StatusCode)
+}
+```
+
+**R16. Make code that reads files take an `fs.FS`, and give its tests an `fstest.MapFS` (no temp files); the one place that opens the real folder, with `os.DirFS`, stays thin.**
+Source: owner-rulings.md, "Can we use mocks?"
+Good:
+```go
+// Count says how many files in fsys end in ".txt".
+func Count(fsys fs.FS) (int, error) {
+	names, err := fs.Glob(fsys, "*.txt")
+	return len(names), err
+}
+
+func TestCount(t *testing.T) {
+	fsys := fstest.MapFS{"a.txt": {Data: []byte("a")}, "b.md": {Data: []byte("b")}}
+	got, err := Count(fsys)
+	require.NoError(t, err)
+	assert.Equal(t, 1, got)
+}
+
+// main: Count(os.DirFS(dir))
+```
+Bad:
+```go
+// Count says how many files in dir end in ".txt".
+func Count(dir string) (int, error) {
+	names, err := filepath.Glob(filepath.Join(dir, "*.txt"))
+	return len(names), err
+}
+
+func TestCount(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "a.txt"), []byte("a"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "b.md"), []byte("b"), 0o600))
+	got, err := Count(dir)
+	require.NoError(t, err)
+	assert.Equal(t, 1, got)
+}
+```

@@ -33,4 +33,4 @@
 - update: a new items program is put on the office server; the items and photos stay (A5)
 
 ## How it's tested
-- unit, behavior and e2e tests: unit tests run items on its own with go test on a temporary folder, and the board's scripts in a headless browser; behavior tests run the board against items on a temporary folder; behavior tests run each scenario's Given/When/Then word for word (playwright-bdd on the board against items, godog for scenarios items alone serves); e2e tests run the app as people use it (Playwright on a phone-sized browser)
+- unit, behavior and e2e tests: unit tests run items on its own with go test on a temporary folder, and the board's scripts in a headless browser; behavior and e2e tests run against the app's programs started by Docker Compose, restarted on empty data before each scenario; behavior tests run each scenario's Given/When/Then word for word (playwright-bdd on the board against items, godog for scenarios items alone serves); e2e tests run the app as people use it (Playwright on a phone-sized browser)

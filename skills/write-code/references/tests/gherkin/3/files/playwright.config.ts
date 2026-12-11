@@ -5,10 +5,6 @@ const testDir = defineBddConfig({ features: "features/*.feature", steps: "featur
 
 export default defineConfig({
   testDir,
-  webServer: {
-    command: "npm run dev",
-    url: "http://localhost:4321",
-    env: { DATA_DIR: ".test-data" },
-  },
-  use: { baseURL: "http://localhost:4321" },
+  // The site runs under Docker Compose (compose.yaml); the tests start nothing.
+  use: { baseURL: "http://127.0.0.1:4399" },
 });

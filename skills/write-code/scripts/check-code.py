@@ -125,7 +125,11 @@ BUILD_ERROR = re.compile(
     r"\berror TS\d+|\bnpm (?:ERR!|error)|\bbuild failed\b|\b(?:compile|compilation|install(?:ation)?) "
     r"(?:failed|error)\b|\bCannot find (?:module|package)\b|command not found|\bconfig\.webServer\b|"
     r"\bwebServer\b.*\b(?:exited|failed|timed out)|\bSyntaxError\b|\bCould not resolve\b|"
-    r"\bError:.*\b(?:build|compile|install)\b", re.I)
+    r"\bError:.*\b(?:build|compile|install)\b|"
+    # Docker Compose's programs not building or coming up: the app the test runs isn't there to fail on its check
+    r"\bfailed to solve\b|\bdependency failed to start\b|\bcontainer \S+ is unhealthy\b|\bno such service\b|"
+    r"\bCannot connect to the Docker daemon\b|\bno configuration file provided\b|\bdidn't complete successfully\b",
+    re.I)
 # a line that states what a test wanted and got
 ASSERTION = re.compile(r"\bexpect\(|\.to[A-Z]\w+\(|AssertionError|\bwant\b|\bgot\b", re.I)
 SESSION_LINK = re.compile(r"^Claude-Session:|claude\.ai/", re.I | re.M)

@@ -1,4 +1,14 @@
 import { expect, test } from "@playwright/test";
+import { execFileSync } from "node:child_process";
+
+const compose = (...args: string[]) =>
+  execFileSync("docker", ["compose", ...args]);
+
+// Each test starts from the program restarted on empty data (Docker Compose, see ../../compose.yaml).
+test.beforeEach(() => {
+  compose("restart", "--timeout", "1", "site");
+  compose("up", "--wait", "--no-build", "--no-recreate", "site");
+});
 
 test("home greets in the brand colour and counts", async ({ page }) => {
   await page.goto("/");

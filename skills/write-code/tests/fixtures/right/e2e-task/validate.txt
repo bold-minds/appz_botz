@@ -1,4 +1,4 @@
-HEAD: 598a5e9cd584f9e5f3b127092a46e94bebdeb7af
+HEAD: 44a5ea3d19300d9ec5674697fcf8325dcaed4d34
 Clean: yes
 🚀 Checks: lint build unit behavior e2e coverage | coverage min 80%
 
@@ -34,9 +34,9 @@ Clean: yes
    ✅ Passed:   9
    ❌ Failed:   0
    ⏭️  Skipped:  6
-   ⏱️  Time:     0m 2s
+   ⏱️  Time:     0m 3s
 🎉 All checks passed.
 Covered: commands/commands.go 11 13
 Covered: counts/counts.go 34 35
-Took: 2s
+Took: 3s
 Exit: 0

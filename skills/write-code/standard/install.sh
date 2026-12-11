@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# install.sh <repo>: put the standard checks into a repo that has none; install.sh --pins: print the site's packages;
+# install.sh <repo> [--compose]: put the standard checks into a repo that has none; --compose (the app has a Go program
+# that keeps running) adds its Dockerfile and compose.yaml, and a site always gets its own Dockerfile and compose.yaml;
+# install.sh --pins: print the site's packages;
 # install.sh --go: print the standard's Go modules.
 # Copies each standard file the repo lacks and keeps each it has (a LICENSE too, dated this year); for a site ($WEB_DIR/package.json), adds each of the
 # site's packages its package.json lacks, at the version below, and writes its lockfile; gitignores what the checks
@@ -31,7 +33,9 @@ if [ "${1:-}" = --go ]; then
   for m in $GO_MODULES; do echo "$m"; done
   exit 0
 fi
-repo="$(cd "${1:?usage: install.sh <repo> | --pins | --go}" && pwd)"
+repo="$(cd "${1:?usage: install.sh <repo> [--compose] | --pins | --go}" && pwd)"
+compose=0
+[ "${2:-}" != --compose ] || compose=1
 
 put() { # put <path> [<to>]: copy the standard's file to the repo, unless the repo has one
   local to="${2:-$1}"
@@ -50,6 +54,8 @@ put scripts/checks.sh
 put .github/workflows/checks.yml
 put .github/workflows/close-issues.yml
 [ -f "$repo/go.mod" ] && put .golangci.yml
+[ "$compose" = 1 ] && [ -f "$repo/go.mod" ] && { put Dockerfile; put .dockerignore; }
+if [ "$compose" = 1 ] || [ -f "$repo/$web/package.json" ]; then put compose.yaml; put scripts/programs.sh; fi
 
 if [ -f "$repo/$web/package.json" ]; then
   for f in "$std"/web/* "$std"/web/.[!.]*; do put "web/${f##*/}" "$web/${f##*/}"; done
@@ -85,4 +91,4 @@ done
 [ "$web" = web ] || echo "note   WEB_DIR is $web: set it in Taskfile.yml and the web/ paths in .github/workflows/checks.yml"
 echo
 echo "Fill each FILL-ME:"
-(cd "$repo" && grep -rn 'FILL-ME' Taskfile.yml "$web"/playwright.config.ts 2>/dev/null || true)
+(cd "$repo" && grep -n 'FILL-ME' Taskfile.yml compose.yaml 2>/dev/null || true)

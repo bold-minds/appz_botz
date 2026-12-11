@@ -2,9 +2,12 @@
 tests, Go test files tagged `behavior` and `e2e`, must pass; a repo with no README fails lint; install.sh adds an MIT LICENSE held by Bold Minds when the repo has
 none and keeps its own; the Go lint fails a
 camelCase JSON tag, a dropped error and a web framework but Fiber v3; the site's setup (Astro with Tailwind v4 by its
-Vite plugin, the packages install.sh adds, Playwright's webServer, the Taskfile's entry points); and, with npm's
-registry reachable, `fixtures/web/` set up by install.sh, its steps passing and each broken one way failing the step
-that owns it. Tiny Go modules in temporary folders; no model.
+Vite plugin, the packages install.sh adds, Playwright run against Docker Compose's programs, the Taskfile's entry
+points); and, with npm's registry and Docker with Compose v2 reachable, `fixtures/web/` set up by install.sh, its
+steps passing and each broken one way failing the step that owns it, and a tiny Go program under Compose whose data
+the restart empties before each scenario (the owner, December 10th, 2026, on Feedling PR 29: "I'm more accustom to
+running the services via a Docker compose and then running the test against the real web server"). Tiny Go modules in
+temporary folders; no model.
 
 Run: python3 -m unittest discover -s <this folder> -p 'test_*.py'
 """
@@ -198,7 +201,8 @@ class GoLint(unittest.TestCase):
 class SiteSetup(unittest.TestCase):
     """The site (the owner, December 8th, 2026: "I want to use Astro (and Svelte as needed) for the front-end and ...
     I don't want the front-end hosted via the golang backend service"; December 9th, 2026, Tailwind v4 wired as
-    Astro's docs say, Playwright's own webServer, behavior tests in Gherkin): an Astro program of its own."""
+    Astro's docs say, behavior tests in Gherkin; December 10th, 2026, its programs started by Docker Compose, not
+    Playwright's webServer): an Astro program of its own."""
 
     def pins(self):
         p = subprocess.run(["bash", os.path.join(STANDARD, "install.sh"), "--pins"], capture_output=True, text=True)
@@ -218,15 +222,35 @@ class SiteSetup(unittest.TestCase):
 
     def test_tailwind_runs_as_astros_vite_plugin_and_astro_serves_itself(self):
         config = text_of("web", "astro.config.mjs")
-        for want in ('import tailwindcss from "@tailwindcss/vite"', "vite: { plugins: [tailwindcss()] }",
+        for want in ('import tailwindcss from "@tailwindcss/vite"', "vite: { plugins: [tailwindcss()], ssr: { noExternal: true } }",
                      'output: "server"', 'node({ mode: "standalone" })', "svelte()"):
             self.assertIn(want, config)
 
-    def test_playwright_starts_the_site_from_its_own_web_server_list(self):
+    def test_playwright_runs_against_the_compose_address_and_starts_nothing(self):
         config = text_of("web", "playwright.config.ts")
-        self.assertRegex(config, r"webServer: \[")
+        self.assertNotIn("webServer:", re.sub(r"//[^\n]*", "", config))
+        self.assertIn("process.env.SITE_URL", config)
         self.assertIn("defineBddConfig", config)
         self.assertIn('name: "e2e"', config)
+
+    def test_compose_runs_each_program_from_a_pinned_multi_stage_image_on_a_tmpfs(self):
+        compose = text_of("compose.yaml")
+        self.assertIn("tmpfs:", compose)
+        self.assertIn("healthcheck:", compose)
+        for dockerfile in ("Dockerfile", os.path.join("web", "Dockerfile")):
+            froms = re.findall(r"^FROM (\S+)", text_of(dockerfile), re.M)
+            self.assertGreaterEqual(len(froms), 2, dockerfile)
+            for image in froms:
+                if image not in ("deps", "build"):
+                    self.assertRegex(image, r"^[a-z0-9./-]+:[\w.-]+@sha256:[0-9a-f]{64}$", dockerfile)
+        for line in compose.splitlines():
+            if "image:" in line:
+                self.assertRegex(line, r"@sha256:[0-9a-f]{64}")
+
+    def test_the_ci_workflow_checks_for_compose_v2(self):
+        workflow = text_of(".github", "workflows", "checks.yml")
+        self.assertIn("runs-on: ubuntu-24.04", workflow)
+        self.assertIn("docker compose version", workflow)
 
     def test_the_taskfile_has_the_entry_points_and_no_others(self):
         tasks = re.findall(r"^  ([a-z0-9-]+):", text_of("Taskfile.yml").split("\ntasks:\n", 1)[1], re.M)
@@ -328,6 +352,213 @@ class SiteRuns(unittest.TestCase):
         code, out = self.broken("web/e2e/home.spec.ts", lambda t: t.replace("Hello, web", "Hello, nobody"), "e2e")
         self.assertEqual(code, 1, out)
         self.assertIn("home greets in the brand colour and counts", out)
+
+    def test_a_program_that_does_not_come_up_fails_the_step_and_runs_no_test(self):
+        code, out = self.broken("web/Dockerfile", lambda t: t.replace("dist/server/entry.mjs", "dist/server/none.mjs"),
+                                "behavior")
+        self.assertEqual(code, 1, out)
+        self.assertIn("❌ compose: programs up", out)
+        self.assertNotIn("playwright-bdd", out.replace("⏭️  tests: the programs did not come up", ""))
+
+    def test_programs_sh_runs_one_scenario_against_the_programs(self):
+        p = subprocess.run(["bash", "scripts/programs.sh", "sh", "-c", "cd web && npx bddgen && "
+                            "npx playwright test --project behavior --grep 'home counts a press'"],
+                           cwd=self.dir, capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("home counts a press", p.stdout)
+
+    def test_the_programs_are_taken_down_after_the_tests(self):
+        self.steps("behavior")
+        p = subprocess.run(["docker", "compose", "ps", "--all", "-q"], cwd=self.dir, capture_output=True, text=True)
+        self.assertEqual(p.stdout.strip(), "")
+
+
+PROGRAM = '''// Package main is a tiny program: POST /add keeps a line in -data, GET /count says how many there are.
+package main
+
+import (
+	"context"
+	"flag"
+	"fmt"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"syscall"
+)
+
+func main() {
+	addr := flag.String("addr", ":8080", "address")
+	data := flag.String("data", "data", "folder")
+	flag.Parse()
+	file := filepath.Join(*data, "items")
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /add", func(w http.ResponseWriter, _ *http.Request) {
+		f, err := os.OpenFile(file, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		defer f.Close()
+		fmt.Fprintln(f, "x")
+	})
+	mux.HandleFunc("GET /count", func(w http.ResponseWriter, _ *http.Request) {
+		b, _ := os.ReadFile(file)
+		fmt.Fprint(w, len(b)/2)
+	})
+	srv := &http.Server{Addr: *addr, Handler: mux}
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
+	defer stop()
+	go func() { <-ctx.Done(); _ = srv.Shutdown(context.Background()) }()
+	_ = srv.ListenAndServe()
+}
+'''
+# Two scenarios of one Go behavior test file: the first adds an item, the second wants the program empty again.
+GO_BEHAVIOR = '''//go:build behavior
+
+package behavior_test
+
+import (
+	"io"
+	"net/http"
+	"os/exec"
+	"strings"
+	"testing"
+)
+
+const program = "http://127.0.0.1:4398"
+
+func reset(t *testing.T) {
+	t.Helper()
+	RESET
+}
+
+func count(t *testing.T) string {
+	t.Helper()
+	res, err := http.Get(program + "/count")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	b, _ := io.ReadAll(res.Body)
+	return string(b)
+}
+
+func TestFirstScenarioAdds(t *testing.T) {
+	reset(t)
+	res, err := http.Post(program+"/add", "text/plain", strings.NewReader(""))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if got := count(t); got != "1" {
+		t.Fatalf("count %s, want 1", got)
+	}
+}
+
+func TestSecondScenarioStartsEmpty(t *testing.T) {
+	reset(t)
+	if got := count(t); got != "0" {
+		t.Fatalf("count %s, want 0", got)
+	}
+}
+'''
+RESET = ('for _, args := range [][]string{{"restart", "--timeout", "1", "program"}, '
+         '{"up", "--wait", "--no-build", "--no-recreate", "program"}} {\n'
+         '\t\tif out, err := exec.Command("docker", append([]string{"compose"}, args...)...).CombinedOutput(); '
+         'err != nil {\n\t\t\tt.Fatal(string(out))\n\t\t}\n\t}')
+
+
+@unittest.skipUnless(shutil.which("docker") and subprocess.run(["docker", "compose", "version"],
+                                                              capture_output=True).returncode == 0,
+                     "Docker with Compose v2 is needed")
+class ComposeProgram(unittest.TestCase):
+    """A Go program under Compose (the owner, December 10th, 2026: "I'm more accustom to running the services via a
+    Docker compose and then running the test against the real web server"): install.sh --compose adds its Dockerfile
+    and compose.yaml, the behavior step brings it up, each scenario restarts it on empty data, and nothing in the
+    program is there for tests."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tempfile.mkdtemp(prefix="write-code-compose-")
+        for rel, text in {"go.mod": "module example.com/exp\n\ngo 1.26\n", "cmd/app/main.go": PROGRAM,
+                          "README.md": "# exp\n\nStart it with `task run`.\n"}.items():
+            os.makedirs(os.path.dirname(os.path.join(cls.dir, rel)), exist_ok=True)
+            with open(os.path.join(cls.dir, rel), "w", encoding="utf-8") as f:
+                f.write(text)
+        subprocess.run(["git", "init", "-q"], cwd=cls.dir, check=True)
+        cls.install = subprocess.run(["bash", os.path.join(STANDARD, "install.sh"), cls.dir, "--compose"],
+                                     capture_output=True, text=True)
+        # the foundation's fill: the program service as the standard writes it, the site service left out
+        path = os.path.join(cls.dir, "compose.yaml")
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        cls.compose = text[:text.index("  site:")]
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(cls.compose)
+        cls.write("behavior/behavior_test.go", GO_BEHAVIOR.replace("RESET", RESET))
+
+    @classmethod
+    def write(cls, rel, text):
+        os.makedirs(os.path.dirname(os.path.join(cls.dir, rel)), exist_ok=True)
+        with open(os.path.join(cls.dir, rel), "w", encoding="utf-8") as f:
+            f.write(text)
+        subprocess.run(["git", "add", "-A"], cwd=cls.dir, check=True, capture_output=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        subprocess.run(["docker", "compose", "down", "--volumes", "--remove-orphans"], cwd=cls.dir,
+                       capture_output=True)
+        shutil.rmtree(cls.dir, ignore_errors=True)
+
+    def behavior(self):
+        env = {**os.environ, "GOFLAGS": "-mod=mod", "GOPROXY": "off"}
+        p = subprocess.run(["bash", "scripts/checks.sh", "behavior"], cwd=self.dir, capture_output=True, text=True,
+                           env=env)
+        return p.returncode, p.stdout
+
+    def test_install_adds_the_dockerfile_and_compose_yaml_for_a_go_program(self):
+        for added in ("added  Dockerfile", "added  .dockerignore", "added  compose.yaml", "added  scripts/programs.sh"):
+            self.assertIn(added, self.install.stdout)
+        self.assertRegex(self.install.stdout, r"compose\.yaml:\d+:.*FILL-ME")
+        self.assertNotIn("web/Dockerfile", self.install.stdout)
+
+    def test_each_scenario_starts_on_empty_data_and_the_programs_come_down(self):
+        code, out = self.behavior()
+        self.assertEqual(code, 0, out)
+        self.assertIn("✅ compose: programs up", out)
+        self.assertIn("✅ go: behavior tests (godog)", out)
+        ps = subprocess.run(["docker", "compose", "ps", "--all", "-q"], cwd=self.dir, capture_output=True, text=True)
+        self.assertEqual(ps.stdout.strip(), "")
+
+    def test_programs_sh_runs_one_test_against_the_programs_and_takes_them_down(self):
+        env = {**os.environ, "GOFLAGS": "-mod=mod", "GOPROXY": "off"}
+        run = ["bash", "scripts/programs.sh", "go", "test", "-tags", "behavior", "-count=1", "-run",
+               "TestSecondScenarioStartsEmpty", "-v", "./behavior"]
+        p = subprocess.run(run, cwd=self.dir, capture_output=True, text=True, env=env)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("--- PASS: TestSecondScenarioStartsEmpty", p.stdout)
+        ps = subprocess.run(["docker", "compose", "ps", "--all", "-q"], cwd=self.dir, capture_output=True, text=True)
+        self.assertEqual(ps.stdout.strip(), "")
+        os.remove(os.path.join(self.dir, "compose.yaml"))
+        try:
+            p = subprocess.run(run, cwd=self.dir, capture_output=True, text=True, env=env)
+        finally:
+            self.write("compose.yaml", self.compose)
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("no configuration file provided", p.stdout + p.stderr)
+
+    def test_without_the_restart_the_second_scenario_sees_the_first_ones_data(self):
+        path = os.path.join(self.dir, "behavior", "behavior_test.go")
+        with open(path, encoding="utf-8") as f:
+            original = f.read()
+        try:
+            self.write("behavior/behavior_test.go", GO_BEHAVIOR.replace("RESET", "_ = exec.Command"))
+            code, out = self.behavior()
+        finally:
+            self.write("behavior/behavior_test.go", original)
+        self.assertEqual(code, 1, out)
+        self.assertIn("count 1, want 0", out)
 
 
 if __name__ == "__main__":

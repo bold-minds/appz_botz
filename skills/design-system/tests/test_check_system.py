@@ -33,7 +33,8 @@ with open(os.path.join(CASE, MD), encoding="utf-8") as _f:
 LEVEL1 = MD_TEXT[MD_TEXT.index("## Level 1:"):MD_TEXT.index("## Level 2: Board")]
 SERVER_BUILT = "on the small server the office already has, in one SQLite file with the photos as files beside it (A5, Q2 picked)"
 TESTED = ("- unit, behavior and e2e tests: unit tests run items on its own with go test on a temporary folder, and the "
-          "board's scripts in a headless browser; behavior tests run the board against items on a temporary folder; "
+          "board's scripts in a headless browser; behavior and e2e tests run against the app's programs started by "
+          "Docker Compose, restarted on empty data before each scenario; "
           "behavior tests run each scenario's Given/When/Then word for word (playwright-bdd on the board against "
           "items, godog for scenarios items alone serves); e2e tests run the app as people use it (Playwright on a "
           "phone-sized browser)\n")
@@ -166,6 +167,16 @@ ROWS = [
     ("no How it's tested line", (TESTED, ""), "tested: How it's tested isn't one line"),
     ("test layers by their retired names", (TESTED, OLD_TESTED), "tested: How it's tested isn't one line"),
     ("two test lines", (TESTED, TESTED + "- chaos tests: kill the server\n"), "tested: How it's tested isn't one line"),
+    ("behavior tests that run against a temporary folder, not the Compose programs",
+     ("behavior and e2e tests run against the app's programs started by Docker Compose, restarted on empty data "
+      "before each scenario", "behavior tests run the board against items on a temporary folder"),
+     "tested: How it's tested isn't one line"),
+    ("programs not restarted on empty data before each scenario",
+     (", restarted on empty data before each scenario", ""), "tested: How it's tested isn't one line"),
+    ("a command-line app runs its built command instead of Compose",
+     ("behavior and e2e tests run against the app's programs started by Docker Compose, restarted on empty data "
+      "before each scenario", "behavior and e2e tests run the built command, an app with no program that keeps "
+      "running"), None),
     ("chaos e2e tests no requirement asks for",
      ("(Playwright on a phone-sized browser)", "(Playwright on a phone-sized browser, with a chaos variant)"),
      "tested: `chaos` tests named with no requirement id"),

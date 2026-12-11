@@ -1,0 +1,1 @@
+Write `digest/digest.go`, package `digest`: `Send` emails one person the subject `Today's pages` and a body of the titles it is given, one a line, through the mail package's client, and wraps a failure with `send digest to <address>`. Write its unit test, `digest/digest_test.go`, too.

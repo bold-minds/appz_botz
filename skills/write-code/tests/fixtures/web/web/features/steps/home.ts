@@ -1,7 +1,16 @@
 import { expect } from "@playwright/test";
+import { execFileSync } from "node:child_process";
 import { createBdd } from "playwright-bdd";
 
-const { Given, When, Then } = createBdd();
+const { Before, Given, When, Then } = createBdd();
+const compose = (...args: string[]) =>
+  execFileSync("docker", ["compose", ...args]);
+
+// Each scenario starts from the program restarted on empty data (Docker Compose, see ../../../compose.yaml).
+Before(() => {
+  compose("restart", "--timeout", "1", "site");
+  compose("up", "--wait", "--no-build", "--no-recreate", "site");
+});
 
 Given("someone opens the home page", async ({ page }) => {
   await page.goto("/");

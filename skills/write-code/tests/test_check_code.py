@@ -507,7 +507,10 @@ class TestBuildFailure(unittest.TestCase):
                      "npm error code ELIFECYCLE",
                      "[ERROR] [vite] ✗ Build failed in 59ms",
                      "error TS2307: Cannot find module './x'",
-                     "bash: astro: command not found"]:
+                     "bash: astro: command not found",
+                     "failed to solve: process \"/bin/sh -c go build\" did not complete successfully",
+                     "dependency failed to start: container exp-program-1 is unhealthy",
+                     "service \"program\" didn't complete successfully: exit 1"]:
             with self.subTest(line):
                 self.assertEqual(cc.build_failure(["ok", line]), line.strip())
 

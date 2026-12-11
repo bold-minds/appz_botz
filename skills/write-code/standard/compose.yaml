@@ -1,0 +1,44 @@
+# The app's programs, built from their Dockerfiles and started by `docker compose up --wait`. The behavior and e2e
+# tests run against them (`task behavior`, `task e2e`: scripts/checks.sh brings Compose up and down), never against a
+# program the test starts itself. A program keeps its data in a tmpfs, which the program's restart empties:
+# `docker compose restart --timeout 1 <program>` then `docker compose up --wait --no-build --no-recreate <program>`
+# is the empty start each scenario begins from. The app has no hook for tests: it only reads and writes /data.
+# One test run alone: `scripts/programs.sh <command>` brings the programs up, runs the command, takes them down.
+# Each program listens on its own port, published on 127.0.0.1 (SITE_PORT and PROGRAM_PORT move them).
+# A program that is killed by SIGTERM at once (every Go program that handles it) restarts in about a second.
+# FILL-ME the services below: keep the ones the app has (a program, a site), rename them, fix commands and ports.
+services:
+  program: # FILL-ME the Go program: its name, its flags (the folder it reads and writes is /data), its port
+    build:
+      context: .
+      args:
+        PROGRAM: ./cmd/app # FILL-ME the folder of its main package
+    command: ["-addr", ":8080", "-data", "/data"]
+    ports: ["127.0.0.1:${PROGRAM_PORT:-4398}:8080"]
+    tmpfs: ["/data:mode=1777"]
+    stop_grace_period: 1s
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8080"]
+      interval: 250ms
+      timeout: 1s
+      retries: 40
+
+  site: # FILL-ME the Astro site: delete this service when the app has none
+    build: ./web
+    environment:
+      PROGRAM_URL: http://program:8080 # FILL-ME the address the site calls the program at (compose's own network), or delete
+    depends_on:
+      program: { condition: service_healthy } # FILL-ME delete when the site calls no program
+    ports: ["127.0.0.1:${SITE_PORT:-4399}:4321"]
+    stop_grace_period: 1s
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:4321/"]
+      interval: 250ms
+      timeout: 2s
+      retries: 40
+
+  # When the app reads other sites (feeds, pages), a local copy of them: the files a test needs, served by nginx.
+  # FILL-ME uncomment and point it at the folder of copies, and have the program read http://sites, or delete these lines.
+  # sites:
+  #   image: nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
+  #   volumes: ["./testdata/sites:/usr/share/nginx/html:ro"]
