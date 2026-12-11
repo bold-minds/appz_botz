@@ -614,15 +614,18 @@ class TestInputs(unittest.TestCase):
                 t = read(p)
                 for old, new in (
                         ("### T4: e2e", "### T5: e2e"), ("Waits on: T1, T2, T3\n", "Waits on: T1, T2, T3, T4\n"),
-                        ("### T3: 01-3", "### T4: 01-3"), ("Lines: about 90\nWaits on: T1, T2",
-                                                            "Lines: about 90\nWaits on: T1, T2, T3"),
-                        ("### T2: 01-1, 01-2: add a thing and show the counts\n",
-                         "### T2: 01-1, 01-2: add a thing and show the counts, part 1 of 2\n"
-                         "Builds: the counts adding one more of a thing\nShares: both use the one counts file\n"
-                         "Behavior tests:\n- `01-1, part 1 of 2` in `features/add-one.feature`: 01-1\n"
-                         "Components: `counts` in `Tally`\nLines: about 100\nWaits on: T1\n\n"
-                         "### T3: 01-1, 01-2: add a thing and show the counts, part 2 of 2\n"),
-                        ("Lines: about 250\nWaits on: T1\n", "Lines: about 150\nWaits on: T1, T2\n")):
+                        ("### T3: 01-3: counts kept between runs\n"
+                         "Builds: the counts kept in one file, so tally show still lists them the next time it is "
+                         "run\nBehavior tests:\n- `01-3` in `features/kept-between-runs.feature`: 01-3\n"
+                         "Components: `counts` in `Tally`\nLines: about 90\nWaits on: T1, T2\n",
+                         "### T3: 01-3: counts kept between runs, part 1 of 2\n"
+                         "Builds: the counts written to one file\nBehavior tests:\n"
+                         "- `01-3, part 1 of 2` in `features/kept-file.feature`: 01-3\n"
+                         "Components: `counts` in `Tally`\nLines: about 40\nWaits on: T1, T2\n\n"
+                         "### T4: 01-3: counts kept between runs, part 2 of 2\n"
+                         "Builds: tally show reading the file back\nBehavior tests:\n"
+                         "- `01-3` in `features/kept-between-runs.feature`: 01-3\n"
+                         "Components: `counts` in `Tally`\nLines: about 50\nWaits on: T1, T3\n")):
                     assert old in t, old
                     t = t.replace(old, new, 1)
                 write(p, t)

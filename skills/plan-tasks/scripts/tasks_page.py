@@ -117,22 +117,20 @@ def render(t, words, app_colour):
                             f'<p class="tf">{steps}</p></li>')
         chaos = "".join(f'<li><code class="tn">{e(b["name"])}</code><p class="tf"><span class="file">{e(b["file"])}'
                         f'</span><span class="for red">chaos: {e(b["for"])}</span></p></li>' for b in x["chaos"])
-        shares = f'<p class="builds">Shares all their new code: {inline(x["fields"]["Shares"])}</p>' \
-            if "Shares" in x["fields"] else ""
         e2e = f'<h4>E2E tests it writes (the point of each underlined)</h4><ul class="tests">{"".join(journeys)}</ul>' \
             if journeys else ""
         e2e += f'<h4>Chaos tests it writes</h4><ul class="tests">{chaos}</ul>' if chaos else ""
-        if x.get("limit"):  # the owner's words lifting the line limit, on the card beside what it shares
-            shares += (f'<p class="builds">Line limit lifted to {x["limit"]} for this task, in the owner\'s words: '
-                       f'{e(x["limit_by"])}</p>')
+        limit_note = ""
+        if x.get("limit"):  # the owner's words lifting the line limit, on its card
+            limit_note = (f'\n  <p class="builds">Line limit lifted to {x["limit"]} for this task, in the owner\'s '
+                          f'words: {e(x["limit_by"])}</p>')
         comps = "".join(f'<span class="comp"><span class="nm">{e(c)}</span><span class="in"> in {e(s)}</span></span>'
                         for s, c in x["comps"])
         cards.append(f'''
 <li class="task {k}" id="{e(x["id"].lower())}">
   <p class="tag"><span class="pill">{e(x["id"])}</span>{e(label)}<span class="ln">{e(lines)}</span></p>
   <h3>{e(cap(name))}</h3>
-  <p class="builds">{inline(cap(x["fields"].get("Builds", "")))}</p>
-  {shares}
+  <p class="builds">{inline(cap(x["fields"].get("Builds", "")))}</p>{limit_note}
   <h4>What it proves</h4>
   {proves}
   {f'<h4>Behavior tests it writes</h4><ul class="tests">{"".join(tests)}</ul>' if tests else ""}
@@ -273,7 +271,7 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
 </header>
 <main class="col">
   <h2 id="order">The order</h2>
-  <p class="sub">The setup comes first, then one task for each scenario, or a few that share new code, in story order. Each builds on the ones before it.</p>
+  <p class="sub">The setup comes first, then one task for each scenario, or a few neighbouring scenarios of one story together, in story order. Each builds on the ones before it.</p>
   <ol class="order">{{ORDER}}</ol>
   <h2 id="tasks">Each task</h2>
   <p class="sub">What it builds, the behavior tests that show it works, the components it touches and about how many lines it changes with its tests.</p>

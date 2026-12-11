@@ -91,6 +91,9 @@ class Publish(unittest.TestCase):
                      "`web/features/add-a-found-item.feature`: 01-2", "`items` in `Items program`", "about 290 lines",
                      f"Waits on: #{by['T1']['number']}", "<!-- appz: m1 T2 -->"):
             self.assertIn(part, t2["body"])
+        self.assertIn("Scenarios:\n- 01-1: ", t2["body"])  # a grouped task lists each scenario
+        self.assertIn("\n- 01-2: ", t2["body"])
+        self.assertNotIn("Shares", t2["body"])
         self.assertIn("E2E tests:", by["T6"]["body"])
         self.assertIn(f"Waits on: #{by['T1']['number']}, #{by['T2']['number']}, #{by['T3']['number']}, "
                       f"#{by['T4']['number']}, #{by['T5']['number']}", by["T6"]["body"])

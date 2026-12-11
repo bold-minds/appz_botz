@@ -63,7 +63,7 @@ NETWORK = re.compile(r"""\b(?:src|href)\s*=\s*["']?\s*(?:https?:)?//|@import\b|u
 KINDS = (("tasks.md is in the contract's form", ("form:",)),
          ("the plan is approved, the stories and the tech design ready", ("plan:", "stories:", "system:")),
          ("the foundation first, then the tasks numbered in order, a split task's parts one after another, one "
-          "scenario each or two that say why they share all their new code", ("tasks:",)),
+          "scenario each or neighbours of one story together, never a split scenario's part with another", ("tasks:",)),
          ("every scenario of the milestone's stories passes in exactly one task, each heading naming what its tests "
           "prove", ("scenarios:",)),
          ("each task has a behavior test, and each part of a split one its own, none named twice", ("tests:",)),

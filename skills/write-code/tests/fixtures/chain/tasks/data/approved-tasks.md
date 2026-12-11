@@ -12,7 +12,6 @@ Waits on: nothing
 
 ### T2: 01-1, 01-2: add a thing and show the counts
 Builds: tally add counting one more of a thing, tally show listing each thing with its count, the most counted first
-Shares: both read and write the one counts file through the same two calls
 Behavior tests:
 - `01-1` in `features/add-and-show.feature`: 01-1
 - `01-2` in `features/add-and-show.feature`: 01-2

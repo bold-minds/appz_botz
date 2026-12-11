@@ -12,7 +12,6 @@ Waits on: nothing
 
 ### T2: 01-1, 01-2: add a found item
 Builds: Add a found item taking what it is, where it was found and a photo if there is one, sent by the items client to the routes and kept by items; In the box showing what was added
-Shares: with and without a photo are the same add, route and keeping; only the photo's file differs
 Behavior tests:
 - `01-1` in `web/features/add-a-found-item.feature`: 01-1
 - `01-2` in `web/features/add-a-found-item.feature`: 01-2
@@ -38,7 +37,6 @@ Waits on: T1, T2
 
 ### T5: 02-1, 02-2: see what's in the box
 Builds: In the box showing each item with what it is and where it was found, the newest first
-Shares: what each item shows and the order they come in are one list, read and drawn once
 Behavior tests:
 - `02-1` in `web/features/in-the-box.feature`: 02-1
 - `02-2` in `web/features/in-the-box.feature`: 02-2

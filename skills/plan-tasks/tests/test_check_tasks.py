@@ -77,7 +77,6 @@ FAILED = f"01-4: recovered by {DOWN}\n"
 FAILED_ALL = (FAILED + f"- (1): recovered by {DOWN}\n- (a): recovered by {DOWN}\n- (2): recovered by {PHOTO}\n"
               f"- (b): recovered by {PHOTO}\n")
 T2_HEAD = "### T2: 01-1, 01-2: add a found item\n"
-SHARES = "Shares: with and without a photo are the same add, route and keeping; only the photo's file differs\n"
 KEPT = "`01-3` in `web/features/kept-on-the-server.feature`: 01-3"
 DOWN_TEST = "`01-4` in `web/features/server-down.feature`: 01-4"
 
@@ -140,15 +139,13 @@ def brk(root, how):
         e(T5_HEAD, "### T5: 02-1: see what's in the box\n")
         e("- " + BOX_2 + "\n", "")
     if how == "scenario in two tasks":
-        e("### T4: 01-4:", "### T4: 01-2, 01-4:")
-        e("Behavior tests:\n- " + DOWN_TEST, "Shares: both show the same thing\nBehavior tests:\n- " + DOWN_TEST)
-        e(DOWN_TEST + "\n", DOWN_TEST + "\n- `01-2` in `web/features/server-down.feature`: 01-2\n")
+        e("### T4: 01-4:", "### T4: 01-3, 01-4:")
+        e(DOWN_TEST + "\n", DOWN_TEST + "\n- `01-3` in `web/features/server-down.feature`: 01-3\n")
     if how == "test for a scenario no story holds":
         e(BOX_2, "`03-1` in `web/features/in-the-box.feature`: 03-1")
         e(T5_HEAD, "### T5: 02-1, 03-1: see what's in the box\n")
     if how == "heading naming what its tests don't prove":
         e("### T3: 01-3:", "### T3: 01-3, 01-4:")
-        e("Behavior tests:\n- " + KEPT, "Shares: both show the same thing\nBehavior tests:\n- " + KEPT)
     if how == "foundation test proves a scenario":
         e("web/features/foundation.feature`: foundation", "web/features/foundation.feature`: 01-1")
     if how == "task with no behavior test":
@@ -228,10 +225,16 @@ def brk(root, how):
     if how == "a failure named in backticks":
         e("; recovers (2), (b)", "; recovers (2), (b), `not_saved`")
         write(os.path.join(root, T), read(os.path.join(root, T)) + f"- `not_saved`: recovered by {PHOTO}\n")
-    if how == "two scenarios and no Shares":
-        e(SHARES, "")
-    if how == "three scenarios":
-        e(T2_HEAD, "### T2: 01-1, 01-2, 01-3: add a found item\n")
+    if how == "grouped task at 750":
+        e("Lines: about 290", "Lines: about 750")
+    if how == "grouped task over 750":
+        e("Lines: about 290", "Lines: about 800")
+    if how == "grouped scenarios out of story order":
+        e(T5_HEAD, "### T5: 02-2, 02-1: see what's in the box\n")
+    if how == "grouped scenarios of two stories":
+        e("### T4: 01-4:", "### T4: 01-4, 02-1:")
+    if how == "grouped scenario without its behavior test":
+        e("- `01-2` in `web/features/add-a-found-item.feature`: 01-2\n", "")
     if how == "waits on a task that isn't one":
         e("Waits on: T1, T2\n\n### T4", "Waits on: T1, T2, T12\n\n### T4")
     if how == "waits on a later task":
@@ -259,8 +262,11 @@ def brk(root, how):
 
 ROWS = [  # (how, the kinds that must fail and no other)
     (None, set()),
-    ("two scenarios and no Shares", {"tasks"}),
-    ("three scenarios", {"tasks", "scenarios"}),
+    ("grouped task at 750", set()),
+    ("grouped task over 750", {"lines"}),
+    ("grouped scenarios out of story order", {"tasks"}),
+    ("grouped scenarios of two stories", {"tasks", "scenarios"}),
+    ("grouped scenario without its behavior test", {"scenarios"}),
     ("title", {"form"}),
     ("title names another milestone", {"form"}),
     ("a section the form lacks", {"form"}),
@@ -289,7 +295,7 @@ ROWS = [  # (how, the kinds that must fail and no other)
     ("tasks not in order", {"tasks", "waits"}),
     ("scenario in no task", {"scenarios"}),
     ("scenario in two tasks", {"scenarios", "tests"}),
-    ("test for a scenario no story holds", {"scenarios"}),
+    ("test for a scenario no story holds", {"scenarios", "tasks"}),
     ("heading naming what its tests don't prove", {"scenarios"}),
     ("foundation test proves a scenario", {"scenarios", "tests"}),
     ("task with no behavior test", {"tests", "scenarios"}),
@@ -335,46 +341,51 @@ ROWS = [  # (how, the kinds that must fail and no other)
 ]
 
 PART_TEST = "`02-2, part 1 of 2` in `items/features/newest-first.feature`: 02-2"  # part 1's: the program's API
-SPLIT_1 = (T5_HEAD.replace("\n", ", part 1 of 2\n") + "Builds: the items program keeping and listing the items, newest "
-           "first\n" + SHARES + "Behavior tests:\n- " + PART_TEST + "\nComponents: `routes` in `Items program`, `items` "
+FIRST = "`02-1` in `web/features/first-in-the-box.feature`: 02-1"
+SPLIT_0 = ("### T5: 02-1: see what's in the box\nBuilds: In the box showing each item\nBehavior tests:\n- " + FIRST
+           + "\nComponents: `screens` in `Board`, `items client` in `Board`\nLines: about 90\nWaits on: T1, T2, T3\n\n")
+SPLIT_1 = ("### T6: 02-2: newest first, part 1 of 2\nBuilds: the items program keeping and listing the items, newest "
+           "first\nBehavior tests:\n- " + PART_TEST + "\nComponents: `routes` in `Items program`, `items` "
            "in `Items program`\nLines: about 90\nWaits on: T1, T2, T3\n\n")
-SPLIT_2 = (T5_HEAD.replace("T5", "T6").replace("\n", ", part 2 of 2\n") + "Builds: In the box showing each item\n"
-           + SHARES + "Behavior tests:\n- " + BOX_1 + "\n- " + BOX_2 + "\nComponents: `screens` in `Board`, `items "
-           "client` in `Board`\nLines: about 90\nWaits on: T1, T5\n\n")
-SPLIT_3 = ("### T7: e2e: add and see\nBuilds: the journeys, last\nE2E tests:\n- " + E2E_BOX + "\n- " + E2E_DOWN + "\n- "
-           + E2E_PHOTO + "\nComponents: `screens` in `Board`\nLines: about 120\nWaits on: T1, T2, T3, T4, T5, T6\n\n"
+SPLIT_2 = ("### T7: 02-2: newest first, part 2 of 2\nBuilds: In the box showing the newest first\n"
+           "Behavior tests:\n- " + BOX_2 + "\nComponents: `screens` in `Board`, `items "
+           "client` in `Board`\nLines: about 90\nWaits on: T1, T6\n\n")
+SPLIT_3 = ("### T8: e2e: add and see\nBuilds: the journeys, last\nE2E tests:\n- " + E2E_BOX + "\n- " + E2E_DOWN + "\n- "
+           + E2E_PHOTO + "\nComponents: `screens` in `Board`\nLines: about 120\nWaits on: T1, T2, T3, T4, T5, T6, T7\n\n"
            "## Failures\n- " + FAILED_ALL)
 
 
 def split(root):
-    """The revise case with T5 cut into two parts, T5 and T6."""
+    """The revise case with 02-2 split into two parts, T6 and T7, after 02-1's own task, T5."""
     p = os.path.join(root, T)
     text = read(p)
-    write(p, text[:text.index(T5_HEAD)] + SPLIT_1 + SPLIT_2 + SPLIT_3)
+    write(p, text[:text.index(T5_HEAD)] + SPLIT_0 + SPLIT_1 + SPLIT_2 + SPLIT_3)
 
 
 SPLIT_ROWS = [  # (how, a line of the FAILs that must be there; None: no FAIL at all)
     (None, None),
     (lambda r: edit(r, T, "Behavior tests:\n- " + PART_TEST + "\n", ""),
-     "tests: T5 has no behavior test of its own"),
-    (lambda r: edit(r, T, "Behavior tests:\n- " + BOX_1 + "\n- " + BOX_2 + "\n", ""),
      "tests: T6 has no behavior test of its own"),
+    (lambda r: edit(r, T, "Behavior tests:\n- " + BOX_2 + "\n", ""),
+     "tests: T7 has no behavior test of its own"),
     (lambda r: edit(r, T, "Components: `routes` in `Items program`, `items` in `Items program`\nLines: about 90",
                     "E2E tests:\n- " + E2E_BOX + "\nComponents: `routes` in `Items program`, `items` in "
                     "`Items program`\nLines: about 90"),
-     "tests: T5 lists e2e or chaos tests"),
+     "tests: T6 lists e2e or chaos tests"),
     (lambda r: edit(r, T, "`items/features/newest-first.feature`: 02-2", "`items/features/newest-first.feature`: 01-3"),
-     "scenarios: T5's heading names 02-1, 02-2 but its tests prove 01-3"),
+     "scenarios: T6's heading names 02-2 but its tests prove 01-3"),
     (lambda r: edit(r, T, "`02-2, part 1 of 2`", "`02-2`"), "tests: `02-2` in `items/features/newest-first.feature`"),
     (lambda r: edit(r, T, "`02-2, part 1 of 2`", "`02-2, part 2 of 2`"), "tests: `02-2, part 2 of 2` in "),
-    (lambda r: edit(r, T, BOX_1, "`02-1, part 2 of 2` in `web/features/in-the-box.feature`: 02-1"),
-     "tests: `02-1, part 2 of 2` in "),
     (lambda r: edit(r, T, "`items/features/newest-first.feature`", "`web/features/in-the-box.feature`"),
-     "tests: `web/features/in-the-box.feature` is named by T5 and T6"),
+     "tests: `web/features/in-the-box.feature` is named by T6 and T7"),
+    (lambda r: edit(r, T, "### T7: 02-2:", "### T7: 02-2, 03-1:"),
+     "tasks: T7 is a part of a split scenario and names 02-2, 03-1"),
+    (lambda r: edit(r, T, "### T6: 02-2:", "### T6: 02-1, 02-2:"),
+     "tasks: T6 is a part of a split scenario and names 02-1, 02-2"),
     (lambda r: edit(r, T, "part 2 of 2", "part 3 of 3"),
-     "tasks: the parts of `see what's in the box` are T5 part 1 of 2, T6 part 3 of 3"),
-    (lambda r: edit(r, T, "Waits on: T1, T5\n", "Waits on: T1, T3\n"),
-     "waits: T6, part 2 of 2, doesn't wait on T5, the part before it"),
+     "tasks: the parts of `newest first` are T6 part 1 of 2, T7 part 3 of 3"),
+    (lambda r: edit(r, T, "Waits on: T1, T6\n", "Waits on: T1, T3\n"),
+     "waits: T7, part 2 of 2, doesn't wait on T6, the part before it"),
 ]
 
 
@@ -418,6 +429,17 @@ class CheckTasks(unittest.TestCase):
                     self.assertEqual(fails, [])
                 else:
                     self.assertTrue(any(f.startswith(want) for f in fails), want + "\n" + "\n".join(fails))
+
+    def test_neighbours(self):
+        """Several scenarios of one story, consecutive in its order, may share a task; a gap, another order or
+        another story may not."""
+        def tasks(*heads):
+            return {"tasks": [{"id": f"T{i}", "scenarios": h, "part": None} for i, h in enumerate(heads, 2)]}
+        scen = {"01-1", "01-2", "01-3", "01-4", "02-1"}
+        self.assertEqual(ct.check_neighbours(tasks(["01-1", "01-2", "01-3"], ["01-4"]), scen), [])
+        for heads in (["01-1", "01-3"], ["01-2", "01-1"], ["01-4", "02-1"], ["01-4", "01-5"]):
+            with self.subTest(heads=heads):
+                self.assertEqual(len(ct.check_neighbours(tasks(heads), scen)), 1)
 
     def test_inputs_gate(self):
         p = subprocess.run([sys.executable, CHECK, "--inputs", *ARGS], cwd=CHAOS, capture_output=True, text=True)

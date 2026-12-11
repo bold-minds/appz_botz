@@ -102,7 +102,7 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
 </header>
 <main class="col">
   <h2 id="order">The order</h2>
-  <p class="sub">The setup comes first, then one task for each scenario, or a few that share new code, in story order. Each builds on the ones before it.</p>
+  <p class="sub">The setup comes first, then one task for each scenario, or a few neighbouring scenarios of one story together, in story order. Each builds on the ones before it.</p>
   <ol class="order"><li class="foundation"><a class="tid" href="#t1">T1</a><span class="on">The app installs, starts and opens at its address</span><span class="ids"></span><span class="ln">about 150 lines</span></li><li class="scenario"><a class="tid" href="#t2">T2</a><span class="on">Add a found item</span><span class="ids">01-1, 01-2</span><span class="ln">about 290 lines</span></li><li class="scenario"><a class="tid" href="#t3">T3</a><span class="on">Items kept on the office&#x27;s server</span><span class="ids">01-3</span><span class="ln">about 140 lines</span></li><li class="scenario"><a class="tid" href="#t4">T4</a><span class="on">The board can&#x27;t reach the server</span><span class="ids">01-4</span><span class="ln">about 110 lines</span></li><li class="scenario"><a class="tid" href="#t5">T5</a><span class="on">See what&#x27;s in the box</span><span class="ids">02-1, 02-2</span><span class="ln">about 170 lines</span></li><li class="e2e"><a class="tid" href="#t6">T6</a><span class="on">Add and see</span><span class="ids"></span><span class="ln">about 120 lines</span></li></ol>
   <h2 id="tasks">Each task</h2>
   <p class="sub">What it builds, the behavior tests that show it works, the components it touches and about how many lines it changes with its tests.</p>
@@ -111,7 +111,6 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <p class="tag"><span class="pill">T1</span>Setup<span class="ln">about 150 lines</span></p>
   <h3>The app installs, starts and opens at its address</h3>
   <p class="builds">The items program installs as one Go program on the office&#x27;s small server, serves the board&#x27;s page and starts on a temporary folder; the browser tests are set up on a phone-sized headless browser; one behavior test passes, the board opening at its address</p>
-  
   <h4>What it proves</h4>
   <p class="none">No scenario yet: the app is set up and opens at its address.</p>
   <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">foundation</code><p class="tf"><span class="file">web/features/foundation.feature</span><span class="for sc">the app opens</span></p></li></ul>
@@ -124,7 +123,6 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <p class="tag"><span class="pill">T2</span>Scenarios<span class="ln">about 290 lines</span></p>
   <h3>Add a found item</h3>
   <p class="builds">Add a found item taking what it is, where it was found and a photo if there is one, sent by the items client to the routes and kept by items; In the box showing what was added</p>
-  <p class="builds">Shares all their new code: with and without a photo are the same add, route and keeping; only the photo&#x27;s file differs</p>
   <h4>What it proves</h4>
   <ul class="proves"><li><span class="sid">01-1</span><p class="said">Given someone found &quot;Blue umbrella&quot; in &quot;Kitchen, by the fridge&quot;, When they add what it is, where they found it and a photo, Then the board shows the item with what it is, where it was found and its photo</p></li><li><span class="sid">01-2</span><p class="said">Given someone found &quot;Car keys on a red ring&quot; and can&#x27;t take a photo, When they add what it is and where they found it, Then the item is added without a photo</p></li></ul>
   <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">01-1</code><p class="tf"><span class="file">web/features/add-a-found-item.feature</span></p></li><li><code class="tn">01-2</code><p class="tf"><span class="file">web/features/add-a-found-item.feature</span></p></li></ul>
@@ -137,7 +135,6 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <p class="tag"><span class="pill">T3</span>Scenario<span class="ln">about 140 lines</span></p>
   <h3>Items kept on the office&#x27;s server</h3>
   <p class="builds">Every item and its photo kept in one SQLite file with the photos as files beside it, so another phone sees them</p>
-  
   <h4>What it proves</h4>
   <ul class="proves"><li><span class="sid">01-3</span><p class="said">Given &quot;Blue umbrella&quot; was added on one phone, When anyone in the office opens the board on their phone, Then it shows that item, kept on the office&#x27;s server</p></li></ul>
   <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">01-3</code><p class="tf"><span class="file">web/features/kept-on-the-server.feature</span></p></li></ul>
@@ -150,7 +147,6 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <p class="tag"><span class="pill">T4</span>Scenario<span class="ln">about 110 lines</span></p>
   <h3>The board can&#x27;t reach the server</h3>
   <p class="builds">The board saying it can&#x27;t reach the office&#x27;s server and keeping what was typed, so it can be added again</p>
-  
   <h4>What it proves</h4>
   <ul class="proves"><li><span class="sid">01-4</span><p class="said">Given the board can&#x27;t reach the office&#x27;s server as someone adds &quot;Blue umbrella&quot;, When they choose &quot;Add to the board&quot;, Then the item isn&#x27;t added and the board says so, so they can add it again</p></li></ul>
   <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">01-4</code><p class="tf"><span class="file">web/features/server-down.feature</span></p></li></ul>
@@ -163,7 +159,6 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <p class="tag"><span class="pill">T5</span>Scenarios<span class="ln">about 170 lines</span></p>
   <h3>See what&#x27;s in the box</h3>
   <p class="builds">In the box showing each item with what it is and where it was found, the newest first</p>
-  <p class="builds">Shares all their new code: what each item shows and the order they come in are one list, read and drawn once</p>
   <h4>What it proves</h4>
   <ul class="proves"><li><span class="sid">02-1</span><p class="said">Given the box holds &quot;Blue umbrella&quot; and &quot;Car keys on a red ring&quot;, When anyone opens the board, Then In the box shows each item with what it is and where it was found</p></li><li><span class="sid">02-2</span><p class="said">Given &quot;Grey wool scarf&quot; was added after &quot;Blue umbrella&quot;, When anyone opens the board, Then &quot;Grey wool scarf&quot; is listed first</p></li></ul>
   <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">02-1</code><p class="tf"><span class="file">web/features/in-the-box.feature</span></p></li><li><code class="tn">02-2</code><p class="tf"><span class="file">web/features/in-the-box.feature</span></p></li></ul>
@@ -176,7 +171,6 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <p class="tag"><span class="pill">T6</span>Last stage<span class="ln">about 120 lines</span></p>
   <h3>Add and see</h3>
   <p class="builds">The add-and-see journeys, written last once every scenario works: an item added with its photo at the top of In the box, and adding again after the server was down</p>
-  
   <h4>What it proves</h4>
   <p class="none">No scenario of its own: the journeys across them, written last.</p>
   

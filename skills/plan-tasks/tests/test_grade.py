@@ -83,9 +83,8 @@ def broken(tasks, brk):
         tasks = swap(swap(tasks, "; recovers (2), (b)", "; recovers (b)"),
                      "- (2): recovered by `add-and-see: after the photo can't be saved, the same person adds the item "
                      "without it`\n", "")
-    if brk == "two scenarios and no Shares":
-        tasks = swap(tasks, "Shares: with and without a photo are the same add, route and keeping; only the photo's "
-                     "file differs\n", "")
+    if brk == "scenarios out of story order":
+        tasks = swap(tasks, "### T5: 02-1, 02-2:", "### T5: 02-2, 02-1:")
     if brk == "lines over 750":
         tasks = swap(tasks, "Lines: about 140", "Lines: about 800")
     if brk == "task not building on T1":
@@ -278,7 +277,7 @@ ROWS = [  # (row, case, how the trial is broken, the checks that must fail and n
     ("a test named in two tasks", I, "test named in two tasks", [TESTS, SCENARIOS]),
     ("two e2e tests with one point", I, "two e2e tests with one point", [E2E]),
     ("an arrow's failure not in Failures", I, "arrow failure not listed", [FAILURES]),
-    ("two scenarios in a task with no Shares line", I, "two scenarios and no Shares", [TASKS]),
+    ("grouped scenarios out of story order", I, "scenarios out of story order", [TASKS]),
     ("a task with no behavior test", I, "task without a behavior test", [TESTS, SCENARIOS]),
     ("a task over 750 lines", I, "lines over 750", [LINES]),
     ("a task not building on T1", I, "task not building on T1", [WAITS]),

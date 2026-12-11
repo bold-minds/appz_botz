@@ -127,8 +127,6 @@ def body_of(x, n, words, nums):
     """The issue's body: what it builds, its scenarios, tests, components, size, what it waits on, the marker."""
     f = x["fields"]
     out = [f["Builds"]]
-    if f.get("Shares"):
-        out.append(f"Shares all their new code: {f['Shares']}")
     if x["scenarios"]:
         out.append("Scenarios:\n" + "\n".join(f"- {s}: {words.get(s, '')}" for s in x["scenarios"]))
     if x["behavior"]:

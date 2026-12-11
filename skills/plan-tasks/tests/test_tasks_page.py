@@ -60,6 +60,8 @@ class TasksPage(unittest.TestCase):
         _, page = self.build()
         card = re.search(r'<li class="task scenario" id="t5">(.*?)</li>\n<li class="task', page, re.S).group(1)
         self.assertIn("about 170 lines", card)
+        self.assertIn('<span class="sid">02-1</span>', card)  # a grouped task shows each of its scenarios
+        self.assertIn('<span class="sid">02-2</span>', card)
         self.assertIn('<code class="tn">02-2</code>', card)
         self.assertIn("web/features/in-the-box.feature", card)
         self.assertIn('<span class="nm">items client</span><span class="in"> in Board</span>', card)
@@ -115,7 +117,7 @@ class TasksPage(unittest.TestCase):
         self.assertEqual(re.findall(r'<li class="task (\w+)"', page)[-3:], ["part", "part", "e2e"])
         self.assertIn("Part 1 of 2", page)
         self.assertEqual(page.count("Behavior tests it writes"), 6)  # each part has its own, as each task does
-        self.assertIn("Shares all their new code", page)
+        self.assertNotIn("Shares all their new code", page)
         self.assertIn('<li class="task part" id="t6">', page)
 
     def test_defaults_shown(self):

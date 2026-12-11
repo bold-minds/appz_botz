@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Check plan-tasks' output: data/tasks.md in the contract's form, the milestone cut into a foundation first and then one
-task per scenario (two only when they share all their new code, said in the task), each task, and each part of a split
+task per scenario (or neighbouring scenarios of one story together, about 600 lines, 750 at most), each task, and each part of a split
 one, writing a behavior test of its own, then the e2e task(s) written last: the milestone's flows as focused,
 non-overlapping journeys (a few scenarios in the order a person does them), a recovery journey for each failure, every
 failure the tech design's arrows name in Failures, chaos tests only for named failures,
@@ -29,8 +29,7 @@ Usage: python3 check-tasks.py <folder> <plan folder> <N> <stories folder> <syste
 Fails, each FAIL line starting with its kind:
   - form:       tasks.md not in the contract's form: `# Tasks: <app>, Milestone <N>: <name>`; `## Tasks` (`### T<n>:
                 foundation`, `### T<n>: <NN>-<n>, …: <short name>` with `, part <k> of <m>` for a split task, or the
-                last stage's `### T<n>: e2e: <short name>`, each with `Builds:`, `Shares:` (only a task of two
-                scenarios), `Behavior tests:` (``- `<NN>-<n>` in `<path>.feature`: <NN>-<n>``, the foundation's ``- `foundation`
+                last stage's `### T<n>: e2e: <short name>`, each with `Builds:`, `Behavior tests:` (``- `<NN>-<n>` in `<path>.feature`: <NN>-<n>``, the foundation's ``- `foundation`
                 in `features/foundation.feature`: foundation``; scenario tasks and each of their parts), `E2E tests:` (``- `<test>` in `<file>`: `<flow>` through <NN>-<n>, …; point
                 <NN>-<n>, …`` and, for a recovery journey, `; recovers <failure>, …`; e2e tasks), `Chaos tests:`
                 (``- `<test>` in `<file>`: <NN>-<n>``; e2e tasks), `Components:` (``- `<component>` in `<service>`
@@ -43,8 +42,9 @@ Fails, each FAIL line starting with its kind:
                 something open in their decisions.md;
   - system:     the tech design not ready: check-system.py failing, or a question open in its decisions.md;
   - tasks:      T1 not the foundation, or a foundation later; tasks not numbered T1, T2, … in order; a split task whose
-                parts aren't `part 1 of m` … `part m of m` of one scenario list and name, in order; a task of
-                two scenarios with no `Shares:` line; a task of more than two;
+                parts aren't `part 1 of m` … `part m of m` of one scenario list and name, in order; a task
+                grouping scenarios that aren't consecutive in one story (different stories, a gap, out of order); a
+                split scenario's part grouped with another scenario;
   - scenarios:  a scenario of the milestone's stories whose behavior test is in no task or in two (a split task's
                 parts are one); a test for a scenario no story holds; a task's heading naming scenarios its tests
                 don't prove (a part before the last may prove some of them), or the foundation's test proving a scenario;
@@ -107,15 +107,14 @@ SCENARIO = re.compile(r"^\d+-\d+$")
 COMP = re.compile(r"`([^`]+)` in `([^`]+)`")
 COMPS = re.compile(r"^`[^`]+` in `[^`]+`(?:, `[^`]+` in `[^`]+`)*$")
 SCEN = re.compile(r"^\d+-\d+$")
-FIELDS = ("Builds", "Shares", "Behavior tests", "E2E tests", "Chaos tests", "Components", "Lines", "Limit", "Waits on")
-OPTIONAL = ("Shares", "Behavior tests", "E2E tests", "Chaos tests", "Limit")  # a task has the ones its kind has (check_tests)
+FIELDS = ("Builds", "Behavior tests", "E2E tests", "Chaos tests", "Components", "Lines", "Limit", "Waits on")
+OPTIONAL = ("Behavior tests", "E2E tests", "Chaos tests", "Limit")  # a task has the ones its kind has (check_tests)
 # the owner, December 8th, 2026: "300 seems really small but a good place to start experiementing"; December 10th, 2026,
 # a 746-line task reviewed: "size seems fine to me", and "go" to about 600 a task, 750 at most
 MAX_LINES = 750  # the most a pull request holds
 MIN_LIMIT = 751  # a Limit line only ever lifts MAX_LINES, so it is above it
 # `Limit: <n> lines (<where>, <date>, owner) "<the owner's words>"`
 LIMIT_LINE = re.compile(r'(\d+) lines \((\S[^()]*?), owner\) "(\S.*)"')
-MAX_SHARED = 2  # scenarios one task may build together
 OWNER_LINE = re.compile(r'^- \((.+), owner\) "(.+)"\s*$')
 
 
@@ -225,7 +224,7 @@ def parse(text):
                                        "through": ids(em.group(4)), "point": ids(em.group(5)),
                                        "recovers": re.findall(KEY, em.group(6) or "")})
                     continue
-                f = re.match(r"^(Builds|Shares|Components|Lines|Limit|Waits on): (\S.*)$", l)
+                f = re.match(r"^(Builds|Components|Lines|Limit|Waits on): (\S.*)$", l)
                 if cur is None or not f or f.group(1) in cur["fields"]:
                     fails.append(f"form: Tasks: a line the form doesn't have: {l[:90]}")
                     continue
@@ -448,18 +447,40 @@ def check_tasks(t):
         if x["foundation"]:
             fails.append(f"tasks: {x['id']} is a foundation: only T1 is, the app installing and starting")
     for x in t["tasks"]:
-        if len(x["scenarios"]) > MAX_SHARED:
-            fails.append(f"tasks: {x['id']} builds {len(x['scenarios'])} scenarios: a task builds one, or two that "
-                         f"share all their new code")
-        elif len(x["scenarios"]) == MAX_SHARED and "Shares" not in x["fields"]:
-            fails.append(f"tasks: {x['id']} builds {' and '.join(x['scenarios'])} and doesn't say why they share all "
-                         f"their new code: a task builds one scenario, or two with a `Shares:` line")
+        if x["part"] and len(x["scenarios"]) > 1:
+            fails.append(f"tasks: {x['id']} is a part of a split scenario and names {', '.join(x['scenarios'])}: a "
+                         f"split scenario's parts are never grouped with another scenario")
     for (sc, name), parts in groups(t).items():
         got = [p["part"] for p in parts]
         if got != [(k, len(parts)) for k in range(1, len(parts) + 1)]:
             fails.append(f"tasks: the parts of `{name}` are " + ", ".join(f"{p['id']} part {p['part'][0]} of "
                                                                           f"{p['part'][1]}" for p in parts)
                          + f": a split task is part 1 of {len(parts)} … part {len(parts)} of {len(parts)}, in order")
+    return fails
+
+
+def story_order(label):
+    s, n = label.split("-")
+    return int(s), int(n)
+
+
+def check_neighbours(t, scen):
+    """A task naming several scenarios names neighbours of one story: consecutive in that story's order, which is the
+    order of their numbers (`scen` is every scenario of the milestone's stories)."""
+    fails = []
+    for x in t["tasks"]:
+        sc = x["scenarios"]
+        if len(sc) < 2 or x["part"] or not all(SCEN.match(s) for s in sc):
+            continue
+        if len({s.split("-")[0] for s in sc}) > 1:
+            fails.append(f"tasks: {x['id']} groups {', '.join(sc)}, scenarios of different stories: a task groups "
+                         f"neighbours of one story")
+            continue
+        story = sorted((s for s in scen if s.split("-")[0] == sc[0].split("-")[0]), key=story_order)
+        i = story.index(sc[0]) if sc[0] in story else -1
+        if i < 0 or story[i:i + len(sc)] != sc:
+            fails.append(f"tasks: {x['id']} groups {', '.join(sc)}, which aren't consecutive in their story: a task "
+                         f"groups neighbours, in the story's order")
     return fails
 
 
@@ -748,6 +769,7 @@ def check(folder, plan, n, stories, sys_folder, req_folder, rnd):
         scen = {label for label, _ in load("trace", TRACE_PY).parse_stories(paths, lambda m: None).values()} \
             if paths else set()
         fails += check_scenarios(t, scen)
+        fails += check_neighbours(t, scen)
         try:
             d = load("decisions", DECISIONS_PY).parse(read(os.path.join(data, "decisions.md")))
             asked = {q["id"] for q in d["questions"]}
