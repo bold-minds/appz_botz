@@ -10,6 +10,7 @@ description: Review one task's pull request before the owner sees it, once per t
 - `<owner>/<name>`: the app's GitHub repository; `gh` signed in as the owner, and the GitHub App configured as `write-pr`'s `## Out` says (without one, the signed-in user acts).
 - The pull request from `task/m<N>-t<n>`, opened by write-pr's `open-pr.py` as a draft, its head the task branch's commit, nobody asked to review it yet.
 - The skills `address-review` and `write-pr`.
+- This session on Opus: a skill can't switch its own model, so whoever starts it starts it on Opus.
 
 ## Out
 - `<tasks folder>/T<n>/staff/brief.md`, written by `scripts/brief.py`: the question, the answer's form, the task, its scenarios, the tech design and the diff.
@@ -37,7 +38,7 @@ Returned when an input is missing: nothing written or posted, the `Missing:` lin
 
 1. Check each input against `## In`: run `python3 scripts/brief.py --inputs <staff args>`. Unless it prints `Inputs: ready`, write nothing and return its `Missing:` lines as printed.
 2. Write the brief: `python3 scripts/brief.py <staff args>`. It prints the brief's path and the findings' path.
-3. Start a fresh subagent (sonnet, high effort) that did not build the task, and give it only this: "Read `<the brief's path>`. Write your answer where it says, in its form." Nothing else: no rule, no checklist, no past comment. Don't change its findings; when `python3 <address-review>/scripts/read-review.py --inputs <staff args> --staff` prints a `findings.md` line, send it back to the same subagent.
+3. Start a fresh subagent on Opus at high effort (model `opus`, effort `high`) that did not build the task, and give it only this: "Read `<the brief's path>`. Write your answer where it says, in its form." Nothing else: no rule, no checklist, no past comment. Don't change its findings; when `python3 <address-review>/scripts/read-review.py --inputs <staff args> --staff` prints a `findings.md` line, send it back to the same subagent.
 4. With findings: follow `address-review` with `<staff args> --staff` as its arguments, in this session, until its finish.py prints `Ready: yes`. Its subagents for write-code's and write-pr's revise run as it says; each reply is written in the round's `review.md` and never posted.
 5. Hand `<args>` to `write-pr` in a fresh subagent (sonnet), for its revise mode, until it returns `Ready: yes`: the description gains the staff line from the round, and each question for the owner with its pick.
 6. Ask the owner: `python3 <write-pr>/scripts/open-pr.py <args> <owner>/<name> task/m<N>-t<n> --ready`. It refreshes the description, marks the draft ready and requests the owner's review.
