@@ -281,7 +281,9 @@ class SiteRuns(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.dir = tempfile.mkdtemp(prefix="write-code-web-")
+        # The folder ends in "_" on purpose: Compose's default project name would then give an image name Docker
+        # refuses; the standard's scripts name the project themselves, so it still comes up.
+        cls.dir = tempfile.mkdtemp(prefix="write-code-web-", suffix="_")
         shutil.copytree(os.path.join(HERE, "fixtures", "web"), cls.dir, dirs_exist_ok=True)
         subprocess.run(["git", "init", "-q"], cwd=cls.dir, check=True)
         subprocess.run(["bash", os.path.join(STANDARD, "install.sh"), cls.dir], check=True, capture_output=True)
