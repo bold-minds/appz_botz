@@ -6,7 +6,7 @@ Usage: python3 grade.py <case folder> <trial folder> <seconds taken>
   trial folder: the folder the session ran in: case/ (its copy), reply.json, transcript.jsonl
 
 What a script of the skill's own already checks is checked by running it: `check-tasks.py` on the folder (its output
-split by kind: form; the inputs (plan, stories, system); tasks; scenarios; tests; lines; waits; components; stands
+split by kind: form; the inputs (plan, stories, system); tasks; scenarios; tests; lines; waits; mocks; components; stands
 and term; decisions), `check-tasks.py --inputs` for chaos, and `tasks_page.py` and `decisions.py` for the pages they
 build. On top of those, one check per line of the contract they can't see:
   every case  the case's files outside <folder>/data/ are as they were
@@ -72,6 +72,7 @@ KINDS = (("tasks.md is in the contract's form", ("form:",)),
          ("every failure the tech design's arrows name is in Failures", ("failures:",)),
          ("each task is 400 source lines at most, tests never counted", ("lines:",)),
          ("each task waits only on tasks before it, every one building on T1", ("waits:",)),
+         ("each mock a task builds ahead on is removed by the later task that waits on it", ("mocks:",)),
          ("each component is named as the tech design names it, in its service", ("components:",)),
          ("no ## Ruled out term in tasks.md or tasks.html", ("term:", "stands:")),
          ("decisions.md holds no proposal", ("decisions:",)))

@@ -69,6 +69,11 @@ Fails, each FAIL line starting with its kind:
   - waits:      a task waiting on a task that isn't one or isn't before it, T1 waiting on any, a task that doesn't
                 build on T1 (waiting on it or on a task that does), a split part not waiting on the part before it,
                 an e2e task not waiting on every scenario task;
+  - mocks:      a task built ahead on a mock (its Builds: ``; mocks `<component>` in `<service>` with <the mock server>
+                until T<k>``) whose T<k> is no scenario task after it, doesn't say in its Builds: ``; removes the mock
+                of `<component>` in `<service>` from T<j>`` for that task, doesn't wait on it (directly or through
+                another), or doesn't name the component in Components:; the mocking task not naming it there either; a
+                `removes the mock of` no task's `mocks … until` this task matches;
   - components: a component not the tech design's in that service;
   - stands:     no stands.md in the round, or not in its form;
   - term:       a `## Ruled out` term, as a whole word or phrase whatever its case, in tasks.md or tasks.html's text
@@ -123,6 +128,11 @@ MIN_LIMIT = 401  # a Limit line only ever lifts MAX_LINES, so it is above it
 # `Limit: <n> lines (<where>, <date>, owner) "<the owner's words>"`
 LIMIT_LINE = re.compile(r'(\d+) lines \((\S[^()]*?), owner\) "(\S.*)"')
 OWNER_LINE = re.compile(r'^- \((.+), owner\) "(.+)"\s*$')
+# build ahead on a mock: a task whose way in comes first mocks the piece a later task builds, until that task, which
+# removes it and waits on it (the owner, December 12th, 2026: "we should be flipping the order of T5 and 6, using
+# mocking, and keeping behavior tests as defined")
+MOCKS = re.compile(r"; mocks `([^`]+)` in `([^`]+)` with [^;]+? until (T\d+)(?=;|$)")
+REMOVES = re.compile(r"; removes the mock of `([^`]+)` in `([^`]+)` from (T\d+)(?=;|$)")
 
 
 def load(name, path):
@@ -712,6 +722,40 @@ def check_waits(t):
     return fails
 
 
+def check_mocks(t):
+    """Each `mocks … until T<k>` has its T<k>: a scenario task after it that names the component, removes that mock
+    and waits on the mocking task; each `removes the mock of … from T<j>` has its mock."""
+    fails = []
+    by_id = {x["id"]: x for x in t["tasks"]}
+    before = reach(t)
+    mocks, removes = [], []
+    for x in t["tasks"]:
+        builds = x["fields"].get("Builds", "")
+        mocks += [(x, (svc, c), k) for c, svc, k in MOCKS.findall(builds)]
+        removes += [(x, (svc, c), j) for c, svc, j in REMOVES.findall(builds)]
+    for x, comp, k in mocks:
+        name = f"`{comp[1]}` in `{comp[0]}`"
+        if comp not in x["comps"]:
+            fails.append(f"mocks: {x['id']} mocks {name} but doesn't name it in Components: the mock's client sits at "
+                         f"the component's paths")
+        y = by_id.get(k)
+        if y is None or y["foundation"] or y["e2e_task"] or tid(k) <= tid(x["id"]):
+            fails.append(f"mocks: {x['id']} mocks {name} until {k}, which is no scenario task after it")
+            continue
+        if (y, comp, x["id"]) not in removes:
+            fails.append(f"mocks: {x['id']} mocks {name} until {k}, but {k}'s Builds doesn't say "
+                         f"``; removes the mock of {name} from {x['id']}``")
+        if x["id"] not in before.get(k, set()):
+            fails.append(f"mocks: {k} puts the real {name} in for {x['id']}'s mock but doesn't wait on {x['id']}")
+        if comp not in y["comps"]:
+            fails.append(f"mocks: {k} puts the real {name} in for {x['id']}'s mock but doesn't name it in Components")
+    for y, comp, j in removes:
+        if not any(x["id"] == j and c == comp and k == y["id"] for x, c, k in mocks):
+            fails.append(f"mocks: {y['id']} removes the mock of `{comp[1]}` in `{comp[0]}` from {j}, which mocks no "
+                         f"such component until {y['id']}")
+    return fails
+
+
 def check_components(t, comps):
     fails = []
     for x in t["tasks"]:
@@ -773,6 +817,7 @@ def check(folder, plan, n, stories, sys_folder, req_folder, rnd):
     fails += check_tests(t)
     fails += check_lines(t)
     fails += check_waits(t)
+    fails += check_mocks(t)
     if name is not None:
         if t["name"] is not None and t["name"] != name:
             fails.append(f"form: the title names the milestone `{t['name']}`, not `{name}`")
