@@ -118,6 +118,33 @@ def brk(root, how):
             "limit: Limit with no owner": ("900", '\nLimit: 950 lines (chat, December 10th, 2026) "go"'),
         }[how]
         e("Lines: about 140", f"Lines: about {est}{limit}")
+    if how.startswith("mock"):  # T4 built ahead on a mock of `routes`, which T5 puts in for real
+        until, removes, t5_waits, t4_names, t5_names = {
+            "mock: right": ("T5", "T4", "T1, T2, T3, T4", True, True),
+            "mock: until a task that isn't there": ("T9", "T4", "T1, T2, T3, T4", True, True),
+            "mock: until an earlier task": ("T2", "T4", "T1, T2, T3, T4", True, True),
+            "mock: until the e2e task": ("T6", "T4", "T1, T2, T3, T4", True, True),
+            "mock: the later task not removing it": ("T5", None, "T1, T2, T3, T4", True, True),
+            "mock: the later task not waiting on it": ("T5", "T4", "T1, T2, T3", True, True),
+            "mock: the later task not naming the component": ("T5", "T4", "T1, T2, T3, T4", True, False),
+            "mock: the mocking task not naming the component": ("T5", "T4", "T1, T2, T3, T4", False, True),
+            "mock: removed with no mock": (None, "T4", "T1, T2, T3, T4", True, True),
+            "mock: removed from another task": ("T5", "T3", "T1, T2, T3, T4", True, True),
+        }[how]
+        if until:
+            e("keeping what was typed, so it can be added again", "keeping what was typed, so it can be added "
+              f"again; mocks `routes` in `Items program` with mmock until {until}")
+        if t4_names:
+            e("Components: `screens` in `Board`, `items client` in `Board`\nLines: about 110",
+              "Components: `screens` in `Board`, `items client` in `Board`, `routes` in `Items program`\n"
+              "Lines: about 110")
+        if removes:
+            e("where it was found, the newest first", "where it was found, the newest first; removes the mock of "
+              f"`routes` in `Items program` from {removes}")
+        if not t5_names:
+            e("`items client` in `Board`, `routes` in `Items program`, `items` in `Items program`\nLines: about 170",
+              "`items client` in `Board`, `items` in `Items program`\nLines: about 170")
+        e("Lines: about 170\nWaits on: T1, T2, T3", f"Lines: about 170\nWaits on: {t5_waits}")
     if how == "default with no reason":
         write(os.path.join(root, T), read(os.path.join(root, T)) + "\n## Defaults taken\n- Nobody gave an order.\n")
     if how == "default, right":
@@ -338,6 +365,16 @@ ROWS = [  # (how, the kinds that must fail and no other)
     ("waits on a later task", {"waits"}),
     ("T1 waits", {"waits"}),
     ("task not building on T1", {"waits"}),
+    ("mock: right", set()),
+    ("mock: until a task that isn't there", {"mocks"}),
+    ("mock: until an earlier task", {"mocks"}),
+    ("mock: until the e2e task", {"mocks"}),
+    ("mock: the later task not removing it", {"mocks"}),
+    ("mock: the later task not waiting on it", {"mocks"}),
+    ("mock: the later task not naming the component", {"mocks"}),
+    ("mock: the mocking task not naming the component", {"mocks"}),
+    ("mock: removed with no mock", {"mocks"}),
+    ("mock: removed from another task", {"mocks"}),
     ("component not the tech design's", {"components"}),
     ("service not the tech design's", {"components"}),
     ("ruled out term", {"term"}),
@@ -443,6 +480,28 @@ class CheckTasks(unittest.TestCase):
                      "02-reading.feature"):
             with self.subTest(name=name):
                 self.assertIsNotNone(ct.ID_IN_NAME.search(name))
+
+    def test_mock_messages(self):
+        """Build ahead on a mock: each way the pair breaks says which task and what it lacks (the owner, December
+        12th, 2026: "flipping the order of T5 and 6, using mocking, and keeping behavior tests as defined")."""
+        name = "`routes` in `Items program`"
+        for how, want in (
+                ("mock: until a task that isn't there", f"mocks: T4 mocks {name} until T9, which is no scenario task "
+                                                        f"after it"),
+                ("mock: until the e2e task", f"mocks: T4 mocks {name} until T6, which is no scenario task after it"),
+                ("mock: the later task not removing it", f"mocks: T4 mocks {name} until T5, but T5's Builds doesn't "
+                                                         f"say ``; removes the mock of {name} from T4``"),
+                ("mock: the later task not waiting on it", f"mocks: T5 puts the real {name} in for T4's mock but "
+                                                           f"doesn't wait on T4"),
+                ("mock: the later task not naming the component", f"mocks: T5 puts the real {name} in for T4's mock "
+                                                                  f"but doesn't name it in Components"),
+                ("mock: the mocking task not naming the component", f"mocks: T4 mocks {name} but doesn't name it in "
+                                                                    f"Components"),
+                ("mock: removed with no mock", f"mocks: T5 removes the mock of {name} from T4, which mocks no such "
+                                               f"component until T5")):
+            with self.subTest(how=how):
+                fails = self.run_check(how)
+                self.assertTrue(any(f.startswith(want) for f in fails), want + "\n" + "\n".join(fails))
 
     def test_split_task(self):
         """A scenario split by the components it touches into parts passes; each way it can break fails with its own

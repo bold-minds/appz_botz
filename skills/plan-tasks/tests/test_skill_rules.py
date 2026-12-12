@@ -20,5 +20,21 @@ class TasteContent(unittest.TestCase):
         self.assertIn("ship content that depends on the owner's taste", self.text)
 
 
+class BuildAhead(unittest.TestCase):
+    """The owner, December 12th, 2026: build ahead on a mock is a known pattern, used only when needed."""
+    def setUp(self):
+        with open(SKILL, encoding="utf-8") as f:
+            self.text = f.read()
+
+    def test_named_with_its_limit(self):
+        for words in ("Build ahead on a mock: dependencies first is the default",
+                      "Never plan a mock when a plain order works",
+                      "every behavior test stays as planned"):
+            self.assertIn(words, self.text)
+
+    def test_think_asks_it(self):
+        self.assertIn("If a plain order works, no mock.", self.text)
+
+
 if __name__ == "__main__":
     unittest.main()
