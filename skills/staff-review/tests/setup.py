@@ -100,6 +100,14 @@ def answer(trial, text=None):
 
 
 def right(trial, app=None):
+    """The right trial; with no App, built once a process and copied (write-code's setup.reuse). With an App, every
+    GitHub write lands in that App's own record, so it is built each time."""
+    if app is None:
+        return wc.reuse(("staff-review right",), build_right, trial)
+    return build_right(trial, app)
+
+
+def build_right(trial, app=None):
     e = case(trial)
     script(trial, "brief.py", e)
     answer(trial)

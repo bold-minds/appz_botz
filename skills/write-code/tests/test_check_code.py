@@ -474,19 +474,25 @@ class TestCheckCode(unittest.TestCase):
             names = [row[0] for row in rows_of(t)]
         finally:
             t.close()
-        for i, name in enumerate(names):
-            t = Trial_(case, hook=(hooks or {}).get(name))
+        def row(i):  # on a right trial of its own: the rows run side by side
+            t = Trial_(case, hook=(hooks or {}).get(names[i]))
             try:
-                how, do, want, line = rows_of(t)[i]
-                with self.subTest(how):
-                    do()
-                    fails, out = t.result()
-                    got = {f.split(":", 1)[0] for f in fails}
-                    self.assertEqual(got, want, out)
-                    if line:
-                        self.assertTrue(any(f.startswith(line) for f in fails), line + "\n" + out)
+                _, do, want, line = rows_of(t)[i]
+                do()
+                fails, out = t.result()
+                return want, line, fails, out
             finally:
                 t.close()
+
+        for name, (got_row, error) in zip(names, setup.side_by_side(row, range(len(names)))):
+            with self.subTest(name):
+                if error:
+                    raise error
+                want, line, fails, out = got_row
+                got = {f.split(":", 1)[0] for f in fails}
+                self.assertEqual(got, want, out)
+                if line:
+                    self.assertTrue(any(f.startswith(line) for f in fails), line + "\n" + out)
 
     def test_scenario(self):
         self.run_rows("scenario-foundation-merged", scenario_breaks, {"the task's code already on the base": code_in_base})
