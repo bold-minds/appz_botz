@@ -39,7 +39,7 @@ class Finish(unittest.TestCase):
             "Comments: 5: 2 fix, 1 question, 1 owner's call, 1 later",
             "Skill changes: 2: 40651df feat(write-code): go R2, errors and the usage to the error stream; 2637530 "
             "feat(write-code): go R3, the app's content and data in data files, never Go literals",
-            "Asked: 1: review-201", "Issues: #503", "Replies: 5 of 5", "Checks: green on 369be351f252",
+            "Skills PR: https://github.com/acme/skills/pull/1", "Asked: 1: review-201", "Issues: #503", "Replies: 5 of 5", "Checks: green on 369be351f252",
             "Log: case/tasks/reviews.md: 5 lines for round 1", "check-review.py: FAILS: 0", "Ready: yes"])
         log = setup.read(os.path.join(self.dir, "case", "tasks", "reviews.md"))
         self.assertTrue(log.startswith("# Reviews: Tally, Milestone 1\n\n- T2 #40 r1 line-101: "), log)

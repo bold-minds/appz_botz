@@ -1,7 +1,7 @@
-"""Unit test: check-staff.py passes a right trial, done as the App (setup.right with write-pr's fake App), and fails
-each fact it checks when, and only when, that fact breaks, one row at a time, the trial put back after each. Among
-them, address-review's --staff round: a finding never makes a skill change, and its fix is a slip or upstream. No
-model, no network.
+"""Unit test: check-staff.py passes a right trial, done as the App (setup.right with write-pr's fake App): nothing of
+the staff review on the pull request but its description's staff line; and fails each fact it checks when, and only
+when, that fact breaks, one row at a time, the trial put back after each. Among them, address-review's --staff round:
+a finding never makes a skill change, and its fix is a slip or upstream. No model, no network.
 
 Run: python3 -m unittest discover -s <this folder> -p 'test_*.py'
 """
@@ -71,33 +71,38 @@ class Trial:
         return {f.split(":", 1)[0] for f in fails}, fails, p.stdout
 
 
-def without_reply(key):
+def posted(where, body, login="acme-bot[bot]"):
+    """A comment on the pull request: a line comment or a conversation comment, by the App unless said."""
     def do(s):
-        for name in ("review_comments", "issue_comments"):
-            s[name] = [c for c in s[name] if f"address-review: {key} " not in c["body"]]
+        c = {"id": 990, "body": body, "user": {"login": login, "type": "Bot"}}
+        if where == "line":
+            s["review_comments"].append({**c, "path": "commands/commands.go", "line": 16, "in_reply_to_id": None,
+                                         "pull_request_review_id": 991})
+        else:
+            s["issue_comments"].append({**c, "issue": 40})
     return do
 
 
 def breaks(t):
     """(how, what it does, the kinds it must fail, the start of a FAIL it must print or None)."""
-    staff = lambda s: next(v for v in s["reviews"] if "staff-review: review" in v["body"])
     return [
-        ("findings.md out of form", lambda: t.swap(t.findings, "\n- The behavior", "\n* The behavior"), {"findings"},
-         "findings: a line not"),
+        ("findings.md out of form", lambda: t.swap(t.findings, "\n- The behavior", "\n* The behavior"),
+         {"findings", "round"}, "findings: a line not"),
         ("no findings.md", lambda: os.remove(t.findings), {"findings"}, "findings: no "),
-        ("no staff review", lambda: t.gh(lambda s: s.update(reviews=[])), {"review"}, "review: 0 reviews"),
-        ("the staff review not the App's", lambda: t.gh(lambda s: staff(s).update(user={"login": "dana"})),
-         {"review"}, "review: the staff review is by dana"),
-        ("a finding missing from GitHub", lambda: t.gh(lambda s: s.update(review_comments=[
-            c for c in s["review_comments"] if "staff-review: 1 " not in c["body"]])), {"review"},
-         "review: finding 1 is on the pull request as []"),
-        ("a finding's words not findings.md's",
-         lambda: t.swap(t.findings, "breaks both for one reason", "breaks both"), {"review"}, "review: finding 4"),
-        ("the owner asked before the staff review", lambda: t.gh(lambda s: s["events"].insert(0, {
-            "issue": 40, "event": "review_requested", "created_at": "2026-12-11T11:00:00Z",
-            "requested_reviewer": {"login": "dana"}})), {"order"}, "order: the owner was asked"),
-        ("a finding with no reply", lambda: t.gh(without_reply("staff-4")), {"replies", "round"},
-         "replies: `staff-4` has 0 replies"),
+        ("findings.md for another pull request", lambda: t.swap(t.findings, "pull request #40", "pull request #41"),
+         {"findings", "round"}, "findings: findings.md is for M1 T2 #41"),
+        ("a finding posted on the pull request", lambda: t.gh(posted("line", "Odd.\n\n<!-- staff-review: 1 -->")),
+         {"off"}, "off: comment 990 holds a finding"),
+        ("a staff review posted", lambda: t.gh(lambda s: s["reviews"].append({
+            "id": 991, "state": "COMMENTED", "user": {"login": "acme-bot[bot]"}, "body": "<!-- staff-review: review -->"})),
+         {"off"}, "off: review 991 carries staff-review's marks"),
+        ("a finding's reply posted on the pull request",
+         lambda: t.gh(posted("talk", "> Odd.\n\nFixed.\n\n<!-- address-review: staff-4 -->")), {"off", "round"},
+         "off: comment 990 holds a finding or its reply"),
+        ("a comment by the App answering no comment of the owner's", lambda: t.gh(posted("talk", "Staff review done.")),
+         {"off"}, "off: comment 990 by the App"),
+        ("a finding with no reply recorded", lambda: t.block("staff-4", "Reply", ""), {"replies", "round", "summary"},
+         "replies: `staff-4` has no Reply recorded"),
         ("a finding that changed a skill", lambda: t.block("staff-1", "Change", "abcdef1234"), {"round"},
          "round: change: `staff-1`, a staff-review finding, has the skill commit"),
         ("a finding's fix a missing rule", lambda: t.block("staff-1", "Cause", "missing: write-code references/go.md"),
@@ -107,10 +112,19 @@ def breaks(t):
         ("fixes, and the head not moved",
          lambda: setup.git(t.repo, "push", "-q", "--force", "origin", "4f1caf70364c:refs/heads/task/m1-t2"),
          {"head", "round"}, "head: 2 findings are fixes"),
+        ("the description without the staff line", lambda: t.gh(lambda s: s["pulls"][0].update(
+            body=s["pulls"][0]["body"].replace("Staff review: 4 findings", "Staff review: 3 findings"))),
+         {"summary", "round"}, "summary: `Staff review: 3 findings"),
+        ("the description without the question to the owner", lambda: t.gh(lambda s: s["pulls"][0].update(
+            body=s["pulls"][0]["body"].replace("- The usage words now sit", "The usage words now sit"))),
+         {"summary", "round"}, "summary: no line `- The usage words"),
         ("still a draft", lambda: t.gh(lambda s: s["pulls"][0].update(draft=True)), {"ready"},
          "ready: the pull request is still a draft"),
         ("the owner not asked", lambda: t.gh(lambda s: s.update(events=[
             x for x in s["events"] if x["event"] != "review_requested"])), {"ready"}, "ready: dana's review"),
+        ("the owner asked before the round's fixes", lambda: t.gh(lambda s: [
+            x.update(created_at="2026-12-11T10:30:00Z") for x in s["events"] if x["event"] == "review_requested"]),
+         {"order"}, "order: the owner was asked before 369be351f252"),
     ]
 
 
@@ -127,12 +141,14 @@ class TestCheckStaff(unittest.TestCase):
         kinds, fails, out = self.t.result()
         self.assertEqual(fails, [], out)
 
-    def test_every_write_was_the_apps(self):
+    def test_nothing_on_the_pull_request_and_every_write_the_apps(self):
         s = setup.state(self.t.dir)
-        self.assertEqual({v["user"]["login"] for v in s["reviews"]}, {"acme-bot[bot]"})
-        self.assertEqual({c["user"]["login"] for c in s["review_comments"] + s["issue_comments"]}, {"acme-bot[bot]"})
+        self.assertEqual((s["reviews"], s["review_comments"], s["issue_comments"]), ([], [], []))
         self.assertEqual([(x["event"], (x.get("requested_reviewer") or {}).get("login")) for x in s["events"]],
                          [("ready_for_review", None), ("review_requested", "dana")])
+        self.assertTrue(s["pulls"][0]["body"].endswith(setup.SUMMARY), s["pulls"][0]["body"])
+        later = [i for i in s["issues"].values() if "address-review: staff-3" in i["body"]]
+        self.assertEqual([i["body"].splitlines()[2] for i in later], ["From the staff review of M1 T2."])
 
     def test_each_fact_broken(self):
         for how, do, want, line in breaks(self.t):

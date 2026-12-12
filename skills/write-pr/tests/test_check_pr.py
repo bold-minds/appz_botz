@@ -184,6 +184,38 @@ class Rows(unittest.TestCase):
         self.row(["private"], (HOW, f"{HOW}Case wrote it.\n"))
         self.row(["private"], (HOW, f"{HOW}Ask case@example.com.\n"))
 
+    # ---- staff ----
+    def staff_round(self, findings):
+        """A staff review of T2: findings.md, and an answered round of address-review --staff."""
+        write(os.path.join(self.t.folder, "staff", "findings.md"), f"# Findings: M1 T2, pull request #40, on {'a' * 40}"
+                                                                    f"\n\n{findings}\n")
+        write(os.path.join(self.t.folder, "review-1", "review.json"), '{"staff": true}')
+        write(os.path.join(self.t.folder, "review-1", "review.md"),
+              "# Review\n\n## staff-1\nKind: fix\nReply: Fixed.\n\n## staff-2\nKind: fix\n"
+              "Reply: Fixed. Should the design say so? Pick: yes.\n\n## staff-3\nKind: question\nReply: It stays.\n")
+
+    def test_staff_the_rounds_line_and_its_question(self):
+        line = "Staff review: 3 findings, 2 fixed, 1 kept as is.\n- Fixed. Should the design say so? Pick: yes.\n"
+        text = read(self.t.pr).rstrip("\n") + "\n\n"
+        for want, body in (([], line), (["staff"], ""), (["staff"], line.replace("2 fixed", "3 fixed")),
+                           (["staff"], line.splitlines()[0] + "\n")):
+            with self.subTest(body=body):
+                self.staff_round("- One.\n- Two.\n- Three.")
+                write(self.t.pr, text + body)
+                fails, out = self.t.result()
+                self.assertEqual(kinds(fails), want, out)
+        self.t.reset()
+
+    def test_staff_nothing_found_and_no_staff_review(self):
+        text = read(self.t.pr).rstrip("\n") + "\n\nStaff review: nothing found.\n"
+        write(self.t.pr, text)
+        fails, out = self.t.result()
+        self.assertEqual(kinds(fails), ["staff"], out)  # no staff review behind it
+        self.staff_round("Nothing.")
+        fails, out = self.t.result()
+        self.assertEqual(fails, [], out)
+        self.t.reset()
+
 
 class Revise(unittest.TestCase):
     @classmethod

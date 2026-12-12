@@ -7,6 +7,9 @@
 # steps need Docker with Compose v2 when the repo has a compose.yaml.
 set -u
 cd "$(dirname "$0")/.." || exit 2
+# Compose names its images after the project, by default the folder; a folder name like "app_" would give an image
+# name Docker refuses, so the project name is the folder's name in lower-case letters, digits and dashes.
+export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-$(basename "$PWD" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | sed 's/^-*//; s/-*$//')}"
 COVERAGE_MIN="${COVERAGE_MIN:-80}" TEST_TIMEOUT="${TEST_TIMEOUT:-10m}" WEB_DIR="${WEB_DIR:-web}"
 COVERAGE_EXCLUDE="${COVERAGE_EXCLUDE:-/cmd/}"
 STEPS="lint build unit behavior e2e coverage"

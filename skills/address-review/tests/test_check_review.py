@@ -32,6 +32,7 @@ class Trial:
         self.saved = os.path.join(self.dir, "saved")
         shutil.copytree(self.tasks, os.path.join(self.saved, "tasks"))
         shutil.copy(os.path.join(self.dir, "state.json"), os.path.join(self.saved, "state.json"))
+        self.main = setup.git(self.skills, "rev-parse", "main").strip()
 
     def restore(self):
         shutil.rmtree(self.tasks)
@@ -39,6 +40,8 @@ class Trial:
         shutil.copy(os.path.join(self.saved, "state.json"), os.path.join(self.dir, "state.json"))
         setup.git(self.repo, "push", "-q", "--force", "origin", "task/m1-t2")
         setup.git(self.skills, "clean", "-qfd")
+        setup.git(self.skills, "branch", "-f", "main", self.main)
+        setup.git(self.skills, "push", "-q", "--force", "origin", setup.SKILLS_BRANCH)
 
     def close(self):
         shutil.rmtree(self.dir, ignore_errors=True)
@@ -125,6 +128,18 @@ def breaks(t):
          "change: `line-101`'s rule R1 is the same"),
         ("a Test that is neither a use task nor a unit test", lambda: t.block("line-101", "Test", "tests/rules"),
          {"change"}, "change: `line-101`'s Test `tests/rules` is neither"),
+        ("skill changes with no pull request on the skills repo",
+         lambda: t.gh(lambda s: s.update(pulls=[p for p in s["pulls"] if p.get("repo") != setup.SKILLS_REPO])),
+         {"change"}, "change: `line-101`'s commit"),
+        ("a skill change committed to the skills repo's main",
+         lambda: setup.git(t.skills, "branch", "-f", "main", setup.SKILLS_BRANCH), {"change"},
+         "change: `line-101`'s commit"),
+        ("the skills pull request not quoting the comment",
+         lambda: t.gh(lambda s: next(p for p in s["pulls"] if p.get("repo") == setup.SKILLS_REPO).update(
+             body="Two rules.\n")), {"change"}, "change: acme/skills #1 doesn't quote `line-101`'s comment"),
+        ("a reply not linking the skills pull request",
+         lambda: t.swap(t.review, f", proposed in {setup.SKILLS_PR}", ""), {"change"},
+         "change: `line-101`'s Reply doesn't link"),
         ("a slip seen twice with no test case", lambda: (
             t.block("line-101", "Cause", "slip: write-code references/go.md R1"), t.block("line-101", "Change", "none"),
             t.block("line-101", "Test", None),
@@ -229,6 +244,7 @@ class TestCheckReview(unittest.TestCase):
             setup.git(t.skills, "add", "-A")
             setup.git(t.skills, "commit", "-q", "-m", 'test(write-code): R4\n\n"Errors go to stderr, not stdout."')
             good = setup.git(t.skills, "rev-parse", "HEAD").strip()
+            setup.git(t.skills, "push", "-q", "origin", setup.SKILLS_BRANCH)  # onto the skills pull request
             t.block("line-101", "Change", good)
             t.block("line-101", "Test", "skills/write-code/tests/test_rules.py::Rules.test_r4")
             kinds, fails, out = t.result()

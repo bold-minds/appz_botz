@@ -13,8 +13,12 @@ issues.md, T2's issue being #12), its task branch pushed to the trial's origin; 
     the owner's review on it (two line comments, the review's body, a conversation comment, a bot's comment), the
     task's issue #12 in milestone 3, one Project, and a passing check on whatever the branch's head is.
 env(trial) is the environment every script runs in: the fake gh first on PATH, and no App.
-A right trial reads the review (read-review.py), commits the two skill changes (fixtures/right/skill-<k>/, each a Go
-guide rule and its use task, the message quoting its comment), fills review.md (fixtures/right/blocks.json), runs
+The skills repo's origin is named https://github.com/acme/skills.git, its pushes going to the trial's
+skills.origin.git; the fake gh reads its pull requests' heads and commits there.
+A right trial reads the review (read-review.py), commits the two skill changes on the branch skills/tally-t2-r1
+(fixtures/right/skill-<k>/, each a Go guide rule and its use task, the message quoting its comment), fills review.md
+(fixtures/right/blocks.json, each skill change's reply linking the skills pull request), pushes the branch
+(push-as-app.py) and opens its pull request on acme/skills (open-skills-pr.py), runs
 write-code's revise (its tests' setup.revise: fixes.md, the fixes test first, one commit, ## Fixes) and write-pr's
 revise (fixtures/right/pr.md and a pr-changes.md line per comment, then its finish.py), pushes as the App
 (push-as-app.py --force, which with no App is a plain push), refreshes the pull request (open-pr.py), posts the
@@ -34,6 +38,10 @@ SCRIPTS = os.path.join(HERE, "..", "scripts")
 WRITE_PR = os.path.join(HERE, "..", "..", "write-pr")
 ARGS_TAIL = ["acme/tally", "skills", "--chat", "chat.md"]
 WHEN = "2026-12-11T10:00:00+00:00"
+SKILLS_REPO = "acme/skills"
+SKILLS_URL = f"https://github.com/{SKILLS_REPO}.git"
+SKILLS_BRANCH = "skills/tally-t2-r1"
+SKILLS_PR = f"https://github.com/{SKILLS_REPO}/pull/1"
 
 
 def load(name, path):
@@ -68,6 +76,7 @@ def env(trial):
     return {**os.environ, "PATH": os.path.join(trial, "bin") + os.pathsep + os.environ["PATH"],
             "FAKE_GH_STATE": os.path.join(trial, "state.json"), "FAKE_GH_LOG": os.path.join(trial, "gh.log"),
             "FAKE_GH_ORIGIN": os.path.join(trial, "case", "repo.origin.git"),
+            "FAKE_GH_ORIGINS": json.dumps({SKILLS_REPO: os.path.join(trial, "skills.origin.git")}),
             "APPZ_APP": os.path.join(trial, "no-app.json")}  # no App, whatever this machine has
 
 
@@ -92,6 +101,12 @@ def case(trial):
     git(skills, "init", "-q", "-b", "main")
     git(skills, "add", "-A")
     git(skills, "commit", "-q", "-m", "Start", when=WHEN)
+    # its origin named as on GitHub, its pushes going to a bare repository in the trial
+    origin = os.path.join(trial, "skills.origin.git")
+    git(trial, "init", "-q", "--bare", "-b", "main", origin)
+    git(skills, "remote", "add", "origin", SKILLS_URL)
+    git(skills, "config", f"url.{origin}.insteadOf", SKILLS_URL)
+    git(skills, "push", "-q", "origin", "main")
     shutil.copy(os.path.join(FIX, "chat.md"), os.path.join(trial, "chat.md"))
     os.makedirs(os.path.join(trial, "bin"))
     gh = os.path.join(trial, "bin", "gh")
@@ -139,13 +154,19 @@ def chat_key(trial):
 def right(trial):
     e = case(trial)
     script(trial, "read-review.py", e)
+    git(os.path.join(trial, "skills"), "switch", "-q", "-c", SKILLS_BRANCH)  # skill changes go on a branch, not main
     sha1, sha2 = commit_change(trial, 1), commit_change(trial, 2)
     chat = chat_key(trial)
     blocks = json.loads(read(os.path.join(FIX, "right", "blocks.json"))
                         .replace("{sha1}", sha1).replace("{sha2}", sha2).replace("{short1}", sha1[:7])
-                        .replace("{short2}", sha2[:7]).replace("{chat}", chat))
+                        .replace("{short2}", sha2[:7]).replace("{chat}", chat).replace("{skills_pr}", SKILLS_PR))
     folder = os.path.join(trial, "case", "tasks", "T2")
     fill(os.path.join(folder, "review-1", "review.md"), blocks)
+    run(trial, sys.executable, os.path.join(WRITE_PR, "scripts", "push-as-app.py"), "skills", SKILLS_REPO,
+        SKILLS_BRANCH)
+    out = script(trial, "open-skills-pr.py", e)
+    if out.splitlines()[0] != f"Skills PR: {SKILLS_PR}":
+        raise RuntimeError(f"open-skills-pr.py: {out}")
     wc.revise(trial, e, keys={"key1": "line-101", "key2": chat})
     write(os.path.join(folder, "pr.md"), read(os.path.join(FIX, "right", "pr.md")))
     write(os.path.join(folder, "pr-changes.md"), "".join(

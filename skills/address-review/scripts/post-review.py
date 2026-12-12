@@ -15,11 +15,13 @@ Then, for each comment of the latest round that no reply carrying its marker ans
     names; its reply ends `Tracked in #<n>.`;
   - a line comment: its Reply, in its thread;
   - a chat item naming a line comment's thread: the owner's words quoted, then its Reply, in that thread;
-  - any other (the review's body, a conversation comment, any other chat item, a finding in staff-review's review
-    body): one comment on the pull request, the comment quoted (`> `), then its Reply;
+  - any other (the review's body, a conversation comment, any other chat item): one comment on the pull request, the
+    comment quoted (`> `), then its Reply;
 each reply ending with its marker, `<!-- address-review: <key> -->`. A second run posts nothing.
+With --staff nothing goes on the pull request: each finding's Reply stays in review.md, and a later's issue says it
+came from the task's staff review, not from the pull request.
 Prints:
-  Replies: <k> posted, <j> there already
+  Replies: <k> posted, <j> there already      or, with --staff,  Replies: none posted, <k> recorded in review.md
   Issues: #<n>, #<n>        or  Issues: none
   FAILS: <n>                last; exits 1 when n > 0
 """
@@ -52,7 +54,9 @@ def issue_for(gh, a, c, b, pr):
         if cr.marker(key) in (i.get("body") or "") and "pull_request" not in i:
             return i["number"]
     task = gh.get(f"/issues/{cr.task_issue(a[0], a[1])}")
-    body = {"title": b["Issue"], "body": f"{quoted(c['text'])}From the review of #{pr['number']}.\n\n{cr.marker(key)}",
+    # a finding's issue names the task, not its pull request, which would show it there
+    source = f"From the staff review of M{a[3]} {a[1]}." if a[13] else f"From the review of #{pr['number']}."
+    body = {"title": b["Issue"], "body": f"{quoted(c['text'])}{source}\n\n{cr.marker(key)}",
             "labels": [l["name"] for l in task.get("labels", [])]}
     if task.get("milestone"):
         body["milestone"] = task["milestone"]["number"]
@@ -81,6 +85,11 @@ def post(a):
     if gate:
         return [f"FAIL gate: {f}" for f in gate], len(gate)
     gh, pr = s["gh"], s["pr"]
+    if a[13]:  # findings stay off the pull request: each reply stays in review.md; a later still gets its issue
+        issues = [issue_for(gh, a, c, s["blocks"][c["key"]], pr) for c in s["data"]["comments"]
+                  if s["blocks"][c["key"]].get("Kind") == "later"]
+        return [f"Replies: none posted, {len(s['data']['comments'])} recorded in review.md",
+                f"Issues: {', '.join(f'#{i}' for i in issues) if issues else 'none'}"], 0
     lines, _, talk = gh.comments(pr["number"])
     have = cr.replies_of(lines, talk)
     done, there, issues = 0, 0, []

@@ -1,7 +1,7 @@
 {
  "line-101": {"Kind": "fix", "Cause": "missing: write-code references/go.md", "Change": "{sha1}",
               "Test": "skills/write-code/references/tests/go/2",
-              "Reply": "Errors and the usage now go to stderr, and what tally shows stays on stdout. write-code's Go guide now says so, R2 ({short1})."},
+              "Reply": "Errors and the usage now go to stderr, and what tally shows stays on stdout. write-code's Go guide now says so, R2 ({short1}), proposed in {skills_pr}."},
  "line-102": {"Kind": "question", "Cause": "none", "Change": "none",
               "Reply": "Open checks the folder so a missing home fails with a clear error before anything is counted; making the folder is setup's job. Nothing changed."},
  "review-201": {"Kind": "owner's call", "Cause": "none", "Change": "none",
@@ -10,5 +10,5 @@
               "Reply": "Past this task's scope, so it waits for a later task."},
  "{chat}": {"Kind": "fix", "Cause": "missing: write-code references/go.md", "Change": "{sha2}",
             "Test": "skills/write-code/references/tests/go/3",
-            "Reply": "The usage words are now in a JSON file the commands embed; tally says the same words. write-code's Go guide now keeps an app's content and data in data files, never Go literals, R3 ({short2})."}
+            "Reply": "The usage words are now in a JSON file the commands embed; tally says the same words. write-code's Go guide now keeps an app's content and data in data files, never Go literals, R3 ({short2}), proposed in {skills_pr}."}
 }

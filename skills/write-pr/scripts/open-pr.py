@@ -16,7 +16,8 @@ repo's `origin` (read with `git ls-remote`). Then, with `gh`:
     Project issues.md names, and assigns the signed-in gh user, each only when it isn't so already;
   - with --ready, then marks a draft ready for review and, with an App, requests the signed-in gh user's review (only
     when it isn't requested already); without --ready it requests no review, so the owner is asked only once the
-    pull request is ready;
+    pull request is ready. --ready refuses, before any call, while the task's staff review (staff/findings.md) is
+    there and not answered (check-pr.py's staff line), so the owner is asked only after its line is in the body;
   - acts as the GitHub App (app_token.py) when one is configured: every gh call runs with a token for this one
     repository, so the pull request's author is the bot, and the signed-in gh user (read without that token) is its
     assignee and, with --ready, its requested reviewer. With no App config it falls back to the signed-in user, who is
@@ -35,7 +36,7 @@ Prints, each on its own line:
   Draft: yes | no
   Reviewer: <login>, or none     the signed-in gh user when GitHub shows their review requested
   Closes: #<the task's issue>
-  FAIL <kind>: <what>      when it can't go on: check-pr, branch, issues, github, app
+  FAIL <kind>: <what>      when it can't go on: check-pr, branch, staff, issues, github, app
   FAILS: <n>               last; the exit is 1 when n > 0
 """
 import importlib.util
@@ -133,6 +134,9 @@ def open_pr(a, repo, branch, ready=False):
     spec = importlib.util.spec_from_file_location("check_pr", CHECK_PR)
     cp = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(cp)
+    if ready and read(os.path.join(tasks, tid, "staff", "findings.md")) is not None \
+            and cp.staff_summary(tasks, tid) is None:
+        raise Stop("staff", "the staff review isn't answered yet: the owner is asked only once its line is in pr.md")
     issues = read(os.path.join(tasks, "data", "issues.md")) or ""
     number = cp.issues_of(issues).get(tid)
     project_url = next((l[len("Project: "):].strip() for l in issues.splitlines() if l.startswith("Project: ")), None)

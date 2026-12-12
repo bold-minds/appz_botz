@@ -13,6 +13,9 @@ A review posted (POST pulls/<n>/reviews) is kept with its line comments, each re
 on the right side of a hunk of the pull request's diff, as GitHub refuses it. Each write that GitHub stamps with a
 time (a review's submitted_at, an issue event's created_at) takes the next tick of state "clock", so order shows. A
 review request and markPullRequestReadyForReview each add an issue event (review_requested, ready_for_review).
+  FAKE_GH_ORIGINS  JSON {"<owner>/<name>": <bare repository>} for repositories other than the app's (the skills
+                  repo): a pull request opened there (POST pulls) is numbered from 1 in it, its head and its commits
+                  (GET pulls/<n>/commits) read from that bare repository, its issue, events and assignees its own.
 """
 import json
 import os
@@ -21,6 +24,16 @@ import subprocess
 import sys
 
 REPO = "https://github.com/acme/tally"
+APP = "acme/tally"
+
+
+def origin_of(repo):
+    return json.loads(os.environ.get("FAKE_GH_ORIGINS") or "{}").get(repo) or os.environ["FAKE_GH_ORIGIN"]
+
+
+def key_of(repo, n):
+    """An issue's key in the state: its number for the app's repository, `<repo>#<n>` for another."""
+    return str(n) if repo == APP else f"{repo}#{n}"
 
 
 def fail(msg):
@@ -33,8 +46,8 @@ def log(method, path, body):
         f.write(json.dumps({"method": method, "path": path, "body": body, "token": os.environ.get("GH_TOKEN")}) + "\n")
 
 
-def head_of(ref):
-    p = subprocess.run(["git", "--git-dir", os.environ["FAKE_GH_ORIGIN"], "rev-parse", f"refs/heads/{ref}"],
+def head_of(ref, repo=APP):
+    p = subprocess.run(["git", "--git-dir", origin_of(repo), "rev-parse", f"refs/heads/{ref}"],
                        capture_output=True, text=True)
     return p.stdout.strip() if p.returncode == 0 else None
 
@@ -51,7 +64,7 @@ def page(items, query):
 
 
 def pull(s, pr):
-    pr["head"]["sha"] = head_of(pr["head"]["ref"])
+    pr["head"]["sha"] = head_of(pr["head"]["ref"], pr.get("repo", APP))
     return pr
 
 
@@ -76,7 +89,8 @@ def diff_lines(pr):
     return out
 
 
-def event(s, number, kind, **more):
+def event(s, number, kind, repo=APP, **more):
+    more = {**more, "repo": repo} if repo != APP else more
     s.setdefault("events", []).append({"issue": number, "event": kind, "created_at": tick(s), **more})
 
 
@@ -85,14 +99,33 @@ def rest(s, method, path, body):
     parts = path.strip("/").split("/")
     if parts == ["user"]:
         return {"login": s["user"]}
+    repo = "/".join(parts[1:3])
     parts = parts[3:]  # after repos/<owner>/<name>
     if parts[0] == "pulls":
+        mine = [p for p in s["pulls"] if p.get("repo", APP) == repo]
         if len(parts) == 1 and method == "GET":
             head = re.search(r"head=([^&]+)", query).group(1)
-            return [pull(s, p) for p in s["pulls"] if p["state"] == "open" and "acme:" + p["head"]["ref"] == head]
+            every = "state=all" in query
+            return [pull(s, p) for p in mine if (every or p["state"] == "open") and "acme:" + p["head"]["ref"] == head]
         if len(parts) == 1:
-            fail("fake gh: this fake opens no pull request")
-        pr = next(p for p in s["pulls"] if p["number"] == int(parts[1]))
+            if repo == APP:
+                fail("fake gh: this fake opens no pull request on the app's repository")
+            n = len(mine) + 1
+            pr = {"number": n, "repo": repo, "node_id": f"PR_{repo}_{n}", "state": "open", "draft": False,
+                  "html_url": f"https://github.com/{repo}/pull/{n}", "title": body["title"], "body": body["body"],
+                  "head": {"ref": body["head"], "sha": None}, "base": {"ref": body["base"]}, "user": who(s),
+                  "merged_at": None}
+            s["pulls"].append(pr)
+            s["issues"][key_of(repo, n)] = {"number": n, "node_id": f"I_{repo}_{n}", "title": body["title"],
+                                            "body": body["body"], "pull_request": {}, "assignees": [], "labels": [],
+                                            "milestone": None}
+            return pull(s, pr)
+        pr = next(p for p in mine if p["number"] == int(parts[1]))
+        if len(parts) == 3 and parts[2] == "commits":
+            out = subprocess.run(["git", "--git-dir", origin_of(repo), "rev-list", "--reverse",
+                                  f"refs/heads/{pr['base']['ref']}..refs/heads/{pr['head']['ref']}"],
+                                 capture_output=True, text=True).stdout.split()
+            return page([{"sha": x} for x in out], query)
         if len(parts) == 3 and parts[2] == "comments":
             return page(s["review_comments"], query)
         if len(parts) == 3 and parts[2] == "reviews" and method == "GET":
@@ -124,7 +157,7 @@ def rest(s, method, path, body):
         if len(parts) == 3 and parts[2] == "requested_reviewers":
             pr.setdefault("requested_reviewers", []).extend({"login": u} for u in body["reviewers"])
             for u in body["reviewers"]:
-                event(s, pr["number"], "review_requested", requested_reviewer={"login": u}, actor=who(s))
+                event(s, pr["number"], "review_requested", repo, requested_reviewer={"login": u}, actor=who(s))
             return pr
         if "base" in body:
             body = {**body, "base": {"ref": body["base"]}}
@@ -132,7 +165,8 @@ def rest(s, method, path, body):
         return pull(s, pr)
     if parts[0] == "issues":
         if len(parts) == 1 and method == "GET":
-            return page([i for i in s["issues"].values()], query)
+            return page([i for k, i in s["issues"].items() if ("#" not in k if repo == APP
+                                                              else k.startswith(repo + "#"))], query)
         if len(parts) == 1:
             n = s["next"]
             s["next"] += 1
@@ -142,7 +176,8 @@ def rest(s, method, path, body):
                                    "milestone": {"number": ms, "title": f"M{ms}"} if ms else None}
             return s["issues"][str(n)]
         if len(parts) == 3 and parts[2] == "events":
-            return page([x for x in s.get("events", []) if x["issue"] == int(parts[1])], query)
+            return page([x for x in s.get("events", []) if x["issue"] == int(parts[1])
+                         and x.get("repo", APP) == repo], query)
         if len(parts) == 3 and parts[2] == "comments":
             if method == "GET":
                 return page([c for c in s["issue_comments"] if c["issue"] == int(parts[1])], query)
@@ -150,9 +185,9 @@ def rest(s, method, path, body):
             s["next"] += 1
             s["issue_comments"].append(c)
             return c
-        if parts[1] not in s["issues"]:
+        if key_of(repo, parts[1]) not in s["issues"]:
             fail("fake gh: HTTP 404 Not Found")
-        issue = s["issues"][parts[1]]
+        issue = s["issues"][key_of(repo, parts[1])]
         if method == "GET":
             return issue
         if "milestone" in body:
@@ -163,7 +198,7 @@ def rest(s, method, path, body):
             issue["assignees"] = [{"login": n} for n in body["assignees"]]
         return issue
     if parts[0] == "commits" and parts[2:] == ["check-runs"]:
-        heads = {head_of(p["head"]["ref"]) for p in s["pulls"]}
+        heads = {head_of(p["head"]["ref"]) for p in s["pulls"] if p.get("repo", APP) == APP}
         runs = s["check_runs"] if parts[1] in heads else []
         return {"total_count": len(runs), "check_runs": runs}
     fail(f"fake gh: no route {method} {path}")

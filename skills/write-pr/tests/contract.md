@@ -15,6 +15,7 @@ The owner's ruling on descriptions (December 9th, 2026): she rejected a descript
 - `<plan folder>`, `<N>`, `<requirements folder>`, `<design folder>/round-<k>/`: what write-code's check reads.
 - `<repo>` and `<base>`: the task's branch `task/m<N>-t<n>` and `git diff <the report's base sha>..<branch>`; the commits' author names and emails.
 - When revising: `pr.md` as it left, and `<tasks folder>/T<n>/comments.md`, the reviewer's comments on the pull-request text, one per non-blank line, as given.
+- After the task's staff review (the owner: "findings stay off the PR"): `<tasks folder>/T<n>/staff/findings.md` (staff-review's) and the latest round of address-review `--staff` (`review-<r>/review.json` saying `"staff": true`, its `review.md` blocks' `Kind:` and `Reply:`).
 
 ## Writes
 
@@ -24,6 +25,7 @@ In `<tasks folder>/T<n>/`, nothing pushed or opened, nothing in the repository, 
   - `## What`: one bullet per change, one short plain line of twelve words at most, saying what the change does and never how or why; no file names, paths, function names or line counts; a library only when it is the point; a last bullet saying what did not change, when that is the point.
   - `## How to check`: one or two sentences: what a person runs and what they should see.
   - No session link, attribution line, home-folder or worktree path, or name or email of a person.
+  - After `## How to check`, once the staff review is answered (every block of its round with a Kind and a Reply), and only then: the line `Staff review: <k> findings, <f> fixed[, <q> kept as is][, <c> your call][, <l> later].` (the counts of the round's Kinds fix, question, owner's call and later, a part only when not zero; `Staff review: nothing found.` when findings.md says `Nothing.`), then a line `- <the Reply>` for each block whose Reply asks the owner (`Pick:`). The findings themselves never go in the description.
 - `pr-changes.md`, only when revising: one line for each comment, `- "<the comment, as given>": <what changed, or why nothing did>`.
 
 ## Returns
@@ -49,7 +51,8 @@ Otherwise, each on its own line, the lines `scripts/finish.py` prints, copied as
   - `what:` `## What` has at least one bullet; each bullet is twelve words at most, has no backticks, no path (a word with a slash, other than all-capital ones such as CI/CD), no file name (`name.ext`) and no function name (`f()`, camelCase, snake_case, `pkg.Func`);
   - `how:` `## How to check` has a line of text;
   - `private:` no session link, no attribution line (`Co-Authored-By`, `Generated with`), no home-folder path, no worktree path, no name or email of a commit's author;
-  - `changes:` when `comments.md` is there, `pr-changes.md` has one line `- "<comment>": <what changed>` for each comment and no line for another.
+  - `changes:` when `comments.md` is there, `pr-changes.md` has one line `- "<comment>": <what changed>` for each comment and no line for another;
+  - `staff:` once the staff review is answered, exactly one `Staff review:` line, the round's counts, and a line for each question to the owner; with no findings.md, no `Staff review:` line. `## How to check` counts only its lines before the staff line.
 - `check-pr.py --inputs <the same arguments>`: the `Missing:` lines, or `Inputs: ready`; exits 1 while anything is missing.
 - `scripts/finish.py` with the same arguments: the `Missing:` lines when an input is missing; else it runs `check-pr.py` and prints each FAIL, then the reply's fixed lines; the reply's lines are its output, so they can only come from a run after the last change.
 
@@ -59,7 +62,7 @@ write-pr never pushes or opens. `scripts/open-pr.py <tasks folder> T<n> <plan fo
 - Refuses, calling GitHub not at all, unless `check-pr.py` on the task prints `FAILS: 0` and the branch is on the local repo's `origin` (it never pushes). Prints `FAIL check-pr: <what>` or `FAIL branch: <what>`, then `FAILS: 1`; exits 1.
 - Opens the pull request, `<base>` <- `<task branch>`, as a draft, when none is open for that head; else updates it, only when its title, body or base differ, leaving it draft or ready as it is. Title: pr.md's first line; body: its lines from the third on (`tail -n +3`). The owner is asked only once staff-review has had its say: a draft first, ready with `--ready`.
 - Sets, each only when it isn't so already: the milestone to the task's issue's (the issue from issues.md's `- T<n>: #<number> <url>`, read with `gh`); the issue's labels, added, none removed; the pull request in the Project named by issues.md's `Project: <url>` line; the authenticated user (`gh api user`) as assignee.
-- Without `--ready`, requests no review. With `--ready`: marks a draft ready for review (GraphQL `markPullRequestReadyForReview`), then, with an App, requests the signed-in user's review when it isn't requested already; with no App none (the author would be the reviewer, and GitHub refuses that).
+- Without `--ready`, requests no review. With `--ready`: marks a draft ready for review (GraphQL `markPullRequestReadyForReview`), then, with an App, requests the signed-in user's review when it isn't requested already; with no App none (the author would be the reviewer, and GitHub refuses that). `--ready` refuses, calling GitHub not at all (`FAIL staff:`), while `staff/findings.md` is there and its round isn't answered: the owner is asked only after the staff line is in the description.
 - A second run changes nothing and opens no second pull request.
 - Prints, each on its own line, `FAILS: <n>` last: `PR: <url>`; `Author: <login>`; `Milestone: <title, or none>`; `Labels: <names, comma-separated, or none>`; `Project: <title>`; `Assignee: <login>`; `Draft: yes|no`; `Reviewer: <login>|none` (the signed-in user when GitHub shows their review requested); `Closes: #<the task's issue>`.
 

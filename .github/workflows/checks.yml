@@ -10,7 +10,8 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Every suite runs here one after another, about 35 minutes on a GitHub runner.
+    timeout-minutes: 50
     steps:
       - name: Check out appz
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -27,6 +28,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+
+      # write-pr signs its GitHub App tokens with PyJWT; its tests make a throwaway key with cryptography.
+      - name: Python packages
+        run: python3 -m pip install --quiet "PyJWT==2.10.1" "cryptography==46.0.3"
 
       # write-code's fixtures are Go 1.26 modules; its standard needs Go, Node 22, Task and golangci-lint.
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
