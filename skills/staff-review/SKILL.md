@@ -35,7 +35,7 @@ Returned when an input is missing: nothing written or posted, the `Missing:` lin
 ## Act
 `scripts/` is this SKILL.md's folder's; `<write-pr>` and `<address-review>` are those skills' folders. Arguments: `<args> <owner>/<name>` (call them `<staff args>`). Post nothing of the review on the pull request.
 
-Run on Sonnet at high effort: whoever starts this skill names that model, or the run takes the caller's own, often Opus, at about twice the cost. Step 4's address-review round runs in this session, so on the same model.
+Run on Opus at high effort: whoever starts this skill names that model, so the run never takes whatever its caller runs on. Step 4's address-review round runs in this session, so on the same model.
 
 1. Check each input against `## In`: run `python3 scripts/brief.py --inputs <staff args>`. Unless it prints `Inputs: ready`, write nothing and return its `Missing:` lines as printed.
 2. Write the brief: `python3 scripts/brief.py <staff args>`. It prints the brief's path and the findings' path.

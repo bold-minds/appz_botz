@@ -11,7 +11,7 @@ class Cost(unittest.TestCase):
             self.text = f.read()
 
     def test_the_run_names_its_model(self):
-        self.assertIn("Run on Sonnet at high effort: whoever starts this skill names that model", self.text)
+        self.assertIn("Run on Opus at high effort: whoever starts this skill names that model", self.text)
 
     def test_review_md_is_written_whole(self):
         self.assertIn("Write review.md a whole file at a time, never a block per edit", self.text)

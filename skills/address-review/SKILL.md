@@ -49,7 +49,7 @@ Returned when an input is missing: nothing written, the `Missing:` lines `read-r
 ## Act
 `scripts/` is this SKILL.md's folder's; `<write-pr>` is the write-pr skill's folder. Arguments: `<args> <owner>/<name> <skills repo>`, then `--chat <file>` when given; or `<args> <owner>/<name> --staff` (call them `<review args>`).
 
-Run on Sonnet at high effort: whoever starts this skill names that model, or the run takes the caller's own, often Opus, at about twice the cost. Write review.md a whole file at a time, never a block per edit, keeping read-review.py's lines as they are: one write once step 4 is done (every `Kind:`, `Cause:` and `Issue:`), one at step 8 (every `Change:`, `Test:` and `Reply:`).
+Run on Opus at high effort: whoever starts this skill names that model, so the run never takes whatever its caller runs on. Write review.md a whole file at a time, never a block per edit, keeping read-review.py's lines as they are: one write once step 4 is done (every `Kind:`, `Cause:` and `Issue:`), one at step 8 (every `Change:`, `Test:` and `Reply:`).
 
 1. Check each input against `## In`: run `python3 scripts/read-review.py --inputs <review args>`. Unless it prints `Inputs: ready`, write nothing and return its `Missing:` lines as printed.
 2. Read the review: `python3 scripts/read-review.py <review args>`. It reads GitHub (with `--staff`, findings.md) and writes the round, posting nothing. With `Comments: 0`, return its lines.

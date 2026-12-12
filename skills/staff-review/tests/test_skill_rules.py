@@ -11,7 +11,7 @@ class Cost(unittest.TestCase):
             self.text = f.read()
 
     def test_the_run_names_its_model(self):
-        self.assertIn("Run on Sonnet at high effort: whoever starts this skill names that model", self.text)
+        self.assertIn("Run on Opus at high effort: whoever starts this skill names that model", self.text)
         self.assertIn("Step 4's address-review round runs in this session, so on the same model", self.text)
 
 
