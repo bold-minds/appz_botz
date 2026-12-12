@@ -21,9 +21,9 @@ Usage: python3 check-tasks.py <folder> <plan folder> <N> <stories folder> <syste
   --inputs:            only whether the inputs are there and ready: one `Missing: <path>: <what>` line for each that
                        isn't, each path as given, or `Inputs: ready`; exits 1 while anything is missing
   --approved:          only whether the owner's approval stands for tasks.md as it is now, one line, exit 0 when it
-                       does: `Approved: yes: the owner's "<her words>" in approved.md; tasks.md is as approved` or
+                       does: `Approved: yes: the owner's "<their words>" in approved.md; tasks.md is as approved` or
                        `Approved: no: <why>`. It stands when data/approved.md holds a line
-                       `- (<where>, <date>, owner) "<her words, as given>"` (she approves in her own words) and
+                       `- (<where>, <date>, owner) "<their words, as given>"` (they approve in their own words) and
                        data/approved-tasks.md is data/tasks.md byte for byte.
 
 Fails, each FAIL line starting with its kind:
@@ -312,7 +312,7 @@ def story_paths(stories, ms_text, n):
 
 def approval(folder):
     """Whether the owner's approval stands for tasks.md as it is now: (True|False, the line to print). It stands when
-    data/approved.md holds a line `- (<where>, <date>, owner) "<her words>"` (the last such line counts) and
+    data/approved.md holds a line `- (<where>, <date>, owner) "<their words>"` (the last such line counts) and
     data/approved-tasks.md is tasks.md byte for byte."""
     data = os.path.join(folder, "data")
     try:
@@ -321,7 +321,7 @@ def approval(folder):
         return False, "Approved: no: no data/approved.md"
     said = [m.group(2) for m in map(OWNER_LINE.match, lines) if m]
     if not said:
-        return False, 'Approved: no: no `- (<where>, <date>, owner) "<her words>"` line in data/approved.md'
+        return False, 'Approved: no: no `- (<where>, <date>, owner) "<their words>"` line in data/approved.md'
     try:
         then = read(os.path.join(data, "approved-tasks.md"))
     except OSError:

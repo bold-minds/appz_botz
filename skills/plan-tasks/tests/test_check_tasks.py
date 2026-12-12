@@ -547,7 +547,7 @@ class CheckTasks(unittest.TestCase):
             "Missing: case/nosystem/data/system.md: the tech design, from design-system"])
 
     def test_approved(self):
-        """--approved: the owner's approval, in her own words, stands for tasks.md as it is now."""
+        """--approved: the owner's approval, in their own words, stands for tasks.md as it is now."""
         own = '- (chat, December 8th, 2026, owner) "milestone 1 lgtm"\n'
         rows = [  # (what is done to the copy's data/, the line printed)
             (lambda d: None, "Approved: no: no data/approved.md"),
@@ -556,7 +556,7 @@ class CheckTasks(unittest.TestCase):
              'Approved: yes: the owner\'s "milestone 1 lgtm" in approved.md; tasks.md is as approved'),
             (lambda d: (write(os.path.join(d, "approved.md"), "# Approved\n" + own.replace("owner", "front desk")),
                         shutil.copy(os.path.join(d, "tasks.md"), os.path.join(d, "approved-tasks.md"))),
-             'Approved: no: no `- (<where>, <date>, owner) "<her words>"` line in data/approved.md'),
+             'Approved: no: no `- (<where>, <date>, owner) "<their words>"` line in data/approved.md'),
             (lambda d: write(os.path.join(d, "approved.md"), own),
              "Approved: no: no data/approved-tasks.md, tasks.md as the owner approved it"),
             (lambda d: (write(os.path.join(d, "approved.md"), own),

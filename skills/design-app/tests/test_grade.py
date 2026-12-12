@@ -820,7 +820,7 @@ class TestGrade(unittest.TestCase):
             self.assertEqual(out[-1], "FAILS: 0", out)
         # the answers case's round 2 is the owner's, drawn before design-app left how the app runs to design-system
         # (December 8th, 2026): it fails only on that, its System row, system.svg (and the board laid out from them)
-        # and a Your calls line quoting her words for the tech design; what stands passes but for that line
+        # and a Your calls line quoting their words for the tech design; what stands passes but for that line
         out = run(os.path.join(CARRIES, "round-2"))
         known = ("FAIL row 18 is a System row", "FAIL system.svg is in the round", "FAIL board-writes.json",
                  "FAIL Your calls rests on words kept for the tech design")

@@ -16,7 +16,7 @@ description: Write an app's requirements, once per app, after the owner approves
 - When revising: this skill's folder as it left it, the date, written word for word in every `Decided:` and `(accepted P<n>, <date>)` (`December 7th, 2026`), and at least one of:
   - `calls.md`: the decision page's saved `lines` (`P1: accept` · `P2: change: <sentence>` · `P3: reject` · `Q1: pick` · `Q2: answer: <text>`);
   - `notes.md`: its saved `notes`, `P1: <note>`, one per line;
-  - `comments.md`: anything the owner says about a requirement, wherever she says it, `### A<n>` then the words as given;
+  - `comments.md`: anything the owner says about a requirement, wherever they say it, `### A<n>` then the words as given;
   - a newer design round: the highest `round-<N>/` is past `round-<k>/`, the round the requirements were last written from, as the caller names it.
 
 ## Out

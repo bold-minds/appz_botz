@@ -299,7 +299,7 @@ class TestCheckMilestones(unittest.TestCase):
                                                                    (NOT_YET, NOT_YET + "- `items client` in `Board`: "
                                                                     "later\n")],
              True, "Approved: yes: carried over"),
-            # owner, December 8th, 2026: what her answer on the tech design settles drops out downstream, unasked
+            # owner, December 8th, 2026: what their answer on the tech design settles drops out downstream, unasked
             ("only the tech design's answered question applied, each change cited in changes.md",
              SETTLED_MOVE + [("plan/data/changes.md", None, SETTLED_M1 + SETTLED_NOT_YET)],
              True, "Approved: yes: carried over; only parts and arrows renamed to the tech design's, and its answered "
