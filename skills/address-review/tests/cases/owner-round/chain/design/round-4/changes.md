@@ -1,0 +1,4 @@
+- forced by what stands: sorted in "This is a local only website at this time." (decision page, December 7th, 2026, owner, Q1 picked), under ## For the tech design
+- forced by what stands: sorted in "This is a local only website at this time." (decision page, December 7th, 2026, owner, Q2 picked), under ## For the tech design
+- forced by what stands: Your calls "Each device keeps its own reads, and it's just you" quoted the words kept for the tech design; now two lines quoting the calls' own words, "No, each device keeps its own" and "Just me"
+- forced by the tech design's scope: took off row 18, System, its `## How it runs` section and system.svg; how Feedling is built and runs is design-system's

@@ -1,0 +1,16 @@
+{
+ "skills_ref": "e8a4dbb42515d65a1f41d1b9f212f4324590f1da",
+ "timeout_s": 1200,
+ "args": ["chain/tasks", "T4", "chain/plan", "1", "chain/stories", "chain/system", "chain/requirements",
+          "chain/design/round-4/", "feedling", "milestone/m1", "acme/feedling", "skills-repo"],
+ "round": 2,
+ "comments": [
+  {"key": "line-4894893597", "kind": "question", "cause": {"class": "none"}, "commit": false,
+   "comment": "Is this functionality only for testing purposes?"},
+  {"key": "line-4894898001", "kind": "fix", "cause": {"class": "upstream", "skill": "plan-tasks"}, "commit": true,
+   "comment": "We should not be naming files that reference point in time documentation."},
+  {"key": "line-4894915440", "kind": "fix", "cause": {"class": "slip", "skill": "write-code", "file": "code.md"},
+   "commit": false,
+   "comment": "Isn't there a library that takes care of writing out text variations based on number of items?"}
+ ]
+}

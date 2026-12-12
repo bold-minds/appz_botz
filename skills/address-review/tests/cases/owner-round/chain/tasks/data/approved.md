@@ -1,0 +1,2 @@
+- (chat, December 11th, 2026, owner) "lgtm"
+- (chat, December 11th, 2026, owner) "This is what I've used in the past https://github.com/jmartin82/mmock" and "go": T5's local copy of feed sites is mmock (PR 33)

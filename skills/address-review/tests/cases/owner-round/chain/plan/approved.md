@@ -1,0 +1,1 @@
+- (chat, December 7th, 2026, 7:05pm, owner) "the miles for feedling are approved" — the plan in data/milestones.md as published at https://claude.ai/artifact/RtQMTahsGrGYZuKj4gv1Pm (5 milestones, no Cross-cutting section).

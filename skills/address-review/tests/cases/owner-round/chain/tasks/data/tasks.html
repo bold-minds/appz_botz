@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The tasks for Feedling, Milestone 1</title>
+<style>
+/* VOICE an owner's read of how a milestone gets built: calm, nothing to fill in, every line open to a note
+   IDEA the tasks as one ordered list, then each task as a card with its scenarios, its behavior tests and what it touches
+   COLOUR the plan and system pages' stone ground, white cards and deep ink; the setup in the app's colour, scenario
+        tasks green
+   TYPE Inter or the system face: 600 for names, 400 for sentences; test names in mono
+   LAYOUT one centred column; one column on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ee,#16181c);--card:light-dark(#ffffff,#202329);--ink:light-dark(#1d2025,#eceef2);--soft:light-dark(#4b5058,#b9bec7);--faint:light-dark(#6f747c,#8d939c);--line:light-dark(#e2e0db,#30343b);--line2:light-dark(#c9c6bf,#454a53);--blue:light-dark(#1f56c7,#7aa2ff);--chip:light-dark(#f4f3f0,#262a31);--on:light-dark(#ffffff,#14161a);--scenario:light-dark(#17785b,#21ab82);--red:light-dark(#b8560f,#dd7430);--app:var(--blue);--foundation:var(--app)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:72px;-webkit-font-smoothing:antialiased}
+.col{max-width:900px;margin:0 auto;padding:0 max(16px,4vw)}
+header.col{padding-top:52px;padding-bottom:4px}
+.eyebrow{display:flex;align-items:center;gap:9px;margin:0 0 14px;font-size:14px;font-weight:600;color:var(--soft);letter-spacing:.01em}
+.eyebrow i{width:12px;height:12px;border-radius:4px;background:var(--app);display:inline-block}
+h1{font-weight:600;font-size:clamp(30px,4.6vw,44px);line-height:1.08;letter-spacing:-.025em;margin:0 0 12px;text-wrap:balance}
+.lede{margin:0 0 6px;color:var(--soft);font-size:18px}
+.meta{margin:0;color:var(--faint);font-size:15px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 0}
+nav a{font-size:13.5px;font-weight:600;color:var(--soft);text-decoration:none;border:1px solid var(--line2);border-radius:999px;padding:5px 12px;background:var(--card)}
+nav a:hover{color:var(--ink);border-color:var(--faint)}
+h2{font-weight:600;font-size:21px;letter-spacing:-.01em;margin:56px 0 4px;scroll-margin-top:16px}
+.sub{margin:0 0 16px;color:var(--soft);font-size:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:0 0 14px}
+.nm{font-weight:600;color:var(--ink)}
+code,.tn{font:600 13.5px/1.45 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--ink);overflow-wrap:anywhere}
+/* the order */
+.order{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.order li{display:grid;grid-template-columns:48px 1fr auto;gap:2px 12px;align-items:baseline;padding:12px 18px;border-top:1px solid var(--line)}
+.order li:first-child{border-top:0}
+.order .on{font-weight:600}
+.order .ids{grid-column:2;font:600 13px/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--faint)}
+.order .ln{grid-row:1;grid-column:3;color:var(--faint);font-size:14px}
+/* the tasks */
+.tasks{list-style:none;margin:0;padding:0}
+.task{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:14px;padding:20px 24px 16px;margin:0 0 14px;scroll-margin-top:16px}
+.task.foundation{--c:var(--foundation)}.task.scenario,.task.part{--c:var(--scenario)}.task.e2e{--c:var(--red)}
+.tag{margin:0 0 4px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--c)}
+.pill{display:inline-grid;place-items:center;min-width:38px;height:24px;padding:0 8px;border-radius:999px;background:var(--c);color:var(--on);font-size:13px;letter-spacing:.02em}
+.ln{margin-left:auto;font-weight:500;letter-spacing:0;text-transform:none;color:var(--faint);font-size:14px}
+h3{font-size:22px;font-weight:600;letter-spacing:-.015em;line-height:1.25;margin:0 0 8px}
+.builds{margin:0 0 6px;font-size:16px;line-height:1.55;color:var(--soft)}
+h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);margin:16px 0 6px}
+.proves{list-style:none;margin:0;padding:0}
+.proves li{display:grid;grid-template-columns:52px 1fr;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.proves li:first-child{border-top:0;padding-top:2px}
+.sid{font:700 13.5px/1.6 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--soft)}
+.said{margin:0;font-size:15.5px;line-height:1.5}
+.tests{list-style:none;margin:0;padding:0}
+.tests li{padding:9px 0;border-top:1px solid var(--line)}
+.tests li:first-child{border-top:0;padding-top:2px}
+.tf{margin:3px 0 0;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:14px;color:var(--soft)}
+.file{font:13px/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--faint);overflow-wrap:anywhere}
+.for{font-size:12.5px;font-weight:600;border-radius:999px;padding:1px 9px;background:var(--chip);border:1px solid var(--line);color:var(--soft)}
+.for.sc{color:var(--ink);font-variant-numeric:tabular-nums}
+.for.red{color:var(--red);border-color:var(--red)}
+.pt{font-weight:700;text-decoration:underline}
+.none{color:var(--faint);font-size:15px;margin:0}
+.comps{margin:0;display:flex;flex-wrap:wrap;gap:6px}
+.comp{font-size:14.5px;border:1px solid var(--line2);border-radius:999px;padding:3px 11px;background:var(--chip)}
+.comp .in{color:var(--faint)}
+.wb{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.wb div{display:contents}
+.wb dt{font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);padding-top:3px}
+.wb dd{margin:0;display:flex;flex-wrap:wrap;gap:5px}
+.tid{font:600 12.5px/1 Inter,system-ui,sans-serif;color:var(--soft);text-decoration:none;border:1px solid var(--line2);border-radius:999px;padding:4px 8px;background:var(--card);justify-self:start}
+.tid:hover{color:var(--ink);border-color:var(--faint)}
+.defaults{list-style:none;margin:0;padding:0}
+.defaults li{padding:11px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.5}
+.defaults li:first-child{border-top:0;padding-top:2px}
+.defaults .what{display:block;font-weight:500}
+.defaults .why{display:block;color:var(--soft);font-size:15.5px}
+.foot{margin:36px 0 0;font-size:14px;color:var(--faint)}
+@media(max-width:640px){
+  body{font-size:16px}
+  header.col{padding-top:34px}
+  .card,.task{padding:16px 16px 12px}
+  h3{font-size:19px}
+  .order li{grid-template-columns:44px 1fr;padding:12px 14px}
+  .order .ln{grid-row:auto;grid-column:2}
+  .proves li{grid-template-columns:1fr;gap:2px}
+  .wb{grid-template-columns:1fr;gap:4px}
+  .wb dt{padding-top:6px}
+}
+</style>
+</head>
+<body>
+<header class="col">
+  <p class="eyebrow"><i></i>Feedling</p>
+  <h1>The tasks for Feedling, Milestone 1</h1>
+  <p class="lede">Read it, and leave a note on anything: a task, a test, which scenarios go together.</p>
+  <p class="meta">17 tasks · 38 tests · 18 scenarios</p>
+  <nav><a href="#order">The order</a><a href="#tasks">Each task</a><a href="#defaults">Defaults</a></nav>
+</header>
+<main class="col">
+  <h2 id="order">The order</h2>
+  <p class="sub">The setup comes first, then one task for each scenario, or a few neighbouring scenarios of one story together, in story order. Each builds on the ones before it.</p>
+  <ol class="order"><li class="foundation"><a class="tid" href="#t1">T1</a><span class="on">The app installs, starts and opens at its address</span><span class="ids"></span><span class="ln">about 180 lines</span></li><li class="scenario"><a class="tid" href="#t2">T2</a><span class="on">The first screen</span><span class="ids">01-1</span><span class="ln">about 750 lines</span></li><li class="scenario"><a class="tid" href="#t3">T3</a><span class="on">The topics</span><span class="ids">01-2</span><span class="ln">about 680 lines</span></li><li class="scenario"><a class="tid" href="#t4">T4</a><span class="on">A topic&#x27;s feeds, and a feed you have already</span><span class="ids">01-3, 01-4</span><span class="ln">about 520 lines</span></li><li class="part"><a class="tid" href="#t5">T5</a><span class="on">Subscribe and wait</span><span class="ids">01-5 · part 1 of 3</span><span class="ln">about 430 lines</span></li><li class="part"><a class="tid" href="#t6">T6</a><span class="on">Subscribe and wait</span><span class="ids">01-5 · part 2 of 3</span><span class="ln">about 640 lines</span></li><li class="part"><a class="tid" href="#t7">T7</a><span class="on">Subscribe and wait</span><span class="ids">01-5 · part 3 of 3</span><span class="ln">about 370 lines</span></li><li class="part"><a class="tid" href="#t8">T8</a><span class="on">Items arrive and stay</span><span class="ids">01-6 · part 1 of 2</span><span class="ln">about 415 lines</span></li><li class="part"><a class="tid" href="#t9">T9</a><span class="on">Items arrive and stay</span><span class="ids">01-6 · part 2 of 2</span><span class="ln">about 410 lines</span></li><li class="scenario"><a class="tid" href="#t10">T10</a><span class="on">Items stay, and a feed that can&#x27;t be fetched</span><span class="ids">01-7, 01-8</span><span class="ln">about 410 lines</span></li><li class="scenario"><a class="tid" href="#t11">T11</a><span class="on">All feeds in one stream, and the menu&#x27;s counts</span><span class="ids">02-1, 02-2</span><span class="ln">about 360 lines</span></li><li class="part"><a class="tid" href="#t12">T12</a><span class="on">Read as it scrolls out of view</span><span class="ids">02-3 · part 1 of 2</span><span class="ln">about 370 lines</span></li><li class="part"><a class="tid" href="#t13">T13</a><span class="on">Read as it scrolls out of view</span><span class="ids">02-3 · part 2 of 2</span><span class="ln">about 425 lines</span></li><li class="scenario"><a class="tid" href="#t14">T14</a><span class="on">Read marks kept, no items yet, scrolling back</span><span class="ids">02-4, 02-5, 02-6</span><span class="ln">about 480 lines</span></li><li class="scenario"><a class="tid" href="#t15">T15</a><span class="on">Open a headline, Read article, close and hand over</span><span class="ids">03-1, 03-2, 03-3, 03-4</span><span class="ln">about 550 lines</span></li><li class="e2e"><a class="tid" href="#t16">T16</a><span class="on">First-feed</span><span class="ids"></span><span class="ln">about 370 lines</span></li><li class="e2e"><a class="tid" href="#t17">T17</a><span class="on">Read-all-items, open-a-headline</span><span class="ids"></span><span class="ln">about 450 lines</span></li></ol>
+  <h2 id="tasks">Each task</h2>
+  <p class="sub">What it builds, the behavior tests that show it works, the components it touches and about how many lines it changes with its tests.</p>
+  <ol class="tasks">
+<li class="task foundation" id="t1">
+  <p class="tag"><span class="pill">T1</span>Setup<span class="ln">about 180 lines</span></p>
+  <h3>The app installs, starts and opens at its address</h3>
+  <p class="builds">The Feedling program and the Feedling site install and start as the tech design says (one Go program at its own address, Astro&#x27;s program answering at the site&#x27;s address), the behavior-test setup ready (playwright-bdd on a headless browser, Playwright&#x27;s webServer starting both programs), and one behavior test that opens the app at its address</p>
+  <h4>What it proves</h4>
+  <p class="none">No scenario yet: the app is set up and opens at its address.</p>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">foundation</code><p class="tf"><span class="file">web/features/foundation.feature</span><span class="for sc">the app opens</span></p></li></ul>
+  
+  <h4>Components it touches</h4>
+  <p class="comps"><span class="comp"><span class="nm">Routes</span><span class="in"> in Feedling program</span></span><span class="comp"><span class="nm">Router</span><span class="in"> in Web app</span></span></p>
+  <dl class="wb"><div><dt>Waits on</dt><dd><span class="none">nothing</span></dd></div></dl>
+</li>
+<li class="task scenario" id="t2">
+  <p class="tag"><span class="pill">T2</span>Scenario<span class="ln">about 750 lines</span></p>
+  <h3>The first screen</h3>
+  <p class="builds">The godog runner for what the Feedling program alone serves (it starts the program on throwaway data files, and later tasks&#x27; program behavior tests use it), Store reads feeds.json when Feedling starts (none the first time), Subscriptions answers Feeds(), and Routes answers GET /api/feeds with your feeds and the unread total, and turns away a call that doesn&#x27;t come from the site&#x27;s address; the web app&#x27;s feeds.list call and the feeds held in App state, the address of All items (an address it doesn&#x27;t know shows All items), and the No feeds yet screen: &quot;Welcome to Feedling&quot;, &quot;Pick a few feeds to start reading.&quot; and one Browse feeds button</p>
+  <h4>What it proves</h4>
+  <ul class="proves"><li><span class="sid">01-1</span><p class="said">Given you have no feeds yet, When you open Feedling, Then the first screen says &quot;Welcome to Feedling&quot; and &quot;Pick a few feeds to start reading.&quot; with one Browse feeds button.</p></li></ul>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">01-1</code><p class="tf"><span class="file">web/features/01-1-first-screen.feature</span></p></li></ul>
+  
+  <h4>Components it touches</h4>
+  <p class="comps"><span class="comp"><span class="nm">Routes</span><span class="in"> in Feedling program</span></span><span class="comp"><span class="nm">Subscriptions</span><span class="in"> in Feedling program</span></span><span class="comp"><span class="nm">Store</span><span class="in"> in Feedling program</span></span><span class="comp"><span class="nm">Router</span><span class="in"> in Web app</span></span><span class="comp"><span class="nm">Screens</span><span class="in"> in Web app</span></span><span class="comp"><span class="nm">App state</span><span class="in"> in Web app</span></span><span class="comp"><span class="nm">API client</span><span class="in"> in Web app</span></span></p>
+  <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a></dd></div></dl>
+</li>
+<li class="task scenario" id="t3">
+  <p class="tag"><span class="pill">T3</span>Scenario<span class="ln">about 680 lines</span></p>
+  <h3>The topics</h3>
+  <p class="builds">The six topics and their feeds that come with the app (with the counts the story shows, each feed with its name, one line and web address), and GET /api/topics with whether you have each feed; the web app&#x27;s topics.list call and the topics held in App state, the address of Browse feeds and its screen showing each topic with its feed count, opened by the first screen&#x27;s Browse feeds button</p>
+  <h4>What it proves</h4>
+  <ul class="proves"><li><span class="sid">01-2</span><p class="said">Given the first screen shows Browse feeds, When you tap Browse feeds, Then the topics show: Go programming 19 feeds, AI &amp; agents 42 feeds, Software architecture 50 feeds, Startups &amp; SaaS 40 feeds, Web performance &amp; front-end 44 feeds, Homelab &amp; self-hosting 26 feeds, Personal finance 43 feeds, Motorcycles 33 feeds, Drums &amp; music 29 feeds, Mind &amp; mental health 34 feeds, Fitness 26 feeds and Retro gaming &amp; VR 32 feeds.</p></li></ul>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">01-2</code><p class="tf"><span class="file">web/features/01-2-topics.feature</span></p></li></ul>
+  
+  <h4>Components it touches</h4>
+  <p class="comps"><span class="comp"><span class="nm">Subscriptions</span><span class="in"> in Feedling program</span></span><span class="comp"><span class="nm">Routes</span><span class="in"> in Feedling program</span></span><span class="comp"><span class="nm">Router</span><span class="in"> in Web app</span></span><span class="comp"><span class="nm">Screens</span><span class="in"> in Web app</span></span><span class="comp"><span class="nm">App state</span><span class="in"> in Web app</span></span><span class="comp"><span class="nm">API client</span><span class="in"> in Web app</span></span></p>
+  <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a><a class="tid" href="#t2">T2</a></dd></div></dl>
+</li>
+<li class="task scenario" id="t4">
+  <p class="tag"><span class="pill">T4</span>Scenarios<span class="ln">about 520 lines</span></p>
+  <h3>A topic&#x27;s feeds, and a feed you have already</h3>
+  <p class="builds">The address of a topic and its screen: each feed with its name, its one line wrapping onto several lines instead of being cut off, and a Subscribe button; a feed you have shows &quot;Subscribed&quot; in place of Subscribe; and the way for tests to start Feedling with throwaway feeds.json and items.json already holding feeds</p>
+  <h4>What it proves</h4>
+  <ul class="proves"><li><span class="sid">01-3</span><p class="said">Given the topics show Go programming 19 feeds, AI &amp; agents 42 feeds and ten more, When you tap Go programming, Then it shows The Go Blog (&quot;Official Go team blog&quot;), Go Weekly (&quot;The most-read Go newsletter: a hand-picked list of articles, tools and releases every week&quot;) and Dave Cheney (&quot;Long-running Go writer; clear essays on error handling, API design and the language&#x27;s habits&quot;) among its 19 feeds, each with Subscribe, and a description longer than the line wraps onto several lines instead of being cut off.</p></li><li><span class="sid">01-4</span><p class="said">Given you already follow Dave Cheney, one of the 19 Go programming feeds, When you open Go programming, Then Dave Cheney shows &quot;Subscribed&quot; in place of Subscribe and The Go Blog and Go Weekly keep Subscribe.</p></li></ul>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">01-3</code><p class="tf"><span class="file">web/features/01-3-topic-feeds.feature</span></p></li><li><code class="tn">01-4</code><p class="tf"><span class="file">web/features/01-3-topic-feeds.feature</span></p></li></ul>
+  
+  <h4>Components it touches</h4>
+  <p class="comps"><span class="comp"><span class="nm">Router</span><span class="in"> in Web app</span></span><span class="comp"><span class="nm">Screens</span><span class="in"> in Web app</span></span><span class="comp"><span class="nm">App state</span><span class="in"> in Web app</span></span></p>
+  <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a><a class="tid" href="#t2">T2</a><a class="tid" href="#t3">T3</a></dd></div></dl>
+</li>
+<li class="task part" id="t5">
+  <p class="tag"><span class="pill">T5</span>Part 1 of 3<span class="ln">about 430 lines</span></p>
+  <h3>Subscribe and wait</h3>
+  <p class="builds">Feed reader fetches a feed&#x27;s web address and reads its RSS or Atom into items (title, summary, link, time), a setting that points the program at a local copy of feed sites for tests, and that local copy (mmock in Docker Compose, its mocks answering with saved feed files by host and path, slowly, not at all, or with half a feed)</p>
+  <h4>What it proves</h4>
+  <ul class="proves"><li><span class="sid">01-5</span><p class="said">Given Go programming shows The Go Blog with Subscribe, When you tap Subscribe, Then a wait shows &quot;Subscribing to The Go Blog&quot; and &quot;Fetching its items from go.dev&quot;.</p></li></ul>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">01-5, part 1 of 3</code><p class="tf"><span class="file">internal/behavior/01-5-feed-reader.feature</span></p></li></ul>
+  
+  <h4>Components it touches</h4>
+  <p class="comps"><span class="comp"><span class="nm">Feed reader</span><span class="in"> in Feedling program</span></span></p>
+  <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a><a class="tid" href="#t2">T2</a></dd></div></dl>
+</li>
+<li class="task part" id="t6">
+  <p class="tag"><span class="pill">T6</span>Part 2 of 3<span class="ln">about 640 lines</span></p>
+  <h3>Subscribe and wait</h3>
+  <p class="builds">Store saves feeds and items, each file written whole to a new file that then takes the old one&#x27;s place, and reads items.json when Feedling starts; Subscriptions adds a topic&#x27;s feed (fetching it first, then saving the feed and its items together) and Routes answers POST /api/feeds with 201 and the items it brought, 409 when you have it and 422 for a feed not in the topics</p>
+  <h4>What it proves</h4>
+  <ul class="proves"><li><span class="sid">01-5</span><p class="said">Given Go programming shows The Go Blog with Subscribe, When you tap Subscribe, Then a wait shows &quot;Subscribing to The Go Blog&quot; and &quot;Fetching its items from go.dev&quot;.</p></li></ul>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">01-5, part 2 of 3</code><p class="tf"><span class="file">internal/behavior/01-5-subscribe-call.feature</span></p></li></ul>
+  
+  <h4>Components it touches</h4>
+  <p class="comps"><span class="comp"><span class="nm">Store</span><span class="in"> in Feedling program</span></span><span class="comp"><span class="nm">Subscriptions</span><span class="in"> in Feedling program</span></span><span class="comp"><span class="nm">Routes</span><span class="in"> in Feedling program</span></span></p>
+  <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a><a class="tid" href="#t2">T2</a><a class="tid" href="#t3">T3</a><a class="tid" href="#t5">T5</a></dd></div></dl>
+</li>
+<li class="task part" id="t7">
+  <p class="tag"><span class="pill">T7</span>Part 3 of 3<span class="ln">about 370 lines</span></p>
+  <h3>Subscribe and wait</h3>
+  <p class="builds">The web app&#x27;s feeds.create call, Subscribe as an action in App state, and the Subscribing wait (&quot;Subscribing to The Go Blog&quot;, &quot;Fetching its items from go.dev&quot;) shown from the tap on Subscribe until the answer</p>
+  <h4>What it proves</h4>
+  <ul class="proves"><li><span class="sid">01-5</span><p class="said">Given Go programming shows The Go Blog with Subscribe, When you tap Subscribe, Then a wait shows &quot;Subscribing to The Go Blog&quot; and &quot;Fetching its items from go.dev&quot;.</p></li></ul>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">01-5</code><p class="tf"><span class="file">web/features/01-5-subscribe-wait.feature</span></p></li></ul>
+  
+  <h4>Components it touches</h4>
+  <p class="comps"><span class="comp"><span class="nm">Screens</span><span class="in"> in Web app</span></span><span class="comp"><span class="nm">App state</span><span class="in"> in Web app</span></span><span class="comp"><span class="nm">API client</span><span class="in"> in Web app</span></span></p>
+  <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a><a class="tid" href="#t2">T2</a><a class="tid" href="#t3">T3</a><a class="tid" href="#t4">T4</a><a class="tid" href="#t5">T5</a><a class="tid" href="#t6">T6</a></dd></div></dl>
+</li>
+<li class="task part" id="t8">
+  <p class="tag"><span class="pill">T8</span>Part 1 of 2<span class="ln">about 415 lines</span></p>
+  <h3>Items arrive and stay</h3>
+  <p class="builds">Reading puts every feed&#x27;s items in one stream, newest first, and counts each feed&#x27;s unread items and the total, Store keeps them, and Routes answers GET /api/items and GET /api/feeds with the counts</p>
+  <h4>What it proves</h4>
+  <ul class="proves"><li><span class="sid">01-6</span><p class="said">Given the wait for The Go Blog is showing, When its items arrive, Then they show in All items, and The Go Blog is listed in the hamburger menu with an unread count beside it.</p></li></ul>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">01-6, part 1 of 2</code><p class="tf"><span class="file">internal/behavior/01-6-items-call.feature</span></p></li></ul>
+  
+  <h4>Components it touches</h4>
+  <p class="comps"><span class="comp"><span class="nm">Reading</span><span class="in"> in Feedling program</span></span><span class="comp"><span class="nm">Routes</span><span class="in"> in Feedling program</span></span><span class="comp"><span class="nm">Store</span><span class="in"> in Feedling program</span></span></p>
+  <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a><a class="tid" href="#t2">T2</a><a class="tid" href="#t6">T6</a></dd></div></dl>
+</li>
+<li class="task part" id="t9">
+  <p class="tag"><span class="pill">T9</span>Part 2 of 2<span class="ln">about 410 lines</span></p>
+  <h3>Items arrive and stay</h3>
+  <p class="builds">The web app&#x27;s items.list call, the items and counts held in App state, All items in list view (each headline with its feed name), and the hamburger menu on the logo line, at the right, listing each feed with its unread count; the items arrive in All items when the wait ends</p>
+  <h4>What it proves</h4>
+  <ul class="proves"><li><span class="sid">01-6</span><p class="said">Given the wait for The Go Blog is showing, When its items arrive, Then they show in All items, and The Go Blog is listed in the hamburger menu with an unread count beside it.</p></li></ul>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">01-6</code><p class="tf"><span class="file">web/features/01-6-items-arrive.feature</span></p></li></ul>
+  
+  <h4>Components it touches</h4>
+  <p class="comps"><span class="comp"><span class="nm">Screens</span><span class="in"> in Web app</span></span><span class="comp"><span class="nm">App state</span><span class="in"> in Web app</span></span><span class="comp"><span class="nm">API client</span><span class="in"> in Web app</span></span></p>
+  <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a><a class="tid" href="#t2">T2</a><a class="tid" href="#t7">T7</a><a class="tid" href="#t8">T8</a></dd></div></dl>
+</li>
+<li class="task scenario" id="t10">
+  <p class="tag"><span class="pill">T10</span>Scenarios<span class="ln">about 410 lines</span></p>
+  <h3>Items stay, and a feed that can&#x27;t be fetched</h3>
+  <p class="builds">01-7 builds nothing 01-6 doesn&#x27;t (the feeds and items 01-6 saves are the ones read back when Feedling starts, and the same stream and counts show them); Feed reader and Subscriptions turn a feed that won&#x27;t load into an error for that feed alone and save nothing; Routes answers 502 <span class="nm">site_unreachable</span> and 500 <span class="nm">not_saved</span> in the one error shape; the Subscribing screen says the feed couldn&#x27;t be fetched and goes back to the topic, with the feed not added</p>
+  <h4>What it proves</h4>
+  <ul class="proves"><li><span class="sid">01-7</span><p class="said">Given you subscribed to The Go Blog, When you close Feedling and open it again, Then The Go Blog is still in your feeds with its items.</p></li><li><span class="sid">01-8</span><p class="said">Given you tap Subscribe on Go Weekly, When the feed can&#x27;t be fetched, Then Feedling says so and the feed is not added.</p></li></ul>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">01-7</code><p class="tf"><span class="file">web/features/01-7-items-stay-and-feed-cant-be-fetched.feature</span></p></li><li><code class="tn">01-8</code><p class="tf"><span class="file">web/features/01-7-items-stay-and-feed-cant-be-fetched.feature</span></p></li></ul>
+  
+  <h4>Components it touches</h4>
+  <p class="comps"><span class="comp"><span class="nm">Routes</span><span class="in"> in Feedling program</span></span><span class="comp"><span class="nm">Subscriptions</span><span class="in"> in Feedling program</span></span><span class="comp"><span class="nm">Feed reader</span><span class="in"> in Feedling program</span></span><span class="comp"><span class="nm">Screens</span><span class="in"> in Web app</span></span><span class="comp"><span class="nm">App state</span><span class="in"> in Web app</span></span></p>
+  <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a><a class="tid" href="#t5">T5</a><a class="tid" href="#t6">T6</a><a class="tid" href="#t7">T7</a><a class="tid" href="#t9">T9</a></dd></div></dl>
+</li>
+<li class="task scenario" id="t11">
+  <p class="tag"><span class="pill">T11</span>Scenarios<span class="ln">about 360 lines</span></p>
+  <h3>All feeds in one stream, and the menu&#x27;s counts</h3>
+  <p class="builds">Each headline in All items shows its age (&quot;1 hour ago&quot;), and a headline longer than the line wraps onto several lines instead of being cut off; the hamburger menu shows All items at the left with the unread total beside it, above each feed with its count</p>
+  <h4>What it proves</h4>
+  <ul class="proves"><li><span class="sid">02-1</span><p class="said">Given you follow The Go Blog, Simon Willison&#x27;s Weblog, Martin Fowler and Rider Magazine, When you open All items, Then every feed shows in one stream of headlines only, each with its feed name, its age and its headline, from &quot;The new Go release is out&quot; (The Go Blog, 1 hour ago) to &quot;Winter riding: what to check before the first cold morning&quot; (Rider Magazine, 4 hours ago), and a headline longer than the line wraps onto several lines instead of being cut off.</p></li><li><span class="sid">02-2</span><p class="said">Given each of the four feeds has 1 unread item, When you tap the hamburger menu at the right of the Feedling logo line, Then the menu opens with All items at the left showing 4, and The Go Blog, Simon Willison&#x27;s Weblog, Martin Fowler and Rider Magazine each showing 1 beside them.</p></li></ul>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">02-1</code><p class="tf"><span class="file">web/features/02-1-all-feeds.feature</span></p></li><li><code class="tn">02-2</code><p class="tf"><span class="file">web/features/02-1-all-feeds.feature</span></p></li></ul>
+  
+  <h4>Components it touches</h4>
+  <p class="comps"><span class="comp"><span class="nm">Screens</span><span class="in"> in Web app</span></span><span class="comp"><span class="nm">App state</span><span class="in"> in Web app</span></span></p>
+  <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a><a class="tid" href="#t4">T4</a><a class="tid" href="#t9">T9</a></dd></div></dl>
+</li>
+<li class="task part" id="t12">
+  <p class="tag"><span class="pill">T12</span>Part 1 of 2<span class="ln">about 370 lines</span></p>
+  <h3>Read as it scrolls out of view</h3>
+  <p class="builds">Reading marks an item read (ChangeItem), the counts fall, Store saves the mark, and Routes answers PATCH /api/items/{id} with 200, 404, 422 and 500 <span class="nm">not_saved</span></p>
+  <h4>What it proves</h4>
+  <ul class="proves"><li><span class="sid">02-3</span><p class="said">Given All items shows &quot;The new Go release is out&quot; first, with All items at 4 and The Go Blog at 1 in the menu, When you scroll until that headline is out of view, Then it counts as read and the menu shows All items at 3 and no unread count left beside The Go Blog.</p></li></ul>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">02-3, part 1 of 2</code><p class="tf"><span class="file">internal/behavior/02-3-read-call.feature</span></p></li></ul>
+  
+  <h4>Components it touches</h4>
+  <p class="comps"><span class="comp"><span class="nm">Reading</span><span class="in"> in Feedling program</span></span><span class="comp"><span class="nm">Routes</span><span class="in"> in Feedling program</span></span><span class="comp"><span class="nm">Store</span><span class="in"> in Feedling program</span></span></p>
+  <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a><a class="tid" href="#t8">T8</a></dd></div></dl>
+</li>
+<li class="task part" id="t13">
+  <p class="tag"><span class="pill">T13</span>Part 2 of 2<span class="ln">about 425 lines</span></p>
+  <h3>Read as it scrolls out of view</h3>
+  <p class="builds">Read tracker watches each headline and tells App state when it has left view, App state sends the read marks a few at a time (sending again those that failed), the web app&#x27;s items.change call, and the menu&#x27;s counts falling</p>
+  <h4>What it proves</h4>
+  <ul class="proves"><li><span class="sid">02-3</span><p class="said">Given All items shows &quot;The new Go release is out&quot; first, with All items at 4 and The Go Blog at 1 in the menu, When you scroll until that headline is out of view, Then it counts as read and the menu shows All items at 3 and no unread count left beside The Go Blog.</p></li></ul>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">02-3</code><p class="tf"><span class="file">web/features/02-3-read-on-scroll.feature</span></p></li></ul>
+  
+  <h4>Components it touches</h4>
+  <p class="comps"><span class="comp"><span class="nm">Read tracker</span><span class="in"> in Web app</span></span><span class="comp"><span class="nm">App state</span><span class="in"> in Web app</span></span><span class="comp"><span class="nm">API client</span><span class="in"> in Web app</span></span><span class="comp"><span class="nm">Screens</span><span class="in"> in Web app</span></span></p>
+  <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a><a class="tid" href="#t9">T9</a><a class="tid" href="#t11">T11</a><a class="tid" href="#t12">T12</a></dd></div></dl>
+</li>
+<li class="task scenario" id="t14">
+  <p class="tag"><span class="pill">T14</span>Scenarios<span class="ln">about 480 lines</span></p>
+  <h3>Read marks kept, no items yet, scrolling back</h3>
+  <p class="builds">02-4 builds nothing 02-3 doesn&#x27;t (the read mark 02-3 saves is the one read back when Feedling starts); Refresher reads every feed again when Feedling starts and every 30 minutes (a refresh that fails waits for the next one), Subscriptions refreshes each feed on its own, and a feed with no items yet adds no headlines to All items; Read tracker stops watching a headline once it counted as read, so coming back into view marks nothing and the counts do not change</p>
+  <h4>What it proves</h4>
+  <ul class="proves"><li><span class="sid">02-4</span><p class="said">Given &quot;The new Go release is out&quot; has counted as read, When you close Feedling and open it again, Then it is still read and the menu still shows All items at 3.</p></li><li><span class="sid">02-5</span><p class="said">Given you subscribed to Go Weekly and it has no items yet, When you open All items, Then it shows no headlines for Go Weekly and nothing else changes.</p></li><li><span class="sid">02-6</span><p class="said">Given &quot;The new Go release is out&quot; has counted as read, When you scroll back up to it, Then it stays read and the unread counts do not change.</p></li></ul>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">02-4</code><p class="tf"><span class="file">web/features/02-4-kept-no-items-scroll-back.feature</span></p></li><li><code class="tn">02-5</code><p class="tf"><span class="file">web/features/02-4-kept-no-items-scroll-back.feature</span></p></li><li><code class="tn">02-6</code><p class="tf"><span class="file">web/features/02-4-kept-no-items-scroll-back.feature</span></p></li></ul>
+  
+  <h4>Components it touches</h4>
+  <p class="comps"><span class="comp"><span class="nm">Refresher</span><span class="in"> in Feedling program</span></span><span class="comp"><span class="nm">Subscriptions</span><span class="in"> in Feedling program</span></span><span class="comp"><span class="nm">Read tracker</span><span class="in"> in Web app</span></span><span class="comp"><span class="nm">Screens</span><span class="in"> in Web app</span></span></p>
+  <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a><a class="tid" href="#t6">T6</a><a class="tid" href="#t9">T9</a><a class="tid" href="#t13">T13</a></dd></div></dl>
+</li>
+<li class="task scenario" id="t15">
+  <p class="tag"><span class="pill">T15</span>Scenarios<span class="ln">about 550 lines</span></p>
+  <h3>Open a headline, Read article, close and hand over</h3>
+  <p class="builds">Tapping a headline opens it in place showing its summary (wrapping instead of being cut off) and Read article, the other headlines staying headlines only; App state holds which headline is open; Read article opens the item&#x27;s web address in a new browser tab, and where the browser blocks the tab the item stays open in Feedling; tapping the open headline again closes it back to its headline, and tapping another headline closes the open one and opens that one (one change to which headline is open: a tap clears it when it is the open one, and replaces it when it is another)</p>
+  <h4>What it proves</h4>
+  <ul class="proves"><li><span class="sid">03-1</span><p class="said">Given All items lists &quot;The new Go release is out&quot; from The Go Blog, When you tap that headline, Then it opens in place and shows its summary, &quot;This release makes the new garbage collector the default and speeds up builds...&quot;, with Read article, while the other headlines stay headlines only, and summary text longer than the line wraps onto several lines instead of being cut off.</p></li><li><span class="sid">03-2</span><p class="said">Given &quot;The new Go release is out&quot; is open, When you tap Read article, Then the whole article opens in a new browser tab.</p></li><li><span class="sid">03-3</span><p class="said">Given &quot;The new Go release is out&quot; is open, When you tap that headline again, Then it closes back to its headline.</p></li><li><span class="sid">03-4</span><p class="said">Given &quot;The new Go release is out&quot; is open, When you tap &quot;Notes on running coding agents in a sandbox&quot;, Then &quot;The new Go release is out&quot; closes back to its headline and &quot;Notes on running coding agents in a sandbox&quot; opens.</p></li></ul>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">03-1</code><p class="tf"><span class="file">web/features/03-1-open-a-headline.feature</span></p></li><li><code class="tn">03-2</code><p class="tf"><span class="file">web/features/03-1-open-a-headline.feature</span></p></li><li><code class="tn">03-3</code><p class="tf"><span class="file">web/features/03-1-open-a-headline.feature</span></p></li><li><code class="tn">03-4</code><p class="tf"><span class="file">web/features/03-1-open-a-headline.feature</span></p></li></ul>
+  
+  <h4>Components it touches</h4>
+  <p class="comps"><span class="comp"><span class="nm">Screens</span><span class="in"> in Web app</span></span><span class="comp"><span class="nm">App state</span><span class="in"> in Web app</span></span></p>
+  <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a><a class="tid" href="#t9">T9</a></dd></div></dl>
+</li>
+<li class="task e2e" id="t16">
+  <p class="tag"><span class="pill">T16</span>Last stage<span class="ln">about 370 lines</span></p>
+  <h3>First-feed</h3>
+  <p class="builds">The <span class="nm">first-feed</span> journeys, written last once the code exists: the first subscription, a feed you already have, the feed kept after closing and opening, a feed that can&#x27;t be fetched, and Feedling that can&#x27;t be reached, with the one chaos test</p>
+  <h4>What it proves</h4>
+  <p class="none">No scenario of its own: the journeys across them, written last.</p>
+  
+  <h4>E2E tests it writes (the point of each underlined)</h4><ul class="tests"><li><code class="tn">first-feed goes from no feeds to the first items</code><p class="tf"><span class="file">web/e2e/journeys-first-feed.spec.ts</span><span class="for sc">first-feed</span></p><p class="tf"><span class="pt">01-1</span> → <span class="pt">01-2</span> → <span class="pt">01-3</span> → <span class="st">01-5</span> → <span class="pt">01-6</span></p></li><li><code class="tn">first-feed shows Subscribed on a feed you have, even one added in another tab</code><p class="tf"><span class="file">web/e2e/journeys-first-feed.spec.ts</span><span class="for sc">first-feed</span><span class="for red">recovers `already_subscribed`</span></p><p class="tf"><span class="st">01-3</span> → <span class="pt">01-4</span></p></li><li><code class="tn">first-feed keeps the feed and its items after closing and opening</code><p class="tf"><span class="file">web/e2e/journeys-first-feed.spec.ts</span><span class="for sc">first-feed</span></p><p class="tf"><span class="st">01-5</span> → <span class="st">01-6</span> → <span class="pt">01-7</span></p></li><li><code class="tn">first-feed gets on after a feed can&#x27;t be fetched</code><p class="tf"><span class="file">web/e2e/journeys-first-feed.spec.ts</span><span class="for sc">first-feed</span><span class="for red">recovers 01-8, (3), (g), (h), (j), (l), `site_unreachable`</span></p><p class="tf"><span class="st">01-3</span> → <span class="pt">01-8</span> → <span class="st">01-5</span> → <span class="st">01-6</span></p></li><li><code class="tn">first-feed gets on after Feedling can&#x27;t be reached</code><p class="tf"><span class="file">web/e2e/journeys-first-feed.spec.ts</span><span class="for sc">first-feed</span><span class="for red">recovers (1), (c), (e), (f)</span></p><p class="tf"><span class="st">01-3</span> → <span class="pt">01-5</span> → <span class="st">01-6</span></p></li></ul><h4>Chaos tests it writes</h4><ul class="tests"><li><code class="tn">chaos: the feed site cuts off its answer while subscribing, &quot;the feed can&#x27;t be fetched&quot;</code><p class="tf"><span class="file">web/e2e/chaos-first-feed.spec.ts</span><span class="for red">chaos: 01-8</span></p></li></ul>
+  <h4>Components it touches</h4>
+  <p class="comps"><span class="comp"><span class="nm">Screens</span><span class="in"> in Web app</span></span><span class="comp"><span class="nm">Routes</span><span class="in"> in Feedling program</span></span><span class="comp"><span class="nm">Subscriptions</span><span class="in"> in Feedling program</span></span></p>
+  <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a><a class="tid" href="#t2">T2</a><a class="tid" href="#t3">T3</a><a class="tid" href="#t4">T4</a><a class="tid" href="#t5">T5</a><a class="tid" href="#t6">T6</a><a class="tid" href="#t7">T7</a><a class="tid" href="#t8">T8</a><a class="tid" href="#t9">T9</a><a class="tid" href="#t10">T10</a><a class="tid" href="#t11">T11</a><a class="tid" href="#t12">T12</a><a class="tid" href="#t13">T13</a><a class="tid" href="#t14">T14</a><a class="tid" href="#t15">T15</a></dd></div></dl>
+</li>
+<li class="task e2e" id="t17">
+  <p class="tag"><span class="pill">T17</span>Last stage<span class="ln">about 450 lines</span></p>
+  <h3>Read-all-items, open-a-headline</h3>
+  <p class="builds">The <span class="nm">read-all-items</span> and <span class="nm">open-a-headline</span> journeys, written last once the code exists, with the recoveries: an address Feedling doesn&#x27;t know, a read mark that can&#x27;t be saved, a refresh that fails, a blocked new tab, and a headline that has gone</p>
+  <h4>What it proves</h4>
+  <p class="none">No scenario of its own: the journeys across them, written last.</p>
+  
+  <h4>E2E tests it writes (the point of each underlined)</h4><ul class="tests"><li><code class="tn">read-all-items lands on All items from an address Feedling doesn&#x27;t know</code><p class="tf"><span class="file">web/e2e/journeys-reading.spec.ts</span><span class="for sc">read-all-items</span><span class="for red">recovers (a), `invalid`</span></p><p class="tf"><span class="pt">02-1</span> → <span class="pt">02-2</span></p></li><li><code class="tn">read-all-items marks headlines read as they scroll out of view and one not yet scrolled past is still not read</code><p class="tf"><span class="file">web/e2e/journeys-reading.spec.ts</span><span class="for sc">read-all-items</span><span class="for red">recovers (b)</span></p><p class="tf"><span class="st">02-2</span> → <span class="pt">02-3</span></p></li><li><code class="tn">read-all-items sends a read mark again after a save fails and keeps it after closing and opening</code><p class="tf"><span class="file">web/e2e/journeys-reading.spec.ts</span><span class="for sc">read-all-items</span><span class="for red">recovers (2), (d), (k), `not_saved`</span></p><p class="tf"><span class="st">02-3</span> → <span class="pt">02-4</span></p></li><li><code class="tn">read-all-items leaves a read headline read when you scroll back</code><p class="tf"><span class="file">web/e2e/journeys-reading.spec.ts</span><span class="for sc">read-all-items</span></p><p class="tf"><span class="st">02-3</span> → <span class="pt">02-6</span></p></li><li><code class="tn">read-all-items shows headlines for a feed once its next refresh works</code><p class="tf"><span class="file">web/e2e/journeys-reading.spec.ts</span><span class="for sc">read-all-items</span><span class="for red">recovers (i)</span></p><p class="tf"><span class="st">02-1</span> → <span class="pt">02-5</span></p></li><li><code class="tn">open-a-headline opens its summary and then the whole article</code><p class="tf"><span class="file">web/e2e/journeys-open.spec.ts</span><span class="for sc">open-a-headline</span></p><p class="tf"><span class="pt">03-1</span> → <span class="st">03-2</span></p></li><li><code class="tn">open-a-headline gets on when the browser blocks the new tab</code><p class="tf"><span class="file">web/e2e/journeys-open.spec.ts</span><span class="for sc">open-a-headline</span><span class="for red">recovers (5)</span></p><p class="tf"><span class="st">03-1</span> → <span class="pt">03-2</span></p></li><li><code class="tn">open-a-headline closes by tapping it again</code><p class="tf"><span class="file">web/e2e/journeys-open.spec.ts</span><span class="for sc">open-a-headline</span></p><p class="tf"><span class="st">03-1</span> → <span class="pt">03-3</span></p></li><li><code class="tn">open-a-headline hands over to another headline and gets on when one has gone</code><p class="tf"><span class="file">web/e2e/journeys-open.spec.ts</span><span class="for sc">open-a-headline</span><span class="for red">recovers `not_found`</span></p><p class="tf"><span class="st">03-1</span> → <span class="pt">03-4</span></p></li></ul>
+  <h4>Components it touches</h4>
+  <p class="comps"><span class="comp"><span class="nm">Screens</span><span class="in"> in Web app</span></span><span class="comp"><span class="nm">Read tracker</span><span class="in"> in Web app</span></span><span class="comp"><span class="nm">Reading</span><span class="in"> in Feedling program</span></span></p>
+  <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a><a class="tid" href="#t2">T2</a><a class="tid" href="#t3">T3</a><a class="tid" href="#t4">T4</a><a class="tid" href="#t5">T5</a><a class="tid" href="#t6">T6</a><a class="tid" href="#t7">T7</a><a class="tid" href="#t8">T8</a><a class="tid" href="#t9">T9</a><a class="tid" href="#t10">T10</a><a class="tid" href="#t11">T11</a><a class="tid" href="#t12">T12</a><a class="tid" href="#t13">T13</a><a class="tid" href="#t14">T14</a><a class="tid" href="#t15">T15</a></dd></div></dl>
+</li></ol>
+  <h2 id="failures">Where it can go wrong</h2><p class="sub">Each failure the stories, requirements and tech design name, and the journey that proves the person can still get on.</p><div class="card"><ul class="defaults"><li><span class="what">01-8</span><span class="why">Recovered by <span class="nm">first-feed gets on after a feed can&#x27;t be fetched</span></span></li><li><span class="what">(1)</span><span class="why">Recovered by <span class="nm">first-feed gets on after Feedling can&#x27;t be reached</span></span></li><li><span class="what">(2)</span><span class="why">Recovered by <span class="nm">read-all-items sends a read mark again after a save fails and keeps it after closing and opening</span></span></li><li><span class="what">(3)</span><span class="why">Recovered by <span class="nm">first-feed gets on after a feed can&#x27;t be fetched</span></span></li><li><span class="what">(5)</span><span class="why">Recovered by <span class="nm">open-a-headline gets on when the browser blocks the new tab</span></span></li><li><span class="what">(a)</span><span class="why">Recovered by <span class="nm">read-all-items lands on All items from an address Feedling doesn&#x27;t know</span></span></li><li><span class="what">(b)</span><span class="why">Recovered by <span class="nm">read-all-items marks headlines read as they scroll out of view and one not yet scrolled past is still not read</span></span></li><li><span class="what">(c)</span><span class="why">Recovered by <span class="nm">first-feed gets on after Feedling can&#x27;t be reached</span></span></li><li><span class="what">(d)</span><span class="why">Recovered by <span class="nm">read-all-items sends a read mark again after a save fails and keeps it after closing and opening</span></span></li><li><span class="what">(e)</span><span class="why">Recovered by <span class="nm">first-feed gets on after Feedling can&#x27;t be reached</span></span></li><li><span class="what">(f)</span><span class="why">Recovered by <span class="nm">first-feed gets on after Feedling can&#x27;t be reached</span></span></li><li><span class="what">(g)</span><span class="why">Recovered by <span class="nm">first-feed gets on after a feed can&#x27;t be fetched</span></span></li><li><span class="what">(h)</span><span class="why">Recovered by <span class="nm">first-feed gets on after a feed can&#x27;t be fetched</span></span></li><li><span class="what">(i)</span><span class="why">Recovered by <span class="nm">read-all-items shows headlines for a feed once its next refresh works</span></span></li><li><span class="what">(j)</span><span class="why">Recovered by <span class="nm">first-feed gets on after a feed can&#x27;t be fetched</span></span></li><li><span class="what">(k)</span><span class="why">Recovered by <span class="nm">read-all-items sends a read mark again after a save fails and keeps it after closing and opening</span></span></li><li><span class="what">(l)</span><span class="why">Recovered by <span class="nm">first-feed gets on after a feed can&#x27;t be fetched</span></span></li><li><span class="what">`already_subscribed`</span><span class="why">Recovered by <span class="nm">first-feed shows Subscribed on a feed you have, even one added in another tab</span></span></li><li><span class="what">`invalid`</span><span class="why">Recovered by <span class="nm">read-all-items lands on All items from an address Feedling doesn&#x27;t know</span></span></li><li><span class="what">`not_found`</span><span class="why">Recovered by <span class="nm">open-a-headline hands over to another headline and gets on when one has gone</span></span></li><li><span class="what">`not_saved`</span><span class="why">Recovered by <span class="nm">read-all-items sends a read mark again after a save fails and keeps it after closing and opening</span></span></li><li><span class="what">`site_unreachable`</span><span class="why">Recovered by <span class="nm">first-feed gets on after a feed can&#x27;t be fetched</span></span></li></ul></div><h2 id="defaults">Defaults taken</h2><p class="sub">Nobody said these; each was picked, with its reason. Comment to change any.</p><div class="card"><ul class="defaults"><li><span class="what">T1 sized at about 180</span><span class="why">The standard now ships its own checks, so the foundation holds the install and start, the playwright-bdd setup and its one test</span></li><li><span class="what">Where the tests live</span><span class="why">The site&#x27;s behavior tests are under <span class="nm">web/features/</span> and its e2e specs under <span class="nm">web/e2e/</span>, and the Feedling program&#x27;s godog behavior tests have their feature files beside the runner in <span class="nm">internal/behavior/</span>: the tech design names the tools, not their places</span></li><li><span class="what">The godog runner is built in T2</span><span class="why">It is the first task that proves what the program alone serves, and later tasks&#x27; program behavior tests use it; T1 only opens the app</span></li><li><span class="what">T2 is one task of about 750 lines, its measured 746 (a program side, a site side and the godog runner)</span><span class="why">It fits the 750 line limit, so it has no <span class="nm">Limit:</span> line</span></li><li><span class="what">Sizes after T2</span><span class="why">The earlier cut&#x27;s per-scenario estimates multiplied by about 1.6, the measured ratio of T2 (746 against 470; T1 was 387 against 180), tests about half of each task; the first-time setup of the godog runner and playwright-bdd is already in T1 and T2</span></li><li><span class="what">Grouping</span><span class="why">Neighbouring scenarios of one story share a task toward about 600 lines, never past 750, in story order; the groups are 01-3 and 01-4 (520), 01-7 and 01-8 (410), 02-1 and 02-2 (360), 02-4 to 02-6 (480) and 03-1 to 03-4 (550); each keeps its own behavior test and the task&#x27;s one feature file</span></li><li><span class="what">Split scenarios stay split and never share a task</span><span class="why">01-5 in three parts (about 1440 lines in all), 01-6 in two (about 825) and 02-3 in two (about 795); 01-7 and 02-4 build nothing their split scenario does not, so each joins the next scenarios of its story</span></li><li><span class="what">01-2 stays a task of its own (680)</span><span class="why">The next scenario, 01-3, would take it past 750</span></li><li><span class="what">The small groups stay under about 600</span><span class="why">The next scenario in each story is a split scenario, which is never grouped, or the story ends</span></li><li><span class="what">How the program is pointed at the local copy of feed sites</span><span class="why">A setting the tests give the program, so it asks the local copy for each feed by its host and path; the tech design names the local copy and no way to reach it</span></li><li><span class="what">The local copy of feed sites and the way to start Feedling on throwaway data files are built in the first tasks that need them (T4, T5)</span><span class="why">T1 only opens the app</span></li><li><span class="what">The six topics&#x27; feeds beyond the ones the stories name, and every feed&#x27;s web address, are made up for the list that ships with the app</span><span class="why">The stories fix only the counts and the names they show</span></li><li><span class="what">Behavior tests of a program part are Gherkin scenarios run by godog against its API from the site&#x27;s address, and of a site part Gherkin scenarios run by playwright-bdd</span><span class="why">These are the tech design&#x27;s behavior tests</span></li><li><span class="what">All items&#x27; age and wrapping are built in 02-1 and its total in 02-2, though 01-6 shows the list and menu first</span><span class="why">01-6 shows a headline with its feed name and the menu with each feed&#x27;s count</span></li><li><span class="what">Refresher is built with 02-5</span><span class="why">It is the first scenario whose feed has no items yet</span></li><li><span class="what">The way on for the API&#x27;s invalid is the address Feedling doesn&#x27;t know, which shows All items</span><span class="why">No screen of this milestone sends a value the API refuses</span></li></ul></div>
+  <p class="foot">Built from tasks.md and the stories.</p>
+</main>
+</body>
+</html>

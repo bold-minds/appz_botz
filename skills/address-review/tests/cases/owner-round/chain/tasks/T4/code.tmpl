@@ -1,0 +1,44 @@
+# Code: Feedling, Milestone 1, T4: 01-3, 01-4: a topic's feeds, and a feed you have already
+
+## Behavior tests
+- `01-3`: `{ [ -d web/node_modules ] || (cd web && npm ci --no-audit --no-fund >/dev/null 2>&1); } && bash scripts/programs.sh sh -c "cd web && npx bddgen && npx playwright test --project behavior --grep '01-3$'"`
+  Red: ✘  1 [behavior] › .features-gen/features/01-3-topic-feeds.feature.spec.js:6:3 › Subscribe to a feed › 01-3 (30.0s)
+  Green: ✓  1 [behavior] › .features-gen/features/01-3-topic-feeds.feature.spec.js:6:3 › Subscribe to a feed › 01-3 (1.3s)
+- `01-4`: `{ [ -d web/node_modules ] || (cd web && npm ci --no-audit --no-fund >/dev/null 2>&1); } && bash scripts/programs.sh sh -c "cd web && npx bddgen && npx playwright test --project behavior --grep '01-4$'"`
+  Red: ✘  2 [behavior] › .features-gen/features/01-3-topic-feeds.feature.spec.js:12:3 › Subscribe to a feed › 01-4 (7.4s)
+  Green: ✓  2 [behavior] › .features-gen/features/01-3-topic-feeds.feature.spec.js:12:3 › Subscribe to a feed › 01-4 (2.5s)
+
+## Unit tests
+- `web/src/components/BrowseFeeds.svelte`: `cd web && { [ -d node_modules ] || npm ci --no-audit --no-fund >/dev/null 2>&1; } && npx vitest run src/components/BrowseFeeds.test.ts`
+  Red: FAIL  src/components/BrowseFeeds.test.ts > each topic is a link to its own address
+  Green: Test Files  1 passed (1)
+- `web/src/components/TopicFeeds.svelte`: `cd web && { [ -d node_modules ] || npm ci --no-audit --no-fund >/dev/null 2>&1; } && npx vitest run src/components/TopicFeeds.test.ts`
+  Red: FAIL  src/components/TopicFeeds.test.ts > a topic shows its name and each of its feeds with its one line
+  Green: Test Files  1 passed (1)
+- `web/src/pages/browse/[topic].astro`: `cd web && { [ -d node_modules ] || npm ci --no-audit --no-fund >/dev/null 2>&1; } && npx vitest run 'tests/pages/browse/[topic].test.ts'`
+  Red: FAIL  tests/pages/browse/[topic].test.ts [ tests/pages/browse/[topic].test.ts ]
+  Green: Test Files  1 passed (1)
+
+## Built
+Branch: `task/m1-t4` from `milestone/m1` at `{base}`
+Worktree: `feedling-m1-t4`, beside the repository
+Commit: `{head}` M1 T4: 01-3, 01-4: a topic's feeds, and a feed you have already
+Pushed: yes
+Files:
+- `README.md`: +9 -3
+- `compose.yaml`: +15 -1
+- `web/features/01-3-topic-feeds.feature`: +11 -0
+- `web/features/program.ts`: +45 -0
+- `web/features/steps/01-3-topic-feeds.ts`: +85 -0
+- `web/features/steps/hooks.ts`: +4 -15
+- `web/playwright.config.ts`: +2 -0
+- `web/src/components/BrowseFeeds.svelte`: +9 -7
+- `web/src/components/BrowseFeeds.test.ts`: +17 -0
+- `web/src/components/TopicFeeds.svelte`: +54 -0
+- `web/src/components/TopicFeeds.test.ts`: +95 -0
+- `web/src/components/__snapshots__/BrowseFeeds.test.ts.snap`: +32 -22
+- `web/src/components/__snapshots__/TopicFeeds.test.ts.snap`: +74 -0
+- `web/src/pages/browse/[topic].astro`: +12 -0
+- `web/tests/pages/browse/[topic].test.ts`: +31 -0
+Lines: 519 changed (+475 -44), less the standard's own files; estimate about 520
+Standard checks: `task validate` on `{head}`: passed

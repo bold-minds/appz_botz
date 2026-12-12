@@ -1,0 +1,4 @@
+- settled by the tech design's Q4 (No: at this time it opens only in the browser on this computer), M1: A2 (a mobile version and apps) leaves Milestone 1's requirements; the open line becomes "open Feedling's address in your browser on this computer; it opens to All items, or No feeds yet the first time (A3, A33)", as the tech design's How it runs says it
+- settled by the tech design's Q4 (No: at this time it opens only in the browser on this computer), M4: the rename-a-feed flow drops "(double-tap on a phone)": double-click a feed's name and type its new name
+- settled by the tech design's Q4 (No: at this time it opens only in the browser on this computer), Not in any milestone yet: A2 waits there, quoting its own Said: line, with the tech design's Q4 as why
+- forced by the tech design's Q4: Q1 on the decision page is answered as Q4 settles it, never asked again; nothing is left to decide

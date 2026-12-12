@@ -1,0 +1,3 @@
+- "### 01 — December 11th, 2026, chat: every scenario that names a topic, a feed or an item uses the approved topics and feeds, never the design's samples": story 01's Journey and scenarios 3 to 8 now use Go programming with The Go Blog, Go Weekly and Dave Cheney; scenarios 1 and 2 already used the 12 topics (P6).
+- "### 02 — Same ruling as 01: the approved topics and feeds, not the design's samples.": the Journey and scenarios 1 to 6 now use The Go Blog, Simon Willison's Weblog, Martin Fowler, Rider Magazine and Go Weekly, with plausible headlines.
+- "### 03 — Same ruling as 01: the approved topics and feeds, not the design's samples.": the Journey and scenarios 1 to 4 now use The Go Blog and Simon Willison's Weblog, with their headlines.

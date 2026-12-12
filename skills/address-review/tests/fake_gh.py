@@ -23,8 +23,8 @@ import re
 import subprocess
 import sys
 
-REPO = "https://github.com/acme/tally"
-APP = "acme/tally"
+APP = os.environ.get("FAKE_GH_APP", "acme/tally")  # the app's repository; the replay's trial names its own
+REPO = f"https://github.com/{APP}"
 
 
 def origin_of(repo):

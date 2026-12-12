@@ -1,0 +1,149 @@
+{
+ "pr": 32,
+ "url": "https://github.com/bold-minds/feedling/pull/32",
+ "branch": "task/m1-t4",
+ "head": "9970c9ed8131e9b48b60efe3b4bd0395a2640bbf",
+ "state": "commented by bold-minds-claude[bot]",
+ "round": 1,
+ "comments": [
+  {
+   "key": "staff-1",
+   "kind": "line",
+   "id": 4892911124,
+   "text": "`2>/dev/null` hides every `cp` failure (a seed that can't be read or written), so a broken seed shows up only as a baffling \"Subscribe\" where \"Subscribed\" was expected; it also overrides the image's ENTRYPOINT with a shell wrapper in the program's start path, against line 5's \"the app has no hook for tests\".",
+   "path": "compose.yaml",
+   "line": 23,
+   "thread": 4892911124,
+   "user": "bold-minds-claude[bot]"
+  },
+  {
+   "key": "staff-2",
+   "kind": "line",
+   "id": 4892911140,
+   "text": "the shared program image now creates `/seed` for every build, though compose.yaml:19 says \"/seed is not in the app\"; a test-only folder sits in the image that would ship.",
+   "path": "Dockerfile",
+   "line": 13,
+   "thread": 4892911140,
+   "user": "bold-minds-claude[bot]"
+  },
+  {
+   "key": "staff-3",
+   "kind": "review",
+   "id": 6305234454,
+   "text": "`compose.yaml:4`: the \"empty start\" recipe (restart, then up --no-recreate) no longer empties anything once `/seed` holds files; `internal/behavior/behavior_test.go:30` and `web/playwright.config.ts:6` still use that recipe without clearing `/seed`, so only the web hooks keep the empty start true, and the README line \"each scenario ... on empty data\" holds only by their After hook.",
+   "state": "COMMENTED",
+   "user": "bold-minds-claude[bot]"
+  },
+  {
+   "key": "staff-4",
+   "kind": "line",
+   "id": 4892911150,
+   "text": "After(clearSeed) is a second `docker compose exec` per scenario that Before already makes (line 13); and the program keeps serving the seeded feeds from `/data` until the next restart, so \"no throwaway file is left\" is only true of `/seed`.",
+   "path": "web/features/steps/hooks.ts",
+   "line": 7,
+   "thread": 4892911150,
+   "user": "bold-minds-claude[bot]"
+  },
+  {
+   "key": "staff-5",
+   "kind": "line",
+   "id": 4892911164,
+   "text": "startWith runs three `docker compose` calls plus a restart after Before already restarted once (two restarts for 01-4), and it types `feeds` and `items` as `object[]`, so a wrong shape (no web address, no last-read time as the design's feed has) is only found when the program reads it.",
+   "path": "web/features/program.ts",
+   "line": 41,
+   "thread": 4892911164,
+   "user": "bold-minds-claude[bot]"
+  },
+  {
+   "key": "staff-6",
+   "kind": "line",
+   "id": 4892911172,
+   "text": "seeds `items.json`, which the program at this commit never reads (`internal/store/store.go` opens feeds.json alone), so the second seed file and its `items: []` are untested ceremony.",
+   "path": "web/features/program.ts",
+   "line": 42,
+   "thread": 4892911172,
+   "user": "bold-minds-claude[bot]"
+  },
+  {
+   "key": "staff-7",
+   "kind": "line",
+   "id": 4892911186,
+   "text": "the 390 px viewport is set inside the Then, after the page loaded, and neither scenario names a width; the wrap claim holds only at a number the story never says.",
+   "path": "web/features/steps/01-3-topic-feeds.ts",
+   "line": 28,
+   "thread": 4892911186,
+   "user": "bold-minds-claude[bot]"
+  },
+  {
+   "key": "staff-8",
+   "kind": "line",
+   "id": 4892911201,
+   "text": "the `1` for The Go Blog is vacuous (any row is at least one line), and the `cut` check (scrollWidth > clientWidth, ellipsis) at lines 44-50 can't fail for a block element with normal wrapping, so only the Go Weekly and Dave Cheney line counts do any checking.",
+   "path": "web/features/steps/01-3-topic-feeds.ts",
+   "line": 31,
+   "thread": 4892911201,
+   "user": "bold-minds-claude[bot]"
+  },
+  {
+   "key": "staff-9",
+   "kind": "line",
+   "id": 4892911215,
+   "text": "the prop `topic` (an id) is renamed `id` while line 6 names the found object `topic`, so `topic` means the id in the page and the object in the component.",
+   "path": "web/src/components/TopicFeeds.svelte",
+   "line": 5,
+   "thread": 4892911215,
+   "user": "bold-minds-claude[bot]"
+  },
+  {
+   "key": "staff-10",
+   "kind": "line",
+   "id": 4892911227,
+   "text": "Subscribe is a live button that does nothing (no handler, no `type`), and all 19 buttons share one accessible name with no feed in it, so a screen-reader user can't tell which feed one subscribes to.",
+   "path": "web/src/components/TopicFeeds.svelte",
+   "line": 43,
+   "thread": 4892911227,
+   "user": "bold-minds-claude[bot]"
+  },
+  {
+   "key": "staff-11",
+   "kind": "line",
+   "id": 4892911236,
+   "text": "a topic address Feedling doesn't have shows a \"Feedling doesn't have that topic.\" screen with a 200, but the Router's (a) and the README say an unknown address shows All items; the same change that adds `/browse/<id>` also quietly narrows the catch-all.",
+   "path": "web/src/components/TopicFeeds.svelte",
+   "line": 11,
+   "thread": 4892911236,
+   "user": "bold-minds-claude[bot]"
+  },
+  {
+   "key": "staff-12",
+   "kind": "line",
+   "id": 4892911248,
+   "text": "the wrap test asserts class names (`wrap-break-word`, no `truncate`), which is the implementation and not the wrapping; the real check is in the browser-driven behavior test, and the first test's whole-DOM snapshot (line 20 of it) repeats its explicit assertions and breaks on any class change.",
+   "path": "web/src/components/TopicFeeds.test.ts",
+   "line": 68,
+   "thread": 4892911248,
+   "user": "bold-minds-claude[bot]"
+  },
+  {
+   "key": "staff-13",
+   "kind": "line",
+   "id": 4892911263,
+   "text": "`topic ?? \"\"` is a branch that can't happen for a `[topic]` route, and the page title is the fixed \"Topic\" rather than the topic's name.",
+   "path": "web/src/pages/browse/[topic].astro",
+   "line": 10,
+   "thread": 4892911263,
+   "user": "bold-minds-claude[bot]"
+  },
+  {
+   "key": "staff-14",
+   "kind": "line",
+   "id": 4892911276,
+   "text": "only checks that some island loads TopicFeeds.svelte, so a page that passes `topic=\"\"` or the wrong param still passes; the comment on line 20 defers the param to the behavior test.",
+   "path": "web/tests/pages/browse/[topic].test.ts",
+   "line": 22,
+   "thread": 4892911276,
+   "user": "bold-minds-claude[bot]"
+  }
+ ],
+ "staff": true
+}

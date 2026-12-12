@@ -1,0 +1,5 @@
+- (chat, December 8th, 2026, owner) "that api lgtm" / "questions are answered"
+- (chat, December 9th, 2026, owner) "Go with your picks": the How it's tested line renamed part/attach/flow to unit/behavior/e2e with Gherkin behavior tests (wording; PR 2 review)
+- (chat, December 9th, 2026, owner) "Go with your picks" and "yes, go with your recommendation on the tailwind and style tag": Built with names Fiber v3 and Tailwind v4 (PR 2 review)
+- (chat, December 10th, 2026, owner) "go ahead with that" (bluemonday) and "lgtm" (behavior and e2e tests via Docker Compose; unit tests mock interfaces, fstest.MapFS, app.Test)
+- (chat, December 11th, 2026, owner) "This is what I've used in the past https://github.com/jmartin82/mmock" and "go": the local copy of feed sites is mmock, not a server written for the tests (PR 33)
