@@ -53,7 +53,7 @@ class TestReport(unittest.TestCase):
         before = read(path)
         self.assertEqual(self.report()[1], f"Report: {self.tasks}/T2/report.md: unchanged")
         with open(os.path.join(self.tasks, "T2", "fixes.md"), "w", encoding="utf-8") as f:
-            f.write("# Fixes: M1 T2, on 4f1caf70364c\n\n- `line-101`: errors to the error stream\n")
+            f.write("# Fixes: M1 T2, on 050bbac79a87\n\n- `line-101`: errors to the error stream\n")
         self.assertEqual(self.report()[1], f"Report: {self.tasks}/T2/report.md: ## Fixes added")
         self.assertEqual(read(path), before.replace("\n## Built", "\n## Fixes\n\n## Built", 1))
         self.assertEqual(self.report()[1], f"Report: {self.tasks}/T2/report.md: unchanged")

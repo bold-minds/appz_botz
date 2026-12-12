@@ -15,7 +15,7 @@ sys.path.insert(0, HERE)
 import setup  # noqa: E402
 
 SHOWN = ["Brief: case/tasks/T2/staff/brief.md", "Findings: case/tasks/T2/staff/findings.md",
-         "PR: https://github.com/acme/tally/pull/40", "Head: 4f1caf70364cc7fea61e6efdcebcb2f77e6a41a7"]
+         "PR: https://github.com/acme/tally/pull/40", "Head: 050bbac79a8709a3cd4a83ebf86b0c2a2ed62e99"]
 
 
 class Staff(unittest.TestCase):
@@ -72,7 +72,7 @@ class Staff(unittest.TestCase):
         self.assertNotIn("01-3 (", text)
         self.assertIn("# System: Tally", text)
         self.assertIn("+++ b/commands/commands.go", text)
-        self.assertIn("# Findings: M1 T2, pull request #40, on 4f1caf70364cc7fea61e6efdcebcb2f77e6a41a7", text)
+        self.assertIn("# Findings: M1 T2, pull request #40, on 050bbac79a8709a3cd4a83ebf86b0c2a2ed62e99", text)
         self.assertEqual(self.writes(), [])
 
     def test_brief_missing_once_ready_or_asked(self):
