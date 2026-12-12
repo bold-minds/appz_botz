@@ -103,19 +103,21 @@ def brk(root, how):
         e("### T3: 01-3: items kept on the office's server", "### T3: items kept on the office's server")
     if how == "lines not a number":
         e("Lines: about 140", "Lines: about many")
-    if how == "lines over 750":
-        e("Lines: about 140", "Lines: about 800")
-    if how == "lines at 750":
-        e("Lines: about 140", "Lines: about 750")
+    if how == "lines over 400":
+        e("Lines: about 140", "Lines: about 450")
+    if how == "lines at 400":
+        e("Lines: about 140", "Lines: about 400")
+    if how == "lines at 0, no source: tests never counted":
+        e("Lines: about 140", "Lines: about 0")
     if how.startswith("limit"):  # the first task's estimate and, maybe, an owner's Limit line after it
         est, limit = {
-            "limit: 900, no Limit": ("900", ""),
-            "limit: 900, Limit 950 quoted": ("900", '\nLimit: 950 lines (chat, December 10th, 2026, owner) "go"'),
-            "limit: 900, Limit 750": ("900", '\nLimit: 750 lines (chat, December 10th, 2026, owner) "go"'),
-            "limit: 140, Limit 750": ("140", '\nLimit: 750 lines (chat, December 10th, 2026, owner) "go"'),
-            "limit: 1000, Limit 950": ("1000", '\nLimit: 950 lines (chat, December 10th, 2026, owner) "go"'),
-            "limit: Limit with no quoted words": ("900", "\nLimit: 950 lines (chat, December 10th, 2026, owner)"),
-            "limit: Limit with no owner": ("900", '\nLimit: 950 lines (chat, December 10th, 2026) "go"'),
+            "limit: 450, no Limit": ("450", ""),
+            "limit: 450, Limit 500 quoted": ("450", '\nLimit: 500 lines (chat, December 12th, 2026, owner) "go"'),
+            "limit: 450, Limit 400": ("450", '\nLimit: 400 lines (chat, December 12th, 2026, owner) "go"'),
+            "limit: 140, Limit 400": ("140", '\nLimit: 400 lines (chat, December 12th, 2026, owner) "go"'),
+            "limit: 550, Limit 500": ("550", '\nLimit: 500 lines (chat, December 12th, 2026, owner) "go"'),
+            "limit: Limit with no quoted words": ("450", "\nLimit: 500 lines (chat, December 12th, 2026, owner)"),
+            "limit: Limit with no owner": ("450", '\nLimit: 500 lines (chat, December 12th, 2026) "go"'),
         }[how]
         e("Lines: about 140", f"Lines: about {est}{limit}")
     if how.startswith("mock"):  # T4 built ahead on a mock of `routes`, which T5 puts in for real
@@ -256,10 +258,10 @@ def brk(root, how):
     if how == "a failure named in backticks":
         e("; recovers (2), (b)", "; recovers (2), (b), `not_saved`")
         write(os.path.join(root, T), read(os.path.join(root, T)) + f"- `not_saved`: recovered by {PHOTO}\n")
-    if how == "grouped task at 750":
-        e("Lines: about 290", "Lines: about 750")
-    if how == "grouped task over 750":
-        e("Lines: about 290", "Lines: about 800")
+    if how == "grouped task at 400":
+        e("Lines: about 290", "Lines: about 400")
+    if how == "grouped task over 400":
+        e("Lines: about 290", "Lines: about 450")
     if how == "grouped scenarios out of story order":
         e(T5_HEAD, "### T5: 02-2, 02-1: see what's in the box\n")
     if how == "grouped scenarios of two stories":
@@ -293,8 +295,8 @@ def brk(root, how):
 
 ROWS = [  # (how, the kinds that must fail and no other)
     (None, set()),
-    ("grouped task at 750", set()),
-    ("grouped task over 750", {"lines"}),
+    ("grouped task at 400", set()),
+    ("grouped task over 400", {"lines"}),
     ("grouped scenarios out of story order", {"tasks"}),
     ("grouped scenarios of two stories", {"tasks", "scenarios"}),
     ("grouped scenario without its behavior test", {"scenarios"}),
@@ -307,13 +309,14 @@ ROWS = [  # (how, the kinds that must fail and no other)
     ("components not in form", {"form"}),
     ("heading not in form", {"form", "tasks", "waits", "scenarios"}),
     ("lines not a number", {"lines"}),
-    ("lines over 750", {"lines"}),
-    ("lines at 750", set()),
-    ("limit: 900, no Limit", {"lines"}),
-    ("limit: 900, Limit 950 quoted", set()),
-    ("limit: 900, Limit 750", {"lines"}),
-    ("limit: 140, Limit 750", {"lines"}),
-    ("limit: 1000, Limit 950", {"lines"}),
+    ("lines over 400", {"lines"}),
+    ("lines at 400", set()),
+    ("lines at 0, no source: tests never counted", set()),
+    ("limit: 450, no Limit", {"lines"}),
+    ("limit: 450, Limit 500 quoted", set()),
+    ("limit: 450, Limit 400", {"lines"}),
+    ("limit: 140, Limit 400", {"lines"}),
+    ("limit: 550, Limit 500", {"lines"}),
     ("limit: Limit with no quoted words", {"lines"}),
     ("limit: Limit with no owner", {"lines"}),
     ("default with no reason", {"form"}),

@@ -59,7 +59,7 @@ class TasksPage(unittest.TestCase):
     def test_card(self):
         _, page = self.build()
         card = re.search(r'<li class="task scenario" id="t5">(.*?)</li>\n<li class="task', page, re.S).group(1)
-        self.assertIn("about 170 lines", card)
+        self.assertIn("about 170 source lines", card)
         self.assertIn('<span class="sid">02-1</span>', card)  # a grouped task shows each of its scenarios
         self.assertIn('<span class="sid">02-2</span>', card)
         self.assertIn('<code class="tn">02-2</code>', card)
