@@ -50,7 +50,8 @@ Fails, each FAIL line starting with its kind:
               the built command, an app with no program that keeps running` instead of the Compose clause; after it,
               ``; `<outside box>` faked by <the mock server>, its mocks as files`` once per outside web service a
               program calls); chaos or performance tests named with no requirement id asking for them; a box faked
-              that is no outside box of Level 1;
+              that is no outside box of Level 1 (the mock server fakes any service a behavior test mocks, but a
+              piece we build only in a task built ahead of it, which plan-tasks plans, never on this line);
   - stands:   no stands.md in the round, or one not in its form; no said.md beside the round;
   - quote:    a quote in system.md, an API or decisions.md resting on a said.md line stands.md doesn't list under
               `## Wants` (words `## For the tech design` keeps aside), or holding the words a `## Replaced` entry lists
@@ -106,7 +107,8 @@ TESTED = re.compile(r"^- unit, behavior and e2e tests: (\S.*); (?:behavior and e
                     r"scenario's Given/When/Then word for word \(([^()]+)\); e2e tests run the app as people use it "
                     r"\(([^()]+)\)\.?$")
 # an outside web service a program calls, faked in behavior and e2e tests by a widely used mock server (the owner,
-# December 11th, 2026)
+# December 11th, 2026); the same mock server fakes any service a behavior test mocks, internal or external (December
+# 12th, 2026), but a piece we build is mocked only in a task built ahead of it, so this line names outside boxes alone
 FAKED = re.compile(r"; `([^`]+)` faked by [^;()`]+, its mocks as files(?=;)")
 REQ = re.compile(r"^\*\*(A\d+)\. .+\.\*\*\s*$", re.M)
 CHAOS = re.compile(r"(?<!\w)(chaos|perf|performance|load[- ]test\w*|stress[- ]test\w*)(?!\w)", re.I)
@@ -434,7 +436,8 @@ def check_system(sys_, req_text, decisions, new_ids=(), api_rests=()):
         outside = {b["name"] for b in sys_["boxes"] if b["kind"] == "outside"}
         for box in FAKED.findall(l):
             if box not in outside:
-                fails.append(f"tested: `{box}` is faked by a mock server, but it is no outside box of Level 1")
+                fails.append(f"tested: `{box}` is faked by a mock server, but it is no outside box of Level 1: a "
+                             f"piece we build runs real here, mocked only in a task built ahead of it (plan-tasks)")
     if decisions:
         for q in decisions["questions"]:
             if q["id"] not in cited:

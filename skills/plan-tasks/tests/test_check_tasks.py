@@ -103,21 +103,50 @@ def brk(root, how):
         e("### T3: 01-3: items kept on the office's server", "### T3: items kept on the office's server")
     if how == "lines not a number":
         e("Lines: about 140", "Lines: about many")
-    if how == "lines over 750":
-        e("Lines: about 140", "Lines: about 800")
-    if how == "lines at 750":
-        e("Lines: about 140", "Lines: about 750")
+    if how == "lines over 400":
+        e("Lines: about 140", "Lines: about 450")
+    if how == "lines at 400":
+        e("Lines: about 140", "Lines: about 400")
+    if how == "lines at 0, no source: tests never counted":
+        e("Lines: about 140", "Lines: about 0")
     if how.startswith("limit"):  # the first task's estimate and, maybe, an owner's Limit line after it
         est, limit = {
-            "limit: 900, no Limit": ("900", ""),
-            "limit: 900, Limit 950 quoted": ("900", '\nLimit: 950 lines (chat, December 10th, 2026, owner) "go"'),
-            "limit: 900, Limit 750": ("900", '\nLimit: 750 lines (chat, December 10th, 2026, owner) "go"'),
-            "limit: 140, Limit 750": ("140", '\nLimit: 750 lines (chat, December 10th, 2026, owner) "go"'),
-            "limit: 1000, Limit 950": ("1000", '\nLimit: 950 lines (chat, December 10th, 2026, owner) "go"'),
-            "limit: Limit with no quoted words": ("900", "\nLimit: 950 lines (chat, December 10th, 2026, owner)"),
-            "limit: Limit with no owner": ("900", '\nLimit: 950 lines (chat, December 10th, 2026) "go"'),
+            "limit: 450, no Limit": ("450", ""),
+            "limit: 450, Limit 500 quoted": ("450", '\nLimit: 500 lines (chat, December 12th, 2026, owner) "go"'),
+            "limit: 450, Limit 400": ("450", '\nLimit: 400 lines (chat, December 12th, 2026, owner) "go"'),
+            "limit: 140, Limit 400": ("140", '\nLimit: 400 lines (chat, December 12th, 2026, owner) "go"'),
+            "limit: 550, Limit 500": ("550", '\nLimit: 500 lines (chat, December 12th, 2026, owner) "go"'),
+            "limit: Limit with no quoted words": ("450", "\nLimit: 500 lines (chat, December 12th, 2026, owner)"),
+            "limit: Limit with no owner": ("450", '\nLimit: 500 lines (chat, December 12th, 2026) "go"'),
         }[how]
         e("Lines: about 140", f"Lines: about {est}{limit}")
+    if how.startswith("mock"):  # T4 built ahead on a mock of `routes`, which T5 puts in for real
+        until, removes, t5_waits, t4_names, t5_names = {
+            "mock: right": ("T5", "T4", "T1, T2, T3, T4", True, True),
+            "mock: until a task that isn't there": ("T9", "T4", "T1, T2, T3, T4", True, True),
+            "mock: until an earlier task": ("T2", "T4", "T1, T2, T3, T4", True, True),
+            "mock: until the e2e task": ("T6", "T4", "T1, T2, T3, T4", True, True),
+            "mock: the later task not removing it": ("T5", None, "T1, T2, T3, T4", True, True),
+            "mock: the later task not waiting on it": ("T5", "T4", "T1, T2, T3", True, True),
+            "mock: the later task not naming the component": ("T5", "T4", "T1, T2, T3, T4", True, False),
+            "mock: the mocking task not naming the component": ("T5", "T4", "T1, T2, T3, T4", False, True),
+            "mock: removed with no mock": (None, "T4", "T1, T2, T3, T4", True, True),
+            "mock: removed from another task": ("T5", "T3", "T1, T2, T3, T4", True, True),
+        }[how]
+        if until:
+            e("keeping what was typed, so it can be added again", "keeping what was typed, so it can be added "
+              f"again; mocks `routes` in `Items program` with mmock until {until}")
+        if t4_names:
+            e("Components: `screens` in `Board`, `items client` in `Board`\nLines: about 110",
+              "Components: `screens` in `Board`, `items client` in `Board`, `routes` in `Items program`\n"
+              "Lines: about 110")
+        if removes:
+            e("where it was found, the newest first", "where it was found, the newest first; removes the mock of "
+              f"`routes` in `Items program` from {removes}")
+        if not t5_names:
+            e("`items client` in `Board`, `routes` in `Items program`, `items` in `Items program`\nLines: about 170",
+              "`items client` in `Board`, `items` in `Items program`\nLines: about 170")
+        e("Lines: about 170\nWaits on: T1, T2, T3", f"Lines: about 170\nWaits on: {t5_waits}")
     if how == "default with no reason":
         write(os.path.join(root, T), read(os.path.join(root, T)) + "\n## Defaults taken\n- Nobody gave an order.\n")
     if how == "default, right":
@@ -229,10 +258,10 @@ def brk(root, how):
     if how == "a failure named in backticks":
         e("; recovers (2), (b)", "; recovers (2), (b), `not_saved`")
         write(os.path.join(root, T), read(os.path.join(root, T)) + f"- `not_saved`: recovered by {PHOTO}\n")
-    if how == "grouped task at 750":
-        e("Lines: about 290", "Lines: about 750")
-    if how == "grouped task over 750":
-        e("Lines: about 290", "Lines: about 800")
+    if how == "grouped task at 400":
+        e("Lines: about 290", "Lines: about 400")
+    if how == "grouped task over 400":
+        e("Lines: about 290", "Lines: about 450")
     if how == "grouped scenarios out of story order":
         e(T5_HEAD, "### T5: 02-2, 02-1: see what's in the box\n")
     if how == "grouped scenarios of two stories":
@@ -266,8 +295,8 @@ def brk(root, how):
 
 ROWS = [  # (how, the kinds that must fail and no other)
     (None, set()),
-    ("grouped task at 750", set()),
-    ("grouped task over 750", {"lines"}),
+    ("grouped task at 400", set()),
+    ("grouped task over 400", {"lines"}),
     ("grouped scenarios out of story order", {"tasks"}),
     ("grouped scenarios of two stories", {"tasks", "scenarios"}),
     ("grouped scenario without its behavior test", {"scenarios"}),
@@ -280,13 +309,14 @@ ROWS = [  # (how, the kinds that must fail and no other)
     ("components not in form", {"form"}),
     ("heading not in form", {"form", "tasks", "waits", "scenarios"}),
     ("lines not a number", {"lines"}),
-    ("lines over 750", {"lines"}),
-    ("lines at 750", set()),
-    ("limit: 900, no Limit", {"lines"}),
-    ("limit: 900, Limit 950 quoted", set()),
-    ("limit: 900, Limit 750", {"lines"}),
-    ("limit: 140, Limit 750", {"lines"}),
-    ("limit: 1000, Limit 950", {"lines"}),
+    ("lines over 400", {"lines"}),
+    ("lines at 400", set()),
+    ("lines at 0, no source: tests never counted", set()),
+    ("limit: 450, no Limit", {"lines"}),
+    ("limit: 450, Limit 500 quoted", set()),
+    ("limit: 450, Limit 400", {"lines"}),
+    ("limit: 140, Limit 400", {"lines"}),
+    ("limit: 550, Limit 500", {"lines"}),
     ("limit: Limit with no quoted words", {"lines"}),
     ("limit: Limit with no owner", {"lines"}),
     ("default with no reason", {"form"}),
@@ -338,6 +368,16 @@ ROWS = [  # (how, the kinds that must fail and no other)
     ("waits on a later task", {"waits"}),
     ("T1 waits", {"waits"}),
     ("task not building on T1", {"waits"}),
+    ("mock: right", set()),
+    ("mock: until a task that isn't there", {"mocks"}),
+    ("mock: until an earlier task", {"mocks"}),
+    ("mock: until the e2e task", {"mocks"}),
+    ("mock: the later task not removing it", {"mocks"}),
+    ("mock: the later task not waiting on it", {"mocks"}),
+    ("mock: the later task not naming the component", {"mocks"}),
+    ("mock: the mocking task not naming the component", {"mocks"}),
+    ("mock: removed with no mock", {"mocks"}),
+    ("mock: removed from another task", {"mocks"}),
     ("component not the tech design's", {"components"}),
     ("service not the tech design's", {"components"}),
     ("ruled out term", {"term"}),
@@ -443,6 +483,28 @@ class CheckTasks(unittest.TestCase):
                      "02-reading.feature"):
             with self.subTest(name=name):
                 self.assertIsNotNone(ct.ID_IN_NAME.search(name))
+
+    def test_mock_messages(self):
+        """Build ahead on a mock: each way the pair breaks says which task and what it lacks (the owner, December
+        12th, 2026: "flipping the order of T5 and 6, using mocking, and keeping behavior tests as defined")."""
+        name = "`routes` in `Items program`"
+        for how, want in (
+                ("mock: until a task that isn't there", f"mocks: T4 mocks {name} until T9, which is no scenario task "
+                                                        f"after it"),
+                ("mock: until the e2e task", f"mocks: T4 mocks {name} until T6, which is no scenario task after it"),
+                ("mock: the later task not removing it", f"mocks: T4 mocks {name} until T5, but T5's Builds doesn't "
+                                                         f"say ``; removes the mock of {name} from T4``"),
+                ("mock: the later task not waiting on it", f"mocks: T5 puts the real {name} in for T4's mock but "
+                                                           f"doesn't wait on T4"),
+                ("mock: the later task not naming the component", f"mocks: T5 puts the real {name} in for T4's mock "
+                                                                  f"but doesn't name it in Components"),
+                ("mock: the mocking task not naming the component", f"mocks: T4 mocks {name} but doesn't name it in "
+                                                                    f"Components"),
+                ("mock: removed with no mock", f"mocks: T5 removes the mock of {name} from T4, which mocks no such "
+                                               f"component until T5")):
+            with self.subTest(how=how):
+                fails = self.run_check(how)
+                self.assertTrue(any(f.startswith(want) for f in fails), want + "\n" + "\n".join(fails))
 
     def test_split_task(self):
         """A scenario split by the components it touches into parts passes; each way it can break fails with its own

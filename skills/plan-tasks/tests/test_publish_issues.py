@@ -88,7 +88,7 @@ class Publish(unittest.TestCase):
                          ("T2: 01-1, 01-2: add a found item", "Task", 1, ["story 01: Add a found item"]))
         for part in ("Add a found item taking what it is", "01-1: Given someone found \"Blue umbrella\"",
                      "Behavior tests:\n- `01-1` in `web/features/add-a-found-item.feature`: 01-1\n- `01-2` in "
-                     "`web/features/add-a-found-item.feature`: 01-2", "`items` in `Items program`", "about 290 lines",
+                     "`web/features/add-a-found-item.feature`: 01-2", "`items` in `Items program`", "about 290 source lines, tests not counted",
                      f"Waits on: #{by['T1']['number']}", "<!-- appz: m1 T2 -->"):
             self.assertIn(part, t2["body"])
         self.assertIn("Scenarios:\n- 01-1: ", t2["body"])  # a grouped task lists each scenario

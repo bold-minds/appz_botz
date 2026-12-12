@@ -51,14 +51,15 @@ class TestFinish(unittest.TestCase):
             "Pushed: no",
             "Tests: 2: 01-1, 01-2",
             "Units: 3: counts/, commands/, cmd/tally/",
-            "Lines: 351 changed, estimate about 250",
+            "Lines: 97 changed in source, estimate about 250",
             "Standard checks: passed on 050bbac79a87",
             "check-code.py: FAILS: 0",
             "Ready: yes"])
         report = read(os.path.join(self.dir, "case", "tasks", "T2", "report.md"))
         self.assertIn("\n## Built\nBranch: `task/m1-t2` from `milestone/m1` at `14f7344", report)
         self.assertIn("- `counts/counts.go`: +53 -0\n- `counts/counts_test.go`: +86 -0\n", report)
-        self.assertIn("Lines: 351 changed (+335 -16), less the standard's own files; estimate about 250\n", report)
+        self.assertIn("Lines: 97 changed in source (+91 -6), less tests, test data and mocks, the standard's own files "
+                      "and README.md; estimate about 250\n", report)
         code, again = self.finish(e)
         self.assertEqual(again, lines)
         self.assertEqual(read(os.path.join(self.dir, "case", "tasks", "T2", "report.md")), report,
@@ -69,14 +70,15 @@ class TestFinish(unittest.TestCase):
         lines = setup.revise(self.dir, e).splitlines()
         self.assertEqual(lines[3:], [
             "Pushed: yes", "Tests: 2: 01-1, 01-2", "Units: 3: counts/, commands/, cmd/tally/",
-            "Lines: 402 changed, estimate about 250; noted", f"Standard checks: passed on {lines[2].split()[1]}",
+            "Lines: 121 changed in source, estimate about 250", f"Standard checks: passed on {lines[2].split()[1]}",
             "Fixes: 2: line-101, chat-1, on 050bbac79a87", "check-code.py: FAILS: 0", "Ready: yes"])
 
     def test_the_foundation_leaves_out_the_standards_files(self):
         e = setup.right(os.path.join(CASES, "foundation-empty-repo"), self.dir, validate=False)
         code, lines = self.finish(e)
         self.assertEqual(code, 0, lines)
-        self.assertIn("Lines: 191 changed, estimate about 180", lines)  # README.md's 2 lines aren't counted
+        # source only: go.mod, go.sum, .gitignore and the code; README.md's 2 lines and the tests aren't counted
+        self.assertIn("Lines: 70 changed in source, estimate about 180", lines)
         self.assertIn("Tests: 1: foundation", lines)
         self.assertIn("Units: 2: commands/, cmd/tally/", lines)
 
@@ -88,7 +90,7 @@ class TestFinish(unittest.TestCase):
         code, lines = self.finish(e)
         self.assertEqual(code, 1)
         self.assertTrue(lines[0].startswith("FAIL check-code.py: red: `01-1`"), lines[0])
-        self.assertIn("Lines: 351 changed, estimate about 250; noted", lines)
+        self.assertIn("Lines: 97 changed in source, estimate about 250; noted", lines)
         self.assertEqual(lines[-2:], ["check-code.py: FAILS: 1", "Ready: no"])
 
     def test_a_question(self):
@@ -97,7 +99,7 @@ class TestFinish(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(lines[2:], [
             "Commit: none", "Pushed: no", "Tests: 2: 01-1, 01-2", "Units: none",
-            "Lines: 0 changed, estimate about 250", "Standard checks: not run",
+            "Lines: 0 changed in source, estimate about 250", "Standard checks: not run",
             "Q1: T2's behavior tests pass before any of its code: `commands` and `counts` on milestone/m1 already add "
             "and list the counts. Pick: Take T2 as built on milestone/m1, its two tests added in their own commit by "
             "the caller",
