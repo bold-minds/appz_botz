@@ -74,6 +74,20 @@ def commit_ids(repo, branch):
             "before": before}
 
 
+def source_lines(repo, branch):
+    """The lines a branch's one commit changes, as check-code.py counts them (its numstat, and its source() for the
+    source lines), read from the trial's repository, never written into a test: a fixture repo's trees make them, so a
+    change to a fixture changes them. files: {path: (added, removed)}, every changed file; added, removed and lines:
+    the source lines'."""
+    cc = load("check_code", os.path.join(SCRIPTS, "check-code.py"))
+    head = git(repo, "rev-parse", branch).strip()
+    std = cc.standard_files(cc.var(cc.show(repo, head, "Taskfile.yml"), "WEB_DIR", "web"))
+    rows = cc.numstat(repo, f"{head}^", head)
+    counted = [(a or 0, d or 0) for a, d, p in rows if cc.source(p, std)]
+    added, removed = sum(a for a, _ in counted), sum(d for _, d in counted)
+    return {"files": {p: (a, d) for a, d, p in rows}, "added": added, "removed": removed, "lines": added + removed}
+
+
 def frozen_validate(src, wt, out):
     """The frozen validate.txt src written to out, its HEAD line the worktree's commit, as validate.sh writes it."""
     with open(src, encoding="utf-8") as f:
