@@ -57,7 +57,7 @@ python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 -m unittest discover -s skills/write-code/tests -p 'test_*.py'   # repeat for each skills/*/tests
 ```
 
-All suites take about 10 minutes one after another. By suite: `scripts` 2 s, `design-api` 7 s, `write-requirements` 10 s, `plan-tasks` 12 s, `design-app` 18 s, `write-stories` 20 s, `design-system` 23 s, `plan-milestones` 28 s, `staff-review` 1 minute, `address-review` 2 minutes, `write-pr` 3 minutes, `write-code` 5 minutes. `write-code` installs a small web page with npm, so it needs Go, Node 22, `task` and the npm registry, and skips what it cannot find (`golangci-lint` too). CI (`.github/workflows/checks.yml`) runs `claude plugin validate --strict` and every suite on each push and pull request.
+All suites take about 10 minutes one after another. By suite: `scripts` 2 s, `design-api` 7 s, `write-requirements` 10 s, `plan-tasks` 12 s, `design-app` 18 s, `write-stories` 20 s, `design-system` 23 s, `plan-milestones` 28 s, `staff-review` 1 minute, `address-review` 2 minutes, `write-pr` 3 minutes, `write-code` 5 minutes. `write-code` installs a small web page with npm, so it needs Go, Node 22, `task` and the npm registry, and skips what it cannot find (`golangci-lint` too). CI (`.github/workflows/checks.yml`) runs `claude plugin validate --strict` and every suite, each suite in a job of its own side by side, on each pull request and each push to main.
 
 ## License
 

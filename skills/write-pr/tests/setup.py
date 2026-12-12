@@ -104,6 +104,11 @@ def run(cmd, cwd):
 
 
 def right(case_dir, trial):
+    """The case's right trial, built once a process and copied (write-code's setup.reuse)."""
+    return wc.reuse(("write-pr right", os.path.realpath(case_dir)), lambda d: build_right(case_dir, d), trial)
+
+
+def build_right(case_dir, trial):
     e = case(case_dir, trial)
     tr = Transcript()
     args = args_of(e)
