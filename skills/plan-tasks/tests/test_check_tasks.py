@@ -171,6 +171,10 @@ def brk(root, how):
         e(BOX_2, "`02-2` in `web/features/newest-first.feature`: 02-2")
     if how == "e2e test in a feature file":
         e("`web/e2e/journey-box.spec.ts`", "`web/features/journey-box.feature`")
+    if how == "feature file named for its scenario id":
+        e(DOWN_TEST, "`01-4` in `web/features/01-4-server-down.feature`: 01-4")
+    if how == "e2e file named for a task id":
+        e("`web/e2e/journey-box.spec.ts`", "`web/e2e/t6-journey-box.spec.ts`")
     if how == "e2e test named in two tasks":
         e("after the server was down, the same person adds an item without a photo", "an item added with its photo "
           "is the first thing In the box shows")
@@ -307,6 +311,8 @@ ROWS = [  # (how, the kinds that must fail and no other)
     ("feature file named by two tasks", {"tests"}),
     ("a task with two feature files", {"tests"}),
     ("e2e test in a feature file", {"tests"}),
+    ("feature file named for its scenario id", {"tests"}),
+    ("e2e file named for a task id", {"tests"}),
     ("a foundation test for no one", {"tests", "scenarios"}),
     ("red until, a form the contract dropped", {"form", "tests", "scenarios"}),
     ("e2e test named in two tasks", {"tests", "e2e"}),
@@ -418,6 +424,25 @@ class CheckTasks(unittest.TestCase):
         fails = self.run_check("behavior test named the old way")
         self.assertTrue(any("not a behavior test in the new form" in f and "`<path>.feature`" in f for f in fails),
                         "\n".join(fails))
+
+    def test_file_named_for_what_it_holds(self):
+        """A test file is named for what it holds, never for a story, scenario, task or milestone id: the owner,
+        reviewing a pull request, "We should not be naming files that reference point in time documentation." """
+        self.assertEqual(self.run_check(None), [])
+        for how, path in (("feature file named for its scenario id", "web/features/01-4-server-down.feature"),
+                          ("e2e file named for a task id", "web/e2e/t6-journey-box.spec.ts")):
+            with self.subTest(how=how):
+                self.assertEqual(self.run_check(how), [
+                    f"tests: `{path}` is named for an id of the stories or the plan: a test file is named for what "
+                    f"it holds, never for a story, scenario, task or milestone id"])
+        for name in ("topic-feeds.feature", "journeys-first-feed.spec.ts", "chaos-first-feed.spec.ts",
+                     "404-page.feature", "base64.feature", "foundation.feature"):
+            with self.subTest(name=name):
+                self.assertIsNone(ct.ID_IN_NAME.search(name))
+        for name in ("01-3-topic-feeds.feature", "topic-feeds-01-3.feature", "t4.spec.ts", "m1_flows.spec.ts",
+                     "02-reading.feature"):
+            with self.subTest(name=name):
+                self.assertIsNotNone(ct.ID_IN_NAME.search(name))
 
     def test_split_task(self):
         """A scenario split by the components it touches into parts passes; each way it can break fails with its own
