@@ -4,6 +4,7 @@ call; no network. On a copy of the revise case's folder (Found It's milestone 1,
 
 Run: python3 -m unittest discover -s <this folder> -p 'test_*.py'
 """
+import importlib.util
 import json
 import os
 import shutil
@@ -19,6 +20,10 @@ FAKE = os.path.join(HERE, "fake_gh.py")
 REVISE = os.path.join(HERE, "cases", "revise-found-it")
 ARGS = ["case/tasks", "case/plan", "1", "case/stories", "acme/found-it"]
 REPO = "https://github.com/acme/found-it"
+
+spec = importlib.util.spec_from_file_location("check_tasks", os.path.join(HERE, "..", "scripts", "check-tasks.py"))
+ct = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ct)
 
 
 def read(path):
@@ -95,14 +100,16 @@ class Publish(unittest.TestCase):
         self.assertIn("Scenarios:\n- 01-1: ", t2["body"])  # a grouped task lists each scenario
         self.assertIn("\n- 01-2: ", t2["body"])
         self.assertNotIn("Shares", t2["body"])
+        # what each task waits on, read from tasks.md by check-tasks' parser, never written in
+        waits = {x["id"]: x["waits"] for x in ct.parse(read(os.path.join(self.data, "tasks.md")))[0]["tasks"]}
+        t6_waits = ", ".join(f"#{by[w]['number']}" for w in waits["T6"])
         self.assertIn("E2E tests:", by["T6"]["body"])
-        self.assertIn(f"Waits on: #{by['T1']['number']}, #{by['T2']['number']}, #{by['T3']['number']}, "
-                      f"#{by['T4']['number']}, #{by['T5']['number']}", by["T6"]["body"])
+        self.assertIn(f"Waits on: {t6_waits}\n", by["T6"]["body"])
         self.assertIn("Waits on: nothing", by["T1"]["body"])
-        # GitHub's own "blocked by" for each Waits on: 0 + 1 + 2 + 2 + 3 + 5
+        # GitHub's own "blocked by" for each Waits on
         self.assertEqual(len(self.made("POST", f"/repos/acme/found-it/issues/{by['T6']['number']}/dependencies/"
-                                               "blocked_by")), 5)
-        self.assertEqual(sum(len(v) for v in s["deps"].values()), 13)
+                                               "blocked_by")), len(waits["T6"]))
+        self.assertEqual(sum(len(v) for v in s["deps"].values()), sum(len(w) for w in waits.values()))
         self.assertEqual(len(s["projects"]), 1)
         self.assertEqual(sorted(s["projects"][0]["items"]), sorted(i["node_id"] for i in s["issues"]))
         self.assertEqual(s["projects"][0]["title"], "Found It")

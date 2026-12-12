@@ -33,8 +33,9 @@ def text_of(*rel):
         return f.read()
 
 
-def checks(files, *steps):
-    """The standard's checks.sh run with the steps given on a scratch git repo holding files ({path: text})."""
+def checks(files, *steps, env=None):
+    """The standard's checks.sh run with the steps given on a scratch git repo holding files ({path: text}), its
+    settings (COVERAGE_MIN and the rest) from env over the environment's."""
     with tempfile.TemporaryDirectory() as tmp:
         for rel, text in files.items():
             os.makedirs(os.path.dirname(os.path.join(tmp, rel)) or tmp, exist_ok=True)
@@ -43,24 +44,40 @@ def checks(files, *steps):
         os.makedirs(os.path.join(tmp, "scripts"))
         shutil.copy(CHECKS, os.path.join(tmp, "scripts", "checks.sh"))
         subprocess.run(["git", "init", "-q"], cwd=tmp, check=True)
-        p = subprocess.run(["bash", "scripts/checks.sh", *steps], cwd=tmp, capture_output=True, text=True)
+        p = subprocess.run(["bash", "scripts/checks.sh", *steps], cwd=tmp, capture_output=True, text=True,
+                           env={**os.environ, **(env or {})})
         return p.returncode, p.stdout
+
+
+# the minimum passed to checks.sh, not its default; CALC's coverage: CALC_TEST runs 2 of its 3 statements (a ≤ 100)
+COVERAGE_MIN = 75
+CALC_COVERAGE = f"{100 * 2 / 3:.1f}%"
 
 
 class Coverage(unittest.TestCase):
     def test_failure_below_the_minimum(self):
-        code, out = checks({"go.mod": GO_MOD, "calc/calc.go": CALC, "calc/calc_test.go": CALC_TEST}, "coverage")
+        code, out = checks({"go.mod": GO_MOD, "calc/calc.go": CALC, "calc/calc_test.go": CALC_TEST}, "coverage",
+                           env={"COVERAGE_MIN": str(COVERAGE_MIN)})
         self.assertEqual(code, 1, out)
-        self.assertIn("Go coverage 66.7% is below 80%. The least-covered functions:", out)
+        self.assertIn(f"Go coverage {CALC_COVERAGE} is below {COVERAGE_MIN}%. The least-covered functions:", out)
 
     def test_steps_run_side_by_side_print_whole_in_the_order_asked(self):
-        code, out = checks({"go.mod": GO_MOD, "calc/calc.go": CALC, "calc/calc_test.go": CALC_TEST}, "coverage", "build")
+        # Arrange: a Go module, no site; coverage fails (CALC is below the minimum), build's Go checks pass, and each
+        # step's site part skips (no web/package.json)
+        steps = ("coverage", "build")
+        passing = ["go: build", "go: go.mod tidy"]
+        failing = [f"go: coverage ≥ {COVERAGE_MIN}%"]
+        # Act
+        code, out = checks({"go.mod": GO_MOD, "calc/calc.go": CALC, "calc/calc_test.go": CALC_TEST}, *steps,
+                           env={"COVERAGE_MIN": str(COVERAGE_MIN)})
+        # Assert
         self.assertEqual(code, 1, out)
         coverage, build = out.split("▶ coverage", 1)[1].split("▶ build", 1)
-        self.assertIn("❌ go: coverage ≥ 80%", coverage)
-        self.assertIn("Go coverage 66.7% is below 80%", coverage)
-        self.assertIn("✅ go: build", build)
-        for want in ("✅ Passed:   2", "❌ Failed:   1", "⏭️  Skipped:  2", "❌ go: coverage ≥ 80% (task coverage)"):
+        self.assertIn(f"❌ {failing[0]}", coverage)
+        self.assertIn(f"Go coverage {CALC_COVERAGE} is below {COVERAGE_MIN}%", coverage)
+        for want in [f"✅ {c}" for c in passing] + [
+                f"✅ Passed:   {len(passing)}", f"❌ Failed:   {len(failing)}", f"⏭️  Skipped:  {len(steps)}",
+                f"❌ {failing[0]} (task coverage)"]:
             self.assertIn(want, build)
 
 

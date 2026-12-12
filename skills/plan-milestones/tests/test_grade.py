@@ -26,8 +26,6 @@ SYSTEM_FINISH = os.path.join(SKILLS, "design-system", "scripts", "finish.py")
 # the Feedling dry run: write-stories' Feedling design and requirements, and design-system's Feedling tech design
 FEEDLING_CASE = os.path.join(SKILLS, "write-stories", "tests", "fixtures", "feedling", "case")
 FEEDLING_SYSTEM = os.path.join(SKILLS, "design-system", "tests", "fixtures", "feedling", "data")
-# the tech design's two last questions, answered as the owner answered them (December 8th, 2026)
-FEEDLING_SYSTEM_CALLS = "Q5: pick\nQ6: pick\n"
 FEEDLING = os.path.join(HERE, "fixtures", "feedling", "data")
 # the Feedling plan as written by hand before this contract (December 7th, 2026): the grader must flag it
 FEEDLING_BEFORE = os.path.join(HERE, "fixtures", "feedling", "before-new-form", "milestones.md")
@@ -260,14 +258,18 @@ def found_carry(root, brk):
 def feedling(root, brk):
     """The case: write-stories' Feedling design (its two later what-stands answers left out of said.md, as
     design-system's dry run leaves them: they draw nothing, and that fixture keeps no calls.md to carry the approval)
-    and requirements, and design-system's Feedling tech design with its last two questions answered."""
+    and requirements, and design-system's Feedling tech design with its open questions answered."""
     cdir = os.path.join(root, "case-feedling")
     shutil.copytree(os.path.join(FEEDLING_CASE, "design", "round-3"), os.path.join(cdir, "case", "design", "round-1"))
     shutil.copytree(FEEDLING_SYSTEM, os.path.join(cdir, "case", "system", "data"))
     said = "".join(l for l in read(os.path.join(FEEDLING_CASE, "design", "said.md")).splitlines(keepends=True)
                    if "Q8 picked" not in l and "Q9 picked" not in l)
     d = dec.parse(read(os.path.join(FEEDLING_SYSTEM, "decisions.md")))
-    dec.apply(d, FEEDLING_SYSTEM_CALLS, "December 8th, 2026")
+    # the tech design's questions still open, each answered with its pick, as the owner answered them (December 8th,
+    # 2026): read from that fixture's decisions.md, never written in
+    calls = "".join(f"{q['id']}: pick\n" for q in d["questions"] if q.get("Status") == "open")
+    assert calls, "design-system's Feedling decisions.md has no open question"
+    dec.apply(d, calls, "December 8th, 2026")
     write(cdir, {"case/design/said.md": said,
                  "case/requirements/data/requirements.md": read(os.path.join(FEEDLING_CASE, "requirements", "data",
                                                                              "requirements.md")),

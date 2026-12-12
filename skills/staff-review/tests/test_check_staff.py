@@ -28,6 +28,8 @@ class Trial:
         self.review = os.path.join(self.t2, "review-1", "review.md")
         self.findings = os.path.join(self.t2, "staff", "findings.md")
         self.repo = os.path.join(self.dir, "case", "repo")
+        ids = setup.wc.commit_ids(self.repo, "task/m1-t2")
+        self.pushed, self.head = ids["before"], ids["head"]  # the reviewed commit, and the revise's amend of it
         self.saved = os.path.join(self.dir, "saved")
         shutil.copytree(self.tasks, os.path.join(self.saved, "tasks"))
         shutil.copy(os.path.join(self.dir, "state.json"), os.path.join(self.saved, "state.json"))
@@ -110,7 +112,7 @@ def breaks(t):
         ("an upstream gap asked with no pick", lambda: t.swap(t.review, " Pick: yes", " yes"), {"round"},
          "round: ask: `staff-2`"),
         ("fixes, and the head not moved",
-         lambda: setup.git(t.repo, "push", "-q", "--force", "origin", "3fb4f3ea1ce0:refs/heads/task/m1-t2"),
+         lambda: setup.git(t.repo, "push", "-q", "--force", "origin", f"{t.pushed}:refs/heads/task/m1-t2"),
          {"head", "round"}, "head: 2 findings are fixes"),
         ("the description without the staff line", lambda: t.gh(lambda s: s["pulls"][0].update(
             body=s["pulls"][0]["body"].replace("Staff review: 4 findings", "Staff review: 3 findings"))),
@@ -124,7 +126,7 @@ def breaks(t):
             x for x in s["events"] if x["event"] != "review_requested"])), {"ready"}, "ready: dana's review"),
         ("the owner asked before the round's fixes", lambda: t.gh(lambda s: [
             x.update(created_at="2026-12-11T10:30:00Z") for x in s["events"] if x["event"] == "review_requested"]),
-         {"order"}, "order: the owner was asked before d66fcbb007a0"),
+         {"order"}, f"order: the owner was asked before {t.head[:12]}"),
     ]
 
 
