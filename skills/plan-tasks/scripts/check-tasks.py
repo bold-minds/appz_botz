@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Check plan-tasks' output: data/tasks.md in the contract's form, the milestone cut into a foundation first and then one
-task per scenario (or neighbouring scenarios of one story together, about 600 lines, 750 at most), each task, and each part of a split
+task per scenario (or neighbouring scenarios of one story together, about 300 source lines, 400 at most), each task, and each part of a split
 one, writing a behavior test of its own, then the e2e task(s) written last: the milestone's flows as focused,
 non-overlapping journeys (a few scenarios in the order a person does them), a recovery journey for each failure, every
 failure the tech design's arrows name in Failures, chaos tests only for named failures,
 waiting on every scenario task; each
-about 600 lines aimed at and 750 at most, waiting only on the tasks before it, touching only components the tech design has; nothing
+about 300 source lines aimed at and 400 at most, tests never counted, waiting only on the tasks before it, touching only components the tech design has; nothing
 resting on what no longer stands.
 
 Usage: python3 check-tasks.py <folder> <plan folder> <N> <stories folder> <system folder> <requirements folder> <round>
@@ -62,9 +62,10 @@ Fails, each FAIL line starting with its kind:
                 point that isn't among its steps; two e2e tests with a scenario as the point of both; a failure listed
                 with no recovery journey that `recovers` it, or with a question that isn't in decisions.md; a journey
                 recovering a failure the list lacks; a chaos test for a failure Failures doesn't list;
-  - lines:      an estimate not a whole number from 1 to 750, unless the task has a `Limit:` line (the owner's own
-                words lifting the pull request line limit for that task) at least as big as the estimate; a Limit
-                line not in its form (a number of lines, the owner, quoted words) or not above 750;
+  - lines:      an estimate, of source lines (SKILL.md's `Lines:` says which count: never a test's), not a whole
+                number from 0 to 400, unless the task has a `Limit:` line (the owner's own words lifting the pull
+                request line limit for that task) at least as big as the estimate; a Limit line not in its form (a
+                number of lines, the owner, quoted words) or not above 400;
   - waits:      a task waiting on a task that isn't one or isn't before it, T1 waiting on any, a task that doesn't
                 build on T1 (waiting on it or on a task that does), a split part not waiting on the part before it,
                 an e2e task not waiting on every scenario task;
@@ -119,10 +120,11 @@ SCEN = re.compile(r"^\d+-\d+$")
 ID_IN_NAME = re.compile(r"(?:^|[-_.])(?:\d{2}(?:-\d+)?|[tm]\d+)(?=[-_.]|$)", re.I)
 FIELDS =("Builds", "Behavior tests", "E2E tests", "Chaos tests", "Components", "Lines", "Limit", "Waits on")
 OPTIONAL = ("Behavior tests", "E2E tests", "Chaos tests", "Limit")  # a task has the ones its kind has (check_tests)
-# the owner, December 8th, 2026: "300 seems really small but a good place to start experiementing"; December 10th, 2026,
-# a 746-line task reviewed: "size seems fine to me", and "go" to about 600 a task, 750 at most
-MAX_LINES = 750  # the most a pull request holds
-MIN_LIMIT = 751  # a Limit line only ever lifts MAX_LINES, so it is above it
+# source lines only, tests never counted: the owner, December 12th, 2026, "we should not be altering tests just to fit a
+# made up size limit", and "Yes, we want to limit PR size based on source code"; about 300 a task, 400 at most, the
+# source half of December 10th, 2026's about 600 and 750, tests included, which this replaces
+MAX_LINES = 400  # the most source lines a pull request holds
+MIN_LIMIT = 401  # a Limit line only ever lifts MAX_LINES, so it is above it
 # `Limit: <n> lines (<where>, <date>, owner) "<the owner's words>"`
 LIMIT_LINE = re.compile(r'(\d+) lines \((\S[^()]*?), owner\) "(\S.*)"')
 OWNER_LINE = re.compile(r'^- \((.+), owner\) "(.+)"\s*$')
@@ -664,16 +666,16 @@ def check_failures(t, arrows):
 
 
 def check_lines(t):
-    """An estimate is 1 to MAX_LINES; past it only with the owner's Limit line, at least as big (its own form is
-    checked in parse)."""
+    """An estimate of source lines is 0 to MAX_LINES (an e2e task changes app code only for a bug a journey finds, so
+    it is most often 0); past it only with the owner's Limit line, at least as big (its form is checked in parse)."""
     out = []
     for x in t["tasks"]:
         n, lim = x["lines"], x.get("limit")
-        if n is None or 1 <= n <= (lim if lim is not None and lim >= MIN_LIMIT else MAX_LINES):
+        if n is None or 0 <= n <= (lim if lim is not None and lim >= MIN_LIMIT else MAX_LINES):
             continue
-        out.append(f"lines: {x['id']} is about {n} lines: each task is {MAX_LINES} at most, tests included, "
-                   f"unless the owner's words lift it: `Limit: <n> lines (<where>, <date>, owner) \"<their words>\"` "
-                   f"with <n> at least {n}")
+        out.append(f"lines: {x['id']} is about {n} lines: each task is {MAX_LINES} source lines at most, tests never "
+                   f"counted or cut to fit, unless the owner's words lift it: `Limit: <n> lines (<where>, <date>, "
+                   f"owner) \"<their words>\"` with <n> at least {n}")
     return out
 
 

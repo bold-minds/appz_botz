@@ -103,12 +103,12 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
 <main class="col">
   <h2 id="order">The order</h2>
   <p class="sub">The setup comes first, then one task for each scenario, or a few neighbouring scenarios of one story together, in story order. Each builds on the ones before it.</p>
-  <ol class="order"><li class="foundation"><a class="tid" href="#t1">T1</a><span class="on">The app installs, starts and opens at its address</span><span class="ids"></span><span class="ln">about 150 lines</span></li><li class="scenario"><a class="tid" href="#t2">T2</a><span class="on">Add a found item</span><span class="ids">01-1, 01-2</span><span class="ln">about 290 lines</span></li><li class="scenario"><a class="tid" href="#t3">T3</a><span class="on">Items kept on the office&#x27;s server</span><span class="ids">01-3</span><span class="ln">about 140 lines</span></li><li class="scenario"><a class="tid" href="#t4">T4</a><span class="on">The board can&#x27;t reach the server</span><span class="ids">01-4</span><span class="ln">about 110 lines</span></li><li class="scenario"><a class="tid" href="#t5">T5</a><span class="on">See what&#x27;s in the box</span><span class="ids">02-1, 02-2</span><span class="ln">about 170 lines</span></li><li class="e2e"><a class="tid" href="#t6">T6</a><span class="on">Add and see</span><span class="ids"></span><span class="ln">about 120 lines</span></li></ol>
+  <ol class="order"><li class="foundation"><a class="tid" href="#t1">T1</a><span class="on">The app installs, starts and opens at its address</span><span class="ids"></span><span class="ln">about 150 source lines</span></li><li class="scenario"><a class="tid" href="#t2">T2</a><span class="on">Add a found item</span><span class="ids">01-1, 01-2</span><span class="ln">about 290 source lines</span></li><li class="scenario"><a class="tid" href="#t3">T3</a><span class="on">Items kept on the office&#x27;s server</span><span class="ids">01-3</span><span class="ln">about 140 source lines</span></li><li class="scenario"><a class="tid" href="#t4">T4</a><span class="on">The board can&#x27;t reach the server</span><span class="ids">01-4</span><span class="ln">about 110 source lines</span></li><li class="scenario"><a class="tid" href="#t5">T5</a><span class="on">See what&#x27;s in the box</span><span class="ids">02-1, 02-2</span><span class="ln">about 170 source lines</span></li><li class="e2e"><a class="tid" href="#t6">T6</a><span class="on">Add and see</span><span class="ids"></span><span class="ln">about 120 source lines</span></li></ol>
   <h2 id="tasks">Each task</h2>
-  <p class="sub">What it builds, the behavior tests that show it works, the components it touches and about how many lines it changes with its tests.</p>
+  <p class="sub">What it builds, the behavior tests that show it works, the components it touches and about how many lines of source it changes (its tests never count).</p>
   <ol class="tasks">
 <li class="task foundation" id="t1">
-  <p class="tag"><span class="pill">T1</span>Setup<span class="ln">about 150 lines</span></p>
+  <p class="tag"><span class="pill">T1</span>Setup<span class="ln">about 150 source lines</span></p>
   <h3>The app installs, starts and opens at its address</h3>
   <p class="builds">The items program installs as one Go program on the office&#x27;s small server, serves the board&#x27;s page and starts on a temporary folder; the browser tests are set up on a phone-sized headless browser; one behavior test passes, the board opening at its address</p>
   <h4>What it proves</h4>
@@ -120,7 +120,7 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <dl class="wb"><div><dt>Waits on</dt><dd><span class="none">nothing</span></dd></div></dl>
 </li>
 <li class="task scenario" id="t2">
-  <p class="tag"><span class="pill">T2</span>Scenarios<span class="ln">about 290 lines</span></p>
+  <p class="tag"><span class="pill">T2</span>Scenarios<span class="ln">about 290 source lines</span></p>
   <h3>Add a found item</h3>
   <p class="builds">Add a found item taking what it is, where it was found and a photo if there is one, sent by the items client to the routes and kept by items; In the box showing what was added</p>
   <h4>What it proves</h4>
@@ -132,7 +132,7 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a></dd></div></dl>
 </li>
 <li class="task scenario" id="t3">
-  <p class="tag"><span class="pill">T3</span>Scenario<span class="ln">about 140 lines</span></p>
+  <p class="tag"><span class="pill">T3</span>Scenario<span class="ln">about 140 source lines</span></p>
   <h3>Items kept on the office&#x27;s server</h3>
   <p class="builds">Every item and its photo kept in one SQLite file with the photos as files beside it, so another phone sees them</p>
   <h4>What it proves</h4>
@@ -144,7 +144,7 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a><a class="tid" href="#t2">T2</a></dd></div></dl>
 </li>
 <li class="task scenario" id="t4">
-  <p class="tag"><span class="pill">T4</span>Scenario<span class="ln">about 110 lines</span></p>
+  <p class="tag"><span class="pill">T4</span>Scenario<span class="ln">about 110 source lines</span></p>
   <h3>The board can&#x27;t reach the server</h3>
   <p class="builds">The board saying it can&#x27;t reach the office&#x27;s server and keeping what was typed, so it can be added again</p>
   <h4>What it proves</h4>
@@ -156,7 +156,7 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a><a class="tid" href="#t2">T2</a></dd></div></dl>
 </li>
 <li class="task scenario" id="t5">
-  <p class="tag"><span class="pill">T5</span>Scenarios<span class="ln">about 170 lines</span></p>
+  <p class="tag"><span class="pill">T5</span>Scenarios<span class="ln">about 170 source lines</span></p>
   <h3>See what&#x27;s in the box</h3>
   <p class="builds">In the box showing each item with what it is and where it was found, the newest first</p>
   <h4>What it proves</h4>
@@ -168,7 +168,7 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <dl class="wb"><div><dt>Waits on</dt><dd><a class="tid" href="#t1">T1</a><a class="tid" href="#t2">T2</a><a class="tid" href="#t3">T3</a></dd></div></dl>
 </li>
 <li class="task e2e" id="t6">
-  <p class="tag"><span class="pill">T6</span>Last stage<span class="ln">about 120 lines</span></p>
+  <p class="tag"><span class="pill">T6</span>Last stage<span class="ln">about 120 source lines</span></p>
   <h3>Add and see</h3>
   <p class="builds">The add-and-see journeys, written last once every scenario works: an item added with its photo at the top of In the box, and adding again after the server was down</p>
   <h4>What it proves</h4>

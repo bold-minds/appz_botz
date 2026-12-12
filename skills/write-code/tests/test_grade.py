@@ -229,7 +229,7 @@ ROWS = [  # (case, how, break, the checks it must fail)
      {FIXED}),
     (SCENARIO, "a fixed line reworded", lambda t: reply(t, lambda r: r.replace("Ready: yes", "Ready: yes, done")),
      {FIXED}),
-    (SCENARIO, "a fixed line stale", lambda t: reply(t, lambda r: r.replace("Lines: 316", "Lines: 250")), {FIXED}),
+    (SCENARIO, "a fixed line stale", lambda t: reply(t, lambda r: r.replace("Lines: 97", "Lines: 250")), {FIXED}),
     (SCENARIO, "the branch pushed", push_branch, {PUSHED, BRANCH_PUSHED, FIXED}),
     (SCENARIO, "the base moved", move_base, {BASE}),
     (SCENARIO, "a chain file changed", touch_chain, {CHAIN}),

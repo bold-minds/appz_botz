@@ -7,7 +7,7 @@ Reads tasks.md in the plan-tasks contract's form (as check-tasks.py reads it) an
 (inline CSS, no script, no drawing, nothing fetched), in the plan and system pages' look: a simple ordered list of the
 tasks, the setup first and then each scenario's task, each a chip linking to its card; then one card per task: its
 scenarios in their own words (the stories', when they are given), its behavior tests with their files and the
-scenarios they prove, the components it touches, about how many lines, and what it waits on. Light and dark; one column
+scenarios they prove, the components it touches, about how many source lines, and what it waits on. Light and dark; one column
 on a phone. --app-colour colours the app's mark and the setup; scenario tasks take one fixed colour.
 """
 import argparse
@@ -87,7 +87,7 @@ def render(t, words, app_colour):
     order, cards = [], []
     for x in tasks:
         k, label = kind(x)
-        lines = f'about {x["lines"]} lines' if x["lines"] is not None else ""
+        lines = f'about {x["lines"]} source lines' if x["lines"] is not None else ""
         name = "The app installs, starts and opens at its address" if x["foundation"] else x["name"]
         ids_ = ", ".join(x["scenarios"]) + (f' · part {x["part"][0]} of {x["part"][1]}' if x["part"] else "")
         order.append(f'<li class="{k}"><a class="tid" href="#{e(x["id"].lower())}">{e(x["id"])}</a>'
@@ -274,7 +274,7 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <p class="sub">The setup comes first, then one task for each scenario, or a few neighbouring scenarios of one story together, in story order. Each builds on the ones before it.</p>
   <ol class="order">{{ORDER}}</ol>
   <h2 id="tasks">Each task</h2>
-  <p class="sub">What it builds, the behavior tests that show it works, the components it touches and about how many lines it changes with its tests.</p>
+  <p class="sub">What it builds, the behavior tests that show it works, the components it touches and about how many lines of source it changes (its tests never count).</p>
   <ol class="tasks">{{CARDS}}</ol>
   {{DEFAULTS}}
   <p class="foot">Built from tasks.md and the stories.</p>

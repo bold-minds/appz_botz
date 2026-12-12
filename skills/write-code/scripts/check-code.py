@@ -74,10 +74,10 @@ Fails, each FAIL line starting with its kind:
               standard's need no listing; a library not named is allowed when listed: the owner, December 10th, 2026,
               wants the builder to lean on popular libraries, not hand-write); an `own code` line with no
               `said: "<words>"` of the owner's (December 11th, 2026: own code is the owner's call, never the builder's);
-  - lines:    the changed lines, less the standard's own files, what install.sh writes and README.md, tests included, past
-              MAX_LINES (750, the most a pull request holds), note or not, or the task's own `Limit:` in tasks.md
-              (the owner's words lifting it for that task only; plan-tasks' check holds its form); past 1.5 times
-              the estimate with no `## Note`;
+  - lines:    the changed source lines (source(): every changed file but tests, test data and mocks, the standard's
+              own files, what install.sh writes and README.md), past MAX_LINES (400, the most a pull request
+              holds), note or not, or the task's own `Limit:` in tasks.md (the owner's words lifting it for that
+              task only; plan-tasks' check holds its form); past 1.5 times the estimate with no `## Note`;
   - standard: no Taskfile.yml with `validate`, or no scripts/checks.sh, at the commit; `FILL-ME` left in a standard
               file; a Makefile; validate.txt missing, run on another commit, on a tree not clean, or not passing;
   - fixes:    revising (T<n>/fixes.md is there): fixes.md not `# Fixes: M<N> T<n>, on <sha>` then lines
@@ -154,11 +154,12 @@ FIX_TEST = re.compile(r"^  Test: (?:`([^`]+)`|none: (\S.*))$")
 STEP = re.compile(r"^\s*(Given|When|Then|And|But)\s+\S")
 GO_REQUIRE = re.compile(r"^\s*(?:require\s+)?([a-z0-9.\-]+\.[a-z]{2,}/\S+)\s+v\S+\s*(//.*)?$")
 MAIN_CALL_LINES = 3  # the most lines of main()'s body that unit tests may leave: the call that starts the program
-# the owner, December 8th, 2026: "300 seems really small but a good place to start experiementing"; December 10th, 2026,
-# after a 746-line task was reviewed ("size seems fine to me"): "go" to about 600 a task, 750 at most. It replaces
-# November 19th, 2026's "Keep PRs under 400 lines of changes, tests included".
-MAX_LINES = 750
+# source lines only, tests never counted: the owner, December 12th, 2026, "we should not be altering tests just to fit a
+# made up size limit", and "Yes, we want to limit PR size based on source code". 400 is the source half of December
+# 10th, 2026's 750, tests included, which this replaces.
+MAX_LINES = 400
 NOT_COUNTED = {"README.md"}  # prose the readme guide sizes, not code to trace: the owner, December 10th, 2026, "yes"
+TEST_DATA = re.compile(r"(^|/)testdata/")  # test data and mocks (testdata/mocks/, the mock server's files)
 TIMEOUT = 600
 
 
@@ -397,6 +398,13 @@ def numstat(repo, a, b):
             rows.append((None if parts[0] == "-" else int(parts[0]), None if parts[1] == "-" else int(parts[1]),
                          parts[2]))
     return rows
+
+
+def source(path, std):
+    """Whether a changed path's lines count against MAX_LINES, as SKILL.md's `## Out` defines source lines: never a
+    test (TEST_PATH: a `_test.go`, a `.feature` file and its steps, a `.test.ts` or `.spec.ts`, all under `tests/` or
+    `e2e/`), test data or a mock (TEST_DATA), the standard's own files or what install.sh writes (std), or README.md."""
+    return not (TEST_PATH.search(path) or TEST_DATA.search(path) or path in std or path in NOT_COUNTED)
 
 
 def parse_components(text):
@@ -993,16 +1001,17 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
                          f"{why[:60]}; our own code for a need is the owner's call: ask, naming the widely used "
                          f"candidates with a pick")
     # lines
-    lines = sum((a or 0) + (d or 0) for a, d, p in rows if p not in std and p not in NOT_COUNTED)
+    lines = sum((a or 0) + (d or 0) for a, d, p in rows if source(p, std))
     est = task["lines"]
     cap = task.get("limit") or MAX_LINES  # the owner's words in tasks.md's `Limit:` line lift it for this task only
     if lines > cap:
-        fails.append(f"lines: {lines} lines changed, tests included, past the {cap} "
+        fails.append(f"lines: {lines} source lines changed, past the {cap} "
                      + ("the owner's `Limit:` in tasks.md allows this task" if cap != MAX_LINES
-                        else "a pull request holds") + ": cut the change, or the task is split in plan-tasks")
+                        else "a pull request holds") + ": build nothing more and ask, a split of the task or a "
+                     "`Limit:` in the owner's words as the pick; never cut, merge or thin a test to fit")
     if est and lines > 1.5 * est and not r["note"]:
-        fails.append(f"lines: {lines} lines changed, past 1.5 times the estimate of about {est}, and no ## Note says "
-                     f"why")
+        fails.append(f"lines: {lines} source lines changed, past 1.5 times the estimate of about {est}, and no ## Note "
+                     f"says why")
     # standard
     if taskfile is None or not re.search(r"^  validate:", taskfile, re.M):
         fails.append("standard: no Taskfile.yml with `validate` at the commit: the foundation installs the standard "
