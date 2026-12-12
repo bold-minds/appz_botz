@@ -28,6 +28,8 @@ linters:
     - nakedret # every return names what it returns
     - noctx # an outside call carries a context, so it can time out
     - nolintlint # a nolint names its linter and says why
+    - paralleltest # every test and subtest calls t.Parallel(): the tests run side by side
+    - tparallel # t.Parallel() in a test and its subtests both, never one of the two
     - revive
     - staticcheck
     - tagliatelle # a JSON field's tag is snake_case

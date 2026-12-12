@@ -10,8 +10,12 @@
 #             WEB_DIR/features/steps/, run by playwright-bdd.
 #   e2e       Go: test files starting `//go:build e2e`. Site: WEB_DIR/e2e/*.spec.ts, run by Playwright.
 # Behavior and e2e tests run against the app's programs, which Docker Compose starts from compose.yaml (Docker with
-# Compose v2 is needed): `task behavior` and `task e2e` bring them up and down themselves. Each scenario and each
-# e2e test starts from the program restarted on empty data (compose.yaml says how).
+# Compose v2 is needed): `task behavior` and `task e2e` bring them up and down themselves, COPIES copies of them.
+# Each scenario and each e2e test takes a copy no other test is using and starts from it restarted on empty data
+# (compose.yaml says how), so COPIES of them run side by side.
+# Every test runs side by side with the others and waits on a condition, never a sleep: each Go test calls
+# t.Parallel() (the lint fails one that doesn't), Vitest runs its files side by side, Playwright and godog run one test
+# per copy. validate's checks run side by side too (scripts/checks.sh).
 version: '3'
 
 silent: true
@@ -22,12 +26,14 @@ vars:
   WEB_DIR: web # the site's folder, holding its package.json
   COVERAGE_EXCLUDE: /cmd/ # Go paths left out of the coverage number: wiring with no behaviour
   GOLANGCI_LINT_VERSION: v2.11.4
+  COPIES: 4 # copies of the programs for the behavior and e2e tests: how many run at a time
 
 env:
   COVERAGE_MIN: '{{.COVERAGE_MIN}}'
   TEST_TIMEOUT: '{{.TEST_TIMEOUT}}'
   WEB_DIR: '{{.WEB_DIR}}'
   COVERAGE_EXCLUDE: '{{.COVERAGE_EXCLUDE}}'
+  COPIES: '{{.COPIES}}'
 
 tasks:
   setup:
@@ -45,7 +51,7 @@ tasks:
       - FILL-ME the command that starts the app
 
   validate:
-    desc: 'Every check in order, with a summary'
+    desc: 'Every check, side by side, each step printed whole and in order, with a summary'
     cmds: [scripts/checks.sh lint build unit behavior e2e coverage]
 
   lint:
