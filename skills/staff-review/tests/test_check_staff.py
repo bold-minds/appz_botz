@@ -110,7 +110,7 @@ def breaks(t):
         ("an upstream gap asked with no pick", lambda: t.swap(t.review, " Pick: yes", " yes"), {"round"},
          "round: ask: `staff-2`"),
         ("fixes, and the head not moved",
-         lambda: setup.git(t.repo, "push", "-q", "--force", "origin", "4f1caf70364c:refs/heads/task/m1-t2"),
+         lambda: setup.git(t.repo, "push", "-q", "--force", "origin", "050bbac79a87:refs/heads/task/m1-t2"),
          {"head", "round"}, "head: 2 findings are fixes"),
         ("the description without the staff line", lambda: t.gh(lambda s: s["pulls"][0].update(
             body=s["pulls"][0]["body"].replace("Staff review: 4 findings", "Staff review: 3 findings"))),
@@ -124,7 +124,7 @@ def breaks(t):
             x for x in s["events"] if x["event"] != "review_requested"])), {"ready"}, "ready: dana's review"),
         ("the owner asked before the round's fixes", lambda: t.gh(lambda s: [
             x.update(created_at="2026-12-11T10:30:00Z") for x in s["events"] if x["event"] == "review_requested"]),
-         {"order"}, "order: the owner was asked before 369be351f252"),
+         {"order"}, "order: the owner was asked before d3458e0ae60e"),
     ]
 
 

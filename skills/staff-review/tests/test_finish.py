@@ -37,7 +37,7 @@ class Finish(unittest.TestCase):
             "Replies: 4 of 4 recorded", "Summary: Staff review: 4 findings, 2 fixed, 1 kept as is, 1 later.",
             "Ask: staff-2: The usage words now sit in a JSON file the commands embed. Should the tech design say where "
             "an app's words live? Pick: yes, in data files the code reads.",
-            "Head: 4f1caf70364c -> 369be351f252", "Draft: no", "Reviewer: none",
+            "Head: 050bbac79a87 -> d3458e0ae60e", "Draft: no", "Reviewer: none",
             "check-staff.py: FAILS: 0", "Ready: yes"])
         self.assertEqual(self.finish(), lines)
 
@@ -76,7 +76,7 @@ class Finish(unittest.TestCase):
         self.assertEqual(self.finish(d, e), [
             "PR: https://github.com/acme/tally/pull/40", "Findings: case/tasks/T2/staff/findings.md: nothing found",
             "Round: none (nothing found)", "Replies: 0 of 0 recorded", "Summary: Staff review: nothing found.",
-            "Ask: none", "Head: 4f1caf70364c, unchanged", "Draft: no", "Reviewer: none", "check-staff.py: FAILS: 0",
+            "Ask: none", "Head: 050bbac79a87, unchanged", "Draft: no", "Reviewer: none", "check-staff.py: FAILS: 0",
             "Ready: yes"])
 
 

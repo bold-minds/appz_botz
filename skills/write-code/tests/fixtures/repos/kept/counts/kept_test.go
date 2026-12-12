@@ -9,7 +9,8 @@ import (
 	"tally/counts"
 )
 
-func TestCountsAreKeptBetweenOpens(t *testing.T) {
+func Test_Open_Succeeds(t *testing.T) {
+	// Arrange
 	file := filepath.Join(t.TempDir(), "tally")
 	for range 2 {
 		c, err := counts.Open(file)
@@ -20,7 +21,9 @@ func TestCountsAreKeptBetweenOpens(t *testing.T) {
 			t.Fatalf("Add: %v", err)
 		}
 	}
+	// Act
 	c, err := counts.Open(file)
+	// Assert
 	if err != nil {
 		t.Fatalf("Open: %v", err)
 	}
@@ -31,28 +34,41 @@ func TestCountsAreKeptBetweenOpens(t *testing.T) {
 	}
 }
 
-func TestOpenRefusesAFileThatIsNotCounts(t *testing.T) {
+func Test_Open_WithNoCountsInTheFile_Fails(t *testing.T) {
+	// Arrange
 	file := filepath.Join(t.TempDir(), "tally")
 	if err := os.WriteFile(file, []byte("cup\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := counts.Open(file); err == nil {
+	// Act
+	_, err := counts.Open(file)
+	// Assert
+	if err == nil {
 		t.Fatal("Open of a file with a line that is no count = nil, want an error")
 	}
 }
 
-func TestOpenRefusesAFileItCannotRead(t *testing.T) {
-	if _, err := counts.Open(t.TempDir()); err == nil {
+func Test_Open_Fails(t *testing.T) {
+	// Arrange
+	folder := t.TempDir()
+	// Act
+	_, err := counts.Open(folder)
+	// Assert
+	if err == nil {
 		t.Fatal("Open of a folder = nil, want an error")
 	}
 }
 
-func TestAddSaysWhenTheFileCannotBeWritten(t *testing.T) {
+func Test_Counts_Add_WithNoFolder_Fails(t *testing.T) {
+	// Arrange
 	c, err := counts.Open(filepath.Join(t.TempDir(), "no", "such", "tally"))
 	if err != nil {
 		t.Fatalf("Open: %v", err)
 	}
-	if err = c.Add("cup"); err == nil {
+	// Act
+	err = c.Add("cup")
+	// Assert
+	if err == nil {
 		t.Fatal("Add into a folder that isn't there = nil, want an error")
 	}
 }

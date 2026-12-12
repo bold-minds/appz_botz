@@ -54,3 +54,54 @@ async function findOrder(id: string): Promise<Order> {
   return (await res.json()) as Order;
 }
 ```
+
+## Tests
+
+**R4. Test each function in a `describe("<Type>.<function>")` (`describe("<function>")` for one of a module's own) by one `test.for` table of the ways it succeeds, titled `"succeeds: $name"`, and one of the ways it fails, `"fails: $name"` (`"with <arrangement>, succeeds: $name"` when the Arrange differs), each case marking `// Arrange`, `// Act` and `// Assert`; never an `if` on the case.**
+Source: code.md, "Smallest number of tests possible (leverage table driven tests)", "I do want the comment of `// Arrange`, `// Act`, `// Assert` in each test because it makes it very easy to scan"
+Good:
+```ts
+import { describe, expect, test } from "vitest";
+import { Subscriptions } from "./subscriptions";
+
+describe("Subscriptions.add", () => {
+  test.for([
+    { name: "a new feed", url: "https://a.example/feed" },
+    { name: "a feed with spaces around it", url: " https://a.example/feed " },
+  ])("succeeds: $name", ({ url }) => {
+    // Arrange
+    const subs = new Subscriptions();
+
+    // Act
+    const got = subs.add(url);
+
+    // Assert
+    expect(got).toEqual({ ok: true, value: ["https://a.example/feed"] });
+  });
+
+  test.for([{ name: "not a web address", url: "feed" }])("fails: $name", ({ url }) => {
+    // Arrange
+    const subs = new Subscriptions();
+
+    // Act
+    const got = subs.add(url);
+
+    // Assert
+    expect(got).toEqual({ ok: false, error: "not_a_url" });
+  });
+});
+```
+Bad:
+```ts
+import { expect, test } from "vitest";
+import { Subscriptions } from "./subscriptions";
+
+test("add works", () => {
+  const subs = new Subscriptions();
+  for (const url of ["https://a.example/feed", "feed"]) {
+    const got = subs.add(url);
+    if (url === "feed") expect(got.ok).toBe(false);
+    else expect(got.ok).toBe(true);
+  }
+});
+```
