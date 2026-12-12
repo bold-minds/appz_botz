@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check write-code's work on one task: its branch and one commit in their own worktree, never pushed; a scenario
-task's behavior tests, each a Gherkin scenario named by its story scenario's id with its Given/When/Then word for word,
-written first and seen failing on their own check, then passing; the last stage's e2e task writes its e2e and chaos
+task's behavior tests, each a Gherkin scenario named as tasks.md names it with its story scenario's Given/When/Then
+word for word, written first and seen failing on their own check, then passing; the last stage's e2e task writes its e2e and chaos
 tests after the code exists (no Red), each passing on the commit; none is left red; every package or file of code
 the task adds or changes covered by unit tests that were red before its code and are green on the commit, at the
 standard's coverage minimum; nothing changed outside the components the task names, as its map in the tasks folder
@@ -38,8 +38,9 @@ Fails, each FAIL line starting with its kind:
   - pushed:   the branch with an upstream, or a remote branch holding its commit;
   - tests:    a behavior or e2e test the task names not in the report, named twice, or one it doesn't name there; one
               under the other's heading; a test not in its file at the commit by its exact name (a behavior test:
-              `Scenario: <name>` in its .feature file; Go: `func <name>(`; else quoted); a behavior test's steps not
-              its story scenario's Given, When and Then, word for word, each a line;
+              `Scenario: <name>` in its .feature file, the name as tasks.md gives it; Go: `func <name>(`; else
+              quoted); a behavior test's steps not its story scenario's Given, When and Then, word for word, each a
+              line;
   - red:      a behavior test's Red line without a failure naming it (an e2e or chaos test has none), or naming the folder or file that holds it (a test
               of code not there yet fails to build, naming no test); a Red line, or a run, that is a build, compile or
               install error (an npm or astro build failing, a `Cannot find module`, a web server that didn't start)
@@ -239,13 +240,10 @@ def inputs(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base
         _, task = the_task(ct, read(tasks_md), tid)
         if task is None:
             out.append(f"Missing: {given(tasks, 'data', 'tasks.md')}: a ### {tid}: task")
-        for b in (task or {}).get("behavior", []):  # a behavior test is a Gherkin scenario, named by its scenario
-            part = task["part"]
-            names = {b["for"]} | ({f"{b['for']}, part {part[0]} of {part[1]}"} if part and part[0] < part[1] else set())
-            if b["name"] not in names or not b["file"].endswith(".feature"):
+        for b in (task or {}).get("behavior", []):  # a behavior test is a Gherkin scenario, named as tasks.md names it
+            if not b["file"].endswith(".feature"):
                 out.append(f"Missing: {given(tasks, 'data', 'tasks.md')}: {tid}'s behavior test `{b['name']}` in "
-                           f"`{b['file']}`: a Gherkin scenario named by its scenario, `{b['for']}`, in a .feature "
-                           f"file; plan-tasks names it")
+                           f"`{b['file']}`: a Gherkin scenario in a .feature file; plan-tasks names it")
     if git(repo, "rev-parse", "--verify", "-q", f"refs/heads/{base}")[0] != 0:
         out.append(f"Missing: {given(repo)}: a git repository with the branch {base}")
     elif task is not None:
@@ -988,7 +986,8 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
     for b_ in task["behavior"]:  # a behavior test's steps are its story scenario's, word for word
         got = scenario_steps(show(repo, head, b_["file"]), b_["name"]) if b_["file"].endswith(".feature") else None
         # the foundation's scenario is no story's, and a part before the last proves only what it adds
-        want = story_steps(stories, b_["for"]) if b_["name"] == b_["for"] != "foundation" else None
+        early = task["part"] and task["part"][0] < task["part"][1]
+        want = story_steps(stories, b_["for"]) if b_["for"] != "foundation" and not early else None
         if got is not None and want is not None and got != want:
             fails.append(f"tests: `{b_['name']}`'s steps in `{b_['file']}` aren't its scenario's word for word, each a "
                          f"line: " + "; ".join(want))

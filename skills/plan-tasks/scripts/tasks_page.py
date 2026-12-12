@@ -103,8 +103,9 @@ def render(t, words, app_colour):
             proves = f'<ul class="proves">{rows}</ul>'
         tests = []
         for b in x["behavior"]:
-            # a behavior test is a Gherkin scenario named by its scenario id: the name says what it proves
-            what = '<span class="for sc">the app opens</span>' if b["for"] == "foundation" else ""
+            # a behavior test is a Gherkin scenario named in plain words for what it proves; the scenario it proves
+            # is its id, after the colon in tasks.md
+            what = f'<span class="for sc">{"the app opens" if b["for"] == "foundation" else e(b["for"])}</span>'
             tests.append(f'<li><code class="tn">{e(b["name"])}</code><p class="tf"><span class="file">{e(b["file"])}'
                          f'</span>{what}</p></li>')
         journeys = []

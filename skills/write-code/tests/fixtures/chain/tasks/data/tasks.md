@@ -5,7 +5,7 @@
 ### T1: foundation
 Builds: the tally command installs with go install and starts by its name; the behavior tests run the command built from the code; one behavior test passes, tally show running
 Behavior tests:
-- `foundation` in `features/foundation.feature`: foundation
+- `Tally runs show without an error` in `features/foundation.feature`: foundation
 Components: `commands` in `Tally`
 Lines: about 180
 Waits on: nothing
@@ -13,8 +13,8 @@ Waits on: nothing
 ### T2: 01-1, 01-2: add a thing and show the counts
 Builds: tally add counting one more of a thing, tally show listing each thing with its count, the most counted first
 Behavior tests:
-- `01-1` in `features/add-and-show.feature`: 01-1
-- `01-2` in `features/add-and-show.feature`: 01-2
+- `Adding a thing counts one more of it` in `features/add-and-show.feature`: 01-1
+- `Show lists the most counted first` in `features/add-and-show.feature`: 01-2
 Components: `commands` in `Tally`, `counts` in `Tally`
 Lines: about 250
 Waits on: T1
@@ -22,7 +22,7 @@ Waits on: T1
 ### T3: 01-3: counts kept between runs
 Builds: the counts kept in one file, so tally show still lists them the next time it is run
 Behavior tests:
-- `01-3` in `features/kept-between-runs.feature`: 01-3
+- `Counts are kept between runs` in `features/kept-between-runs.feature`: 01-3
 Components: `counts` in `Tally`
 Lines: about 90
 Waits on: T1, T2
