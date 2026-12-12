@@ -12,6 +12,7 @@ description: Address the owner's review of one task's pull request, and any revi
 - Optional, `--chat <file>`: feedback the owner gave in chat, one item a line, `- <Month> <day>, <year>, <where it applies: a path, the PR, or `thread <comment id>` when it answers a line comment's thread>: <the owner's words, as given>`.
 - Or, in place of `<skills repo>` and `--chat`, `--staff`: the round is `staff-review`'s findings, `<tasks folder>/T<n>/staff/findings.md`, which never go on the pull request. No skill is changed, so no skills repo is given.
 - The skills `write-code`, `write-pr`, `write-reference`, `plan-tasks` and `design-system`.
+- This session on Opus: a skill can't switch its own model, so whoever starts it starts it on Opus.
 
 ## Out
 The round, `<tasks folder>/T<n>/review-<r>/`:

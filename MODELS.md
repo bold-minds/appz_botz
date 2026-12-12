@@ -30,3 +30,12 @@ Override a run with `MODEL=<id> ./run.sh <results folder>`. A model is changed o
 | build-app | Sonnet | none | final round 125/126 with the old eight steps; one miss left |
 
 Haiku is claude-haiku-5-5. A candidate is ruled out by one failed assertion in any run.
+
+## Review skills
+
+`address-review` and `staff-review` have no `run.sh`. Their pick comes from one replay of a real review round, in each skill's `tests/RESULTS.md`; a skill can't switch its own model, so each names it in `## In` for whoever starts it.
+
+| Step | Pick | Smaller candidate tried | Result |
+|---|---|---|---|
+| address-review | Opus | Sonnet, high (3 runs) | ruled out on judgement, not checks: one run passed every check but picked a library over the platform's; two timed out |
+| staff-review | Opus; its reviewer subagent Opus, high | none of its own | address-review's replay |
