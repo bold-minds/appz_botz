@@ -136,6 +136,14 @@ def another_list_test(name):
             "\t\tt.Errorf(\"List() = %v, %v, want nothing\", got, err)\n\t}\n}\n"}
 
 
+def pad_to(t, lines):
+    """counts/counts.go grown in the commit until the commit changes `lines` source lines: the trial's own count,
+    measured as check-code.py counts it, never written in, so a change to the fixture's code moves the padding."""
+    more = lines - setup.source_lines(t.repo, "task/m1-t2")["lines"]
+    assert more > 0, f"the right trial already changes {lines - more} source lines, not fewer than {lines}"
+    t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// more\n" * more})
+
+
 def code_in_base(repo):
     setup.copy_tree(os.path.join(HERE, "fixtures", "repos", "added-early"), repo)
     setup.git(repo, "add", "-A")
@@ -278,30 +286,26 @@ def scenario_breaks(t):
          "scope: no T2/components.md in the tasks folder"),
         ("components.md in the repo: it isn't the task's", lambda: t.recommit({"components.md": read(t.map)}),
          {"scope"}, "scope: T2 changes `components.md`"),
-        # the trial's commit changes 351 lines, 97 of them source (the rest its tests); the estimate is about 250
-        ("past 1.5 times the estimate, no note",
-         lambda: t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// more\n" * 290}), {"lines"}, None),
+        # the estimate is about 250: past 1.5 times it is past 375; each row grows the commit to the source lines it
+        # names, by pad_to, which measures the trial's own count first
+        ("past 1.5 times the estimate, no note", lambda: pad_to(t, 387), {"lines"}, None),
         ("past 1.5 times the estimate, with a note, passing",
-         lambda: (t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// more\n" * 290}),
-                  t.swap(t.report, BUILT, "\n## Note\nThe comments explain the order.\n" + BUILT)), set(), None),
+         lambda: (pad_to(t, 387), t.swap(t.report, BUILT, "\n## Note\nThe comments explain the order.\n" + BUILT)),
+         set(), None),
         ("past 400 source lines, with a note, failing",
-         lambda: (t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// more\n" * 310}),
-                  t.swap(t.report, BUILT, "\n## Note\nThe comments explain the order.\n" + BUILT)), {"lines"}, None),
+         lambda: (pad_to(t, 407), t.swap(t.report, BUILT, "\n## Note\nThe comments explain the order.\n" + BUILT)),
+         {"lines"}, None),
         ("a 450-source-line commit, the task with no Limit, failing",
-         lambda: (t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// more\n" * 353}),
-                  t.swap(t.report, BUILT, "\n## Note\nThe comments explain the order.\n" + BUILT)), {"lines"},
-         "lines: 450 source lines changed, past the 400 a pull request holds"),
+         lambda: (pad_to(t, 450), t.swap(t.report, BUILT, "\n## Note\nThe comments explain the order.\n" + BUILT)),
+         {"lines"}, "lines: 450 source lines changed, past the 400 a pull request holds"),
         ("a 300-source-line commit, near its estimate, passing",
-         lambda: (t.retask("Lines: about 250", "Lines: about 300"),
-                  t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// more\n" * 203})), set(), None),
+         lambda: (t.retask("Lines: about 250", "Lines: about 300"), pad_to(t, 300)), set(), None),
         ("a 450-source-line commit, the task with a Limit of 500, passing",
          lambda: (t.retask("Lines: about 250", 'Lines: about 450\nLimit: 500 lines (chat, December 12th, 2026, owner) '
-                                               '"go"'),
-                  t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// more\n" * 353})), set(), None),
+                                               '"go"'), pad_to(t, 450)), set(), None),
         ("a 540-source-line commit, the task with a Limit of 500, failing",
          lambda: (t.retask("Lines: about 250", 'Lines: about 450\nLimit: 500 lines (chat, December 12th, 2026, owner) '
-                                               '"go"'),
-                  t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// more\n" * 443})), {"lines"},
+                                               '"go"'), pad_to(t, 540)), {"lines"},
          "lines: 540 source lines changed, past the 500 the owner's `Limit:` in tasks.md allows this task"),
         ("a README past 400 lines isn't counted: prose, not code to trace, passing",
          lambda: t.recommit({"README.md": t.wtfile("README.md") + "More about the app.\n" * 800}), set(), None),

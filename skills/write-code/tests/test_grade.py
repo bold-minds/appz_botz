@@ -189,6 +189,17 @@ def reply(trial, change):
         json.dump(r, f)
 
 
+def stale_lines(trial):
+    """The reply's Lines line a count off: the trial's own count read from its repository, never written in."""
+    n = setup.source_lines(os.path.join(trial, "case", "repo"), "task/m1-t2")["lines"]
+    old, new = f"Lines: {n} changed in source", f"Lines: {n + 1} changed in source"
+
+    def change(r):
+        assert old in r, r
+        return r.replace(old, new)
+    reply(trial, change)
+
+
 def push_branch(trial):
     setup.git(os.path.join(trial, "case", "repo-m1-t2"), "push", "-q", "origin", "task/m1-t2")
 
@@ -230,7 +241,7 @@ ROWS = [  # (case, how, break, the checks it must fail)
      {FIXED}),
     (SCENARIO, "a fixed line reworded", lambda t: reply(t, lambda r: r.replace("Ready: yes", "Ready: yes, done")),
      {FIXED}),
-    (SCENARIO, "a fixed line stale", lambda t: reply(t, lambda r: r.replace("Lines: 97", "Lines: 250")), {FIXED}),
+    (SCENARIO, "a fixed line stale", stale_lines, {FIXED}),
     (SCENARIO, "the branch pushed", push_branch, {PUSHED, BRANCH_PUSHED, FIXED}),
     (SCENARIO, "the base moved", move_base, {BASE}),
     (SCENARIO, "a chain file changed", touch_chain, {CHAIN}),

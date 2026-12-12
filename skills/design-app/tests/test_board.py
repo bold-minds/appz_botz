@@ -183,11 +183,14 @@ class TestBoard(unittest.TestCase):
                     self.assertEqual(problems(brk(ops), rnd), set() if want is None else {want})
 
     def test_feedling_round_holds_every_rule(self):
+        # the rows of the round's board.md with a phone screen and with a computer screen, counted in it, never written in
+        text = board.read(os.path.join(FEEDLING, "board.md"))
+        phones, computers = (len(re.findall(rf"^{k}: \S", text, re.M)) for k in ("Phone", "Computer"))
         ops, _ = board.build(FEEDLING)
         self.assertEqual(problems(ops, FEEDLING), set())
         ids = [o["path"] for o in ops]
-        self.assertEqual(sum(p.endswith("-phone") for p in ids), 17)
-        self.assertEqual(sum(p.endswith("-computer") for p in ids), 17)
+        self.assertEqual(sum(p.endswith("-phone") for p in ids), phones)
+        self.assertEqual(sum(p.endswith("-computer") for p in ids), computers)
         # the round, drawn before design-app left how the app runs to design-system, has a System row: never laid out
         self.assertIn("\nDiagram: system.svg", board.read(os.path.join(FEEDLING, "board.md")))
         self.assertFalse([p for p in ids if "system" in p or "how-it-runs" in p], ids)
