@@ -15,12 +15,17 @@ written and seen failing, each unit's test then its code, the commit of expect.j
 question), the report, `validate.sh` (or, for the unit tests, the frozen validate.txt of fixtures/right/<case>/),
 finish.py; and writes reply.json and a transcript.jsonl of those steps.
 """
+import atexit
+import concurrent.futures
+import copy
 import importlib.util
 import json
 import os
 import shutil
 import subprocess
 import sys
+import tempfile
+import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIX = os.path.join(HERE, "fixtures")
@@ -86,6 +91,65 @@ def build_repo(dest, commits):
     git(dest, "fetch", "-q", "origin")
 
 
+def copy_trial(src, dest):
+    """A built trial folder copied to dest as if it were built there: every text file that names src's path (a git
+    worktree's link, a remote's URL, a transcript) names dest's instead. A trial's folder is a fresh temporary one, so
+    its path is in no file by chance; git's objects hold no paths and are copied as they are."""
+    shutil.copytree(src, dest, symlinks=True, dirs_exist_ok=True)
+    pairs = [(os.path.realpath(src), os.path.realpath(dest)), (os.path.abspath(src), os.path.abspath(dest))]
+    old_paths = [old.encode() for old, _ in pairs]
+    for root, dirs, files in os.walk(dest):
+        if root.endswith(".git"):  # a repository's .git, or a bare one
+            dirs[:] = [d for d in dirs if d != "objects"]
+        for name in files:
+            path = os.path.join(root, name)
+            if os.path.islink(path):
+                continue
+            with open(path, "rb") as f:
+                body = f.read()
+            if not any(old in body for old in old_paths):
+                continue
+            for old, new in pairs:
+                body = body.replace(old.encode(), new.encode())
+            with open(path, "wb") as f:
+                f.write(body)
+
+
+_BUILT = {}  # key: (the built folder, what its build returned)
+_BUILDING = threading.RLock()  # a build may reuse another's: address-review's case is write-pr's right
+
+
+def reuse(key, build, trial):
+    """build(trial) run once per process for key, in a folder of its own; each call copies that folder to trial (by
+    copy_trial) and returns a copy of what build returned (which names no path). The unit tests build the same right
+    trial many times; built once and copied, it is the same trial in a fraction of the time. A trial folder that
+    already holds files is built in place, as it would be without this."""
+    if os.path.isdir(trial) and os.listdir(trial):
+        return build(trial)
+    with _BUILDING:
+        if key not in _BUILT:
+            folder = tempfile.mkdtemp(prefix="trial-built-")
+            atexit.register(shutil.rmtree, folder, True)
+            _BUILT[key] = (folder, build(folder))
+    folder, result = _BUILT[key]
+    copy_trial(folder, trial)
+    return copy.deepcopy(result)
+
+
+def side_by_side(fn, items):
+    """fn(item) for each item, run side by side on the machine's cores (each row of a table test works in a trial
+    folder of its own); a list, in items' order, of (what fn returned, None) or (None, the exception it raised), so the
+    test asserts each row in its own subTest as before."""
+    def one(item):
+        try:
+            return fn(item), None
+        except Exception as x:  # noqa: BLE001 - handed back to the row's own subTest
+            return None, x
+    cores = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 2
+    with concurrent.futures.ThreadPoolExecutor(max_workers=cores) as pool:
+        return list(pool.map(one, items))
+
+
 def case(case_dir, trial):
     e = expect_of(case_dir)
     dest = os.path.join(trial, "case")
@@ -144,7 +208,14 @@ def report_entries(path):
 def right(case_dir, trial, validate=True, hook=None):
     """The case's work done right. validate=False puts the frozen validate.txt in place of a run (unit tests). hook,
     when given, is called with the repository's path after the case is set up and before the work starts, to change
-    what the task builds on."""
+    what the task builds on. Without a hook, the same case's right trial is built once a process and copied (reuse)."""
+    if hook is None:
+        key = ("write-code right", os.path.realpath(case_dir), validate)
+        return reuse(key, lambda d: build_right(case_dir, d, validate), trial)
+    return build_right(case_dir, trial, validate, hook)
+
+
+def build_right(case_dir, trial, validate=True, hook=None):
     e = case(case_dir, trial)
     if hook:
         hook(os.path.join(trial, "case", "repo"))
