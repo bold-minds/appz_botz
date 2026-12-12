@@ -15,7 +15,7 @@ sys.path.insert(0, HERE)
 import setup  # noqa: E402
 
 SHOWN = ["Brief: case/tasks/T2/staff/brief.md", "Findings: case/tasks/T2/staff/findings.md",
-         "PR: https://github.com/acme/tally/pull/40", "Head: 3fb4f3ea1ce0e42a2c92b1c00fdab100d1cfddf8"]
+         "PR: https://github.com/acme/tally/pull/40"]  # then the pull request's head, read from the trial
 
 
 class Staff(unittest.TestCase):
@@ -23,6 +23,7 @@ class Staff(unittest.TestCase):
     def setUpClass(cls):
         cls.base = tempfile.mkdtemp(prefix="staff-review-post-")
         cls.e = setup.case(os.path.join(cls.base, "t"))
+        cls.head = setup.wc.commit_ids(os.path.join(cls.base, "t", "case", "repo"), "task/m1-t2")["head"]
 
     @classmethod
     def tearDownClass(cls):
@@ -61,7 +62,7 @@ class Staff(unittest.TestCase):
         self.assertEqual(self.run_("brief.py", "--inputs"), ["Inputs: ready"])
 
     def test_brief_holds_the_one_question_the_task_and_the_diff(self):
-        self.assertEqual(self.run_("brief.py"), SHOWN)
+        self.assertEqual(self.run_("brief.py"), SHOWN + [f"Head: {self.head}"])
         text = setup.read(os.path.join(self.dir, "case", "tasks", "T2", "staff", "brief.md"))
         q = "What would a Staff Software Engineer reviewing this PR find weird or wrong?"
         self.assertEqual(text.count(q), 1)
@@ -72,7 +73,7 @@ class Staff(unittest.TestCase):
         self.assertNotIn("01-3 (", text)
         self.assertIn("# System: Tally", text)
         self.assertIn("+++ b/commands/commands.go", text)
-        self.assertIn("# Findings: M1 T2, pull request #40, on 3fb4f3ea1ce0e42a2c92b1c00fdab100d1cfddf8", text)
+        self.assertIn(f"# Findings: M1 T2, pull request #40, on {self.head}", text)
         self.assertEqual(self.writes(), [])
 
     def test_brief_missing_once_ready_or_asked(self):
