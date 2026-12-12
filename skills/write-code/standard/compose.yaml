@@ -37,8 +37,16 @@ services:
       timeout: 2s
       retries: 40
 
-  # When the app reads other sites (feeds, pages), a local copy of them: the files a test needs, served by nginx.
-  # FILL-ME uncomment and point it at the folder of copies, and have the program read http://sites, or delete these lines.
-  # sites:
-  #   image: nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
-  #   volumes: ["./testdata/sites:/usr/share/nginx/html:ro"]
+  # Each outside web service the app calls (feed sites, an API) is faked by mmock, a widely used mock server, never a
+  # server written for the tests: its mocks are files under testdata/mocks/ (a request to match, the response, a delay).
+  # The program reaches it by a setting given here (a flag or an environment variable naming http://mocks:8083).
+  # FILL-ME uncomment it, give the program that setting and depend on mocks being healthy, or delete these lines.
+  # mocks:
+  #   image: jordimartin/mmock:v4.3.13@sha256:bdd43fb26679bf2a9f24028c05144ac08cdb2c8d2b1e6c88d91cb07e028ec6bb
+  #   command: ["-server-ip", "0.0.0.0", "-console-ip", "0.0.0.0", "-server-statistics=false"]
+  #   volumes: ["./testdata/mocks:/config:ro"]
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:8082/"]
+  #     interval: 250ms
+  #     timeout: 1s
+  #     retries: 40

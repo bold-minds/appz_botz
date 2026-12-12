@@ -47,8 +47,10 @@ Fails, each FAIL line starting with its kind:
               run against the app's programs started by Docker Compose, restarted on empty data before each scenario;
               behavior tests run each scenario's Given/When/Then word for word (<the tools>); e2e tests run the app as
               people use it (<the tool>)` (an app with no program that keeps running says `behavior and e2e tests run
-              the built command, an app with no program that keeps running` instead of the Compose clause); chaos or
-              performance tests named with no requirement id asking for them;
+              the built command, an app with no program that keeps running` instead of the Compose clause; after it,
+              ``; `<outside box>` faked by <the mock server>, its mocks as files`` once per outside web service a
+              program calls); chaos or performance tests named with no requirement id asking for them; a box faked
+              that is no outside box of Level 1;
   - stands:   no stands.md in the round, or one not in its form; no said.md beside the round;
   - quote:    a quote in system.md, an API or decisions.md resting on a said.md line stands.md doesn't list under
               `## Wants` (words `## For the tech design` keeps aside), or holding the words a `## Replaced` entry lists
@@ -99,9 +101,13 @@ OWN = re.compile(r"\b(?:of our own|our own code|hand-?written|hand-?rolled|writt
 RULE = re.compile(r"^(\S.*?) \((A\d+(?:, A\d+)*)\)$")
 TESTED = re.compile(r"^- unit, behavior and e2e tests: (\S.*); (?:behavior and e2e tests run against the app's programs "
                     r"started by Docker Compose, restarted on empty data before each scenario|behavior and e2e tests "
-                    r"run the built command, an app with no program that keeps running); behavior tests run each "
+                    r"run the built command, an app with no program that keeps running)"
+                    r"(?:; `[^`]+` faked by [^;()`]+, its mocks as files)*; behavior tests run each "
                     r"scenario's Given/When/Then word for word \(([^()]+)\); e2e tests run the app as people use it "
                     r"\(([^()]+)\)\.?$")
+# an outside web service a program calls, faked in behavior and e2e tests by a widely used mock server (the owner,
+# December 11th, 2026)
+FAKED = re.compile(r"; `([^`]+)` faked by [^;()`]+, its mocks as files(?=;)")
 REQ = re.compile(r"^\*\*(A\d+)\. .+\.\*\*\s*$", re.M)
 CHAOS = re.compile(r"(?<!\w)(chaos|perf|performance|load[- ]test\w*|stress[- ]test\w*)(?!\w)", re.I)
 MARKED = re.compile(r"<text\b([^>]*)>(.*?)</text\s*>", re.S | re.I)
@@ -425,6 +431,10 @@ def check_system(sys_, req_text, decisions, new_ids=(), api_rests=()):
     for l in sys_["tested"]:
         if CHAOS.search(l) and not re.search(r"\bA\d+\b", l):
             fails.append(f"tested: `{CHAOS.search(l).group(1)}` tests named with no requirement id asking for them")
+        outside = {b["name"] for b in sys_["boxes"] if b["kind"] == "outside"}
+        for box in FAKED.findall(l):
+            if box not in outside:
+                fails.append(f"tested: `{box}` is faked by a mock server, but it is no outside box of Level 1")
     if decisions:
         for q in decisions["questions"]:
             if q["id"] not in cited:

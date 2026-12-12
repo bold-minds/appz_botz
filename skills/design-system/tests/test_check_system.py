@@ -177,6 +177,15 @@ ROWS = [
      ("behavior and e2e tests run against the app's programs started by Docker Compose, restarted on empty data "
       "before each scenario", "behavior and e2e tests run the built command, an app with no program that keeps "
       "running"), None),
+    ("an outside web service faked by a mock server, right",
+     [(MD, "- `Item files` (infrastructure)", "- `Weather site` (outside): the weather the items program reads.\n"
+                                               "- `Item files` (infrastructure)"),
+      (L1, ">Item files</text>", '>Item files</text><text class="box">Weather site</text>'),
+      (MD, "before each scenario; ", "before each scenario; `Weather site` faked by mmock, its mocks as files; ")],
+     None),
+    ("a box faked that is no outside box",
+     ("before each scenario; ", "before each scenario; `Item files` faked by mmock, its mocks as files; "),
+     "tested: `Item files` is faked by a mock server, but it is no outside box"),
     ("chaos e2e tests no requirement asks for",
      ("(Playwright on a phone-sized browser)", "(Playwright on a phone-sized browser, with a chaos variant)"),
      "tested: `chaos` tests named with no requirement id"),
