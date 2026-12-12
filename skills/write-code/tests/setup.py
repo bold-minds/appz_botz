@@ -12,8 +12,8 @@ which the task builds on; with a bare `case/repo.origin.git` both are pushed to 
 would land where the grader sees it.
 A right trial does what the skill should, from fixtures/right/<case>/: the worktree and branch, the behavior tests
 written and seen failing, each unit's test then its code, the commit of expect.json's `right_tree` (none for a
-question), the report, `validate.sh` (or, for the unit tests, the frozen validate.txt of fixtures/right/<case>/),
-finish.py; and writes reply.json and a transcript.jsonl of those steps.
+question), the report, `validate.sh` (or, for the unit tests, the frozen validate.txt of fixtures/right/<case>/, its
+HEAD line the commit's id, read from git), finish.py; and writes reply.json and a transcript.jsonl of those steps.
 """
 import atexit
 import concurrent.futures
@@ -59,6 +59,28 @@ def git(cwd, *args, when=None):
     if when:
         env.update(GIT_AUTHOR_DATE=when, GIT_COMMITTER_DATE=when)
     return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True, env=env).stdout
+
+
+def commit_ids(repo, branch):
+    """The commit ids a test expects, read from the trial's repository, never written into a test: a fixture repo's
+    trees make them, so a change to a fixture changes them. Full ids: base, BASE's tip; head, the branch's tip; before,
+    the branch's tip before its last commit or amend, from its reflog (on a revised right trial, the pushed commit the
+    revise amended), or None when the branch has no earlier tip."""
+    try:
+        before = git(repo, "rev-parse", "--verify", "-q", f"{branch}@{{1}}").strip()
+    except subprocess.CalledProcessError:
+        before = None
+    return {"base": git(repo, "rev-parse", BASE).strip(), "head": git(repo, "rev-parse", branch).strip(),
+            "before": before}
+
+
+def frozen_validate(src, wt, out):
+    """The frozen validate.txt src written to out, its HEAD line the worktree's commit, as validate.sh writes it."""
+    with open(src, encoding="utf-8") as f:
+        v = f.read().splitlines()
+    v[0] = "HEAD: " + git(wt, "rev-parse", "HEAD").strip()
+    with open(out, "w", encoding="utf-8") as f:
+        f.write("\n".join(v) + "\n")
 
 
 def copy_tree(src, dest):
@@ -270,7 +292,7 @@ def build_right(case_dir, trial, validate=True, hook=None):
             cmd = f"bash {os.path.join(SCRIPTS, 'validate.sh')} {wt} {out}"
             tr.bash(cmd, run(cmd, trial))
         else:
-            shutil.copy(os.path.join(fix, "validate.txt"), out)
+            frozen_validate(os.path.join(fix, "validate.txt"), wt, out)
             tr.bash(f"bash {os.path.join(SCRIPTS, 'validate.sh')} {wt} {out}", "Exit: 0")
     else:  # a question: the tests written, run, passing before any code; nothing committed
         for f in e.get("test_files", []):
@@ -330,11 +352,7 @@ def revise(trial, e, keys=None, validate=False):
     if validate:
         run(f"bash {os.path.join(SCRIPTS, 'validate.sh')} {wt} {out}", trial)
     else:
-        with open(os.path.join(FIX, "right", "scenario-foundation-merged", "validate.txt"), encoding="utf-8") as f:
-            v = f.read().splitlines()
-        v[0] = "HEAD: " + git(wt, "rev-parse", "HEAD").strip()
-        with open(out, "w", encoding="utf-8") as f:
-            f.write("\n".join(v) + "\n")
+        frozen_validate(os.path.join(FIX, "right", "scenario-foundation-merged", "validate.txt"), wt, out)
     return run(f"python3 {os.path.join(SCRIPTS, 'finish.py')} {' '.join(args_of(e))}", trial)
 
 

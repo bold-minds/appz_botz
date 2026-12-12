@@ -29,6 +29,8 @@ class Trial:
         self.review = os.path.join(self.t2, "review-1", "review.md")
         self.skills = os.path.join(self.dir, "skills")
         self.repo = os.path.join(self.dir, "case", "repo")
+        ids = setup.wc.commit_ids(self.repo, "task/m1-t2")
+        self.pushed, self.head = ids["before"], ids["head"]  # the reviewed commit, and the revise's amend of it
         self.saved = os.path.join(self.dir, "saved")
         shutil.copytree(self.tasks, os.path.join(self.saved, "tasks"))
         shutil.copy(os.path.join(self.dir, "state.json"), os.path.join(self.saved, "state.json"))
@@ -162,17 +164,18 @@ def breaks(t):
             t.block("line-101", "Test", None)), {"log"}, None),
         ("a fix not in fixes.md", lambda: t.swap(os.path.join(t.t2, "fixes.md"), "- `line-101`", "- `line-109`"),
          {"fixes"}, "fixes: `line-101`, a fix, has 0 lines"),
-        ("fixes.md on another commit", lambda: t.swap(os.path.join(t.t2, "fixes.md"), "on 3fb4f3e", "on 0000000"),
+        ("fixes.md on another commit",
+         lambda: t.swap(os.path.join(t.t2, "fixes.md"), f"on {t.pushed[:7]}", "on 0000000"),
          {"fixes"}, "fixes: fixes.md isn't"),
         ("the pull request's head not moved",
-         lambda: setup.git(t.repo, "push", "-q", "--force", "origin", "3fb4f3ea1ce0:refs/heads/task/m1-t2"), {"head"},
+         lambda: setup.git(t.repo, "push", "-q", "--force", "origin", f"{t.pushed}:refs/heads/task/m1-t2"), {"head"},
          "head: the pull request's head is still"),
         ("write-code's report on another commit",
-         lambda: t.swap(os.path.join(t.t2, "report.md"), "Commit: `d66fcbb", "Commit: `3fb4f3e"), {"head"},
-         "head: report.md's ## Built"),
+         lambda: t.swap(os.path.join(t.t2, "report.md"), f"Commit: `{t.head[:7]}", f"Commit: `{t.pushed[:7]}"),
+         {"head"}, "head: report.md's ## Built"),
         ("validate.txt on another commit",
-         lambda: t.swap(os.path.join(t.t2, "validate.txt"), "HEAD: d66fcbb", "HEAD: 3fb4f3e"), {"head"},
-         "head: validate.txt ran on"),
+         lambda: t.swap(os.path.join(t.t2, "validate.txt"), f"HEAD: {t.head[:7]}", f"HEAD: {t.pushed[:7]}"),
+         {"head"}, "head: validate.txt ran on"),
         ("the pull request not refreshed", lambda: t.swap(os.path.join(t.t2, "pr.md"), "- Errors and the usage",
                                                           "- Errors, and the usage,"), {"pr"}, "pr: the pull request's"),
         ("a comment with no line in pr-changes.md",

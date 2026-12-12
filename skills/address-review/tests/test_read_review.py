@@ -24,6 +24,7 @@ class ReadReview(unittest.TestCase):
     def setUpClass(cls):
         cls.base = tempfile.mkdtemp(prefix="address-review-read-")
         cls.e = setup.case(os.path.join(cls.base, "t"))
+        cls.head = setup.wc.commit_ids(os.path.join(cls.base, "t", "case", "repo"), "task/m1-t2")["head"]
 
     @classmethod
     def tearDownClass(cls):
@@ -64,7 +65,7 @@ class ReadReview(unittest.TestCase):
         code, out = self.read()
         self.assertEqual((code, out), (0, [
             "Round: case/tasks/T2/review-1", "PR: https://github.com/acme/tally/pull/40",
-            "Head: 3fb4f3ea1ce0e42a2c92b1c00fdab100d1cfddf8", "State: changes requested by dana",
+            f"Head: {self.head}", "State: changes requested by dana",
             f"Comments: 5: line-101, line-102, review-201, talk-301, {chat}"]))
         md = setup.read(os.path.join(self.dir, "case", "tasks", "T2", "review-1", "review.md"))
         self.assertIn('## line-102\nComment: "Why does Open check the folder but not make it?"\n'

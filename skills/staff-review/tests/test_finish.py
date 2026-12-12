@@ -20,6 +20,8 @@ class Finish(unittest.TestCase):
     def setUpClass(cls):
         cls.dir = tempfile.mkdtemp(prefix="staff-review-finish-")
         cls.e = setup.right(cls.dir)
+        ids = setup.wc.commit_ids(os.path.join(cls.dir, "case", "repo"), "task/m1-t2")
+        cls.pushed, cls.head = ids["before"], ids["head"]  # the reviewed commit, and the revise's amend of it
 
     @classmethod
     def tearDownClass(cls):
@@ -37,7 +39,7 @@ class Finish(unittest.TestCase):
             "Replies: 4 of 4 recorded", "Summary: Staff review: 4 findings, 2 fixed, 1 kept as is, 1 later.",
             "Ask: staff-2: The usage words now sit in a JSON file the commands embed. Should the tech design say where "
             "an app's words live? Pick: yes, in data files the code reads.",
-            "Head: 3fb4f3ea1ce0 -> d66fcbb007a0", "Draft: no", "Reviewer: none",
+            f"Head: {self.pushed[:12]} -> {self.head[:12]}", "Draft: no", "Reviewer: none",
             "check-staff.py: FAILS: 0", "Ready: yes"])
         self.assertEqual(self.finish(), lines)
 
@@ -67,6 +69,7 @@ class Finish(unittest.TestCase):
         d = tempfile.mkdtemp(prefix="staff-review-nothing-")
         self.addCleanup(shutil.rmtree, d, True)
         e = setup.case(d)
+        head = setup.wc.commit_ids(os.path.join(d, "case", "repo"), "task/m1-t2")["head"]
         setup.script(d, "brief.py", e)
         setup.answer(d, "# Findings: M1 T2, pull request #40, on {sha}\n\nNothing.\n")
         pr = os.path.join(d, "case", "tasks", "T2", "pr.md")  # write-pr's revise: the staff line
@@ -76,7 +79,7 @@ class Finish(unittest.TestCase):
         self.assertEqual(self.finish(d, e), [
             "PR: https://github.com/acme/tally/pull/40", "Findings: case/tasks/T2/staff/findings.md: nothing found",
             "Round: none (nothing found)", "Replies: 0 of 0 recorded", "Summary: Staff review: nothing found.",
-            "Ask: none", "Head: 3fb4f3ea1ce0, unchanged", "Draft: no", "Reviewer: none", "check-staff.py: FAILS: 0",
+            "Ask: none", f"Head: {head[:12]}, unchanged", "Draft: no", "Reviewer: none", "check-staff.py: FAILS: 0",
             "Ready: yes"])
 
 
