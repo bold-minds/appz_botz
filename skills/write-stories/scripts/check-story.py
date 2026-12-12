@@ -355,7 +355,7 @@ def owned(s, ms_of, n):
 
 def milestone_stories(folder, ms_text, n):
     """[(file, title, scenario count)] for each story of milestone n in the folder, as finish.py prints them."""
-    ms, _, _, _ = load("trace", TRACE_PY).parse_milestones(ms_text)
+    ms, _ = load("trace", TRACE_PY).parse_milestones(ms_text)
     ms_of = {i: m["n"] for m in ms for i in m["ids"]}
     out = []
     for name in story_files(folder):
@@ -420,7 +420,7 @@ def check(folder, plan, n, req_folder, rnd):
     except OSError as e:
         return [f"form: can't read {e.filename}"]
     trace, cd = load("trace", TRACE_PY), load("check_design", CHECK_DESIGN)
-    ms, _, _, _ = trace.parse_milestones(ms_text)
+    ms, _ = trace.parse_milestones(ms_text)
     if not any(m["n"] == n for m in ms):
         return [f"ids: milestones.md has no Milestone {n}"]
     ms_of = {i: m["n"] for m in ms for i in m["ids"]}
