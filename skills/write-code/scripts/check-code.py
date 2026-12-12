@@ -58,7 +58,12 @@ Fails, each FAIL line starting with its kind:
               `<name>.test.<ext>` beside it); a Go main package whose unit tests leave a line untested outside
               `main()`; a unit that covers no changed code or isn't at the commit; a unit's Red line with no failure
               or Green line with no pass; a unit's tests, run by its command in a fresh checkout of <base> with the
-              task's test files and the shared paths added, not failing; or, on the commit, not passing;
+              task's test files and the shared paths added, not failing; or, on the commit, not passing; a Go unit
+              test the task adds or changes (a Test function of a `_test.go` file with no build tag, a line of it in
+              the diff) not named `Test_[<Type>_]<Function>_[With<Arrangement>_]<Succeeds|Fails>`, not marking
+              `// Arrange`, `// Act` and `// Assert` in that order, or holding an `if` that does more than fail or
+              skip the test (anything else in its block, or an `else`); its name on two tests in its folder (the
+              owner, December 12th, 2026);
   - coverage: the statements the task changed, as `validate.txt` counts them (its `Covered:` lines), covered below the
               standard's COVERAGE_MIN;
   - others:   a changed file that holds another task's tests;
@@ -154,6 +159,14 @@ FIX_TEST = re.compile(r"^  Test: (?:`([^`]+)`|none: (\S.*))$")
 STEP = re.compile(r"^\s*(Given|When|Then|And|But)\s+\S")
 GO_REQUIRE = re.compile(r"^\s*(?:require\s+)?([a-z0-9.\-]+\.[a-z]{2,}/\S+)\s+v\S+\s*(//.*)?$")
 MAIN_CALL_LINES = 3  # the most lines of main()'s body that unit tests may leave: the call that starts the program
+# a Go unit test's name: the owner, December 12th, 2026, "Test_[<Type>_]<Function>_<Succeeds|Fails>", "We might end up
+# needing a [With<Something>_] as well", "A test's name uses `_` to seprate the parts of the name"
+UNIT_NAME = re.compile(r"^Test_(?:[A-Za-z][A-Za-z0-9]*_){1,2}(?:With[A-Z0-9][A-Za-z0-9]*_)?(?:Succeeds|Fails)$")
+GO_TEST_FUNC = re.compile(r"^func\s+(Test\w*)\s*\(\s*\w*\s*\*testing\.T\s*\)\s*\{", re.M)
+GO_T_PARAM = re.compile(r"\b(\w+)\s+\*testing\.T\b")
+# what an `if` that only fails or skips the test may call: an assertion, not a change of the case's inputs
+FAILS_TEST = re.compile(r"(\w+)\.(?:Error|Errorf|Fatal|Fatalf|Fail|FailNow|Skip|Skipf|SkipNow)\s*\(")
+AAA = ("// Arrange", "// Act", "// Assert")  # the owner, December 12th, 2026: "very easy to scan"
 # the owner, December 8th, 2026: "300 seems really small but a good place to start experiementing"; December 10th, 2026,
 # after a 746-line task was reviewed ("size seems fine to me"): "go" to about 600 a task, 750 at most. It replaces
 # November 19th, 2026's "Keep PRs under 400 lines of changes, tests included".
@@ -669,6 +682,151 @@ def main_untested(co, path):
     return sorted(out)
 
 
+def go_blank(text):
+    """Go source with its comments and the insides of its string and rune literals blanked, its newlines kept, so a
+    brace, a parenthesis or a keyword found in it is code."""
+    out, i, n = list(text), 0, len(text)
+
+    def blank(a, b):
+        for k in range(a, min(b, n)):
+            if out[k] != "\n":
+                out[k] = " "
+
+    while i < n:
+        if text.startswith("//", i):
+            j = text.find("\n", i)
+            j = n if j < 0 else j
+            blank(i, j)
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            blank(i, j)
+        elif text[i] == "`":
+            j = text.find("`", i + 1)
+            j = n if j < 0 else j
+            blank(i + 1, j)
+            j += 1
+        elif text[i] in "\"'":
+            j = i + 1
+            while j < n and text[j] not in (text[i], "\n"):
+                j += 2 if text[j] == "\\" else 1
+            blank(i + 1, j)
+            j += 1
+        else:
+            j = i + 1
+        i = j
+    return "".join(out)
+
+
+def closing(code, i):
+    """Where the bracket that closes the one at code[i] is, in blanked Go."""
+    pair, depth = {"{": "}", "(": ")", "[": "]"}[code[i]], 0
+    for j in range(i, len(code)):
+        depth += (code[j] == code[i]) - (code[j] == pair)
+        if depth == 0:
+            return j
+    return len(code) - 1
+
+
+def go_unit_tests(text):
+    """The Test functions of a Go test file: each its name, first and last line, body as written and blanked, and the
+    names its `*testing.T` goes by (its subtests' too)."""
+    b = go_blank(text)
+    out = []
+    for m in GO_TEST_FUNC.finditer(b):
+        at = m.end() - 1
+        end = closing(b, at)
+        out.append({"name": m.group(1), "first": b.count("\n", 0, m.start()) + 1, "last": b.count("\n", 0, end) + 1,
+                    "raw": text[at:end + 1], "code": b[at:end + 1], "t": set(GO_T_PARAM.findall(b[m.start():end]))})
+    return out
+
+
+def only_fails(block, names):
+    """Whether a blanked block holds only calls that fail or skip the test (`t.Errorf(…)`, `t.Fatal(…)`, …), one or
+    more."""
+    calls, i = 0, 0
+    while True:
+        while i < len(block) and block[i] in " \t\r\n;":
+            i += 1
+        if i == len(block):
+            return calls > 0
+        m = FAILS_TEST.match(block, i)
+        if not m or m.group(1) not in names:
+            return False
+        i, calls = closing(block, m.end() - 1) + 1, calls + 1
+
+
+def ifs_beyond_failing(fn):
+    """The lines of each `if` in a Test function's body, its subtests' included, that does more than fail or skip the
+    test: its block holds anything else, or it has an `else`. One that only fails the test is an assertion; one that
+    does more changes a case's inputs or setup (the owner, December 12th, 2026: "A test should have little to no `if`
+    statements to change the inputs per table driven test case")."""
+    code, out = fn["code"], []
+    for m in re.finditer(r"\bif\b", code):
+        i, depth = m.end(), 0
+        while i < len(code) and not (code[i] == "{" and depth == 0):
+            depth += (code[i] in "([") - (code[i] in ")]")
+            i += 1
+        if i == len(code):
+            continue
+        end = closing(code, i)
+        if not only_fails(code[i + 1:end], fn["t"]) or code[end + 1:].lstrip(" \t").startswith("else"):
+            out.append(fn["first"] + code.count("\n", 0, m.start()))
+    return out
+
+
+def marks_parts(fn):
+    """Whether a Test function marks `// Arrange`, `// Act` and `// Assert`, each a line of its own, in that order
+    (a table-driven test's in its subtest's body)."""
+    lines = [l.strip() for l in fn["raw"].splitlines()]
+    at = [lines.index(c) if c in lines else -1 for c in AAA]
+    return -1 not in at and at[0] < at[1] < at[2]
+
+
+def added_lines(repo, a, b, path):
+    """The lines of path at b that the diff from a adds or changes."""
+    _, out = git(repo, "diff", "-U0", "--no-renames", f"{a}..{b}", "--", path)
+    lines = set()
+    for m in re.finditer(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", out, re.M):
+        start = int(m.group(1))
+        lines |= set(range(start, start + int(m.group(2) if m.group(2) is not None else 1)))
+    return lines
+
+
+def unit_go_tests(repo, rev, path):
+    """A Go file's Test functions at rev when it is a unit test file (`_test.go` with no build tag), else []."""
+    text = show(repo, rev, path) if path.endswith("_test.go") else None
+    return [] if text is None or re.search(r"^//go:build ", text, re.M) else go_unit_tests(text)
+
+
+def unit_test_shape(repo, base_rev, head, changed):
+    """The Go unit tests the task adds or changes (a Test function of a `_test.go` file with no build tag, one of its
+    lines in the diff), held to the owner's rules of December 12th, 2026: the name's parts, Arrange, Act and Assert
+    marked, no `if` beyond failing the test, and one test of a name in a package's folder."""
+    fails, mine = [], {}
+    for p in changed:
+        tests = unit_go_tests(repo, head, p)
+        new = added_lines(repo, base_rev, head, p) if tests else set()
+        for fn in (fn for fn in tests if new & set(range(fn["first"], fn["last"] + 1))):
+            mine.setdefault(os.path.dirname(p), set()).add(fn["name"])
+            if not UNIT_NAME.match(fn["name"]):
+                fails.append(f"units: `{p}`'s `{fn['name']}` isn't named `Test_[<Type>_]<Function>_[With<Arrangement>_]"
+                             f"<Succeeds|Fails>`, each part split by `_`")
+            if not marks_parts(fn):
+                fails.append(f"units: `{p}`'s `{fn['name']}` doesn't mark its parts `// Arrange`, `// Act` and "
+                             f"`// Assert`, each a line, in that order (a table-driven test's in its subtest)")
+            for line in ifs_beyond_failing(fn):
+                fails.append(f"units: `{p}`'s `{fn['name']}` has an `if` at line {line} that does more than fail the "
+                             f"test: a case that needs other Arrange code is a test of its own, `With<Arrangement>`")
+    for folder, names in sorted(mine.items()):
+        listed = git(repo, "ls-tree", "--name-only", head, f"{folder}/" if folder else ".")[1].splitlines()
+        every = [fn["name"] for f in listed for fn in unit_go_tests(repo, head, f)]
+        for name in sorted(n for n in names if every.count(n) > 1):
+            fails.append(f"units: `{name}` is {every.count(name)} tests in `{folder or '.'}/`: one test a function, "
+                         f"arrangement and outcome; another way it succeeds or fails is a case of its table")
+    return fails
+
+
 # ---- the checks -----------------------------------------------------------------------------------------------------
 def revised(repo, head, fx, r, n, tid, units):
     """A revise's fixes: each fix of fixes.md has its line in the report's `## Fixes`, and a fix that changes behaviour
@@ -929,6 +1087,7 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
             fails += revised(repo, head, fx, r, n, tid, units)
     except RuntimeError as e:
         fails.append(f"red: {e}")
+    fails += unit_test_shape(repo, base_rev, head, changed)  # the unit tests' names, parts and `if`s
     # others: no other task's tests
     for p in changed:
         if p in other_files:

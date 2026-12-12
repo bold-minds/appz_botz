@@ -131,28 +131,42 @@ Good:
 import { within } from "@testing-library/dom";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { JSDOM } from "jsdom";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import Banner from "./Banner.astro";
 
-test("the banner shows its title as a heading", async () => {
-  const container = await AstroContainer.create();
-  const html = await container.renderToString(Banner, { props: { title: "Spring sale" } });
-  expect(html).toMatchSnapshot();
-  const { document } = new JSDOM(html).window;
-  expect(within(document.body).getByRole("heading", { name: "Spring sale" })).toBeTruthy();
+describe("Banner", () => {
+  test("succeeds: its title as a heading", async () => {
+    // Arrange
+    const container = await AstroContainer.create();
+
+    // Act
+    const html = await container.renderToString(Banner, { props: { title: "Spring sale" } });
+
+    // Assert
+    expect(html).toMatchSnapshot();
+    const { document } = new JSDOM(html).window;
+    expect(within(document.body).getByRole("heading", { name: "Spring sale" })).toBeTruthy();
+  });
 });
 ```
 Bad:
 ```ts
 // @vitest-environment node
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import Banner from "./Banner.astro";
 
-test("the banner shows its title as a heading", async () => {
-  const container = await AstroContainer.create();
-  const html = await container.renderToString(Banner, { props: { title: "Spring sale" } });
-  expect(html).toMatch(/<h2[^>]*>\s*Spring sale\s*<\/h2>/);
+describe("Banner", () => {
+  test("succeeds: its title as a heading", async () => {
+    // Arrange
+    const container = await AstroContainer.create();
+
+    // Act
+    const html = await container.renderToString(Banner, { props: { title: "Spring sale" } });
+
+    // Assert
+    expect(html).toMatch(/<h2[^>]*>\s*Spring sale\s*<\/h2>/);
+  });
 });
 ```
 

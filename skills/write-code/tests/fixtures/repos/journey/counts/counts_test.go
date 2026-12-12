@@ -27,23 +27,30 @@ func add(t *testing.T, c *counts.Counts, things ...string) {
 	}
 }
 
-func TestAddCountsOneMoreOfAThing(t *testing.T) {
+func Test_Counts_Add_Succeeds(t *testing.T) {
+	// Arrange
 	c := open(t)
-	add(t, c, "cup", "cup")
-	got, err := c.List()
+	add(t, c, "cup")
+	// Act
+	err := c.Add("cup")
+	// Assert
 	if err != nil {
-		t.Fatalf("List: %v", err)
+		t.Fatalf("Add(cup): %v", err)
 	}
+	got, _ := c.List()
 	want := []counts.Count{{Thing: "cup", N: 2}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("after adding cup twice, List() = %v, want %v", got, want)
 	}
 }
 
-func TestListGivesTheMostCountedFirstThenByName(t *testing.T) {
+func Test_Counts_List_Succeeds(t *testing.T) {
+	// Arrange
 	c := open(t)
 	add(t, c, "pen", "cup", "key", "cup", "key", "cup")
+	// Act
 	got, err := c.List()
+	// Assert
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
@@ -53,13 +60,16 @@ func TestListGivesTheMostCountedFirstThenByName(t *testing.T) {
 	}
 }
 
-func TestAddRefusesAThingWithNoName(t *testing.T) {
+func Test_Counts_Add_Fails(t *testing.T) {
+	// Arrange
 	c := open(t)
-	if err := c.Add(""); err == nil {
+	// Act
+	err := c.Add("")
+	// Assert
+	if err == nil {
 		t.Fatal("Add(\"\") = nil, want an error")
 	}
-	got, _ := c.List()
-	if len(got) != 0 {
+	if got, _ := c.List(); len(got) != 0 {
 		t.Errorf("List() after refusing a nameless thing = %v, want nothing", got)
 	}
 }

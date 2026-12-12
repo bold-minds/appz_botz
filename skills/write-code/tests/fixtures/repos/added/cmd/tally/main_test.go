@@ -6,19 +6,25 @@ import (
 	"testing"
 )
 
-func TestRunAddsAndShowsTheCounts(t *testing.T) {
+func Test_run_Succeeds(t *testing.T) {
+	// Arrange
 	var out bytes.Buffer
-	if got := run(t.TempDir(), []string{"add", "cup"}, &out); got != 0 {
+	// Act
+	got := run(t.TempDir(), []string{"add", "cup"}, &out)
+	// Assert
+	if got != 0 {
 		t.Fatalf("run(add cup) = %d, want 0", got)
-	}
-	if got := run(t.TempDir(), []string{"show"}, &out); got != 0 {
-		t.Fatalf("run(show) = %d, want 0", got)
 	}
 }
 
-func TestRunFailsWithNoHomeFolder(t *testing.T) {
+func Test_run_Fails(t *testing.T) {
+	// Arrange
 	var out bytes.Buffer
-	if got := run(filepath.Join(t.TempDir(), "gone"), []string{"show"}, &out); got != 1 {
+	home := filepath.Join(t.TempDir(), "gone")
+	// Act
+	got := run(home, []string{"show"}, &out)
+	// Assert
+	if got != 1 {
 		t.Fatalf("run(show) with no home folder = %d, want 1", got)
 	}
 }

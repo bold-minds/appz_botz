@@ -158,10 +158,15 @@ var all = []Topic{
 Source: code.md, "so each feed id is unique"
 Good:
 ```go
-func TestEveryIDIsUnique(t *testing.T) {
-	ids, err := topics.IDs()
-	require.NoError(t, err)
+func Test_IDs_Succeeds(t *testing.T) {
+	// Arrange
 	seen := map[string]bool{}
+
+	// Act
+	ids, err := topics.IDs()
+
+	// Assert
+	require.NoError(t, err)
 	for _, id := range ids {
 		assert.False(t, seen[id], "duplicate id %q", id)
 		seen[id] = true
@@ -171,9 +176,15 @@ func TestEveryIDIsUnique(t *testing.T) {
 Bad:
 ```go
 // the ids are only listed back; a second "go" would pass
-func TestIDs(t *testing.T) {
+func Test_IDs_Succeeds(t *testing.T) {
+	// Arrange
+	want := []string{"go", "rust", "zig"}
+
+	// Act
 	got, _ := topics.IDs()
-	assert.Equal(t, []string{"go", "rust", "zig"}, got)
+
+	// Assert
+	assert.Equal(t, want, got)
 }
 ```
 
@@ -211,8 +222,15 @@ import (
 	"app/text"
 )
 
-func TestShorten(t *testing.T) {
-	assert.Equal(t, "Hello", text.Shorten("Hello World", 5))
+func Test_Shorten_Succeeds(t *testing.T) {
+	// Arrange
+	long := "Hello World"
+
+	// Act
+	got := text.Shorten(long, 5)
+
+	// Assert
+	assert.Equal(t, "Hello", got)
 }
 ```
 Bad:
@@ -225,8 +243,15 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestShorten(t *testing.T) {
-	assert.Equal(t, "Hello", Shorten("Hello World", 5))
+func Test_Shorten_Succeeds(t *testing.T) {
+	// Arrange
+	long := "Hello World"
+
+	// Act
+	got := Shorten(long, 5)
+
+	// Assert
+	assert.Equal(t, "Hello", got)
 }
 ```
 
@@ -234,16 +259,28 @@ func TestShorten(t *testing.T) {
 Source: code.md, "assertions are testify's `assert` and `require` (Go), never `if got != want { t.Fatalf(...) }`"
 Good:
 ```go
-func TestParse(t *testing.T) {
+func Test_Parse_Succeeds(t *testing.T) {
+	// Arrange
+	sample := []byte(`<rss><channel><title>Daily</title></channel></rss>`)
+
+	// Act
 	got, err := feed.Parse(sample)
+
+	// Assert
 	require.NoError(t, err)
 	assert.Equal(t, "Daily", got.Title)
 }
 ```
 Bad:
 ```go
-func TestParse(t *testing.T) {
+func Test_Parse_Succeeds(t *testing.T) {
+	// Arrange
+	sample := []byte(`<rss><channel><title>Daily</title></channel></rss>`)
+
+	// Act
 	got, err := feed.Parse(sample)
+
+	// Assert
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -263,10 +300,16 @@ func (m *mockMailer) Deliver(to, body string) error {
 	return m.Called(to, body).Error(0)
 }
 
-func TestConfirm(t *testing.T) {
+func Test_Confirm_Succeeds(t *testing.T) {
+	// Arrange
 	m := &mockMailer{}
 	m.On("Deliver", "ana@example.com", "confirmed").Return(nil)
-	require.NoError(t, signup.Confirm(m, "ana@example.com"))
+
+	// Act
+	err := signup.Confirm(m, "ana@example.com")
+
+	// Assert
+	require.NoError(t, err)
 	m.AssertExpectations(t)
 }
 ```
@@ -279,9 +322,15 @@ func (s *stubMailer) Deliver(to, body string) error {
 	return nil
 }
 
-func TestConfirm(t *testing.T) {
+func Test_Confirm_Succeeds(t *testing.T) {
+	// Arrange
 	m := &stubMailer{}
-	require.NoError(t, signup.Confirm(m, "ana@example.com"))
+
+	// Act
+	err := signup.Confirm(m, "ana@example.com")
+
+	// Assert
+	require.NoError(t, err)
 	assert.Len(t, m.delivered, 1)
 }
 ```
@@ -316,22 +365,32 @@ func Charge(p *payment.Gateway, account string, cents int) error {
 Source: owner-rulings.md, "Why do we need to do all this?"
 Good:
 ```go
-func TestListTags(t *testing.T) {
+func Test_listTags_Succeeds(t *testing.T) {
+	// Arrange
 	app := fiber.New()
 	routes(app)
+
+	// Act
 	res, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/tags", nil))
+
+	// Assert
 	require.NoError(t, err)
 	assert.Equal(t, fiber.StatusOK, res.StatusCode)
 }
 ```
 Bad:
 ```go
-func TestListTags(t *testing.T) {
+func Test_listTags_Succeeds(t *testing.T) {
+	// Arrange
 	app := fiber.New()
 	routes(app)
 	go func() { _ = app.Listen("127.0.0.1:3000") }()
 	time.Sleep(200 * time.Millisecond)
+
+	// Act
 	res, err := http.Get("http://127.0.0.1:3000/api/tags")
+
+	// Assert
 	require.NoError(t, err)
 	assert.Equal(t, fiber.StatusOK, res.StatusCode)
 }
@@ -347,9 +406,14 @@ func Count(fsys fs.FS) (int, error) {
 	return len(names), err
 }
 
-func TestCount(t *testing.T) {
+func Test_Count_Succeeds(t *testing.T) {
+	// Arrange
 	fsys := fstest.MapFS{"a.txt": {Data: []byte("a")}, "b.md": {Data: []byte("b")}}
+
+	// Act
 	got, err := Count(fsys)
+
+	// Assert
 	require.NoError(t, err)
 	assert.Equal(t, 1, got)
 }
@@ -364,12 +428,179 @@ func Count(dir string) (int, error) {
 	return len(names), err
 }
 
-func TestCount(t *testing.T) {
+func Test_Count_Succeeds(t *testing.T) {
+	// Arrange
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "a.txt"), []byte("a"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "b.md"), []byte("b"), 0o600))
+
+	// Act
 	got, err := Count(dir)
+
+	// Assert
 	require.NoError(t, err)
 	assert.Equal(t, 1, got)
+}
+```
+
+**R19. Test each function by one table-driven test of the ways it succeeds and one of the ways it fails, named `Test_[<Type>_]<Function>_<Succeeds|Fails>`, each case a plain-words name in `t.Run`; a case that needs other Arrange code is a test of its own, `Test_[<Type>_]<Function>_With<Arrangement>_<Succeeds|Fails>`, never an `if` on the case.**
+Source: code.md, "Smallest number of tests possible (leverage table driven tests)", "A test should have little to no `if` statements to change the inputs per table driven test case"
+Good:
+```go
+func Test_Files_Load_Succeeds(t *testing.T) {
+	cases := []struct {
+		name  string
+		saved string
+		want  []string
+	}{
+		{name: "one name", saved: `["a.txt"]`, want: []string{"a.txt"}},
+		{name: "no names", saved: `[]`, want: []string{}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			// Arrange
+			f := store.New()
+			fsys := fstest.MapFS{"files.json": {Data: []byte(tc.saved)}}
+
+			// Act
+			got, err := f.Load(fsys)
+
+			// Assert
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}
+
+func Test_Files_Load_WithNoFile_Succeeds(t *testing.T) {
+	// Arrange
+	f := store.New()
+	fsys := fstest.MapFS{}
+
+	// Act
+	got, err := f.Load(fsys)
+
+	// Assert
+	require.NoError(t, err)
+	assert.Empty(t, got)
+}
+```
+Bad:
+```go
+func TestLoad(t *testing.T) {
+	cases := []struct {
+		name    string
+		saved   string
+		noFile  bool
+		wantErr bool
+	}{
+		{name: "one name", saved: `["a.txt"]`},
+		{name: "no file", noFile: true},
+		{name: "not JSON", saved: `a.txt`, wantErr: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			fsys := fstest.MapFS{}
+			if !tc.noFile {
+				fsys["files.json"] = &fstest.MapFile{Data: []byte(tc.saved)}
+			}
+			_, err := store.New().Load(fsys)
+			if tc.wantErr {
+				require.Error(t, err)
+			} else {
+				require.NoError(t, err)
+			}
+		})
+	}
+}
+```
+
+**R20. Mark each test's three parts with the comments `// Arrange`, `// Act` and `// Assert`, each on its own line, in that order; in a table-driven test the table comes first and the three comments sit in the subtest's body.**
+Source: code.md, "I do want the comment of `// Arrange`, `// Act`, `// Assert` in each test because it makes it very easy to scan"
+Good:
+```go
+func Test_Sum_Succeeds(t *testing.T) {
+	cases := []struct {
+		name string
+		in   []int
+		want int
+	}{
+		{name: "two numbers", in: []int{2, 3}, want: 5},
+		{name: "no numbers", in: nil, want: 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			// Arrange
+			in := slices.Clone(tc.in)
+
+			// Act
+			got := mathx.Sum(in)
+
+			// Assert
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}
+```
+Bad:
+```go
+func Test_Sum_Succeeds(t *testing.T) {
+	cases := []struct {
+		name string
+		in   []int
+		want int
+	}{
+		{name: "two numbers", in: []int{2, 3}, want: 5},
+		{name: "no numbers", in: nil, want: 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, mathx.Sum(tc.in))
+		})
+	}
+}
+```
+
+**R21. Assert everything the function under test gives: what it returns, its error, and what it logs, through a `slog` handler the test captures; a log line is part of the outcome.**
+Source: code.md, "A test should be evaluating all output from the executed function (including logs, observability, etc)"
+Good:
+```go
+func Test_Charge_Succeeds(t *testing.T) {
+	// Arrange
+	var logs bytes.Buffer
+	log := slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{ReplaceAttr: noTime}))
+	p := &mockPayer{}
+	p.On("Pay", "ana", 500).Return(nil)
+
+	// Act
+	err := invoice.Charge(log, p, "ana", 500)
+
+	// Assert
+	require.NoError(t, err)
+	assert.Equal(t, "level=INFO msg=charged account=ana cents=500\n", logs.String())
+	p.AssertExpectations(t)
+}
+
+// noTime drops each record's time, so a test compares the whole line.
+func noTime(_ []string, a slog.Attr) slog.Attr {
+	if a.Key == slog.TimeKey {
+		return slog.Attr{}
+	}
+	return a
+}
+```
+Bad:
+```go
+func Test_Charge_Succeeds(t *testing.T) {
+	// Arrange
+	p := &mockPayer{}
+	p.On("Pay", "ana", 500).Return(nil)
+
+	// Act
+	err := invoice.Charge(slog.New(slog.DiscardHandler), p, "ana", 500)
+
+	// Assert
+	require.NoError(t, err)
+	p.AssertExpectations(t)
 }
 ```

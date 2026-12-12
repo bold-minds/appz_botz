@@ -112,6 +112,25 @@ def add_pflag(t):
                                                      "github.com/spf13/pflag v1.0.10")})
 
 
+COUNTS_TEST = "counts/counts_test.go"
+LIST_TEST = "func Test_Counts_List_Succeeds(t *testing.T) {"
+
+
+def recount(t, old, new):
+    """The task's counts tests changed in the commit: old, which they hold, made new."""
+    text = t.wtfile(COUNTS_TEST)
+    assert old in text, old
+    t.recommit({COUNTS_TEST: text.replace(old, new, 1)})
+
+
+def another_list_test(name):
+    """An internal test file of counts that holds a test named name: it builds beside the external package's."""
+    return {"counts/list_internal_test.go": "package counts\n\nimport \"testing\"\n\nfunc " + name + "(t *testing.T) {\n"
+            "\t// Arrange\n\tc, err := Open(t.TempDir() + \"/tally\")\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n"
+            "\t// Act\n\tgot, err := c.List()\n\t// Assert\n\tif err != nil || len(got) != 0 {\n"
+            "\t\tt.Errorf(\"List() = %v, %v, want nothing\", got, err)\n\t}\n}\n"}
+
+
 def code_in_base(repo):
     setup.copy_tree(os.path.join(HERE, "fixtures", "repos", "added-early"), repo)
     setup.git(repo, "add", "-A")
@@ -259,20 +278,20 @@ def scenario_breaks(t):
          lambda: (t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// more\n" * 440}),
                   t.swap(t.report, BUILT, "\n## Note\nThe comments explain the order.\n" + BUILT)), {"lines"}, None),
         ("an 800-line commit, the task with no Limit, failing",
-         lambda: (t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// more\n" * 484}),
+         lambda: (t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// more\n" * 449}),
                   t.swap(t.report, BUILT, "\n## Note\nThe comments explain the order.\n" + BUILT)), {"lines"},
          "lines: 800 lines changed, tests included, past the 750 a pull request holds"),
         ("a 600-line commit, near its estimate, passing",
          lambda: (t.retask("Lines: about 250", "Lines: about 600"),
-                  t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// more\n" * 284})), set(), None),
+                  t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// more\n" * 249})), set(), None),
         ("an 800-line commit, the task with a Limit of 900, passing",
          lambda: (t.retask("Lines: about 250", 'Lines: about 800\nLimit: 900 lines (chat, December 10th, 2026, owner) '
                                                '"go"'),
-                  t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// more\n" * 484})), set(), None),
+                  t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// more\n" * 449})), set(), None),
         ("a 940-line commit, the task with a Limit of 900, failing",
          lambda: (t.retask("Lines: about 250", 'Lines: about 800\nLimit: 900 lines (chat, December 10th, 2026, owner) '
                                                '"go"'),
-                  t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// more\n" * 624})), {"lines"},
+                  t.recommit({"counts/counts.go": t.wtfile("counts/counts.go") + "// more\n" * 589})), {"lines"},
          "lines: 940 lines changed, tests included, past the 900 the owner's `Limit:` in tasks.md allows this task"),
         ("a README past 750 lines isn't counted: prose, not code to trace, passing",
          lambda: t.recommit({"README.md": t.wtfile("README.md") + "More about the app.\n" * 800}), set(), None),
@@ -302,6 +321,34 @@ def scenario_breaks(t):
          lambda: t.recommit({"counts/counts_test.go": t.wtfile("counts/counts_test.go").replace(
              "{Thing: \"cup\", N: 2}", "{Thing: \"cup\", N: 3}")}), {"units"},
          "units: `counts/`'s unit tests, run by its command on the commit, don't pass"),
+        ("a unit test not named by its parts",
+         lambda: recount(t, LIST_TEST, "func TestListGivesTheMostCountedFirst(t *testing.T) {"), {"units"},
+         "units: `counts/counts_test.go`'s `TestListGivesTheMostCountedFirst` isn't named"),
+        ("a unit test's outcome neither Succeeds nor Fails",
+         lambda: recount(t, LIST_TEST, "func Test_Counts_List_Passes(t *testing.T) {"), {"units"},
+         "units: `counts/counts_test.go`'s `Test_Counts_List_Passes` isn't named"),
+        ("a unit test named with a With part, passing",
+         lambda: recount(t, LIST_TEST, "func Test_Counts_List_WithSixAdded_Succeeds(t *testing.T) {"), set(), None),
+        ("a unit test without its // Act line",
+         lambda: recount(t, "\t// Act\n\tgot, err := c.List()\n", "\tgot, err := c.List()\n"), {"units"},
+         "units: `counts/counts_test.go`'s `Test_Counts_List_Succeeds` doesn't mark its parts"),
+        ("a unit test with its Act and Assert out of order",
+         lambda: recount(t, "\t// Act\n\terr := c.Add(\"\")\n\t// Assert\n", "\t// Assert\n\terr := c.Add(\"\")\n\t// Act\n"),
+         {"units"}, "units: `counts/counts_test.go`'s `Test_Counts_Add_Fails` doesn't mark its parts"),
+        ("an if that changes a unit test's setup",
+         lambda: recount(t, "\tadd(t, c, \"pen\", \"cup\", \"key\", \"cup\", \"key\", \"cup\")\n",
+                         "\tif c != nil {\n\t\tadd(t, c, \"pen\", \"cup\", \"key\", \"cup\", \"key\", \"cup\")\n\t}\n"),
+         {"units"}, "units: `counts/counts_test.go`'s `Test_Counts_List_Succeeds` has an `if` at line 50"),
+        ("an if with an else in a unit test",
+         lambda: recount(t, "\tif err == nil {\n\t\tt.Fatal(\"Add(\\\"\\\") = nil, want an error\")\n\t}\n",
+                         "\tif err == nil {\n\t\tt.Fatal(\"Add(\\\"\\\") = nil, want an error\")\n\t} else {\n"
+                         "\t\tt.Log(\"refused\")\n\t}\n"), {"units"},
+         "units: `counts/counts_test.go`'s `Test_Counts_Add_Fails` has an `if` at line"),
+        ("two tests of one name for one function and outcome in a folder",
+         lambda: t.recommit(another_list_test("Test_Counts_List_Succeeds")), {"units"},
+         "units: `Test_Counts_List_Succeeds` is 2 tests in `counts/`"),
+        ("a second test of one function with a With part of its own, passing",
+         lambda: t.recommit(another_list_test("Test_Counts_List_WithNothingAdded_Succeeds")), set(), None),
         ("the changed code covered below the minimum",
          lambda: (t.swap(t.validate, "Covered: commands/commands.go 11 13", "Covered: commands/commands.go 2 13"),
                   t.swap(t.validate, "Covered: counts/counts.go 14 15", "Covered: counts/counts.go 2 15")),
@@ -633,6 +680,83 @@ class TestOwnTests(unittest.TestCase):
         for path in ["web/vite.config.mts", "web/vitest.config.ts", "playwright.config.cjs", "web/.eslintrc.cjs",
                      "web/.prettierrc.mjs", "web/tsconfig.json", "web/svelte.config.js", "web/src/a.test.mts"]:
             self.assertFalse(cc.is_code(path), path)
+
+
+class TestUnitTestShape(unittest.TestCase):
+    """The owner's rules for a Go unit test (December 12th, 2026), read from its source: the name's parts, Arrange, Act
+    and Assert marked in order, no `if` beyond failing the test; and only the tests a task adds or changes are held."""
+
+    def cc(self):
+        return TestBuildFailure.cc(self)
+
+    def test_the_names(self):
+        cc = self.cc()
+        for name, ok in [("Test_Load_Succeeds", True), ("Test_Store_Load_Fails", True), ("Test_run_Succeeds", True),
+                         ("Test_Store_Load_WithNoFile_Succeeds", True), ("Test_Load_WithSavedItems_Fails", True),
+                         ("TestLoad", False), ("Test_Load", False), ("Test_Load_Passes", False),
+                         ("Test_Store_Load_Extra_Succeeds", False), ("Test__Load_Succeeds", False),
+                         ("Test_Store_Load_WithNoFile", False), ("TestStore_Load_Succeeds", False)]:
+            with self.subTest(name):
+                self.assertEqual(bool(cc.UNIT_NAME.match(name)), ok)
+
+    def test_the_ifs_and_the_parts(self):
+        cc = self.cc()
+        head = "package x_test\n\nfunc Test_Load_Succeeds(t *testing.T) {\n"
+        for why, body, ifs, parts in [
+            ("a table, the parts in the subtest, an if that only fails",
+             "\tcases := []struct{ name, in string }{{name: \"a } {\", in: `if {`}}\n\tfor _, tc := range cases {\n"
+             "\t\tt.Run(tc.name, func(t *testing.T) {\n\t\t\t// Arrange\n\t\t\tf := open(t) // if x {\n"
+             "\t\t\t// Act\n\t\t\tgot, err := f.Load(tc.in)\n\t\t\t// Assert\n\t\t\tif err != nil {\n"
+             "\t\t\t\tt.Fatalf(\"Load: %v\", err)\n\t\t\t}\n\t\t\tif got != tc.in { t.Errorf(\"got %q\", got); "
+             "t.Fail() }\n\t\t})\n\t}\n", [], True),
+            ("an if that sets up a case", "\t// Arrange\n\tif tc.noFile {\n\t\tsetup()\n\t}\n\t// Act\n\t// Assert\n",
+             [5], True),
+            ("an if with an else", "\t// Arrange\n\t// Act\n\t// Assert\n\tif x { t.Fatal(\"a\") } else { t.Fatal(\"b\") }\n",
+             [7], True),
+            ("an if that fails and does more", "\t// Arrange\n\t// Act\n\t// Assert\n\tif y { t.Errorf(\"a\"); y = 2 }\n",
+             [7], True),
+            ("an if that fails another test's t", "\t// Arrange\n\t// Act\n\t// Assert\n\tif y { other.Fatal(\"a\") }\n",
+             [7], True),
+            ("an if in a deferred check that only fails",
+             "\t// Arrange\n\t// Act\n\t// Assert\n\tdefer func() {\n\t\tif recover() == nil {\n\t\t\tt.Error(\"no\")\n"
+             "\t\t}\n\t}()\n", [], True),
+            ("no Arrange", "\t// Act\n\t// Assert\n", [], False),
+            ("Assert before Act", "\t// Arrange\n\t// Assert\n\t// Act\n", [], False),
+            ("a part with words after it", "\t// Arrange: a file\n\t// Act\n\t// Assert\n", [], False),
+        ]:
+            with self.subTest(why):
+                fn = cc.go_unit_tests(head + body + "}\n")[0]
+                self.assertEqual((cc.ifs_beyond_failing(fn), cc.marks_parts(fn)), (ifs, parts))
+
+    def test_only_the_tests_a_task_adds_or_changes(self):
+        cc = self.cc()
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        old = "package a_test\n\nimport \"testing\"\n\nfunc TestOld(t *testing.T) {\n\tt.Log(\"old\")\n}\n"
+        new = ("func Test_New_Succeeds(t *testing.T) {\n\t// Arrange\n\tn := 1\n\t// Act\n\tgot := n\n\t// Assert\n"
+               "\tt.Log(got)\n}\n")
+        tagged = "//go:build behavior\n\npackage a_test\n\nimport \"testing\"\n\nfunc TestFeatures(t *testing.T) {}\n"
+
+        def commit(files):
+            for name, text in files.items():
+                with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
+                    f.write(text)
+            for args in (["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m",
+                                         "c"]):
+                subprocess.run(["git", "-C", tmp, *args], check=True, capture_output=True)
+            return subprocess.run(["git", "-C", tmp, "rev-parse", "HEAD"], check=True, capture_output=True,
+                                  text=True).stdout.strip()
+
+        subprocess.run(["git", "init", "-q", tmp], check=True, capture_output=True)
+        base = commit({"a_test.go": old})
+        added = commit({"a_test.go": old + "\n" + new, "features_test.go": tagged})
+        self.assertEqual(cc.unit_test_shape(tmp, base, added, ["a_test.go", "features_test.go"]), [])
+        touched = commit({"a_test.go": old.replace("\"old\"", "\"older\"") + "\n" + new})
+        self.assertEqual(cc.unit_test_shape(tmp, added, touched, ["a_test.go"]), [
+            "units: `a_test.go`'s `TestOld` isn't named `Test_[<Type>_]<Function>_[With<Arrangement>_]<Succeeds|Fails>`, "
+            "each part split by `_`",
+            "units: `a_test.go`'s `TestOld` doesn't mark its parts `// Arrange`, `// Act` and `// Assert`, each a line, "
+            "in that order (a table-driven test's in its subtest)"])
 
 
 def inputs(case, before=None):
