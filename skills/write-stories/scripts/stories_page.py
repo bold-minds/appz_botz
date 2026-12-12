@@ -93,7 +93,7 @@ def build(folder, plan, n, req_folder, rnd):
     ms_text = read(os.path.join(plan, "data", "milestones.md"))
     req_text = read(os.path.join(req_folder, "data", "requirements.md"))
     board = cs.board_rows(read(os.path.join(rnd, "board.md")))
-    mss, _, _, _ = tr.parse_milestones(ms_text)
+    mss, _ = tr.parse_milestones(ms_text)
     ms = next((m for m in mss if m["n"] == n), None)
     if ms is None:
         return f"{plan}/data/milestones.md has no `## Milestone {n}:`"
