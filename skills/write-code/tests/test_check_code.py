@@ -208,9 +208,13 @@ def scenario_breaks(t):
         ("a library listed in the Libraries section after the Note section",
          lambda: (add_pflag(t), t.swap(t.report, BUILT, "\n## Note\nThe comments explain the order.\n"
                                        "\n## Libraries\n- `pflag`: flag parsing\n" + BUILT)), {"form"}, None),
-        ("an own-code line in Libraries with no library added, passing",
+        ("an own-code line in Libraries on the owner's words, passing",
+         lambda: t.swap(t.report, BUILT, "\n## Libraries\n- own code: a word count: said: \"count them ourselves\"\n"
+                        + BUILT), set(), None),
+        ("an own-code line in Libraries on the builder's own reason",
          lambda: t.swap(t.report, BUILT, "\n## Libraries\n- own code: a word count: no library counts words the way "
-                        "the story says\n" + BUILT), set(), None),
+                        "the story says\n" + BUILT), {"libraries"},
+         "libraries: an `own code` line rests on no words of the owner's"),
         ("a Libraries section with nothing in it",
          lambda: t.swap(t.report, BUILT, "\n## Libraries\n" + BUILT), {"form"}, "form: ## Libraries has no library"),
         ("a later task editing the site's playwright.config.ts, which the foundation listed as a shared path",

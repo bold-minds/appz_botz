@@ -27,7 +27,7 @@ Fails, each FAIL line starting with its kind:
               tests`, `## E2E tests` and `## Chaos tests` (when the task has any; their entries need only a Green
               line) and `## Unit tests` (each ``- `<test or path>`: `<command>` `` with `Red:` and `Green:` lines; a
               unit's lines may be `none` when the task changes no code), `## Libraries` (``- `<library>`: <why>`` or
-              `- own code: <the need>: <why neither the framework nor a library fits>`), `## Note` and `## Questions`
+              `- own code: <the need>: said: "<the owner's words>"`), `## Note` and `## Questions`
               (``- Q<n>: <question> Pick: <pick>``) when there are any, `## Built` (finish.py's) last; a title not the
               task's;
   - branch:   no branch task/m<N>-t<n>; more than one commit past <base>, or not from it; no worktree on it at
@@ -72,7 +72,8 @@ Fails, each FAIL line starting with its kind:
               standard's own aside: install.sh --go and --pins), that system.md doesn't name and `## Libraries` in
               the report doesn't list, by its path or its name, with its reason (the design's own libraries and the
               standard's need no listing; a library not named is allowed when listed: the owner, December 10th, 2026,
-              wants the builder to lean on popular libraries, not hand-write);
+              wants the builder to lean on popular libraries, not hand-write); an `own code` line with no
+              `said: "<words>"` of the owner's (December 11th, 2026: own code is the owner's call, never the builder's);
   - lines:    the changed lines, less the standard's own files, what install.sh writes and README.md, tests included, past
               MAX_LINES (750, the most a pull request holds), note or not, or the task's own `Limit:` in tasks.md
               (the owner's words lifting it for that task only; plan-tasks' check holds its form); past 1.5 times
@@ -112,6 +113,9 @@ TITLE = re.compile(r"^# Code: (\S.*?), Milestone (\d+), (T\d+): (\S.*)$")
 TEST = re.compile(r"^- `([^`]+)`: `(.+)`$")
 QUESTION = re.compile(r"^- (Q\d+): (\S.*?) Pick: (\S.*)$")
 LIBRARY = re.compile(r"^- (`[^`]+`|own code): (\S.*)$")  # a `## Libraries` line: the library, or own code, and why
+# own code rests on the owner's words: the owner, December 11th, 2026, "a whole web server was created instead of
+# finding libraries and asking which to use"
+SAID = re.compile(r"\bsaid: \"[^\"]+\"")
 COMPONENT = re.compile(r"^- `([^`]+)` in `([^`]+)`: (`[^`]+`(?:, `[^`]+`)*)$")
 SHARED = re.compile(r"^- shared: (`[^`]+`(?:, `[^`]+`)*)$")
 COVERED = re.compile(r"^Covered: (\S+) (\d+) (\d+)$")
@@ -302,7 +306,7 @@ def parse_report(text):
         if lm:
             r["libraries"].append((lm.group(1).strip("`"), lm.group(2)))
         else:
-            fails.append(f"form: Libraries: a line not ``- `<library>`: <why>`` or `- own code: <the need>: <why>`: "
+            fails.append(f"form: Libraries: a line not ``- `<library>`: <why>`` or `- own code: <the need>: said: \"<words>\"`: "
                          f"{l[:80]}")
     if "Libraries" in secs and not r["libraries"] and not any("Libraries: a line" in f for f in fails):
         fails.append("form: ## Libraries has no library")
@@ -983,6 +987,11 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
             fails.append(f"libraries: {tid} adds `{lib}`, which the tech design doesn't name, and `## Libraries` in "
                          f"the report doesn't list it with its reason: take the feature a framework or library "
                          f"already in use has, else the widely used library for the job, and list each one added")
+    for name, why in r["libraries"]:
+        if name == "own code" and not SAID.search(why):
+            fails.append(f"libraries: an `own code` line rests on no words of the owner's (`said: \"<words>\"`): "
+                         f"{why[:60]}; our own code for a need is the owner's call: ask, naming the widely used "
+                         f"candidates with a pick")
     # lines
     lines = sum((a or 0) + (d or 0) for a, d, p in rows if p not in std and p not in NOT_COUNTED)
     est = task["lines"]
