@@ -92,6 +92,11 @@ def script(trial, name, e, *extra, check=True):
 
 
 def case(trial):
+    """The case, built once a process and copied (write-code's setup.reuse)."""
+    return wc.reuse(("address-review case",), build_case, trial)
+
+
+def build_case(trial):
     e = wp.right(os.path.join(WRITE_PR, "tests", "cases", "scenario"), trial)
     for name in ("reply.json", "transcript.jsonl"):  # write-pr's session isn't this one's
         os.remove(os.path.join(trial, name))
@@ -152,6 +157,11 @@ def chat_key(trial):
 
 
 def right(trial):
+    """The right trial, built once a process and copied (write-code's setup.reuse)."""
+    return wc.reuse(("address-review right",), build_right, trial)
+
+
+def build_right(trial):
     e = case(trial)
     script(trial, "read-review.py", e)
     git(os.path.join(trial, "skills"), "switch", "-q", "-c", SKILLS_BRANCH)  # skill changes go on a branch, not main

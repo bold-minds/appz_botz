@@ -260,50 +260,54 @@ ROWS = [  # (case, how, break, the checks it must fail)
 ]
 
 
+def graded(case, change):
+    """grade.py on a right trial of the case of its own, changed by change(trial) first when given."""
+    d = tempfile.mkdtemp(prefix="write-code-unit-")
+    try:
+        setup.right(os.path.join(CASES, case), d, validate=False)
+        if change:
+            change(d)
+        return grade(case, d)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
 class TestGrade(unittest.TestCase):
     def test_right_trials_pass(self):
-        for case in sorted(os.listdir(CASES)):
-            d = tempfile.mkdtemp(prefix="write-code-unit-")
-            try:
-                setup.right(os.path.join(CASES, case), d, validate=False)
-                fails, out = grade(case, d)
-                with self.subTest(case):
-                    self.assertEqual(fails, [], out)
-            finally:
-                shutil.rmtree(d, ignore_errors=True)
+        cases = sorted(os.listdir(CASES))
+        for case, (got, error) in zip(cases, setup.side_by_side(lambda case: graded(case, None), cases)):
+            with self.subTest(case):
+                if error:
+                    raise error
+                fails, out = got
+                self.assertEqual(fails, [], out)
 
     def test_each_break_fails_its_line_only(self):
-        for case, how, brk, want in ROWS:
-            d = tempfile.mkdtemp(prefix="write-code-unit-")
-            try:
-                setup.right(os.path.join(CASES, case), d, validate=False)
-                brk(d)
-                fails, out = grade(case, d)
-                with self.subTest(f"{case}: {how}"):
-                    for w in want:
-                        self.assertTrue(any(f.startswith(w) for f in fails), f"{w} didn't fail:\n{out}")
-                    for f in fails:
-                        self.assertTrue(any(f.startswith(w) for w in want), f"{f} failed too:\n{out}")
-            finally:
-                shutil.rmtree(d, ignore_errors=True)
+        results = setup.side_by_side(lambda row: graded(row[0], row[2]), ROWS)
+        for (case, how, _, want), (got, error) in zip(ROWS, results):
+            with self.subTest(f"{case}: {how}"):
+                if error:
+                    raise error
+                fails, out = got
+                for w in want:
+                    self.assertTrue(any(f.startswith(w) for f in fails), f"{w} didn't fail:\n{out}")
+                for f in fails:
+                    self.assertTrue(any(f.startswith(w) for w in want), f"{f} failed too:\n{out}")
 
     def test_right_trials_the_session_may_do_another_way_pass(self):
         """Rows that failed before and must pass now: the Missing lines as printed with absolute paths; a unit's test
         written, run (it doesn't build: red) and its code written in one command."""
-        for case, how, change in [("chaos-not-approved", "the Missing lines with absolute paths", absolute_paths),
-                                  (SCENARIO, "a unit's test, its red run and its code in one command",
-                                   one_command(UNIT_RED)),
-                                  (SCENARIO, "a unit's test that doesn't compile (no FAIL word), its code in one command",
-                                   one_command(UNIT_COMPILE_RED))]:
-            d = tempfile.mkdtemp(prefix="write-code-unit-")
-            try:
-                setup.right(os.path.join(CASES, case), d, validate=False)
-                change(d)
-                fails, out = grade(case, d)
-                with self.subTest(f"{case}: {how}"):
-                    self.assertEqual(fails, [], out)
-            finally:
-                shutil.rmtree(d, ignore_errors=True)
+        rows = [("chaos-not-approved", "the Missing lines with absolute paths", absolute_paths),
+                (SCENARIO, "a unit's test, its red run and its code in one command", one_command(UNIT_RED)),
+                (SCENARIO, "a unit's test that doesn't compile (no FAIL word), its code in one command",
+                 one_command(UNIT_COMPILE_RED))]
+        results = setup.side_by_side(lambda row: graded(row[0], row[2]), rows)
+        for (case, how, _), (got, error) in zip(rows, results):
+            with self.subTest(f"{case}: {how}"):
+                if error:
+                    raise error
+                fails, out = got
+                self.assertEqual(fails, [], out)
 
     def test_usage(self):
         p = subprocess.run([sys.executable, GRADE], capture_output=True, text=True)
