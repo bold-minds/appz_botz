@@ -43,8 +43,10 @@ services:
       start_period: 30s
       start_interval: 250ms
 
-  # Each outside web service the app calls (feed sites, an API) is faked by mmock, a widely used mock server, never a
-  # server written for the tests: its mocks are files under testdata/mocks/ (a request to match, the response, a delay).
+  # Any service the behavior tests mock, internal or external, is faked by mmock, a widely used mock server, never a
+  # server written for the tests: each outside web service the app calls (feed sites, an API), and a piece a later
+  # task builds while a task built ahead of it mocks it (until that task removes the mock and its setting).
+  # Its mocks are files under testdata/mocks/ (a request to match, the response, a delay).
   # The program reaches it by a setting given here (a flag or an environment variable naming http://mocks:8083).
   # Each copy has its own, restarted with the rest, so what one test's requests did is gone before the next.
   # FILL-ME uncomment it, give the program that setting and depend on mocks being healthy, or delete these lines.
