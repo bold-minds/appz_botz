@@ -8,7 +8,7 @@ Usage: python3 finish.py <tasks folder> T<n> <plan folder> <N> <stories folder> 
 
 When an input is missing (check-code.py --inputs): prints its `Missing:` lines, writes nothing, exits 1.
 Otherwise writes `## Built` and below in <tasks folder>/T<n>/report.md (the branch and its base, the worktree, the
-commit, whether it is pushed, each changed file, the changed lines against the estimate, the standard checks'
+commit, whether it is pushed, each changed file, the source lines changed against the estimate, the standard checks'
 result), runs check-code.py, and prints what failed first, one `FAIL check-code.py: <what>` line each, then:
   Report: <tasks folder>/T<n>/report.md
   Branch: task/m<N>-t<n> in <worktree>, from <base> at <short sha>     or  Branch: none
@@ -17,7 +17,8 @@ result), runs check-code.py, and prints what failed first, one `FAIL check-code.
   Tests: <k>: <test>, <test>                                           the task's behavior and e2e tests
   Units: <k>: <path>, <path>                                           the units of code its unit tests cover, or
                                                                        Units: none
-  Lines: <n> changed, estimate about <e>                               `; noted` added when the report has a note
+  Lines: <n> changed in source, estimate about <e>                     source lines as check-code.py's source() counts
+                                                                       them; `; noted` added when the report has a note
   Standard checks: passed on <short sha> | failed on <short sha> | not run
   Fixes: <k>: <key>, <key>, on <short sha>                             revising only (T<n>/fixes.md is there): the
                                                                        fixes, and the pushed commit they were asked on
@@ -65,7 +66,7 @@ def state(tasks, tid, n, repo, base, task):
             web = cc.var(cc.show(repo, head, "Taskfile.yml"), "WEB_DIR", "web")
             std = cc.standard_files(web)
             s["rows"] = cc.numstat(repo, s["base_sha"], head)
-            counted = [(a or 0, d or 0) for a, d, p in s["rows"] if p not in std and p not in cc.NOT_COUNTED]
+            counted = [(a or 0, d or 0) for a, d, p in s["rows"] if cc.source(p, std)]
             s["added"], s["removed"] = sum(a for a, _ in counted), sum(d for _, d in counted)
             s["lines"] = s["added"] + s["removed"]
         s["pushed"] = cc.pushed(repo, b, head, count) is not None
@@ -90,10 +91,10 @@ def state(tasks, tid, n, repo, base, task):
              "Files:"]
     built += [f"- `{p}`: " + ("binary" if a is None else f"+{a} -{d}") for a, d, p in s["rows"]] or ["- none"]
     if s["lines"] is not None:
-        built.append(f"Lines: {s['lines']} changed (+{s['added']} -{s['removed']}), less the standard's own files; "
-                     f"estimate about {est}")
+        built.append(f"Lines: {s['lines']} changed in source (+{s['added']} -{s['removed']}), less tests, test data and "
+                     f"mocks, the standard's own files and README.md; estimate about {est}")
     else:
-        built.append(f"Lines: none changed; estimate about {est}")
+        built.append(f"Lines: none changed in source; estimate about {est}")
     built.append(f"Standard checks: `task validate` on `{s['validate_sha']}`: {s['validate']}, in validate.txt"
                  if s["validate_sha"] else "Standard checks: not run")
     return s, built
@@ -141,7 +142,7 @@ def finish(args):
     out.append(f"Tests: {len(tests)}: {', '.join(tests)}" if tests else "Tests: none")
     units = [u["name"] for u in r["units"]]
     out.append(f"Units: {len(units)}: {', '.join(units)}" if units else "Units: none")
-    out.append(f"Lines: {s['lines'] or 0} changed, estimate about {task['lines'] if task else '?'}"
+    out.append(f"Lines: {s['lines'] or 0} changed in source, estimate about {task['lines'] if task else '?'}"
                + ("; noted" if r["note"] else ""))
     out.append(f"Standard checks: {s['validate']} on {s['validate_sha'][:12]}" if s["validate_sha"]
                else "Standard checks: not run")
