@@ -63,8 +63,8 @@ def reopen(root, rel, item):
 
 T = "case/tasks/data/tasks.md"
 T5_HEAD = "### T5: 02-1, 02-2: see what's in the box\n"
-BOX_1 = "`02-1` in `web/features/in-the-box.feature`: 02-1"
-BOX_2 = "`02-2` in `web/features/in-the-box.feature`: 02-2"
+BOX_1 = "`In the box shows what each item is and where it was found` in `web/features/in-the-box.feature`: 02-1"
+BOX_2 = "`The newest item is listed first` in `web/features/in-the-box.feature`: 02-2"
 E2E_BOX = ("`add-and-see: an item added with its photo is the first thing In the box shows` in "
            "`web/e2e/journey-box.spec.ts`: `add-and-see` through 01-1, 02-2; point 01-1, 02-2")
 E2E_DOWN = ("`add-and-see: after the server was down, the same person adds an item without a photo` in "
@@ -77,8 +77,10 @@ FAILED = f"01-4: recovered by {DOWN}\n"
 FAILED_ALL = (FAILED + f"- (1): recovered by {DOWN}\n- (a): recovered by {DOWN}\n- (2): recovered by {PHOTO}\n"
               f"- (b): recovered by {PHOTO}\n")
 T2_HEAD = "### T2: 01-1, 01-2: add a found item\n"
-KEPT = "`01-3` in `web/features/kept-on-the-server.feature`: 01-3"
-DOWN_TEST = "`01-4` in `web/features/server-down.feature`: 01-4"
+KEPT_NAME = "`An item added on one phone shows on another`"
+KEPT = KEPT_NAME + " in `web/features/kept-on-the-server.feature`: 01-3"
+DOWN_NAME = "`The board says so when it can't reach the server`"
+DOWN_TEST = DOWN_NAME + " in `web/features/server-down.feature`: 01-4"
 
 
 def brk(root, how):
@@ -169,9 +171,9 @@ def brk(root, how):
         e("- " + BOX_2 + "\n", "")
     if how == "scenario in two tasks":
         e("### T4: 01-4:", "### T4: 01-3, 01-4:")
-        e(DOWN_TEST + "\n", DOWN_TEST + "\n- `01-3` in `web/features/server-down.feature`: 01-3\n")
+        e(DOWN_TEST + "\n", DOWN_TEST + "\n- " + KEPT_NAME + " in `web/features/server-down.feature`: 01-3\n")
     if how == "test for a scenario no story holds":
-        e(BOX_2, "`03-1` in `web/features/in-the-box.feature`: 03-1")
+        e(BOX_2, "`An item no story holds is listed` in `web/features/in-the-box.feature`: 03-1")
         e(T5_HEAD, "### T5: 02-1, 03-1: see what's in the box\n")
     if how == "heading naming what its tests don't prove":
         e("### T3: 01-3:", "### T3: 01-3, 01-4:")
@@ -180,28 +182,40 @@ def brk(root, how):
     if how == "task with no behavior test":
         e("- " + DOWN_TEST + "\n", "")
     if how == "test named in two tasks":
-        e("- " + DOWN_TEST, "- `01-3` in `web/features/server-down.feature`: 01-3")
+        e("- " + DOWN_TEST, "- " + KEPT_NAME + " in `web/features/server-down.feature`: 01-3")
     if how == "test named twice in a task":
         e("- " + DOWN_TEST + "\n", "- " + DOWN_TEST + "\n- " + DOWN_TEST + "\n")
     if how == "a foundation test for no one":
-        e(KEPT, "`01-3` in `web/features/kept-on-the-server.feature`: foundation")
+        e(KEPT, KEPT_NAME + " in `web/features/kept-on-the-server.feature`: foundation")
     if how == "red until, a form the contract dropped":
         e("web/features/server-down.feature`: 01-4", "web/features/server-down.feature`: 01-4; red until T5")
     if how == "behavior test named the old way":
         e(DOWN_TEST, "`server-down: the board says so and keeps what was typed when the server doesn't answer` in "
           "`e2e/server-down.spec.js`: 01-4")
     if how == "behavior test in a file that isn't a feature":
-        e(DOWN_TEST, "`01-4` in `web/features/server-down.ts`: 01-4")
-    if how == "behavior test named by a scenario it doesn't prove":
-        e(DOWN_TEST, "`01-3` in `web/features/server-down.feature`: 01-4")
+        e(DOWN_TEST, DOWN_NAME + " in `web/features/server-down.ts`: 01-4")
+    if how.startswith("behavior test named"):  # the owner, reviewing a pull request: "I thought we weren't naming
+        name = {  # scenarios with numbers and parts which are point in time references."
+            "behavior test named by its scenario id": "01-4",
+            "behavior test named by another scenario's id": "01-3",
+            "behavior test named by its scenario id and a part": "01-4, part 1 of 3",
+            "behavior test named by a task id": "T4 says the server is down",
+            "behavior test named by a milestone id": "The board says so in M1",
+            "behavior test named in plain words, a number among them": "The board says so when 1 server can't be "
+                                                                       "reached",
+        }.get(how)
+        if name:
+            e(DOWN_NAME, f"`{name}`")
+    if how == "foundation's behavior test named foundation":
+        e("`The board opens at its address`", "`foundation`")
     if how == "feature file named by two tasks":
-        e(DOWN_TEST, "`01-4` in `web/features/kept-on-the-server.feature`: 01-4")
+        e(DOWN_TEST, DOWN_NAME + " in `web/features/kept-on-the-server.feature`: 01-4")
     if how == "a task with two feature files":
-        e(BOX_2, "`02-2` in `web/features/newest-first.feature`: 02-2")
+        e(BOX_2, "`The newest item is listed first` in `web/features/newest-first.feature`: 02-2")
     if how == "e2e test in a feature file":
         e("`web/e2e/journey-box.spec.ts`", "`web/features/journey-box.feature`")
     if how == "feature file named for its scenario id":
-        e(DOWN_TEST, "`01-4` in `web/features/01-4-server-down.feature`: 01-4")
+        e(DOWN_TEST, DOWN_NAME + " in `web/features/01-4-server-down.feature`: 01-4")
     if how == "e2e file named for a task id":
         e("`web/e2e/journey-box.spec.ts`", "`web/e2e/t6-journey-box.spec.ts`")
     if how == "e2e test named in two tasks":
@@ -267,7 +281,7 @@ def brk(root, how):
     if how == "grouped scenarios of two stories":
         e("### T4: 01-4:", "### T4: 01-4, 02-1:")
     if how == "grouped scenario without its behavior test":
-        e("- `01-2` in `web/features/add-a-found-item.feature`: 01-2\n", "")
+        e("- `An item added without a photo is still added` in `web/features/add-a-found-item.feature`: 01-2\n", "")
     if how == "waits on a task that isn't one":
         e("Waits on: T1, T2\n\n### T4", "Waits on: T1, T2, T12\n\n### T4")
     if how == "waits on a later task":
@@ -337,7 +351,13 @@ ROWS = [  # (how, the kinds that must fail and no other)
     ("test named twice in a task", {"tests"}),
     ("behavior test named the old way", {"tests"}),
     ("behavior test in a file that isn't a feature", {"tests"}),
-    ("behavior test named by a scenario it doesn't prove", {"tests"}),
+    ("behavior test named by its scenario id", {"tests"}),
+    ("behavior test named by another scenario's id", {"tests"}),
+    ("behavior test named by its scenario id and a part", {"tests"}),
+    ("behavior test named by a task id", {"tests"}),
+    ("behavior test named by a milestone id", {"tests"}),
+    ("foundation's behavior test named foundation", {"tests"}),
+    ("behavior test named in plain words, a number among them", set()),
     ("feature file named by two tasks", {"tests"}),
     ("a task with two feature files", {"tests"}),
     ("e2e test in a feature file", {"tests"}),
@@ -386,8 +406,9 @@ ROWS = [  # (how, the kinds that must fail and no other)
     ("proposal in decisions", {"decisions"}),
 ]
 
-PART_TEST = "`02-2, part 1 of 2` in `items/features/newest-first.feature`: 02-2"  # part 1's: the program's API
-FIRST = "`02-1` in `web/features/first-in-the-box.feature`: 02-1"
+PART_NAME = "`The items program lists the items newest first`"
+PART_TEST = PART_NAME + " in `items/features/newest-first.feature`: 02-2"  # part 1's: the program's API
+FIRST = "`In the box shows what each item is and where it was found` in `web/features/first-in-the-box.feature`: 02-1"
 SPLIT_0 = ("### T5: 02-1: see what's in the box\nBuilds: In the box showing each item\nBehavior tests:\n- " + FIRST
            + "\nComponents: `screens` in `Board`, `items client` in `Board`\nLines: about 90\nWaits on: T1, T2, T3\n\n")
 SPLIT_1 = ("### T6: 02-2: newest first, part 1 of 2\nBuilds: the items program keeping and listing the items, newest "
@@ -420,8 +441,13 @@ SPLIT_ROWS = [  # (how, a line of the FAILs that must be there; None: no FAIL at
      "tests: T6 lists e2e or chaos tests"),
     (lambda r: edit(r, T, "`items/features/newest-first.feature`: 02-2", "`items/features/newest-first.feature`: 01-3"),
      "scenarios: T6's heading names 02-2 but its tests prove 01-3"),
-    (lambda r: edit(r, T, "`02-2, part 1 of 2`", "`02-2`"), "tests: `02-2` in `items/features/newest-first.feature`"),
-    (lambda r: edit(r, T, "`02-2, part 1 of 2`", "`02-2, part 2 of 2`"), "tests: `02-2, part 2 of 2` in "),
+    (lambda r: edit(r, T, PART_NAME, "`02-2`"),
+     "tests: `02-2` in `items/features/newest-first.feature` is named by an id"),
+    (lambda r: edit(r, T, PART_NAME, "`02-2, part 1 of 2`"),
+     "tests: `02-2, part 1 of 2` in `items/features/newest-first.feature` is named by an id"),
+    (lambda r: edit(r, T, PART_NAME, "`The items program lists the items newest first, part 1 of 2`"),
+     "tests: `The items program lists the items newest first, part 1 of 2` in "
+     "`items/features/newest-first.feature` is named by an id"),
     (lambda r: edit(r, T, "`items/features/newest-first.feature`", "`web/features/in-the-box.feature`"),
      "tests: `web/features/in-the-box.feature` is named by T6 and T7"),
     (lambda r: edit(r, T, "### T7: 02-2:", "### T7: 02-2, 03-1:"),

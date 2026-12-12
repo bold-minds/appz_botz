@@ -113,7 +113,7 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <p class="builds">The items program installs as one Go program on the office&#x27;s small server, serves the board&#x27;s page and starts on a temporary folder; the browser tests are set up on a phone-sized headless browser; one behavior test passes, the board opening at its address</p>
   <h4>What it proves</h4>
   <p class="none">No scenario yet: the app is set up and opens at its address.</p>
-  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">foundation</code><p class="tf"><span class="file">web/features/foundation.feature</span><span class="for sc">the app opens</span></p></li></ul>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">The board opens at its address</code><p class="tf"><span class="file">web/features/foundation.feature</span><span class="for sc">the app opens</span></p></li></ul>
   
   <h4>Components it touches</h4>
   <p class="comps"><span class="comp"><span class="nm">screens</span><span class="in"> in Board</span></span><span class="comp"><span class="nm">routes</span><span class="in"> in Items program</span></span></p>
@@ -125,7 +125,7 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <p class="builds">Add a found item taking what it is, where it was found and a photo if there is one, sent by the items client to the routes and kept by items; In the box showing what was added</p>
   <h4>What it proves</h4>
   <ul class="proves"><li><span class="sid">01-1</span><p class="said">Given someone found &quot;Blue umbrella&quot; in &quot;Kitchen, by the fridge&quot;, When they add what it is, where they found it and a photo, Then the board shows the item with what it is, where it was found and its photo</p></li><li><span class="sid">01-2</span><p class="said">Given someone found &quot;Car keys on a red ring&quot; and can&#x27;t take a photo, When they add what it is and where they found it, Then the item is added without a photo</p></li></ul>
-  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">01-1</code><p class="tf"><span class="file">web/features/add-a-found-item.feature</span></p></li><li><code class="tn">01-2</code><p class="tf"><span class="file">web/features/add-a-found-item.feature</span></p></li></ul>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">An item added with a photo shows on the board</code><p class="tf"><span class="file">web/features/add-a-found-item.feature</span><span class="for sc">01-1</span></p></li><li><code class="tn">An item added without a photo is still added</code><p class="tf"><span class="file">web/features/add-a-found-item.feature</span><span class="for sc">01-2</span></p></li></ul>
   
   <h4>Components it touches</h4>
   <p class="comps"><span class="comp"><span class="nm">screens</span><span class="in"> in Board</span></span><span class="comp"><span class="nm">items client</span><span class="in"> in Board</span></span><span class="comp"><span class="nm">routes</span><span class="in"> in Items program</span></span><span class="comp"><span class="nm">items</span><span class="in"> in Items program</span></span></p>
@@ -137,7 +137,7 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <p class="builds">Every item and its photo kept in one SQLite file with the photos as files beside it, so another phone sees them</p>
   <h4>What it proves</h4>
   <ul class="proves"><li><span class="sid">01-3</span><p class="said">Given &quot;Blue umbrella&quot; was added on one phone, When anyone in the office opens the board on their phone, Then it shows that item, kept on the office&#x27;s server</p></li></ul>
-  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">01-3</code><p class="tf"><span class="file">web/features/kept-on-the-server.feature</span></p></li></ul>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">An item added on one phone shows on another</code><p class="tf"><span class="file">web/features/kept-on-the-server.feature</span><span class="for sc">01-3</span></p></li></ul>
   
   <h4>Components it touches</h4>
   <p class="comps"><span class="comp"><span class="nm">routes</span><span class="in"> in Items program</span></span><span class="comp"><span class="nm">items</span><span class="in"> in Items program</span></span></p>
@@ -149,7 +149,7 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <p class="builds">The board saying it can&#x27;t reach the office&#x27;s server and keeping what was typed, so it can be added again</p>
   <h4>What it proves</h4>
   <ul class="proves"><li><span class="sid">01-4</span><p class="said">Given the board can&#x27;t reach the office&#x27;s server as someone adds &quot;Blue umbrella&quot;, When they choose &quot;Add to the board&quot;, Then the item isn&#x27;t added and the board says so, so they can add it again</p></li></ul>
-  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">01-4</code><p class="tf"><span class="file">web/features/server-down.feature</span></p></li></ul>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">The board says so when it can&#x27;t reach the server</code><p class="tf"><span class="file">web/features/server-down.feature</span><span class="for sc">01-4</span></p></li></ul>
   
   <h4>Components it touches</h4>
   <p class="comps"><span class="comp"><span class="nm">screens</span><span class="in"> in Board</span></span><span class="comp"><span class="nm">items client</span><span class="in"> in Board</span></span></p>
@@ -161,7 +161,7 @@ h4{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercas
   <p class="builds">In the box showing each item with what it is and where it was found, the newest first</p>
   <h4>What it proves</h4>
   <ul class="proves"><li><span class="sid">02-1</span><p class="said">Given the box holds &quot;Blue umbrella&quot; and &quot;Car keys on a red ring&quot;, When anyone opens the board, Then In the box shows each item with what it is and where it was found</p></li><li><span class="sid">02-2</span><p class="said">Given &quot;Grey wool scarf&quot; was added after &quot;Blue umbrella&quot;, When anyone opens the board, Then &quot;Grey wool scarf&quot; is listed first</p></li></ul>
-  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">02-1</code><p class="tf"><span class="file">web/features/in-the-box.feature</span></p></li><li><code class="tn">02-2</code><p class="tf"><span class="file">web/features/in-the-box.feature</span></p></li></ul>
+  <h4>Behavior tests it writes</h4><ul class="tests"><li><code class="tn">In the box shows what each item is and where it was found</code><p class="tf"><span class="file">web/features/in-the-box.feature</span><span class="for sc">02-1</span></p></li><li><code class="tn">The newest item is listed first</code><p class="tf"><span class="file">web/features/in-the-box.feature</span><span class="for sc">02-2</span></p></li></ul>
   
   <h4>Components it touches</h4>
   <p class="comps"><span class="comp"><span class="nm">screens</span><span class="in"> in Board</span></span><span class="comp"><span class="nm">items client</span><span class="in"> in Board</span></span><span class="comp"><span class="nm">routes</span><span class="in"> in Items program</span></span><span class="comp"><span class="nm">items</span><span class="in"> in Items program</span></span></p>

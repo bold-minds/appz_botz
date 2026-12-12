@@ -29,7 +29,7 @@ Usage: python3 check-tasks.py <folder> <plan folder> <N> <stories folder> <syste
 Fails, each FAIL line starting with its kind:
   - form:       tasks.md not in the contract's form: `# Tasks: <app>, Milestone <N>: <name>`; `## Tasks` (`### T<n>:
                 foundation`, `### T<n>: <NN>-<n>, …: <short name>` with `, part <k> of <m>` for a split task, or the
-                last stage's `### T<n>: e2e: <short name>`, each with `Builds:`, `Behavior tests:` (``- `<NN>-<n>` in `<path>.feature`: <NN>-<n>``, the foundation's ``- `foundation`
+                last stage's `### T<n>: e2e: <short name>`, each with `Builds:`, `Behavior tests:` (``- `<name>` in `<path>.feature`: <NN>-<n>``, the foundation's ``- `<name>`
                 in `features/foundation.feature`: foundation``; scenario tasks and each of their parts), `E2E tests:` (``- `<test>` in `<file>`: `<flow>` through <NN>-<n>, …; point
                 <NN>-<n>, …`` and, for a recovery journey, `; recovers <failure>, …`; e2e tasks), `Chaos tests:`
                 (``- `<test>` in `<file>`: <NN>-<n>``; e2e tasks), `Components:` (``- `<component>` in `<service>`
@@ -50,10 +50,10 @@ Fails, each FAIL line starting with its kind:
                 don't prove (a part before the last may prove some of them), or the foundation's test proving a scenario;
   - tests:      a scenario task, or a part of a split one, with no behavior test of its own, or with e2e or chaos
                 tests; an e2e task with no e2e test or with behavior tests; a test named twice; the foundation with a
-                test that isn't `foundation`; a behavior test not in the new form (a Gherkin scenario named by its
-                scenario id in a `.feature` file: the foundation's `foundation`, a split task's earlier part `<NN>-<n>,
-                part <k> of <m>`); a task with two feature files, or a feature file named by two tasks; an e2e or
-                chaos test in a `.feature` file; a test file named for a story, scenario, task or milestone id
+                test that isn't for `foundation`; a behavior test not in a `.feature` file; a behavior test named
+                by an id (a scenario's `<NN>-<n>`, a `part <k> of <m>`, a task's `T<n>`, a milestone's `M<n>` or
+                `foundation`) rather than in plain words for what it proves; a task with two feature files, or a
+                feature file named by two tasks; an e2e or chaos test in a `.feature` file; a test file named for a story, scenario, task or milestone id
                 (`01-3-topic-feeds.feature`, `t4.spec.ts`) rather than for what it holds;
   - failures:   an arrow of the milestone whose `Fails:` the tech design gives, missing from `## Failures`; Failures
                 listing an arrow the milestone lacks or the tech design gives no failure;
@@ -118,6 +118,11 @@ SCEN = re.compile(r"^\d+-\d+$")
 # it: a file is named for what it holds, never for a point in time of the plan (the owner, reviewing a pull request:
 # "We should not be naming files that reference point in time documentation.")
 ID_IN_NAME = re.compile(r"(?:^|[-_.])(?:\d{2}(?:-\d+)?|[tm]\d+)(?=[-_.]|$)", re.I)
+# a behavior test's name holding a scenario's (`01-5`), a part's (`part 1 of 3`), a task's (`T5`) or milestone's (`M1`)
+# id, or `foundation`: a Gherkin scenario is named in plain words for what it proves, its id only after the colon (the
+# owner, reviewing a pull request, "I thought we weren't naming scenarios with numbers and parts which are point in
+# time references.")
+ID_IN_TEST = re.compile(r"\b\d+-\d+\b|(?i:\bpart \d+ of \d+\b|\bfoundation\b)|\b[TM]\d+\b")
 FIELDS =("Builds", "Behavior tests", "E2E tests", "Chaos tests", "Components", "Lines", "Limit", "Waits on")
 OPTIONAL = ("Behavior tests", "E2E tests", "Chaos tests", "Limit")  # a task has the ones its kind has (check_tests)
 # source lines only, tests never counted: the owner, December 12th, 2026, "we should not be altering tests just to fit a
@@ -557,13 +562,15 @@ def check_tests(t):
                              f"one, writes at least one at the level it builds")
         files = []
         for b in x["behavior"]:
-            part = x["part"]
-            names = {f"{b['for']}, part {part[0]} of {part[1]}"} if part and part[0] < part[1] else {b["for"]}
-            if b["name"] not in names or not b["file"].endswith(".feature"):
+            if not b["file"].endswith(".feature"):
                 fails.append(f"tests: `{b['name']}` in `{b['file']}` is not a behavior test in the new form: a Gherkin "
-                             f"scenario named by its scenario id, ``- `{b['for']}` in `<path>.feature`: {b['for']}`` "
-                             f"(a split task's earlier part: `{b['for']}, part <k> of <m>`), not a Go or Playwright "
-                             f"test's name")
+                             f"scenario in a `.feature` file, ``- `<what it proves>` in `<path>.feature`: {b['for']}``, "
+                             f"not a Go or Playwright test")
+            if ID_IN_TEST.search(b["name"]):
+                fails.append(f"tests: `{b['name']}` in `{b['file']}` is named by an id: a behavior test is named in "
+                             f"plain words for what it proves, never by a scenario id, a part, a task or milestone id "
+                             f"or `foundation`; the id goes after the colon, ``- `<what it proves>` in "
+                             f"`{b['file']}`: {b['for']}``")
             if b["file"] not in files:
                 files.append(b["file"])
             if x["foundation"] and b["for"] != "foundation":

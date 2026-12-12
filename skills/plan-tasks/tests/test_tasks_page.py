@@ -62,7 +62,8 @@ class TasksPage(unittest.TestCase):
         self.assertIn("about 170 source lines", card)
         self.assertIn('<span class="sid">02-1</span>', card)  # a grouped task shows each of its scenarios
         self.assertIn('<span class="sid">02-2</span>', card)
-        self.assertIn('<code class="tn">02-2</code>', card)
+        self.assertIn('<code class="tn">The newest item is listed first</code>', card)
+        self.assertIn('<span class="for sc">02-2</span>', card)  # each behavior test with the scenario it proves
         self.assertIn("web/features/in-the-box.feature", card)
         self.assertIn('<span class="nm">items client</span><span class="in"> in Board</span>', card)
         self.assertIn('href="#t3"', card)

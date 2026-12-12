@@ -70,13 +70,15 @@ def broken(tasks, brk):
     if brk == "title":
         tasks = swap(tasks, "# Tasks: Found It, Milestone 1:", "# Tasks for Found It:")
     if brk == "scenario in no task":
-        tasks = swap(swap(tasks, "- `02-2` in `web/features/in-the-box.feature`: 02-2\n", ""), "### T5: 02-1, 02-2:",
-                     "### T5: 02-1:")
+        tasks = swap(swap(tasks, "- `The newest item is listed first` in `web/features/in-the-box.feature`: 02-2\n", ""),
+                     "### T5: 02-1, 02-2:", "### T5: 02-1:")
     if brk == "test named in two tasks":
-        tasks = swap(tasks, "- `01-4` in `web/features/server-down.feature`: 01-4",
-                     "- `01-3` in `web/features/server-down.feature`: 01-3")
+        tasks = swap(tasks, "- `The board says so when it can't reach the server` in `web/features/server-down.feature`: "
+                            "01-4",
+                     "- `An item added on one phone shows on another` in `web/features/server-down.feature`: 01-3")
     if brk == "task without a behavior test":
-        tasks = swap(tasks, "- `01-4` in `web/features/server-down.feature`: 01-4\n", "")
+        tasks = swap(tasks, "- `The board says so when it can't reach the server` in `web/features/server-down.feature`: "
+                            "01-4\n", "")
     if brk == "two e2e tests with one point":
         tasks = swap(tasks, "through 01-4, 01-2; point 01-4", "through 01-4, 01-1; point 01-4, 01-1")
     if brk == "arrow failure not listed":
