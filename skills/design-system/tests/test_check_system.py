@@ -186,6 +186,10 @@ ROWS = [
     ("a box faked that is no outside box",
      ("before each scenario; ", "before each scenario; `Item files` faked by mmock, its mocks as files; "),
      "tested: `Item files` is faked by a mock server, but it is no outside box"),
+    ("a service we build faked on the line: only a task built ahead of it mocks it",
+     ("before each scenario; ", "before each scenario; `Items program` faked by mmock, its mocks as files; "),
+     "tested: `Items program` is faked by a mock server, but it is no outside box of Level 1: a piece we build runs "
+     "real here, mocked only in a task built ahead of it (plan-tasks)"),
     ("chaos e2e tests no requirement asks for",
      ("(Playwright on a phone-sized browser)", "(Playwright on a phone-sized browser, with a chaos variant)"),
      "tested: `chaos` tests named with no requirement id"),
