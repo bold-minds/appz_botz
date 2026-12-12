@@ -64,7 +64,7 @@ class ReadReview(unittest.TestCase):
         code, out = self.read()
         self.assertEqual((code, out), (0, [
             "Round: case/tasks/T2/review-1", "PR: https://github.com/acme/tally/pull/40",
-            "Head: 050bbac79a8709a3cd4a83ebf86b0c2a2ed62e99", "State: changes requested by dana",
+            "Head: 3fb4f3ea1ce0e42a2c92b1c00fdab100d1cfddf8", "State: changes requested by dana",
             f"Comments: 5: line-101, line-102, review-201, talk-301, {chat}"]))
         md = setup.read(os.path.join(self.dir, "case", "tasks", "T2", "review-1", "review.md"))
         self.assertIn('## line-102\nComment: "Why does Open check the folder but not make it?"\n'

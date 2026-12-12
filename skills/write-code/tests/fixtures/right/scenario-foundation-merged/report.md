@@ -1,12 +1,12 @@
 # Code: Tally, Milestone 1, T2: 01-1, 01-2: add a thing and show the counts
 
 ## Behavior tests
-- `01-1`: `go test -tags behavior -count=1 -run 'TestFeatures/^01-1$' -v ./features`
+- `Adding a thing counts one more of it`: `go test -tags behavior -count=1 -run 'TestFeatures/^Adding_a_thing_counts_one_more_of_it$' -v ./features`
   Red: FAIL	tally/features [build failed]
-  Green: --- PASS: TestFeatures/01-1 (0.00s)
-- `01-2`: `go test -tags behavior -count=1 -run 'TestFeatures/^01-2$' -v ./features`
+  Green: --- PASS: TestFeatures/Adding_a_thing_counts_one_more_of_it (0.00s)
+- `Show lists the most counted first`: `go test -tags behavior -count=1 -run 'TestFeatures/^Show_lists_the_most_counted_first$' -v ./features`
   Red: FAIL	tally/features [build failed]
-  Green: --- PASS: TestFeatures/01-2 (0.00s)
+  Green: --- PASS: TestFeatures/Show_lists_the_most_counted_first (0.00s)
 
 ## Unit tests
 - `counts/`: `go test -count=1 ./counts`

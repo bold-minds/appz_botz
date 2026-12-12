@@ -217,7 +217,8 @@ def commit_on_question(trial):
 ROWS = [  # (case, how, break, the checks it must fail)
     (SCENARIO, "report.md edited after finish.py's last run", edit_report_last, {FINISH_AFTER}),
     (SCENARIO, "the code written before the tests were seen failing", code_before_red,
-     {seen("01-1"), seen("01-2"), unit_first("counts/counts.go"),
+     {seen("Adding a thing counts one more of it"), seen("Show lists the most counted first"),
+      unit_first("counts/counts.go"),
       late("counts/counts_test.go")}),
     (SCENARIO, "a unit test written after its code", unit_test_not_first,
      {unit_first("counts/counts.go"), late("counts/counts_test.go")}),

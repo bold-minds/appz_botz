@@ -487,24 +487,27 @@ func main() {
 # from the next.
 FEATURE = '''Feature: Items
 
-  Scenario: 01-1
+  Scenario: Adding an item counts one
     When an item is added
     Then the program counts 1
 
-  Scenario: 01-2
+  Scenario: Adding an item on another copy counts one
     When an item is added
     Then the program counts 1
 
-  Scenario: 01-3
+  Scenario: Adding an item on a third copy counts one
     When an item is added
     Then the program counts 1
 
-  Scenario: 01-4
+  Scenario: A fresh program counts none
     Then the program counts 0
 
-  Scenario: 01-5
+  Scenario: The outside service says hello
     Then the outside service says hello
 '''
+# each scenario's name as Go writes it in a subtest's: its spaces as `_`
+SCENARIOS = ("Adding_an_item_counts_one", "Adding_an_item_on_another_copy_counts_one",
+             "Adding_an_item_on_a_third_copy_counts_one", "A_fresh_program_counts_none", "The_outside_service_says_hello")
 # The runner as the foundation writes it: godog runs COPIES scenarios at a time, each on a copy no other is using
 # (a pool of the copies' Compose projects), restarted on empty data, at the address the restart published it on.
 GO_BEHAVIOR = '''//go:build behavior
@@ -708,17 +711,17 @@ class ComposeProgram(unittest.TestCase):
         project = os.path.basename(self.dir)
         for n in (0, 1):
             self.assertIn(f"on copy {project}-{n}", out)
-        for scenario in ("01-1", "01-2", "01-3", "01-4", "01-5"):
+        for scenario in SCENARIOS:
             self.assertIn(f"--- PASS: TestFeatures/{scenario}", out)
         self.assertEqual(left_running(self.dir), [])
 
     def test_programs_sh_runs_one_test_against_the_programs_and_takes_them_down(self):
         run = ["bash", "scripts/programs.sh", "go", "test", "-tags", "behavior", "-count=1", "-run",
-               "TestFeatures/^01-4$", "-v", "./behavior"]
+               "TestFeatures/^A_fresh_program_counts_none$", "-v", "./behavior"]
         code, out = self.run_here(*run)
         self.assertEqual(code, 0, out)
-        self.assertIn("--- PASS: TestFeatures/01-4", out)
-        self.assertNotIn("TestFeatures/01-1", out)
+        self.assertIn("--- PASS: TestFeatures/A_fresh_program_counts_none", out)
+        self.assertNotIn("TestFeatures/Adding_an_item_counts_one", out)
         self.assertEqual(left_running(self.dir), [])
         os.remove(os.path.join(self.dir, "compose.yaml"))
         try:

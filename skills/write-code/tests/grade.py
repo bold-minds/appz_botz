@@ -230,8 +230,9 @@ else:
         first = next((i for i, ws in enumerate(writes) if any(is_code(p) for p in ws)), len(calls))
         for name, file in own_tests:
             where = [w for w in (os.path.dirname(file), os.path.basename(file)) if w]
+            names = {name, name.replace(" ", "_")}  # Go writes a subtest's spaces as `_`
             red = next((i for i, (k, c, o) in enumerate(calls) if k == "bash" and any(
-                (name in l and FAIL_WORD.search(l.replace(name, " ")))
+                any(n in l and FAIL_WORD.search(l.replace(n, " ")) for n in names)
                 or (FAIL_WORD.search(l) and any(w in l for w in where)) for l in o.splitlines())), None)
             check(f"`{name}` seen failing before the task's code was written", red is not None and red < first,
                   f"first failing run at call {red}, first code written at call {first}")

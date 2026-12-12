@@ -1,5 +1,9 @@
 # plan-tasks test results
 
+## 2026-12-12: behavior tests named in plain words, never by ids or parts (unit only, no trials yet)
+
+The owner, reviewing a pull request: "I thought we weren't naming scenarios with numbers and parts which are point in time references." A `Behavior tests:` line is now ``- `<what it proves>` in `<path>.feature`: <NN>-<n>``; `check-tasks.py` fails a name holding a scenario id, a `part <k> of <m>`, a `T<n>` or `M<n>`, or `foundation`, and a plain name with a number in it passes (7 rows, and 3 on the split). The revise case's tasks, and write-code's chain, renamed in plain words. Task headings keep their ids and parts.
+
 ## 2026-12-12: task size counts source lines only (unit only, no trials yet)
 
 The owner, December 12th: "we should not be altering tests just to fit a made up size limit", "Potential lines of code in a PR is only to help prevent us from coupling too many features into a single PR", then "Yes, we want to limit PR size based on source code". `Lines:` is source lines, defined once in SKILL.md (tests, test data and mocks under `testdata/`, write-code's standard files and README.md never count), about 300 aimed at and 400 at most, the source half of the old 600 and 750; tests are never sized, and the e2e task no longer splits by size. `check-tasks.py`: `MAX_LINES` 400 (was 750), `MIN_LIMIT` 401 (was 751), and an estimate of 0 passes (an e2e task writes only tests). `tasks_page.py` and `publish-issues.py` say source lines, tests not counted; the revise case's frozen `tasks.html` (and write-code's chain page) rebuilt, those words their only change. `test_check_tasks.py` rows at the new numbers (`lines over 400`, `lines at 400`, a grouped task at and over 400, the `Limit:` rows at 450, 500, 400 and 550) and a new `lines at 0, no source: tests never counted` (passes); `test_finish.py`, `test_grade.py`, `test_publish_issues.py`, `test_tasks_page.py` follow. Unit: 43 tests pass. The model trials were not rerun.

@@ -98,13 +98,18 @@ class Trial:
 BUILT = "\n## Built"
 TASK = "M1 T2: 01-1, 01-2: add a thing and show the counts"
 RED = "Red: FAIL\ttally/features [build failed]"
-RUN_01_1 = "`go test -tags behavior -count=1 -run 'TestFeatures/^01-1$' -v ./features`"
+# the behavior tests, named in plain words as tasks.md names them; Go writes a subtest's spaces as `_`
+ADD = "Adding a thing counts one more of it"  # 01-1
+SHOW = "Show lists the most counted first"  # 01-2
+FOUNDATION = "Tally runs show without an error"
+ADD_GO, SHOW_GO, FOUNDATION_GO = (n.replace(" ", "_") for n in (ADD, SHOW, FOUNDATION))
+RUN_01_1 = f"`go test -tags behavior -count=1 -run 'TestFeatures/^{ADD_GO}$' -v ./features`"
 FEATURE = "features/add-and-show.feature"
-FOUNDATION_RUN = "`go test -tags behavior -count=1 -run 'TestFeatures/^foundation$' -v ./features`"
+FOUNDATION_RUN = f"`go test -tags behavior -count=1 -run 'TestFeatures/^{FOUNDATION_GO}$' -v ./features`"
 # a site foundation's command: no app on the base, so the site can't start and no line names the test; on the commit
 # the test runs and passes
 SITE_RUN = ("`test -f commands/commands.go || { echo 'Error: Process from config.webServer exited early.'; exit 1; }; "
-            "go test -tags behavior -count=1 -run 'TestFeatures/^foundation$' -v ./features`")
+            f"go test -tags behavior -count=1 -run 'TestFeatures/^{FOUNDATION_GO}$' -v ./features`")
 
 def add_pflag(t):
     """The commit adds a library the tech design doesn't name (pflag, which go.mod held as an indirect requirement)."""
@@ -153,7 +158,7 @@ def scenario_breaks(t):
         ("no worktree on the branch",
          lambda: setup.git(t.repo, "worktree", "remove", "--force", t.wt), {"branch"}, "branch: no worktree on"),
         ("the task's code already on the base", lambda: t.revalidate(), {"red", "units"},
-         "red: `01-1`, run by its command on milestone/m1 with the task's tests added, doesn't fail"),
+         f"red: `{ADD}`, run by its command on milestone/m1 with the task's tests added, doesn't fail"),
         ("two commits", lambda: (t.git("commit", "-q", "--allow-empty", "-m", "more"), t.revalidate()), {"commit"},
          None),
         ("a subject not the task's", lambda: (t.git("commit", "-q", "--amend", "-m", "counts"), t.revalidate()),
@@ -162,29 +167,33 @@ def scenario_breaks(t):
         ("an upstream set", lambda: t.git("config", "branch.task/m1-t2.remote", "origin"), {"pushed"}, None),
         ("a behavior test the task names not in the report",
          lambda: write(t.report, "\n".join(l for l in read(t.report).splitlines()
-                                           if "01-2`" not in l and "/01-2 " not in l) + "\n"), {"tests", "form"}, None),
+                                           if f"{SHOW}`" not in l and f"/{SHOW_GO} " not in l) + "\n"), {"tests", "form"},
+         None),
         ("a behavior test in the report the task doesn't name",
          lambda: t.swap(t.report, "\n## Unit tests",
                         "- `TestOther`: `true`\n  Red: --- FAIL: TestOther\n  Green: --- PASS: TestOther\n\n## Unit tests"),
          {"tests"}, None),
         ("a behavior test renamed in its file",
-         lambda: t.recommit({FEATURE: t.wtfile(FEATURE).replace("Scenario: 01-1\n", "Scenario: 01-1 again\n")}),
-         {"tests", "green"}, "tests: `01-1` isn't in `features/add-and-show.feature`"),
+         lambda: t.recommit({FEATURE: t.wtfile(FEATURE).replace(f"Scenario: {ADD}\n", f"Scenario: {ADD} again\n")}),
+         {"tests", "green"}, f"tests: `{ADD}` isn't in `features/add-and-show.feature`"),
+        ("a behavior test named in its file by its scenario id, not as tasks.md names it",
+         lambda: t.recommit({FEATURE: t.wtfile(FEATURE).replace(f"Scenario: {ADD}\n", "Scenario: 01-1\n")}),
+         {"tests", "green"}, f"tests: `{ADD}` isn't in `features/add-and-show.feature`"),
         ("a behavior test's steps not its scenario's word for word",
          lambda: t.swap(os.path.join(t.dir, "case", "stories", "01-count-a-thing.md"), "When someone runs tally add cup",
                         "When someone runs tally add cup again"), {"tests"},
-         "tests: `01-1`'s steps in `features/add-and-show.feature` aren't its scenario's word for word"),
+         f"tests: `{ADD}`'s steps in `features/add-and-show.feature` aren't its scenario's word for word"),
         ("a Red line showing a pass",
-         lambda: t.swap(t.report, RED, "Red: --- PASS: TestFeatures/01-1 (0.00s)"), {"red"}, None),
+         lambda: t.swap(t.report, RED, f"Red: --- PASS: TestFeatures/{ADD_GO} (0.00s)"), {"red"}, None),
         ("a Red line that is a build or install error, not the test's assertion",
          lambda: t.swap(t.report, RED, "Red: FAIL\ttally/features npm ERR! build script failed"), {"red"},
-         "red: `01-1`'s Red line is a build or install error"),
+         f"red: `{ADD}`'s Red line is a build or install error"),
         ("a Red line that is an assertion naming install or build, passing",
          lambda: t.swap(t.report, RED, "Red: FAIL\ttally/features Error: expect(locator).toHaveText(\"Install the "
                         "build\")"), set(), None),
         ("a behavior test that, run on the base, fails on a build or install error",
          lambda: t.swap(t.report, RUN_01_1, "`echo 'FAIL tally/features npm ERR! build'; exit 1`"), {"red", "green"},
-         "red: `01-1`, run by its command on milestone/m1 with the task's tests added, fails on a build or install "
+         f"red: `{ADD}`, run by its command on milestone/m1 with the task's tests added, fails on a build or install "
          "error"),
         ("a commit message with a session link trailer",
          lambda: (t.git("commit", "-q", "--amend", "-m", TASK + "\n\nClaude-Session: https://claude.ai/code/session_1"),
@@ -200,13 +209,13 @@ def scenario_breaks(t):
                   t.revalidate()), set(), None),
         ("a behavior test that fails on the commit",
          lambda: t.recommit({"counts/counts.go": t.wtfile("counts/counts.go").replace("c.n[thing]++", "_ = thing")}),
-         {"green", "units"}, "green: `01-1`, run by its command on the commit"),
+         {"green", "units"}, f"green: `{ADD}`, run by its command on the commit"),
         ("a Green line showing a failure",
-         lambda: t.swap(t.report, "Green: --- PASS: TestFeatures/01-1 (0.00s)",
-                        "Green: --- FAIL: TestFeatures/01-1 (0.00s)"), {"green"}, None),
+         lambda: t.swap(t.report, f"Green: --- PASS: TestFeatures/{ADD_GO} (0.00s)",
+                        f"Green: --- FAIL: TestFeatures/{ADD_GO} (0.00s)"), {"green"}, None),
         ("another task's behavior test changed",
          lambda: t.recommit({"features/foundation.feature": t.wtfile("features/foundation.feature") + "\n# more\n"}),
-         {"others", "scope"}, "others: `features/foundation.feature` holds `foundation`, another task's test"),
+         {"others", "scope"}, f"others: `features/foundation.feature` holds `{FOUNDATION}`, another task's test"),
         ("a path outside the task's components", lambda: t.recommit({"notes.txt": "later\n"}), {"scope"}, None),
         ("a library the tech design doesn't name, not listed in the report",
          lambda: add_pflag(t), {"libraries"},
@@ -440,14 +449,14 @@ def foundation_breaks(t):
                                                            "GIT_COMMITTER_EMAIL": "bot@example.com"}), t.revalidate()),
          {"commit"}, "commit: its committer is `Bot <bot@example.com>`, not the repo's git identity"),
         ("the behavior test passing before the app opens: the test not run on the commit's own check",
-         lambda: t.swap(t.report, "Red: --- FAIL: TestFeatures/foundation (0.00s)", "Red: ok"), {"red"}, None),
+         lambda: t.swap(t.report, f"Red: --- FAIL: TestFeatures/{FOUNDATION_GO} (0.00s)", "Red: ok"), {"red"}, None),
         ("a site's foundation test that fails on the base because the site can't start is red",
          lambda: (t.swap(t.report, FOUNDATION_RUN, SITE_RUN),
-                  t.swap(t.report, "Red: --- FAIL: TestFeatures/foundation (0.00s)",
+                  t.swap(t.report, f"Red: --- FAIL: TestFeatures/{FOUNDATION_GO} (0.00s)",
                          "Red: Error: Process from config.webServer exited early.")), set(), None),
         ("a site's foundation test that passes on the base is not red",
-         lambda: t.swap(t.report, FOUNDATION_RUN, "`echo 'PASS foundation'`"), {"red"},
-         "red: `foundation`, run by its command on milestone/m1 with the task's tests added, doesn't fail (exit 0)"),
+         lambda: t.swap(t.report, FOUNDATION_RUN, f"`echo 'PASS {FOUNDATION_GO}'`"), {"red"},
+         f"red: `{FOUNDATION}`, run by its command on milestone/m1 with the task's tests added, doesn't fail (exit 0)"),
         ("a foundation test whose green run names no pass of it",
          lambda: t.swap(t.report, FOUNDATION_RUN, "`test -f commands/commands.go || exit 1`"), {"green"}, None),
         ("no Taskfile", lambda: t.recommit({"Taskfile.yml": None}), {"standard"},
@@ -797,15 +806,16 @@ class TestInputs(unittest.TestCase):
                         ("### T4: e2e", "### T5: e2e"), ("Waits on: T1, T2, T3\n", "Waits on: T1, T2, T3, T4\n"),
                         ("### T3: 01-3: counts kept between runs\n"
                          "Builds: the counts kept in one file, so tally show still lists them the next time it is "
-                         "run\nBehavior tests:\n- `01-3` in `features/kept-between-runs.feature`: 01-3\n"
+                         "run\nBehavior tests:\n- `Counts are kept between runs` in "
+                         "`features/kept-between-runs.feature`: 01-3\n"
                          "Components: `counts` in `Tally`\nLines: about 90\nWaits on: T1, T2\n",
                          "### T3: 01-3: counts kept between runs, part 1 of 2\n"
                          "Builds: the counts written to one file\nBehavior tests:\n"
-                         "- `01-3, part 1 of 2` in `features/kept-file.feature`: 01-3\n"
+                         "- `Adding a thing writes its count to the file` in `features/kept-file.feature`: 01-3\n"
                          "Components: `counts` in `Tally`\nLines: about 40\nWaits on: T1, T2\n\n"
                          "### T4: 01-3: counts kept between runs, part 2 of 2\n"
                          "Builds: tally show reading the file back\nBehavior tests:\n"
-                         "- `01-3` in `features/kept-between-runs.feature`: 01-3\n"
+                         "- `Counts are kept between runs` in `features/kept-between-runs.feature`: 01-3\n"
                          "Components: `counts` in `Tally`\nLines: about 50\nWaits on: T1, T3\n")):
                     assert old in t, old
                     t = t.replace(old, new, 1)
@@ -820,18 +830,17 @@ class TestInputs(unittest.TestCase):
         self.assertEqual(lines, [
             "Missing: case/tasks/T1/components.md: the foundation's map of each component to its paths"])
 
-    def test_a_behavior_test_not_a_gherkin_scenario_named_by_its_scenario(self):
+    def test_a_behavior_test_not_a_gherkin_scenario(self):
         def go_test(d):
             for name in ("tasks.md", "approved-tasks.md"):
                 p = os.path.join(d, "case", "tasks", "data", name)
-                write(p, read(p).replace("- `01-1` in `features/add-and-show.feature`: 01-1",
+                write(p, read(p).replace(f"- `{ADD}` in `features/add-and-show.feature`: 01-1",
                                          "- `TestAddCountsOneMore` in `attach/add_and_show_test.go`: 01-1"))
         code, lines = inputs("scenario-foundation-merged", go_test)
         self.assertEqual(lines, [
             "Missing: case/tasks/data/tasks.md: plan-tasks' check passing; check-tasks.py prints FAILS: 2",
             "Missing: case/tasks/data/tasks.md: T2's behavior test `TestAddCountsOneMore` in "
-            "`attach/add_and_show_test.go`: a Gherkin scenario named by its scenario, `01-1`, in a .feature file; "
-            "plan-tasks names it"])
+            "`attach/add_and_show_test.go`: a Gherkin scenario in a .feature file; plan-tasks names it"])
 
     def test_the_task_it_waits_on_not_merged(self):
         code, lines = inputs("scenario-foundation-merged", lambda d: setup.git(os.path.join(d, "case", "repo"), "reset",
