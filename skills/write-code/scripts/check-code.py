@@ -219,7 +219,7 @@ def inputs(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base
         open_ = ct.opened(os.path.join(tasks, "data", "decisions.md"))
         if open_:
             out.append(f"Missing: {given(tasks, 'data', 'decisions.md')}: nothing open; open: {', '.join(open_)}")
-        ok, line = ct.approval(tasks)  # plan-tasks' check-tasks.py --approved: her approval, in her own words
+        ok, line = ct.approval(tasks)  # plan-tasks' check-tasks.py --approved: their approval, in their own words
         if not ok:
             out.append(f"Missing: {given(tasks, 'data', 'approved.md')}: Approved: yes from check-tasks.py --approved; "
                        f"it prints {line}; the owner approves the tasks first")

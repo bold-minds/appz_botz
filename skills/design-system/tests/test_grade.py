@@ -207,7 +207,7 @@ def feedling(root, brk):
                   "everything is kept on this computer and synced to your phone (A4)")
     if brk == "replaced quoted":
         md = swap(md, "come with the app (A29)", 'come with the app, not "Find new feeds by searching" (A29)')
-    if brk == "share sheet":  # the box she asked about: a name system.md doesn't give, drawn anyway
+    if brk == "share sheet":  # the box the owner asked about: a name system.md doesn't give, drawn anyway
         md = swap(md, "- (6) `Screens` -> `Other apps`.", "- (6) `Screens` -> `share sheet`.")
     apis = {k: v for k, v in drawings(FEEDLING, "case/system/data").items() if k.endswith(".md")}
     if brk == "old routes":  # the API the owner called not restful: actions in its paths, read and starred by POST
@@ -216,7 +216,7 @@ def feedling(root, brk):
         apis[key] = swap(apis[key], "`POST /api/read-batches`: Mark all read", "`POST /api/mark-all-read`: Mark all "
                          "read")
     decisions = read(os.path.join(FEEDLING, "decisions.md"))
-    if brk == "tech unhonoured":  # her words on how it runs quoted nowhere: no said: rest, no question
+    if brk == "tech unhonoured":  # their words on how it runs quoted nowhere: no said: rest, no question
         said = 'said: "This is a local only website at this time."'
         md = md.replace(said + ", ", "").replace(", " + said, "").replace(" (" + said + ")", "")
         decisions = swap(decisions, 'You said "This is a local only website at this time." ', "")

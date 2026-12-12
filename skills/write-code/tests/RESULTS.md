@@ -45,7 +45,7 @@ R3 was cut with the note "R3: cut: followed without the reference in 3 of 3 trie
 
 ## December 8th, 2026: `references/astro.md` written (R2 to R5); R1 cut; R2 to R5 not yet use-run (stopped at the $2.50 cap)
 
-Sources: the coding plugin's `astro.md`, `svelte.md`, `standards.md`, `css.md`, `web-performance.md`, the owner's rulings in `references/code.md` and her choice of Astro with Svelte as needed; the web lint, `tsconfig.json` and `astro.config.mjs` not repeated. The guides step (step 6, the one script `scripts/guides.sh`) now reads `Areas: go, typescript, astro (the Astro site: pages, layouts and their Svelte islands)`. No question: the sources did not disagree. Svelte-only rules (runes, `$state.raw`, `$props.id()`) were not repeated: the earlier svelte run cut them.
+Sources: the coding plugin's `astro.md`, `svelte.md`, `standards.md`, `css.md`, `web-performance.md`, the owner's rulings in `references/code.md` and their choice of Astro with Svelte as needed; the web lint, `tsconfig.json` and `astro.config.mjs` not repeated. The guides step (step 6, the one script `scripts/guides.sh`) now reads `Areas: go, typescript, astro (the Astro site: pages, layouts and their Svelte islands)`. No question: the sources did not disagree. Svelte-only rules (runes, `$state.raw`, `$props.id()`) were not repeated: the earlier svelte run cut them.
 
 First batch, 3 tries per arm (the model of the build, jailed, headless, `write-code-astro-use-2026-12-08-v1`, $0.6474 for the 6 sessions of task 1):
 

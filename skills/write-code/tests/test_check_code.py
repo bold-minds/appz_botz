@@ -717,7 +717,7 @@ class TestInputs(unittest.TestCase):
             'Missing: case/repo milestone/m1: T1 merged in, a commit "M1 T1: …"; T1 is built first'])
 
     def test_approved_in_her_own_words(self):
-        # the owner approves in her own words; plan-tasks' check-tasks.py --approved says whether it stands
+        # the owner approves in their own words; plan-tasks' check-tasks.py --approved says whether it stands
         def own_words(d):
             write(os.path.join(d, "case", "tasks", "data", "approved.md"),
                   '- (chat, December 8th, 2026, owner) "milestone 1 lgtm"\n')

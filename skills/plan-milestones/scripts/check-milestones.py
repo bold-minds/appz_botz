@@ -19,7 +19,7 @@ Usage: python3 check-milestones.py <folder> <round> <requirements folder> <syste
     `After it`, `Requirements:`, `Flows:` and `Frame:` lines, the requirements under Not in any milestone yet and the
     defaults taken as they were. A revision that only names the parts and arrows as the tech design does carries the
     approval. So does one that only applies the tech design's answered questions (owner, December 8th, 2026: what
-    she settled drops out downstream, never re-asked): each section changed besides its parts and arrows (a
+    they settled drops out downstream, never re-asked): each section changed besides its parts and arrows (a
     milestone, Not in any milestone yet, Defaults taken) has a line in data/changes.md
     `- settled by the tech design's Q<n> (<its answer>), <M<n>|Not in any milestone yet|Defaults taken>: <what>`;
     the full check holds each such Q<n> to the tech design's answer (settled:). After any other change the owner
