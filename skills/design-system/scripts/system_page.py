@@ -235,7 +235,7 @@ def cap(s):
 
 
 def rests_chips(rests):
-    """What a line rests on, as chips: requirement ids, the owner's picks, her words, or a default and its reason."""
+    """What a line rests on, as chips: requirement ids, the owner's picks, their words, or a default and its reason."""
     if not rests:
         return '<span class="rest none">rests on nothing</span>'
     if rests.startswith("default:"):

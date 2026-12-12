@@ -159,6 +159,8 @@ Source: code.md, "so each feed id is unique"
 Good:
 ```go
 func Test_IDs_Succeeds(t *testing.T) {
+	t.Parallel()
+
 	// Arrange
 	seen := map[string]bool{}
 
@@ -177,6 +179,8 @@ Bad:
 ```go
 // the ids are only listed back; a second "go" would pass
 func Test_IDs_Succeeds(t *testing.T) {
+	t.Parallel()
+
 	// Arrange
 	want := []string{"go", "rust", "zig"}
 
@@ -223,6 +227,8 @@ import (
 )
 
 func Test_Shorten_Succeeds(t *testing.T) {
+	t.Parallel()
+
 	// Arrange
 	long := "Hello World"
 
@@ -244,6 +250,8 @@ import (
 )
 
 func Test_Shorten_Succeeds(t *testing.T) {
+	t.Parallel()
+
 	// Arrange
 	long := "Hello World"
 
@@ -260,6 +268,8 @@ Source: code.md, "assertions are testify's `assert` and `require` (Go), never `i
 Good:
 ```go
 func Test_Parse_Succeeds(t *testing.T) {
+	t.Parallel()
+
 	// Arrange
 	sample := []byte(`<rss><channel><title>Daily</title></channel></rss>`)
 
@@ -274,6 +284,8 @@ func Test_Parse_Succeeds(t *testing.T) {
 Bad:
 ```go
 func Test_Parse_Succeeds(t *testing.T) {
+	t.Parallel()
+
 	// Arrange
 	sample := []byte(`<rss><channel><title>Daily</title></channel></rss>`)
 
@@ -301,6 +313,8 @@ func (m *mockMailer) Deliver(to, body string) error {
 }
 
 func Test_Confirm_Succeeds(t *testing.T) {
+	t.Parallel()
+
 	// Arrange
 	m := &mockMailer{}
 	m.On("Deliver", "ana@example.com", "confirmed").Return(nil)
@@ -323,6 +337,8 @@ func (s *stubMailer) Deliver(to, body string) error {
 }
 
 func Test_Confirm_Succeeds(t *testing.T) {
+	t.Parallel()
+
 	// Arrange
 	m := &stubMailer{}
 
@@ -366,6 +382,8 @@ Source: owner-rulings.md, "Why do we need to do all this?"
 Good:
 ```go
 func Test_listTags_Succeeds(t *testing.T) {
+	t.Parallel()
+
 	// Arrange
 	app := fiber.New()
 	routes(app)
@@ -381,6 +399,8 @@ func Test_listTags_Succeeds(t *testing.T) {
 Bad:
 ```go
 func Test_listTags_Succeeds(t *testing.T) {
+	t.Parallel()
+
 	// Arrange
 	app := fiber.New()
 	routes(app)
@@ -407,6 +427,8 @@ func Count(fsys fs.FS) (int, error) {
 }
 
 func Test_Count_Succeeds(t *testing.T) {
+	t.Parallel()
+
 	// Arrange
 	fsys := fstest.MapFS{"a.txt": {Data: []byte("a")}, "b.md": {Data: []byte("b")}}
 
@@ -429,6 +451,8 @@ func Count(dir string) (int, error) {
 }
 
 func Test_Count_Succeeds(t *testing.T) {
+	t.Parallel()
+
 	// Arrange
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "a.txt"), []byte("a"), 0o600))
@@ -448,6 +472,8 @@ Source: code.md, "Smallest number of tests possible (leverage table driven tests
 Good:
 ```go
 func Test_Files_Load_Succeeds(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name  string
 		saved string
@@ -458,6 +484,8 @@ func Test_Files_Load_Succeeds(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			// Arrange
 			f := store.New()
 			fsys := fstest.MapFS{"files.json": {Data: []byte(tc.saved)}}
@@ -473,6 +501,8 @@ func Test_Files_Load_Succeeds(t *testing.T) {
 }
 
 func Test_Files_Load_WithNoFile_Succeeds(t *testing.T) {
+	t.Parallel()
+
 	// Arrange
 	f := store.New()
 	fsys := fstest.MapFS{}
@@ -488,6 +518,8 @@ func Test_Files_Load_WithNoFile_Succeeds(t *testing.T) {
 Bad:
 ```go
 func TestLoad(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name    string
 		saved   string
@@ -500,6 +532,8 @@ func TestLoad(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			fsys := fstest.MapFS{}
 			if !tc.noFile {
 				fsys["files.json"] = &fstest.MapFile{Data: []byte(tc.saved)}
@@ -515,11 +549,13 @@ func TestLoad(t *testing.T) {
 }
 ```
 
-**R20. Mark each test's three parts with the comments `// Arrange`, `// Act` and `// Assert`, each on its own line, in that order; in a table-driven test the table comes first and the three comments sit in the subtest's body.**
+**R20. Mark each test's three parts with the comments `// Arrange`, `// Act` and `// Assert`, each on its own line, in that order; in a table-driven test the table comes first and the three comments sit in the subtest's body. `t.Parallel()` (code.md's `## Fast tests`) comes before them, first in the test and first in each subtest.**
 Source: code.md, "I do want the comment of `// Arrange`, `// Act`, `// Assert` in each test because it makes it very easy to scan"
 Good:
 ```go
 func Test_Sum_Succeeds(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name string
 		in   []int
@@ -530,6 +566,8 @@ func Test_Sum_Succeeds(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			// Arrange
 			in := slices.Clone(tc.in)
 
@@ -545,6 +583,8 @@ func Test_Sum_Succeeds(t *testing.T) {
 Bad:
 ```go
 func Test_Sum_Succeeds(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name string
 		in   []int
@@ -555,6 +595,8 @@ func Test_Sum_Succeeds(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tc.want, mathx.Sum(tc.in))
 		})
 	}
@@ -566,6 +608,8 @@ Source: code.md, "A test should be evaluating all output from the executed funct
 Good:
 ```go
 func Test_Charge_Succeeds(t *testing.T) {
+	t.Parallel()
+
 	// Arrange
 	var logs bytes.Buffer
 	log := slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{ReplaceAttr: noTime}))
@@ -592,6 +636,8 @@ func noTime(_ []string, a slog.Attr) slog.Attr {
 Bad:
 ```go
 func Test_Charge_Succeeds(t *testing.T) {
+	t.Parallel()
+
 	// Arrange
 	p := &mockPayer{}
 	p.On("Pay", "ana", 500).Return(nil)
