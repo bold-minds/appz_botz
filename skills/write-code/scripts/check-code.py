@@ -532,7 +532,9 @@ class Checkout:
         self.repo, self.rev = repo, rev
 
     def __enter__(self):
-        self.tmp = tempfile.mkdtemp(prefix="write-code-")
+        # beside the repo, not in the system temp folder: Docker Desktop shares the home folder but not /tmp, so a
+        # Compose bind mount (a mock server's files) from a checkout under /tmp is refused
+        self.tmp = tempfile.mkdtemp(prefix=".write-code-", dir=os.path.dirname(os.path.abspath(self.repo)))
         self.path = os.path.join(self.tmp, "checkout")
         code, _ = git(self.repo, "worktree", "add", "--detach", "-q", self.path, self.rev)
         if code != 0:
