@@ -150,6 +150,34 @@ def code_in_base(repo):
     setup.git(repo, "commit", "-q", "-m", "The counts, early", when="2026-12-09T10:00:00+00:00")
 
 
+# a test found wrong anywhere is fixed in the task that finds it, and listed in the report's `## Wrong tests`: the
+# owner, "I would hope that any time we find a test that's wrong anywhere that we fix it"
+WRONG_TEST = "tools/tools_test.go"  # a test outside every component T2 names
+WRONG_NAME = "Test_Version_Succeeds"
+
+
+def tools_test(want):
+    return ("package tools_test\n\nimport \"testing\"\n\nfunc " + WRONG_NAME + "(t *testing.T) {\n\tt.Parallel()\n"
+            "\t// Arrange\n\twant := \"" + want + "\"\n\t// Act\n\tgot := \"v1\"\n\t// Assert\n\tif got != want {\n"
+            "\t\tt.Errorf(\"got %q, want %q\", got, want)\n\t}\n}\n")
+
+
+def wrong_test_on_base(t):
+    """A test outside every component T2 names, put on the base asserting the wrong thing, and T2's commit moved
+    onto it: T2 finds it."""
+    write(os.path.join(t.repo, WRONG_TEST), tools_test("v0"))
+    setup.git(t.repo, "add", "-A")
+    setup.git(t.repo, "commit", "-q", "-m", "A tools test", when="2026-12-09T10:30:00+00:00")
+    t.git("rebase", "-q", "milestone/m1")
+    t.revalidate()
+
+
+def listed_wrong(path, name):
+    """A `## Wrong tests` line, as the report's form gives it."""
+    return (f"\n## Wrong tests\n- `{path}`: `{name}`: wrong: it wanted the old version; fixed: it wants the version "
+            f"the app gives\n")
+
+
 def scenario_breaks(t):
     """(how, what it does, the kinds it must fail, a line of the FAILs it must have or None)."""
     return [
@@ -224,6 +252,31 @@ def scenario_breaks(t):
         ("another task's behavior test changed",
          lambda: t.recommit({"features/foundation.feature": t.wtfile("features/foundation.feature") + "\n# more\n"}),
          {"others", "scope"}, f"others: `features/foundation.feature` holds `{FOUNDATION}`, another task's test"),
+        ("another task's behavior test fixed and listed as a wrong test, passing",
+         lambda: (t.recommit({"features/foundation.feature": t.wtfile("features/foundation.feature") + "\n# more\n"}),
+                  t.swap(t.report, BUILT, listed_wrong("features/foundation.feature", FOUNDATION) + BUILT)),
+         set(), None),
+        ("a test outside the task's components fixed and listed as a wrong test, passing",
+         lambda: (wrong_test_on_base(t), t.recommit({WRONG_TEST: tools_test("v1")}),
+                  t.swap(t.report, BUILT, listed_wrong(WRONG_TEST, WRONG_NAME) + BUILT)), set(), None),
+        ("a test outside the task's components changed and not listed as a wrong test",
+         lambda: (wrong_test_on_base(t), t.recommit({WRONG_TEST: tools_test("v1")})), {"scope"},
+         f"scope: T2 changes `{WRONG_TEST}`, outside the components it names"),
+        ("a wrong test listed that the commit doesn't change",
+         lambda: (wrong_test_on_base(t), t.swap(t.report, BUILT, listed_wrong(WRONG_TEST, WRONG_NAME) + BUILT)),
+         {"scope"}, f"scope: `## Wrong tests` names `{WRONG_TEST}`, which the commit doesn't change"),
+        ("a wrong test listed as fixed, renamed away in its file",
+         lambda: (wrong_test_on_base(t),
+                  t.recommit({WRONG_TEST: tools_test("v1").replace(WRONG_NAME, "Test_Release_Succeeds")}),
+                  t.swap(t.report, BUILT, listed_wrong(WRONG_TEST, WRONG_NAME) + BUILT)), {"scope"},
+         f"scope: `## Wrong tests` names `{WRONG_NAME}`, which isn't in `{WRONG_TEST}` at the commit"),
+        ("source code outside the task's components listed as a wrong test",
+         lambda: (t.recommit({"tools/tools.go": "package tools\n"}),
+                  t.swap(t.report, BUILT, listed_wrong("tools/tools.go", WRONG_NAME) + BUILT)), {"scope", "units"},
+         "scope: `## Wrong tests` names `tools/tools.go`, which isn't a test"),
+        ("a Wrong tests line not in its form",
+         lambda: t.swap(t.report, BUILT, "\n## Wrong tests\n- `tools/tools_test.go`: fixed it\n" + BUILT), {"form"},
+         "form: Wrong tests: a line not"),
         ("a path outside the task's components", lambda: t.recommit({"notes.txt": "later\n"}), {"scope"}, None),
         ("a library the tech design doesn't name, not listed in the report",
          lambda: add_pflag(t), {"libraries"},

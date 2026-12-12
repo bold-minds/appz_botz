@@ -27,7 +27,8 @@ Fails, each FAIL line starting with its kind:
               tests`, `## E2E tests` and `## Chaos tests` (when the task has any; their entries need only a Green
               line) and `## Unit tests` (each ``- `<test or path>`: `<command>` `` with `Red:` and `Green:` lines; a
               unit's lines may be `none` when the task changes no code), `## Libraries` (``- `<library>`: <why>`` or
-              `- own code: <the need>: said: "<the owner's words>"`), `## Note` and `## Questions`
+              `- own code: <the need>: said: "<the owner's words>"`), `## Wrong tests` (``- `<test file>`: `<test>`:
+              wrong: <why it was wrong>; fixed: <what changed>``), `## Note` and `## Questions`
               (``- Q<n>: <question> Pick: <pick>``) when there are any, `## Built` (finish.py's) last; a title not the
               task's;
   - branch:   no branch task/m<N>-t<n>; more than one commit past <base>, or not from it; no worktree on it at
@@ -67,11 +68,16 @@ Fails, each FAIL line starting with its kind:
               owner, December 12th, 2026);
   - coverage: the statements the task changed, as `validate.txt` counts them (its `Covered:` lines), covered below the
               standard's COVERAGE_MIN;
-  - others:   a changed file that holds another task's tests;
+  - others:   a changed file that holds another task's tests, unless `## Wrong tests` lists it fixed;
   - scope:    an e2e task that changes app code with no `## Note` saying which bug a journey found; a changed path
               outside the components the task names (as T<n>/components.md maps them), its tests' files and the test
-              files beside them, the shared paths and, for the task that finds no Taskfile.yml on <base>, the
-              standard's files; a component the task names that T<n>/components.md doesn't map; T<n>/components.md
+              files beside them, the shared paths, a wrong test fixed (a test file `## Wrong tests` lists, and the
+              test data in the `testdata/` beside it) and, for the task that finds no Taskfile.yml on <base>, the
+              standard's files; a `## Wrong tests` line naming a file that isn't a test (code outside the components
+              stays out, wrong test or not), a file the commit doesn't change, or a test not in its file at the
+              commit by that name (a wrong test is fixed, never removed: the owner, "I would hope that any time we
+              find a test that's wrong anywhere that we fix it"); a component the task names that T<n>/components.md
+              doesn't map; T<n>/components.md
               missing or not in its form, dropping a path or line the maps of the tasks it waits on have, changing
               the line of a component the task doesn't name, or naming a path the commit lacks;
   - libraries: a Go module the commit adds to go.mod's requires, or a package to the site's package.json (the
@@ -152,8 +158,11 @@ BUILD_ERROR = re.compile(
 ASSERTION = re.compile(r"\bexpect\(|\.to[A-Z]\w+\(|AssertionError|\bwant\b|\bgot\b", re.I)
 SESSION_LINK = re.compile(r"^Claude-Session:|claude\.ai/", re.I | re.M)
 MAKEFILES = ("Makefile", "makefile", "GNUmakefile")
-SECTIONS = ("Behavior tests", "E2E tests", "Chaos tests", "Unit tests", "Libraries", "Fixes", "Note", "Questions",
-            "Built")
+SECTIONS = ("Behavior tests", "E2E tests", "Chaos tests", "Unit tests", "Libraries", "Wrong tests", "Fixes", "Note",
+            "Questions", "Built")
+# a `## Wrong tests` line: a test found wrong anywhere, fixed in the task whatever component or task holds it: the
+# owner, "I would hope that any time we find a test that's wrong anywhere that we fix it"
+WRONG = re.compile(r"^- `([^`]+)`: `([^`]+)`: wrong: (\S.*?); fixed: (\S.*)$")
 FIXES_HEAD = re.compile(r"^# Fixes: M(\d+) (T\d+), on ([0-9a-f]{7,40})$")
 FIX = re.compile(r"^- `([^`]+)`: (\S.*)$")
 FIX_TEST = re.compile(r"^  Test: (?:`([^`]+)`|none: (\S.*))$")
@@ -284,7 +293,7 @@ def parse_tests(rows, what, fails):
 def parse_report(text):
     """report.md as this check reads it, and its form FAILs."""
     r = {"title": None, "tests": [], "e2e": [], "chaos": [], "units": [], "no_units": False, "libraries": [], "note": "",
-         "questions": [], "heads": [], "fixes": []}
+         "questions": [], "heads": [], "fixes": [], "wrong": []}
     fails = []
     lines = text.splitlines()
     first = next((l for l in lines if l.strip()), "")
@@ -307,8 +316,8 @@ def parse_report(text):
     want = [h for h in SECTIONS if h in r["heads"]]
     if r["heads"] != want or any(h not in r["heads"] for h in ("Behavior tests", "Unit tests", "Built")):
         fails.append(f"form: the sections are {r['heads']}, not Behavior tests, E2E tests and Chaos tests when the "
-                     f"task has any, Unit tests, Libraries, Note and Questions when there are any, and Built "
-                     f"(finish.py writes it) in that order")
+                     f"task has any, Unit tests, Libraries, Wrong tests, Fixes, Note and Questions when there are any, "
+                     f"and Built (finish.py writes it) in that order")
     r["tests"], _ = parse_tests([l for l in secs.get("Behavior tests", []) if l.strip()], "Behavior tests", fails)
     r["e2e"], _ = parse_tests([l for l in secs.get("E2E tests", []) if l.strip()], "E2E tests", fails)
     r["chaos"], _ = parse_tests([l for l in secs.get("Chaos tests", []) if l.strip()], "Chaos tests", fails)
@@ -322,6 +331,15 @@ def parse_report(text):
                          f"{l[:80]}")
     if "Libraries" in secs and not r["libraries"] and not any("Libraries: a line" in f for f in fails):
         fails.append("form: ## Libraries has no library")
+    for l in (l for l in secs.get("Wrong tests", []) if l.strip()):
+        wm = WRONG.match(l)
+        if wm:
+            r["wrong"].append(wm.groups())
+        else:
+            fails.append(f"form: Wrong tests: a line not ``- `<test file>`: `<test>`: wrong: <why it was wrong>; "
+                         f"fixed: <what changed>``: {l[:80]}")
+    if "Wrong tests" in secs and not r["wrong"] and not any("Wrong tests: a line" in f for f in fails):
+        fails.append("form: ## Wrong tests has no test")
     cur = None
     for l in (l for l in secs.get("Fixes", []) if l.strip()):
         fm, tm = FIX.match(l), FIX_TEST.match(l)
@@ -1097,9 +1115,26 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
     except RuntimeError as e:
         fails.append(f"red: {e}")
     fails += unit_test_shape(repo, base_rev, head, changed)  # the unit tests' names, parts and `if`s
-    # others: no other task's tests
+    # wrong tests: a test found wrong anywhere is fixed in the task, whatever component or task holds it, and listed in
+    # `## Wrong tests`; it stays in its file, and code outside the task's components stays out
+    fixed = set()
+    task_test_files = {v["file"] for v in t["tests"].values()}
+    for path, name, _, _ in r["wrong"]:
+        if not (TEST_PATH.search(path) or path in task_test_files):
+            fails.append(f"scope: `## Wrong tests` names `{path}`, which isn't a test: only a test found wrong is "
+                         f"fixed outside the components {tid} names; code outside them stays out")
+        elif path not in changed:
+            fails.append(f"scope: `## Wrong tests` names `{path}`, which the commit doesn't change")
+        elif not holds_test(show(repo, head, path), name, path):
+            fails.append(f"scope: `## Wrong tests` names `{name}`, which isn't in `{path}` at the commit by that name: "
+                         f"a wrong test is fixed to check what is right, never removed or renamed away")
+        else:
+            fixed.add(path)
+    fixed_data = {os.path.join(os.path.dirname(f), "testdata") for f in fixed}  # a fixed test's own test data
+    fixed |= {p for p in changed if TEST_DATA.search(p) and under(p, fixed_data)}
+    # others: no other task's tests, but a wrong one fixed
     for p in changed:
-        if p in other_files:
+        if p in other_files and p not in fixed:
             whose = [k for k, v in t["tests"].items() if v["file"] == p]
             fails.append(f"others: `{p}` holds {', '.join(f'`{w}`' for w in whose[:2])}, another task's test: "
                          f"{tid} never changes it")
@@ -1143,11 +1178,12 @@ def check(tasks, tid, plan, n, stories, sys_folder, req_folder, rnd, repo, base)
     theirs = (std | {".gitignore"}) if installs else set()
     beside = {os.path.dirname(f) for f in own_files}  # a .feature file's steps and runner, in its folder
     for p in changed:
-        if not (under(p, roots) or p in own_files or p in theirs
+        if not (under(p, roots) or p in own_files or p in theirs or p in fixed
                 or (TEST_PATH.search(p) and p not in other_files and under(p, beside))):
             fails.append(f"scope: {tid} changes `{p}`, outside the components it names ("
                          + ", ".join(f"`{c[1]}`" for c in mine_c) + "), its tests and the test files beside them, "
-                         "the shared paths and, for the task that installs the standard, the standard's files")
+                         "the shared paths, a wrong test fixed and listed in `## Wrong tests` and, for the task that "
+                         "installs the standard, the standard's files")
     design = "\n".join(read(os.path.join(sys_folder, "data", f)) for f in sorted(os.listdir(os.path.join(
         sys_folder, "data"))) if f.endswith(".md") and f != "decisions.md")
     for lib in unnamed_libraries(repo, base_rev, head, web, design):
