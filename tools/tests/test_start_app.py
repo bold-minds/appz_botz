@@ -2,13 +2,15 @@
 """Unit tests for tools/start_app.py: each case of start_app_cases.json in a fresh folder, `chores`.
 
 A case's app is its groups' files, each the standard's file with the names filled in, its files of its own as they
-were, and compose.yaml as start_app_files/ holds it.
+were, and its fixtures as start_app_files/ holds them, written out in full: compose.yaml, and the files that take the
+module's name. No file is left with a placeholder.
 """
 
 import contextlib
 import functools
 import io
 import json
+import re
 import shlex
 import shutil
 import subprocess  # ruff: ignore[suspicious-subprocess-import]: runs git, never a shell
@@ -22,7 +24,9 @@ HERE = Path(__file__).parent
 STANDARD = HERE.parent.parent / "standard"
 CASES = json.loads((HERE / "start_app_cases.json").read_text(encoding="utf-8"))
 GROUPS = CASES["groups"]
+FIXTURES = HERE / "start_app_files"
 GIT = shutil.which("git") or "git"
+PLACEHOLDER = re.compile(r"__[A-Z]+__")
 
 
 def run(root: Path, command: str) -> tuple[int, str]:
@@ -82,11 +86,14 @@ class TestMain(unittest.TestCase):
                     for group in case["groups"]
                     for path, source in GROUPS[group]["files"].items()
                 }
-                compose = (HERE / "start_app_files" / case["compose"]).read_text(encoding="utf-8")
-                after = made | case["before"] | {"compose.yaml": compose}
+                fixtures = {
+                    path: (FIXTURES / name).read_text(encoding="utf-8") for path, name in case["fixtures"].items()
+                }
+                after = made | case["before"] | fixtures
                 self.assertEqual([code for code, _ in earlier], [0] * len(case["runs"]))
                 self.assertEqual(result, (0, "".join(f"{line}\n" for line in case["prints"])))
                 self.assertEqual(there(root), after)
+                self.assertEqual(PLACEHOLDER.findall("".join(there(root).values())), [])
                 self.assertEqual(executables(root), CASES["executable"])
 
     def test_main_fails(self) -> None:

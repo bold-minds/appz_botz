@@ -11,4 +11,3 @@
       retries: 40
       start_period: 30s
       start_interval: 250ms
-

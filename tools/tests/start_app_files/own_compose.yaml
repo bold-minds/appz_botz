@@ -15,4 +15,3 @@ services:
       retries: 40
       start_period: 30s
       start_interval: 250ms # probed this often while it starts: a restart is waited on for a second, not Docker's five
-

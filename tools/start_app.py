@@ -28,6 +28,7 @@ installs nothing and calls nothing on the network.
 """
 
 import argparse
+import itertools
 import re
 import shutil
 import subprocess  # ruff: ignore[suspicious-subprocess-import]: runs git, never a shell
@@ -38,6 +39,7 @@ STANDARD = Path(__file__).resolve().parent.parent / "standard"
 NAME = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 GITHUB = re.compile(r"github\.com[:/]([^/]+/[^/]+?)(?:\.git)?/?$")
 SERVICES = re.compile(r"services:[ \t]*(?:#.*)?\n")  # compose.yaml's line that its services follow
+TOP_LEVEL = re.compile(r"[^\s#]")  # a line that starts compose.yaml's next key, after its services
 
 
 def refusal(folder: Path, programs: list[str], sites: list[str]) -> str:
@@ -45,11 +47,15 @@ def refusal(folder: Path, programs: list[str], sites: list[str]) -> str:
     names = [*programs, *sites]
     wrong = [name for name in names if not NAME.fullmatch(name)]
     twice = sorted({name for name in names if names.count(name) > 1})
-    there = sorted({config.parent.name for config in folder.glob("*/astro.config.mjs")} | set(sites))
+    had_sites = {config.parent.name for config in folder.glob("*/astro.config.mjs")}
+    had_programs = {main.parent.name for main in folder.glob("cmd/*/main.go")}
+    taken = sorted((set(programs) & had_sites) | (set(sites) & had_programs))
+    there = sorted(had_sites | set(sites))
     reasons = [
         (not names, "give at least one --program or the --site"),
         (wrong, f"a name is lower case letters and digits, its words joined by hyphens: {', '.join(wrong)}"),
         (twice, f"a name is given twice: {', '.join(twice)}"),
+        (taken, f"a program and the site can't share a name, and the app has one already: {', '.join(taken)}"),
         (len(there) > 1, f"there would be two sites: {', '.join(there)}"),
         (not (folder / ".git").exists(), f"not a git repo: {folder}"),
     ]
@@ -92,7 +98,11 @@ def put(folder: Path, path: str, source: Path, names: dict[str, str]) -> str:
 
 
 def compose(folder: Path, services: dict[str, tuple[str, str]]) -> str:
-    """Give compose.yaml a service for each program and the site it lacks, after its `services:` line."""
+    """Give compose.yaml a service for each program and the site it lacks, after the services it has.
+
+    A service goes after the last line of the services that isn't a comment, so the comments that close them stay last,
+    a blank line between it and the service before it, and between it and what follows.
+    """
     target = folder / "compose.yaml"
     existed = target.exists()
     text = (target if existed else STANDARD / "app" / "compose.yaml").read_bytes().decode()
@@ -100,15 +110,21 @@ def compose(folder: Path, services: dict[str, tuple[str, str]]) -> str:
     if existed and not new:
         return "Kept: compose.yaml"
     lines = [line if line.endswith("\n") else f"{line}\n" for line in text.splitlines(keepends=True)]
-    at = next((number for number, line in enumerate(lines, 1) if SERVICES.fullmatch(line)), None)
-    if at is None:
+    start = next((number for number, line in enumerate(lines, 1) if SERVICES.fullmatch(line)), None)
+    if start is None:
         lines.append("services:\n")
-        at = len(lines)
-    lines[at:at] = [
-        fill((STANDARD / "services" / f"{kind}.yaml").read_text(), {placeholder: name})
+        start = len(lines)
+    under = itertools.takewhile(lambda line: not TOP_LEVEL.match(line), lines[start:])
+    said = [number for number, line in enumerate(under, start + 1) if line.strip() and line.lstrip()[0] != "#"]
+    at = said[-1] if said else start
+    blocks = [
+        fill((STANDARD / "services" / f"{kind}.yaml").read_bytes().decode(), {placeholder: name})
         for name, (kind, placeholder) in services.items()
         if name in new
     ]
+    before = ["\n"] if said else []
+    after = ["\n"] if lines[at:] and lines[at].strip() else []
+    lines[at:at] = [*before, "\n".join(blocks), *after]
     target.write_bytes("".join(lines).encode())
     return f"Added: compose.yaml ({', '.join(new)})" if existed else "Added: compose.yaml"
 

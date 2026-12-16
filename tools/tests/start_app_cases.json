@@ -76,7 +76,12 @@
       "run": "--program chores-program --site chores-site",
       "fill": {"__MODULE__": "github.com/acme/chores"},
       "groups": ["app", "go", "chores-program", "chores-site"],
-      "compose": "program_and_site.yaml",
+      "fixtures": {
+        "compose.yaml": "program_and_site.yaml",
+        "go.mod": "go_github.mod",
+        "cmd/chores-program/main.go": "main_github.go",
+        "chores-site/go.mod": "site_github.mod"
+      },
       "prints": [
         "Added: .dockerignore",
         "Added: .github/workflows/checks.yml",
@@ -124,7 +129,12 @@
       "run": "--program chores-program --site chores-site",
       "fill": {"__MODULE__": "github.com/acme/chores"},
       "groups": ["app", "go", "chores-program", "chores-site"],
-      "compose": "program_and_site.yaml",
+      "fixtures": {
+        "compose.yaml": "program_and_site.yaml",
+        "go.mod": "go_github.mod",
+        "cmd/chores-program/main.go": "main_github.go",
+        "chores-site/go.mod": "site_github.mod"
+      },
       "prints": [
         "Kept: .dockerignore",
         "Kept: .github/workflows/checks.yml",
@@ -172,7 +182,13 @@
       "run": "--program second-program",
       "fill": {"__MODULE__": "github.com/acme/chores"},
       "groups": ["app", "go", "chores-program", "chores-site", "second-program"],
-      "compose": "two_programs_and_site.yaml",
+      "fixtures": {
+        "compose.yaml": "two_programs_and_site.yaml",
+        "go.mod": "go_github.mod",
+        "cmd/chores-program/main.go": "main_github.go",
+        "cmd/second-program/main.go": "second_main_github.go",
+        "chores-site/go.mod": "site_github.mod"
+      },
       "prints": [
         "Kept: .dockerignore",
         "Kept: .github/workflows/checks.yml",
@@ -200,7 +216,11 @@
       "run": "--program chores-program",
       "fill": {"__MODULE__": "github.com/acme/chores"},
       "groups": ["app", "go", "chores-program"],
-      "compose": "program_alone.yaml",
+      "fixtures": {
+        "compose.yaml": "program_alone.yaml",
+        "go.mod": "go_github.mod",
+        "cmd/chores-program/main.go": "main_github.go"
+      },
       "prints": [
         "Added: .dockerignore",
         "Added: .github/workflows/checks.yml",
@@ -228,7 +248,10 @@
       "run": "--site chores-site",
       "fill": {"__MODULE__": "chores"},
       "groups": ["app", "chores-site"],
-      "compose": "site_alone.yaml",
+      "fixtures": {
+        "compose.yaml": "site_alone.yaml",
+        "chores-site/go.mod": "site_folder.mod"
+      },
       "prints": [
         "Added: .github/workflows/checks.yml",
         "Added: .github/workflows/close-issues.yml",
@@ -266,7 +289,11 @@
       "run": "--program chores-program",
       "fill": {"__MODULE__": "chores"},
       "groups": ["app", "go", "chores-program"],
-      "compose": "own_compose.yaml",
+      "fixtures": {
+        "compose.yaml": "own_compose.yaml",
+        "go.mod": "go_folder.mod",
+        "cmd/chores-program/main.go": "main_folder.go"
+      },
       "prints": [
         "Added: .dockerignore",
         "Added: .github/workflows/checks.yml",
@@ -286,10 +313,54 @@
         "Added: scripts/checks.sh",
         "Added: scripts/programs.sh"
       ]
+    },
+    "services of its own, a comment after services:, another key after them: the program goes after its services": {
+      "git": [["init", "-q"], ["remote", "add", "origin", "https://github.com/acme/chores"]],
+      "before": {"compose.yaml": "services: # the app's own\n  db:\n    image: postgres:17\n\nvolumes:\n  data:\n"},
+      "runs": [],
+      "run": "--program chores-program",
+      "fill": {"__MODULE__": "github.com/acme/chores"},
+      "groups": ["app", "go", "chores-program"],
+      "fixtures": {
+        "compose.yaml": "own_services.yaml",
+        "go.mod": "go_github.mod",
+        "cmd/chores-program/main.go": "main_github.go"
+      },
+      "prints": [
+        "Added: .dockerignore",
+        "Added: .github/workflows/checks.yml",
+        "Added: .github/workflows/close-issues.yml",
+        "Added: .gitignore",
+        "Added: .golangci.yml",
+        "Added: Taskfile.yml",
+        "Added: cmd/chores-program/main.go",
+        "Added: cmd/chores-program/main_test.go",
+        "Added: compose.yaml (chores-program)",
+        "Added: docker/chores-program.Dockerfile",
+        "Added: features/runner_test.go",
+        "Added: go.mod",
+        "Added: go.sum",
+        "Added: internal/server/server.go",
+        "Added: internal/server/server_test.go",
+        "Added: scripts/checks.sh",
+        "Added: scripts/programs.sh"
+      ]
     }
   },
 
   "fails": {
+    "a program named as the site it has": {
+      "git": [["init", "-q"]],
+      "before": {"chores-site/astro.config.mjs": "export default {};\n"},
+      "run": "--program chores-site",
+      "prints": "start-app: a program and the site can't share a name, and the app has one already: chores-site"
+    },
+    "a site named as a program it has": {
+      "git": [["init", "-q"]],
+      "before": {"cmd/chores-program/main.go": "package main\n"},
+      "run": "--site chores-program",
+      "prints": "start-app: a program and the site can't share a name, and the app has one already: chores-program"
+    },
     "not a git repo": {
       "git": [],
       "before": {},

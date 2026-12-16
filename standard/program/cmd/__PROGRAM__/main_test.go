@@ -76,7 +76,8 @@ func TestRun_Fails(t *testing.T) {
 		{name: "a flag it doesn't take", args: []string{"-nope"}, code: 2, logs: "flag provided but not defined: -nope"},
 		{name: "its address is taken", args: []string{"-addr", taken.Addr().String(), "-data", data}, code: 1,
 			logs: "address already in use"},
-		{name: "its data folder is a file", args: []string{"-data", file}, code: 1, logs: "not a directory"},
+		{name: "its data folder is a file", args: []string{"-addr", "127.0.0.1:0", "-data", file}, code: 1,
+			logs: "not a directory"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

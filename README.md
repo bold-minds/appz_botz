@@ -20,6 +20,12 @@ bin/start-app <folder> [--program <name>]... [--site <name>]
 
 puts the same start into an app's git repo from `standard/`: `task setup`, `task run` and `task validate`, the linters, the tests in Docker Compose, and the GitHub checks that run the same `task validate`. A program is a Go server under `cmd/<name>/`, the site an Astro site in `<name>/`; names are lower case with hyphens, such as `chores-program`. A file already there is kept; run it again with another name to add that program. It installs nothing and calls nothing on the network: `task setup` in the app does that.
 
+The site's packages are pinned in `standard/site/package.json`, and its lock file is shipped, since npm 10, which comes with Node 22, fails at writing it fresh. `@astrojs/vite-plugin-astro`, a package of astro's own, is held at 0.1.4 by `overrides`: 0.1.5 breaks astro 7.4.14's build (the server can't resolve a `client:load` component). Drop the override when astro is bumped. After changing a package, write the lock again in a site that `start-app` made, then put `__SITE__` back in its two `name` fields and copy it to `standard/site/`:
+
+```
+npx -y npm@11.21.3 install --package-lock-only
+```
+
 ## Checks
 
 `task validate` runs the same checks as CI. You need [Task](https://taskfile.dev) and [uv](https://docs.astral.sh/uv/); uv fetches the pinned Python, ruff and coverage. Each step also runs alone:

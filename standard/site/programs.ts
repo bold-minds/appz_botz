@@ -5,9 +5,8 @@ import { test as base } from "playwright-bdd";
 // project `<COMPOSE_PROJECT_NAME>-<the worker's parallelIndex>` that scripts/programs.sh readied (up to COPIES copies,
 // one per worker, each started by its first test's `up`; see ../compose.yaml). Before each test the worker restarts
 // its copy on empty data, then asks where the site listens (a restart publishes it on a new port), and the test's
-// baseURL is that address. A test imports
-// `test` from here, never from @playwright/test: the e2e specs import it, the steps call `createBdd(test)` (it extends
-// playwright-bdd's own `test`, as createBdd needs).
+// baseURL is that address. A test imports `test` from here, never from @playwright/test: the e2e specs import it, the
+// steps call `createBdd(test)` (it extends playwright-bdd's own `test`, as createBdd needs).
 
 const compose = (copy: string, ...args: string[]): string =>
   execFileSync("docker", ["compose", "-p", copy, ...args], {
