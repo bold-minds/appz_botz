@@ -19,7 +19,7 @@ the names filled in where `__PROGRAM__`, `__SITE__` and `__MODULE__` stand:
 `__MODULE__` is the repo's address on GitHub when its remote `origin` is there, else the folder's name.
 
 A file that is there already is kept. compose.yaml is the one file it changes: each program and the site get a
-service in it, from `services/`, right after its `services:` line, unless it has a service of that name.
+service in it, from `services/`, after the services it has, unless it has a service of that name.
 
 Prints `Added: <path>` or `Kept: <path>`, a line each in the order of their paths, `Added: compose.yaml (<names>)`
 when compose.yaml was there and gained services, and exits 0; else prints one line that says what is wrong, and
