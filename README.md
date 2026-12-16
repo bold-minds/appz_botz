@@ -26,18 +26,11 @@ Call the skills one at a time, in the order below. Per task: `write-code` → `w
 
 ## Install
 
-```
-claude plugin marketplace add bold-minds/botz
-claude plugin install appz@botz   # installs skillz too
-```
-
-Or add the two marketplaces one at a time:
+These skills run against skillz as it was at its tag `pre-rebuild`, so they run from folders and not from the marketplace. Clone this repo and `skillz_botz` side by side, as `appz` and `skillz`, check skillz out at that tag, and start Claude Code with both:
 
 ```
-claude plugin marketplace add bold-minds/skillz_botz
-claude plugin install skillz@skillz
-claude plugin marketplace add bold-minds/appz_botz
-claude plugin install appz@appz
+git -C skillz checkout pre-rebuild
+claude --plugin-dir appz --plugin-dir skillz
 ```
 
 ## Tests
@@ -48,7 +41,7 @@ The nine rebuilt skills have unit tests and model trials. Unit tests run scripts
 
 ### Run the tests
 
-The tests reach `skillz` as a sibling checkout: clone this repo and `skillz_botz` side by side, as `appz` and `skillz`. From `appz`:
+The tests reach `skillz` as a sibling checkout: clone this repo and `skillz_botz` side by side, as `appz` and `skillz`, with skillz at its tag `pre-rebuild`. From `appz`:
 
 ```
 python3 -m unittest discover -s scripts -p 'test_*.py'
