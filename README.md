@@ -12,6 +12,14 @@ claude --plugin-dir <skillz> --plugin-dir <appz>
 
 `<skillz>` is a copy of skillz at `v2.0.0` or later, `<appz>` a copy of this branch. The app's folder sits outside both.
 
+## Start an app
+
+```
+bin/start-app <folder> [--program <name>]... [--site <name>]
+```
+
+puts the same start into an app's git repo from `standard/`: `task setup`, `task run` and `task validate`, the linters, the tests in Docker Compose, and the GitHub checks that run the same `task validate`. A program is a Go server under `cmd/<name>/`, the site an Astro site in `<name>/`; names are lower case with hyphens, such as `chores-program`. A file already there is kept; run it again with another name to add that program. It installs nothing and calls nothing on the network: `task setup` in the app does that.
+
 ## Checks
 
 `task validate` runs the same checks as CI. You need [Task](https://taskfile.dev) and [uv](https://docs.astral.sh/uv/); uv fetches the pinned Python, ruff and coverage. Each step also runs alone:
