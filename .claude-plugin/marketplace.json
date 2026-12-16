@@ -1,0 +1,15 @@
+{
+  "name": "appz",
+  "description": "Take an app from the owner's words to merged code: its screens, requirements, technical design, plan, stories, tasks and code, each checked by script. Needs skillz 2.",
+  "owner": {
+    "name": "Bold Minds"
+  },
+  "plugins": [
+    {
+      "name": "appz",
+      "description": "Take an app from the owner's words to merged code: its screens, requirements, technical design, plan, stories, tasks and code, each checked by script. Needs skillz 2.",
+      "source": "./",
+      "category": "development"
+    }
+  ]
+}

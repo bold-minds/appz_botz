@@ -1,1 +1,5 @@
 __pycache__/
+.ruff_cache/
+.coverage
+.e2e/
+.sources/

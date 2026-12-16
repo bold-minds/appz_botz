@@ -1,0 +1,77 @@
+# `task validate` before a pull request; CI runs the same. Needs Task and uv: uv fetches the pinned Python, ruff and
+# coverage. Each step runs alone too: task lint, unit, coverage.
+version: "3"
+
+vars:
+  PYTHON: "3.14"            # ruff.toml's target-version
+  RUFF_VERSION: 0.17.7      # ruff.toml's required-version
+  COVERAGE_VERSION: 7.16.2
+  COVERAGE_MIN: 80          # override on the command line: task validate COVERAGE_MIN=90
+  # the packages the scripts pin in their own headers, for their tests: skill_check as skillz 2.0.0 has it, and what
+  # it needs
+  TOOLS_WITH: >-
+    --with pyyaml==6.0.3 --with jsonschema==4.26.0
+    --with "skill-check @ git+https://github.com/bold-minds/skillz_botz@0c926ec54ec7a42676c9a7aed18299c0e35198a2#subdirectory=skill_check"
+  RUN: uv run --no-project --python {{.PYTHON}} {{.TOOLS_WITH}}
+
+tasks:
+  validate:
+    desc: "Every check in order: lint, unit, coverage"
+    cmds:
+      - task: lint
+      - task: unit
+      - task: coverage
+
+  lint:
+    desc: "Lint and format check: ruff with every rule on"
+    cmds:
+      - uvx ruff@{{.RUFF_VERSION}} check .
+      - uvx ruff@{{.RUFF_VERSION}} format --check .
+
+  unit:
+    desc: "The unit tests of the tools, then each skill: the cases of its check, tests/check_<output>.json, or tests/test_*.py; a check script with neither fails"
+    cmds:
+      - |
+        ran=0
+        if ls tools/tests/test_*.py >/dev/null 2>&1; then
+          {{.RUN}} python -m unittest discover -s tools/tests -t . || exit 1
+          ran=1
+        fi
+        for check in skills/*/scripts/check_*.py; do
+          [ -f "$check" ] || continue
+          tests="${check%/scripts/*}/tests"
+          name=$(basename "$check" .py)
+          if [ -f "$tests/$name.json" ]; then
+            {{.RUN}} python -m skill_check.testing "$check" || exit 1
+          elif [ ! -f "$tests/test_$name.py" ]; then
+            echo "FAIL unit: $check has no $tests/$name.json and no $tests/test_$name.py"
+            exit 1
+          fi
+          ran=1
+        done
+        for tests in $(ls skills/*/tests/test_*.py 2>/dev/null | xargs -r -n1 dirname | sort -u); do
+          {{.RUN}} python -m unittest discover -s "$tests" || exit 1
+          ran=1
+        done
+        [ "$ran" = 1 ] || echo "unit: nothing to test"
+
+  coverage:
+    desc: "Line and branch coverage of the tools and the skills' scripts by their unit tests, at least COVERAGE_MIN percent"
+    cmds:
+      - |
+        rm -f .coverage
+        cover() { {{.RUN}} --with coverage=={{.COVERAGE_VERSION}} python -m coverage run --append --branch "$@"; }
+        if ls tools/tests/test_*.py >/dev/null 2>&1; then
+          cover --source tools --omit "tools/tests/*" -m unittest discover -s tools/tests -t . -q || exit 1
+        fi
+        for check in skills/*/scripts/check_*.py; do
+          [ -f "${check%/scripts/*}/tests/$(basename "$check" .py).json" ] || continue
+          cover --source "$(dirname "$check")" -m skill_check.testing "$check" || exit 1
+        done
+        for tests in $(ls skills/*/tests/test_*.py 2>/dev/null | xargs -r -n1 dirname | sort -u); do
+          cover --source "${tests%/tests}/scripts" -m unittest discover -s "$tests" -q || exit 1
+        done
+        # coverage's own report fails when nothing was measured
+        if [ ! -f .coverage ]; then echo "coverage: nothing to measure"; exit 0; fi
+        uv run --no-project --python {{.PYTHON}} --with coverage=={{.COVERAGE_VERSION}} \
+          python -m coverage report --show-missing --fail-under {{.COVERAGE_MIN}}
