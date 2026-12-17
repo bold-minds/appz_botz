@@ -49,6 +49,7 @@ SECTION_X, SECTION_W, SECTION_GAP = -40, 2140, 110  # a section's left edge, its
 ROW_TOP, ROW_GAP, ROW_BOTTOM = 36, 130, 40  # a section's space above its first row, between rows, under its last
 CAPTION_WRAP = 300
 PICTURES = {"phone": (340, 390, 870), "computer": (780, 1280, 826)}  # x, width and height of each picture in a row
+TEXTS = ("id", "name", "shows", "group")  # the fields of a screen in board.json that are texts
 
 
 def read(path: Path, kind: type) -> Any:  # ruff: ignore[any-type]: whatever JSON the file holds
@@ -56,13 +57,14 @@ def read(path: Path, kind: type) -> Any:  # ruff: ignore[any-type]: whatever JSO
 
     Raises:
         TypeError: The JSON is another kind; names the file.
-        ValueError: It isn't UTF-8 JSON; names the file.
+        ValueError: It isn't UTF-8, or isn't JSON; names the file and where.
 
     """
+    text = source(path)
     try:
-        held = json.loads(path.read_bytes().decode())
-    except ValueError as error:
-        message = f"{path}: {error}"
+        held = json.loads(text)
+    except json.JSONDecodeError as error:
+        message = f"{path}: isn't JSON, at line {error.lineno} column {error.colno}"
         raise ValueError(message) from error
     if not isinstance(held, kind):
         message = f"{path}: isn't a JSON {'list' if kind is list else 'object'}"
@@ -96,39 +98,57 @@ def screens(board: Path) -> tuple[str, list[dict[str, Any]]]:
     in its `from` isn't the owner's words, so it isn't one.
 
     Raises:
-        ValueError: It isn't the form design-app writes, or a screen's group isn't one of GROUPS; names the file.
+        TypeError: It has no `app` text or `screens` list; names the file. screen_of() raises for a screen.
 
     """
     held = read(board, dict)
-    try:
-        app = str(held["app"])
-        listed = [
-            {key: str(screen[key]) for key in ("id", "name", "shows", "group")}
-            | {"quotes": [str(each["quote"]) for each in screen["from"] if "question" not in each]}
-            for screen in held["screens"]
-        ]
-    except (KeyError, TypeError) as error:
-        message = f"{board}: isn't a board as design-app writes it: {error!r}"
-        raise ValueError(message) from error
-    for screen in listed:
-        if screen["group"] not in GROUPS:
-            message = f"{board}: the screen {screen['id']!r} has the group {screen['group']!r}, which isn't one of "
-            message += ", ".join(GROUPS)
-            raise ValueError(message)
-    return app, sorted(listed, key=lambda screen: list(GROUPS).index(screen["group"]))
+    if not isinstance(held.get("app"), str) or not isinstance(held.get("screens"), list):
+        message = f"{board}: isn't a board as design-app writes it: it needs an `app` text and a `screens` list"
+        raise TypeError(message)
+    listed = [screen_of(board, number, screen) for number, screen in enumerate(held["screens"], 1)]
+    return held["app"], sorted(listed, key=lambda screen: list(GROUPS).index(screen["group"]))
+
+
+def screen_of(board: Path, number: int, screen: object) -> dict[str, Any]:
+    """Read the screen at this place in board.json.
+
+    Raises:
+        TypeError: A field of it isn't a text, or its `from` isn't a list of quotes and questions; names the file, the
+            screen's place and the field.
+        ValueError: Its group isn't one of GROUPS; names the file and the screen.
+
+    """
+    given = screen if isinstance(screen, dict) else {}
+    for key in TEXTS:
+        if not isinstance(given.get(key), str):
+            message = f"{board}: screen {number}'s `{key}` isn't a text"
+            raise TypeError(message)
+    sources = given.get("from")
+    if not isinstance(sources, list) or not all(
+        isinstance(each, dict) and ("question" in each or isinstance(each.get("quote"), str)) for each in sources
+    ):
+        message = f"{board}: screen {number}'s `from` isn't a list of quotes and questions"
+        raise TypeError(message)
+    if given["group"] not in GROUPS:
+        message = f"{board}: the screen {given['id']!r} has the group {given['group']!r}, which isn't one of "
+        message += ", ".join(GROUPS)
+        raise ValueError(message)
+    return {key: given[key] for key in TEXTS} | {
+        "quotes": [each["quote"] for each in sources if "question" not in each]
+    }
 
 
 def source(path: Path) -> str:
-    """Read a screen's file, byte for byte.
+    """Read a file as text, byte for byte.
 
     Raises:
-        ValueError: It isn't UTF-8; names the file.
+        ValueError: It isn't UTF-8; names the file and the first byte that isn't.
 
     """
     try:
         return path.read_bytes().decode()
     except UnicodeDecodeError as error:
-        message = f"{path}: {error}"
+        message = f"{path}: isn't UTF-8, at byte {error.start}"
         raise ValueError(message) from error
 
 
@@ -248,7 +268,7 @@ def encoded(out: Path, made: dict[str, Any]) -> bytes:
     try:
         return (json.dumps(made, indent=2, ensure_ascii=False) + "\n").encode()
     except UnicodeEncodeError as error:
-        message = f"{out}: {error}"
+        message = f"{out}: {error.object[error.start : error.end]!r} can't be written as UTF-8"
         raise ValueError(message) from error
 
 

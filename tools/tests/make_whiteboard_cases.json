@@ -187,40 +187,40 @@
     }
   },
   "refused": {
-    "a screen's phone file isn't there: the whiteboard made before stays": {
+    "a screen's file isn't there: the whiteboard made before stays": {
       "files": {
         "design/whiteboard.json": {"made-from": "0a1b", "title": "Chores: the design", "ops": []},
         "design/screens/today-phone.html": null
       },
       "prints": "make-whiteboard: design/screens/today-phone.html: No such file or directory\n"
     },
-    "a screen's computer file isn't there": {
-      "files": {"design/screens/today-computer.html": null},
-      "prints": "make-whiteboard: design/screens/today-computer.html: No such file or directory\n"
-    },
     "no board.json": {
       "files": {"design/board.json": null},
       "prints": "make-whiteboard: design/board.json: No such file or directory\n"
     },
-    "board.json isn't JSON": {
-      "files": {"design/board.json": "{\"app\": \"Chores\",\n}"},
-      "prints": "make-whiteboard: design/board.json: Illegal trailing comma before end of object: line 1 column 17 (char 16)\n"
+    "board.json isn't JSON: where it stops being JSON": {
+      "files": {"design/board.json": "not json"},
+      "prints": "make-whiteboard: design/board.json: isn't JSON, at line 1 column 1\n"
     },
     "board.json isn't an object": {
       "files": {"design/board.json": []},
       "prints": "make-whiteboard: design/board.json: isn't a JSON object\n"
     },
-    "a screen lacks what it shows": {
+    "board.json has no screens": {
+      "files": {"design/board.json": {"app": "Chores"}},
+      "prints": "make-whiteboard: design/board.json: isn't a board as design-app writes it: it needs an `app` text and a `screens` list\n"
+    },
+    "a screen's id isn't a text: the line names it": {
       "files": {
-        "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores for everyone in the house"}, {"word": "W4", "quote": "make the done ones grey"}]}]}
+        "design/board.json": {"app": "Chores", "screens": [{"id": null, "name": "Today's chores", "shows": "Everyone's chores for today, with the done ones grey", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores for everyone in the house"}]}]}
       },
-      "prints": "make-whiteboard: design/board.json: isn't a board as design-app writes it: KeyError('shows')\n"
+      "prints": "make-whiteboard: design/board.json: screen 1's `id` isn't a text\n"
     },
     "a screen's from isn't a list of words": {
       "files": {
         "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Everyone's chores for today, with the done ones grey", "group": "asked", "from": 7}]}
       },
-      "prints": "make-whiteboard: design/board.json: isn't a board as design-app writes it: TypeError(\"'int' object is not iterable\")\n"
+      "prints": "make-whiteboard: design/board.json: screen 1's `from` isn't a list of quotes and questions\n"
     },
     "a screen's group isn't one of the three": {
       "files": {
@@ -230,14 +230,14 @@
     },
     "a screen's file isn't UTF-8": {
       "files": {"design/screens/today-computer.html": "<p>\udcff</p>"},
-      "prints": "make-whiteboard: design/screens/today-computer.html: 'utf-8' codec can't decode byte 0xff in position 3: invalid start byte\n"
+      "prints": "make-whiteboard: design/screens/today-computer.html: isn't UTF-8, at byte 3\n"
     },
     "a name that can't be written as UTF-8: the whiteboard made before stays": {
       "files": {
         "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today\udcff", "shows": "Everyone's chores for today, with the done ones grey", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores for everyone in the house"}, {"word": "W4", "quote": "make the done ones grey"}]}]},
         "design/whiteboard.json": {"made-from": "0a1b", "title": "Chores: the design", "ops": []}
       },
-      "prints": "make-whiteboard: design/whiteboard.json: 'utf-8' codec can't encode character '\\udcff' in position 1017: surrogates not allowed\n"
+      "prints": "make-whiteboard: design/whiteboard.json: '\\udcff' can't be written as UTF-8\n"
     },
     "words.json isn't there": {
       "files": {"words.json": null},
