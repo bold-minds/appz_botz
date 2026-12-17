@@ -65,10 +65,13 @@
         "sorted.json": {"through": "W5", "asked": []}
       }
     },
-    "missing wants for a sorting that is behind": {
+    "missing wants for a sorting that is behind, with questions open from before: the folder isn't held to the reply": {
       "reply": "Missing: wants: the words sorted through W3; it stops at W4",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
-      "files": {"sorted.json": {"through": "W3", "asked": []}}
+      "files": {
+        "sorted.json": {"through": "W3", "asked": []},
+        "design/open-board.json": {"title": "Chores: the design", "questions": [{"id": "Q1", "question": "Can a chore repeat?", "pick": "No", "why": "It is simplest"}]}
+      }
     },
     "missing words that can't be read": {
       "reply": "Missing: words: a words.json",
