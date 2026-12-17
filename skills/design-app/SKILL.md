@@ -21,7 +21,7 @@ It makes the screens: it reads what the owner wants from `wants.json`, draws eac
 | Input | What it must hold |
 | --- | --- |
 | `words` | `words.json`, the owner's words |
-| `wants` | `wants.json`, from `/skillz:sort-words`. The `sorted.json` beside it says `through` the last of those words that isn't an answer or comment about this design, and nothing in `asked` |
+| `wants` | `wants.json`, from `/skillz:sort-words`. The `sorted.json` beside it says `through` the last of those words that isn't an answer or comment about this design, or a later one, and nothing in `asked` |
 | `notes` | Their comments and answers on this design, from `words notes <words.json> --step design-app`. None the first time |
 | `needs` | `Missing: design:` lines a later step gave, in a file. Most often none |
 | `out` | The design's folder, `design/`. What is there already is the last version |

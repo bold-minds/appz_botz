@@ -55,6 +55,14 @@
         "words.json": [{"id": "W1", "kind": "said", "words": "I want a page that shows today's chores for everyone"}, {"id": "W2", "kind": "said", "words": "Please make the done ones grey"}, {"id": "W3", "kind": "said", "words": "Also a list of people with phone numbers"}, {"id": "W4", "kind": "said", "words": "Maybe show a map"}, {"id": "W5", "kind": "comment", "step": "design-app", "words": "The grey is too dark"}]
       }
     },
+    "a sorting ahead, through a comment about this design after the last word it must reach": {
+      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
+      "files": {
+        "words.json": [{"id": "W1", "kind": "said", "words": "I want a page that shows today's chores for everyone"}, {"id": "W2", "kind": "said", "words": "Please make the done ones grey"}, {"id": "W3", "kind": "said", "words": "Also a list of people with phone numbers"}, {"id": "W4", "kind": "said", "words": "Maybe show a map"}, {"id": "W5", "kind": "comment", "step": "design-app", "words": "The grey is too dark"}],
+        "sorted.json": {"through": "W5", "asked": []}
+      }
+    },
     "missing wants for a sorting that is behind": {
       "reply": "Missing: wants: the words sorted through W3; it stops at W4",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
@@ -251,6 +259,12 @@
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"sorted.json": {"through": "W4", "asked": ["Q1"]}},
+      "breaks": [["sorted-through", "<root>/wants.json"]]
+    },
+    "a sorting through a word words.json hasn't": {
+      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
+      "files": {"sorted.json": {"through": "W9", "asked": []}},
       "breaks": [["sorted-through", "<root>/wants.json"]]
     },
     "a quote not in the entry's words": {

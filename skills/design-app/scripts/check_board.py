@@ -20,6 +20,7 @@ type Broken = list[tuple[str, object]]
 
 HERE = Path(__file__).resolve().parents[1]
 STEP = "design-app"  # the step whose comments and answers are about this design
+KINDS = {"said", "comment", "answer"}  # the kinds of words.json's entries that are sorted
 SIDES = ("phone", "computer")
 MAX_CHARS = 14_000
 LINE = re.compile(r"(Wrote|Nothing to change|Page): (\S.*)")
@@ -248,10 +249,16 @@ def about_design(entry: dict[str, str]) -> bool:
 
 
 def behind(held: list[dict[str, str]], sorted_: Any) -> bool:  # ruff: ignore[any-type]: whatever JSON the file holds
-    """Tell whether the sorting stops before the last word that is no comment or answer about this design."""
-    sortable = [each for each in held if each["kind"] in {"said", "comment", "answer"} and not about_design(each)]
-    last = sortable[-1]["id"] if sortable else None
-    return not isinstance(sorted_, dict) or sorted_.get("through") != last or bool(sorted_.get("asked"))
+    """Tell whether the sorting asks something, or stops before the last word that it must reach.
+
+    That is the last word, by its place in words.json, that is no comment or answer about this design; through a later
+    one is ahead, not behind.
+    """
+    if not isinstance(sorted_, dict):
+        return True
+    sortable = [place for place, each in enumerate(held) if each["kind"] in KINDS and not about_design(each)]
+    reached = [place for place, each in enumerate(held) if each["id"] == sorted_.get("through")]
+    return bool(sorted_.get("asked")) or max(reached, default=-1) < max(sortable, default=-1)
 
 
 def reading(asks: list[str], inputs: dict[str, str]) -> tuple[Broken, list[dict[str, str]] | None, Any]:
