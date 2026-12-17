@@ -59,7 +59,7 @@ The skill replies in one of these ways, and with nothing else:
 
 `<out>/screens/<id>-phone.html` (390 by 844, with a status bar of time, signal, wifi and battery) and `<out>/screens/<id>-computer.html` (1280 by 800, with the app's side list): each one self-contained, under 14,000 characters so a board can be published.
 
-- A screen fetches nothing: no outside address in a `src`, a stylesheet link, an `@import` or a `url()`.
+- A screen loads nothing from outside its own file: every `src`, `srcset`, link `href`, `@import` and `url()` in it is a `data:` address or a `#` part of the page, never another file or an outside address.
 - `screens/` holds no other file.
 - No term `wants.json` rules out is in a screen's name, its `shows` or its visible text, placeholders, values, labels and alt text too.
 

@@ -37,10 +37,10 @@
         "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}, {"question": "Q1"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]}
       }
     },
-    "a link out, and a stylesheet and image of the screen's own": {
+    "a link out, images as data, an icon that fills from the page, and a data-src": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
-      "files": {"design/screens/today-phone.html": "<html><head><link rel=\"stylesheet\" href=\"app.css\"></head><body><a href=\"https://example.com/help\">Help</a><img src=\"logo.png\"></body></html>"}
+      "files": {"design/screens/today-phone.html": "<html><body><a href=\"https://example.com/help\">Help</a><img src=\"data:image/png;base64,AAAA\" srcset=\"data:image/png;base64,AAAA 1x, data:image/png;base64,BBBB 2x\"><svg><path fill=\"url(#shade)\"/></svg><div data-src=\"later.png\"></div></body></html>"}
     },
     "a ruled out term only in a style block, and inside a longer word": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
@@ -169,14 +169,19 @@
       "files": {"design/screens/notes.txt": "x"},
       "breaks": [["screen-files", "notes.txt"]]
     },
-    "an image from outside": {
+    "an image file beside the screen": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
-      "files": {"design/screens/today-phone.html": "<html><body><img src=\"https://example.com/a.png\"></body></html>"},
+      "files": {"design/screens/today-phone.html": "<html><body><img src=\"logo.png\"></body></html>"},
       "breaks": [["screens-offline", "today-phone.html"]]
     },
-    "a stylesheet link from outside": {
+    "an image set with an outside address after one of data": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
-      "files": {"design/screens/today-phone.html": "<html><head><link rel=\"stylesheet\" href=\"//cdn.example.com/a.css\"></head></html>"},
+      "files": {"design/screens/today-phone.html": "<html><body><img srcset=\"data:image/png;base64,AAAA 1x, https://example.com/big.png 2x\"></body></html>"},
+      "breaks": [["screens-offline", "today-phone.html"]]
+    },
+    "a stylesheet beside the screen, its href before its rel": {
+      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "files": {"design/screens/today-phone.html": "<html><head><link href=\"app.css\" rel=\"stylesheet\"></head></html>"},
       "breaks": [["screens-offline", "today-phone.html"]]
     },
     "an import from outside": {
@@ -184,9 +189,9 @@
       "files": {"design/screens/today-phone.html": "<html><head><style>@import 'https://example.com/a.css';</style></head></html>"},
       "breaks": [["screens-offline", "today-phone.html"]]
     },
-    "a url from outside": {
+    "a url of a file beside the screen": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
-      "files": {"design/screens/today-phone.html": "<html><body><div style=\"background:url(https://example.com/a.png)\">x</div></body></html>"},
+      "files": {"design/screens/today-phone.html": "<html><body><div style=\"background:url(bg.png)\">x</div></body></html>"},
       "breaks": [["screens-offline", "today-phone.html"]]
     },
     "a whiteboard older than a screen": {

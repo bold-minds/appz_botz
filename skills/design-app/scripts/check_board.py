@@ -27,13 +27,12 @@ LINE = re.compile(r"(Wrote|Nothing to change|Page): (\S.*)")
 QUESTION = re.compile(r"Q(\d+): (.+) Pick: (\S.*)")
 HIDDEN = {"script", "style", "title"}  # never `head`: a page that doesn't close it shows what comes after
 SHOWN_ATTRS = {"placeholder", "value", "alt", "aria-label", "label", "title"}
-OUTSIDE = (
-    r"""\bsrc\s*=\s*["']?\s*(?:https?:)?//""",
-    r"""<link\b[^>]*\brel\s*=\s*["']?stylesheet[^>]*\bhref\s*=\s*["']?\s*(?:https?:)?//""",
-    r"""<link\b[^>]*\bhref\s*=\s*["']?\s*(?:https?:)?//[^>]*\brel\s*=\s*["']?stylesheet""",
-    r"""@import\s+(?:url\(\s*)?["']?\s*(?:https?:)?//""",
-    r"""\burl\(\s*["']?\s*(?:https?:)?//""",
+INSIDE = ("data:", "#")  # how an address starts that a page holds itself: its own data, or a part of the page
+CSS_LOADS = (  # what a stylesheet loads, in a style element or attribute: what `@import` and `url()` name
+    r"""@import\s+(?:url\(\s*)?["']?\s*([^"'\s);]+)""",
+    r"""\burl\(\s*["']?\s*([^"'\s)]+)""",
 )
+ADDRESS = re.compile(r"[\s,]*(\S+)")  # the next address of a srcset: it runs to a space
 
 
 def read(path: Path) -> Any:  # ruff: ignore[any-type]: whatever JSON the file holds
@@ -86,6 +85,46 @@ class Visible(HTMLParser):
         """Collect text that isn't hidden."""
         if not self.hidden:
             self.parts.append(data)
+
+
+class Loads(HTMLParser):
+    """Collect each address a page's elements load: every `src`, every address of a `srcset`, and a link's `href`."""
+
+    def __init__(self) -> None:
+        """Start with nothing collected."""
+        super().__init__()
+        self.addresses: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        """Collect what an element loads."""
+        for name, value in attrs:
+            if name == "src" or (tag == "link" and name == "href"):
+                self.addresses.append(value or "")
+            elif name == "srcset":
+                self.addresses.extend(candidates(value or ""))
+
+
+def candidates(srcset: str) -> list[str]:
+    """Give the addresses of a srcset: each runs to a space, then what describes it runs to a comma.
+
+    A comma inside an address, as in a `data:` one, is part of it; a comma that ends it ends the candidate too.
+    """
+    found: list[str] = []
+    rest = srcset
+    while match := ADDRESS.match(rest):
+        address, rest = match[1], rest[match.end() :]
+        found.append(address.rstrip(","))
+        rest = rest if address.endswith(",") else rest.partition(",")[2]
+    return found
+
+
+def loads(page: str) -> list[str]:
+    """Give each address a page loads that isn't inside it."""
+    parser = Loads()
+    parser.feed(page)
+    parser.close()
+    styles = [found for pattern in CSS_LOADS for found in re.findall(pattern, page, re.IGNORECASE)]
+    return [each for each in [*parser.addresses, *styles] if each.strip() and not each.strip().startswith(INSIDE)]
 
 
 def visible(page: str) -> str:
@@ -179,13 +218,8 @@ def screen_files(design: Path, board: dict[str, Any]) -> Broken:
 
 
 def screens_offline(design: Path, board: dict[str, Any]) -> Broken:
-    """Find a screen's file that fetches something from outside."""
-    found: Broken = []
-    for path in screen_paths(design, board):
-        page = text_of(path) or ""
-        if any(re.search(pattern, page, re.IGNORECASE) for pattern in OUTSIDE):
-            found.append(("screens-offline", path.name))
-    return found
+    """Find a screen's file that loads something from outside itself: another file or an address."""
+    return [("screens-offline", path.name) for path in screen_paths(design, board) if loads(text_of(path) or "")]
 
 
 def whiteboard_fresh(design: Path, board: dict[str, Any]) -> Broken:
