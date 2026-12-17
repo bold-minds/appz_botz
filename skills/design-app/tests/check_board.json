@@ -247,7 +247,43 @@
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"sorted.json": null},
-      "breaks": [["wants-read", "<root>/wants.json"], ["sorted-through", "<root>/wants.json"]]
+      "breaks": [["wants-read", "<root>/wants.json"]]
+    },
+    "a want whose quote isn't text": {
+      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
+      "files": {"wants.json": {"wants": [{"word": "W1", "quote": ["a page"]}], "ruled_out": [], "replaced": []}},
+      "breaks": [["wants-read", "<root>/wants.json"]]
+    },
+    "a replaced entry whose word isn't text": {
+      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
+      "files": {"wants.json": {"wants": [], "ruled_out": [], "replaced": [{"word": 4, "quote": "show a map"}]}},
+      "breaks": [["wants-read", "<root>/wants.json"]]
+    },
+    "ruled out terms that are a text, not a list": {
+      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
+      "files": {"wants.json": {"wants": [], "ruled_out": [{"terms": "calendar"}], "replaced": []}},
+      "breaks": [["wants-read", "<root>/wants.json"]]
+    },
+    "a ruled out term that isn't text": {
+      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
+      "files": {"wants.json": {"wants": [], "ruled_out": [{"terms": [5]}], "replaced": []}},
+      "breaks": [["wants-read", "<root>/wants.json"]]
+    },
+    "a sorting whose through isn't text": {
+      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
+      "files": {"sorted.json": {"through": 4, "asked": []}},
+      "breaks": [["wants-read", "<root>/wants.json"]]
+    },
+    "a sorting whose asked isn't a list": {
+      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
+      "files": {"sorted.json": {"through": "W4", "asked": "Q1"}},
+      "breaks": [["wants-read", "<root>/wants.json"]]
     },
     "a sorting that stops early": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",

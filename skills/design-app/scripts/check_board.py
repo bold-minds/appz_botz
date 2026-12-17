@@ -233,13 +233,31 @@ def entries(path: Path) -> list[dict[str, str]] | None:
     return held if ok else None
 
 
+def pair(each: object) -> bool:
+    """Tell whether an entry of wants.json's `wants` or `replaced` has a `word` and a `quote`, both texts."""
+    return isinstance(each, dict) and isinstance(each.get("word"), str) and isinstance(each.get("quote"), str)
+
+
+def ruling(each: object) -> bool:
+    """Tell whether an entry of wants.json's `ruled_out` has `terms`, a list of texts."""
+    terms = each.get("terms") if isinstance(each, dict) else None
+    return isinstance(terms, list) and all(isinstance(term, str) for term in terms)
+
+
 def wants_of(path: Path) -> dict[str, Any] | None:
-    """Read wants.json; none when it lacks a `wants`, a `ruled_out` or a `replaced` list of objects."""
+    """Read wants.json; none when its `wants`, `replaced` and `ruled_out` aren't lists of the entries read here."""
     held = read(path)
-    names = ("wants", "ruled_out", "replaced")
+    lists = {"wants": pair, "replaced": pair, "ruled_out": ruling}
     ok = isinstance(held, dict) and all(
-        isinstance(held.get(name), list) and all(isinstance(each, dict) for each in held[name]) for name in names
+        isinstance(held.get(name), list) and all(map(right, held[name])) for name, right in lists.items()
     )
+    return held if ok else None
+
+
+def sorting_of(path: Path) -> dict[str, Any] | None:
+    """Read sorted.json; none when it lacks a `through` text or an `asked` list."""
+    held = read(path)
+    ok = isinstance(held, dict) and isinstance(held.get("through"), str) and isinstance(held.get("asked"), list)
     return held if ok else None
 
 
@@ -248,17 +266,15 @@ def about_design(entry: dict[str, str]) -> bool:
     return entry["kind"] in {"comment", "answer"} and entry.get("step") == STEP
 
 
-def behind(held: list[dict[str, str]], sorted_: Any) -> bool:  # ruff: ignore[any-type]: whatever JSON the file holds
+def behind(held: list[dict[str, str]], sorting: dict[str, Any]) -> bool:
     """Tell whether the sorting asks something, or stops before the last word that it must reach.
 
     That is the last word, by its place in words.json, that is no comment or answer about this design; through a later
     one is ahead, not behind.
     """
-    if not isinstance(sorted_, dict):
-        return True
     sortable = [place for place, each in enumerate(held) if each["kind"] in KINDS and not about_design(each)]
-    reached = [place for place, each in enumerate(held) if each["id"] == sorted_.get("through")]
-    return bool(sorted_.get("asked")) or max(reached, default=-1) < max(sortable, default=-1)
+    reached = [place for place, each in enumerate(held) if each["id"] == sorting["through"]]
+    return bool(sorting["asked"]) or max(reached, default=-1) < max(sortable, default=-1)
 
 
 def reading(asks: list[str], inputs: dict[str, str]) -> tuple[Broken, list[dict[str, str]] | None, Any]:
@@ -267,12 +283,12 @@ def reading(asks: list[str], inputs: dict[str, str]) -> tuple[Broken, list[dict[
     found: Broken = []
     held = entries(Path(inputs["words"])) if "words" in inputs else None
     wants = wants_of(Path(inputs["wants"])) if "wants" in inputs else None
-    sorted_ = read(Path(inputs["wants"]).parent / "sorted.json") if "wants" in inputs else None
+    sorting = sorting_of(Path(inputs["wants"]).parent / "sorted.json") if "wants" in inputs else None
     if "words" in inputs and held is None and "words" not in said:
         found.append(("words-read", inputs["words"]))
-    if "wants" in inputs and (wants is None or not isinstance(sorted_, dict)) and "wants" not in said:
+    if "wants" in inputs and (wants is None or sorting is None) and "wants" not in said:
         found.append(("wants-read", inputs["wants"]))
-    if held is not None and wants is not None and behind(held, sorted_) and "wants" not in said:
+    if held is not None and wants is not None and sorting is not None and behind(held, sorting) and "wants" not in said:
         found.append(("sorted-through", inputs["wants"]))
     return found, held, wants
 
@@ -290,8 +306,8 @@ def traces(board: dict[str, Any], held: list[dict[str, str]]) -> Broken:
 
 def good_pairs(board: dict[str, Any], held: list[dict[str, str]], wants: dict[str, Any]) -> Broken:
     """Find a `from` pair that no want or comment about this design backs, or that wants.json lists as replaced."""
-    stands = {(each.get("word"), each.get("quote")) for each in wants["wants"]}
-    replaced = {(each.get("word"), each.get("quote")) for each in wants["replaced"]}
+    stands = {(each["word"], each["quote"]) for each in wants["wants"]}
+    replaced = {(each["word"], each["quote"]) for each in wants["replaced"]}
     comments = {each["id"]: each["words"] for each in held if about_design(each)}
     found: Broken = []
     for screen in board["screens"]:
@@ -307,7 +323,7 @@ def good_pairs(board: dict[str, Any], held: list[dict[str, str]], wants: dict[st
 
 def ruled_out(design: Path, board: dict[str, Any], wants: dict[str, Any]) -> Broken:
     """Find a screen whose name, `shows` or visible text holds a term that wants.json rules out."""
-    terms = [term for each in wants["ruled_out"] for term in each.get("terms", []) if isinstance(term, str)]
+    terms = [term for each in wants["ruled_out"] for term in each["terms"]]
     found: Broken = []
     for screen in board["screens"]:
         pages = [text_of(design / "screens" / f"{screen['id']}-{side}.html") or "" for side in SIDES]
