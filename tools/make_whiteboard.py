@@ -12,13 +12,14 @@ Usage (the first line runs it through uv, which fetches the pinned Python):
 Reads the design folder's `board.json`, each screen's `screens/<id>-phone.html` and `screens/<id>-computer.html`, and
 the answers in `<words.json>` of step `design-app`. Writes `whiteboard.json` in the design folder: its `made-from`
 stamp, the sha256 of board.json, the screens and the calls; its `title`; and the `ops` a whiteboard's store takes, an
-element for each section, then the words and pictures over them, then `board/meta` with the order.
+element for each section, then the words and pictures over them, then a delete for each element the whiteboard.json
+made before had and this one hasn't, then `board/meta` with the order.
 
 The layout: the title and a line saying what to do; "Your calls", the last answer to each question, left off when there
 is none; then a white section for each group that has a screen, a row for each screen in it: its number, name, what it
 shows and the owner's words at the left, then the phone, then the computer. An element's id comes from the group or the
-screen's id, so it is the same one in every version, and a screen that changed is the same element with its new file.
-The same files always give the same whiteboard.json.
+screen's id, so it is the same one in every version, and a screen that changed is the same element with its new file;
+a screen taken off the board is taken off the whiteboard. The same files always give the same whiteboard.json.
 
 Prints `Page: <design folder>/whiteboard.json` and exits 0; else prints one line saying what is wrong, writes nothing,
 and exits 1.
@@ -159,8 +160,13 @@ def caption(number: int, screen: dict[str, Any]) -> str:
     return "\n".join([f"**{number}. {screen['name']}**", screen["shows"], *quotes])
 
 
-def layout(app: str, listed: list[dict[str, Any]], files: dict[str, str], answered: dict[str, str]) -> list[Any]:
-    """Lay out the whiteboard: its elements by id, the sections first, then board/meta with their order."""
+def layout(
+    app: str, listed: list[dict[str, Any]], files: dict[str, str], answered: dict[str, str], before: list[str]
+) -> list[Any]:
+    """Lay out the whiteboard: its elements by id, the sections first, then the deletes, then board/meta.
+
+    A delete takes away an element of `before`, those the last whiteboard.json set, that this one hasn't.
+    """
     title = f"{app}: the design"
     sections: dict[str, dict[str, Any]] = {}
     over = {
@@ -193,7 +199,29 @@ def layout(app: str, listed: list[dict[str, Any]], files: dict[str, str], answer
         sections[f"s-{group}"]["h"] = y + ROW_BOTTOM - sections[f"s-{group}"]["y"]
     elements = sections | over
     ops = [{"op": "set", "path": f"elements/{name}", "data": data} for name, data in elements.items()]
-    return [*ops, {"op": "set", "path": "board/meta", "data": {"v": 1, "title": title, "order": list(elements)}}]
+    gone = [{"op": "delete", "path": f"elements/{name}"} for name in dict.fromkeys(before) if name not in elements]
+    return [*ops, *gone, {"op": "set", "path": "board/meta", "data": {"v": 1, "title": title, "order": list(elements)}}]
+
+
+def elements_of(out: Path) -> list[str]:
+    """Read the ids of the elements the whiteboard.json made before sets; none when there is none.
+
+    Raises:
+        ValueError: Its `ops` aren't a list of ops, each with a `path`; names the file.
+
+    """
+    try:
+        ops = read(out, dict).get("ops")
+    except FileNotFoundError:
+        return []
+    if not isinstance(ops, list) or not all(isinstance(op, dict) and isinstance(op.get("path"), str) for op in ops):
+        message = f"{out}: isn't a whiteboard as make-whiteboard writes it: its `ops` aren't a list of ops with a path"
+        raise ValueError(message)
+    return [
+        op["path"].removeprefix("elements/")
+        for op in ops
+        if op.get("op") == "set" and op["path"].startswith("elements/")
+    ]
 
 
 def whiteboard(design: Path, words: Path) -> dict[str, Any]:
@@ -206,7 +234,8 @@ def whiteboard(design: Path, words: Path) -> dict[str, Any]:
     made = {"board.json": source(board), "calls": list(answered.items())}
     made |= {f"screens/{name}": files[name] for name in names}
     stamp = hashlib.sha256(json.dumps(made, sort_keys=True).encode()).hexdigest()
-    return {"made-from": stamp, "title": f"{app}: the design", "ops": layout(app, listed, files, answered)}
+    before = elements_of(design / "whiteboard.json")
+    return {"made-from": stamp, "title": f"{app}: the design", "ops": layout(app, listed, files, answered, before)}
 
 
 def encoded(out: Path, made: dict[str, Any]) -> bytes:

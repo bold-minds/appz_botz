@@ -167,6 +167,23 @@
           {"op": "set", "path": "board/meta", "data": {"v": 1, "title": "Chores: the design", "order": ["s-asked", "title", "intro", "calls", "r-today-caption", "r-today-phone", "r-today-computer"]}}
         ]
       }
+    },
+    "a screen taken off the board: its elements are deleted, before board/meta": {
+      "files": {
+        "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Everyone's chores for today, with the done ones grey", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores for everyone in the house"}, {"word": "W4", "quote": "make the done ones grey"}]}, {"id": "add", "name": "Add a chore", "shows": "A chore's name, who does it and its day", "group": "asked", "from": [{"word": "W2", "quote": "add a chore"}]}]}
+      },
+      "since": {
+        "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Everyone's chores for today, with the done ones grey", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores for everyone in the house"}, {"word": "W4", "quote": "make the done ones grey"}]}]}
+      },
+      "whiteboard": {
+        "ops": [
+          "elements/s-asked", "elements/title", "elements/intro", "elements/r-today-caption", "elements/r-today-phone", "elements/r-today-computer",
+          {"op": "delete", "path": "elements/r-add-caption"},
+          {"op": "delete", "path": "elements/r-add-phone"},
+          {"op": "delete", "path": "elements/r-add-computer"},
+          "board/meta"
+        ]
+      }
     }
   },
   "refused": {
@@ -229,6 +246,10 @@
     "words.json isn't a list": {
       "files": {"words.json": {"W1": "Agree"}},
       "prints": "make-whiteboard: words.json: isn't a JSON list\n"
+    },
+    "a whiteboard.json there that make-whiteboard didn't write: it stays": {
+      "files": {"design/whiteboard.json": {"made-from": "0a1b", "title": "Chores: the design", "ops": 3}},
+      "prints": "make-whiteboard: design/whiteboard.json: isn't a whiteboard as make-whiteboard writes it: its `ops` aren't a list of ops with a path\n"
     },
     "an answer on the design with no words": {
       "files": {

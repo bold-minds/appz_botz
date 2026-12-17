@@ -94,7 +94,7 @@ class TestMain(unittest.TestCase):
                 self.assertEqual((*result, there(root)), (0, PAGE, held(after)))
 
     def test_main_succeeds_twice(self) -> None:
-        """The same files give the same whiteboard.json again, over the one made from them before."""
+        """The same files give the same whiteboard.json again, over the one made from them: nothing is deleted."""
         for name, case in CASES["made"].items():
             with self.subTest(name):
                 # Arrange

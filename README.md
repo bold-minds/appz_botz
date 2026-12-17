@@ -16,7 +16,7 @@ claude --plugin-dir <skillz> --plugin-dir <appz>
 
 `/appz:design-app words=words.json wants=wants.json notes= needs= out=design` draws every screen of an app, finished-looking, on a phone and on a computer, from what the owner wants (`wants.json`, from skillz's `sort-words`), and redraws from their comments until they approve. It writes `design/board.json`, the screens in `design/screens/`, and, by running `make-whiteboard`, `design/whiteboard.json`, which skillz's `review-page` puts up as a whiteboard. It draws nothing nobody asked for, and leaves how and where the app runs to the technical design.
 
-`make-whiteboard <design folder> <words.json>` lays the screens out on the whiteboard, the same way every time: a section for each group of screens, a row for each screen with its name, what it shows and the owner's words beside it, then the phone and the computer, and the owner's answers on the design as "Your calls". A screen keeps its element from one version to the next, so a changed screen is updated where it is.
+`make-whiteboard <design folder> <words.json>` lays the screens out on the whiteboard, the same way every time: a section for each group of screens, a row for each screen with its name, what it shows and the owner's words beside it, then the phone and the computer, and the owner's answers on the design as "Your calls". A screen keeps its element from one version to the next, so a changed screen is updated where it is, and a screen taken off the board is deleted from the whiteboard.
 
 `examples/chores/` is a made-up app: the owner's words, `sort-words`' output, and `design-app`'s.
 
