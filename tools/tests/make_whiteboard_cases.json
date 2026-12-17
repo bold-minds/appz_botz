@@ -109,6 +109,23 @@
         "words.json": [{"id": "W10", "step": "design-app", "kind": "comment", "about": "Today's chores, phone", "words": "bigger names"}, {"id": "W11", "step": "design-app", "kind": "said", "about": "", "words": "looks good"}, {"id": "W12", "step": "sort-words", "kind": "answer", "about": "Is W3 a want? Pick: Yes", "words": "Agree"}]
       },
       "whiteboard": {}
+    },
+    "a call exactly as wide as the text runs, 160 characters: it takes one line, so the sections are as high as for a short one": {
+      "files": {
+        "words.json": [{"id": "W10", "step": "design-app", "kind": "answer", "about": "Can a chore repeat? Pick: No", "words": "Disagree: yes, and a chore can come back every week or every month, on the day the family picks for it, and then it shows up on that day"}]
+      },
+      "whiteboard": {
+        "made-from": "698a9332e5f5aeba272eaa060c4fe96ba7385eca996454345f5ebcb0afdb28ad",
+        "ops": [
+          {"op": "set", "path": "elements/s-asked", "data": {"type": "container", "text": "What you asked for", "color": "white", "x": -40, "y": 314, "w": 2140, "h": 946}},
+          "elements/title", "elements/intro",
+          {"op": "set", "path": "elements/calls", "data": {"type": "text", "text": "**Your calls**\n- Can a chore repeat? \"Disagree: yes, and a chore can come back every week or every month, on the day the family picks for it, and then it shows up on that day\"", "wrap": 1600, "x": 0, "y": 140}},
+          {"op": "set", "path": "elements/r-today-caption", "data": {"type": "text", "text": "**1. Today's chores**\nEveryone's chores for today, with the done ones grey\nYou said: \"a page that shows today's chores for everyone in the house\"\nYou said: \"make the done ones grey\"", "wrap": 300, "x": 0, "y": 350}},
+          {"op": "set", "path": "elements/r-today-phone", "data": {"type": "html", "title": "Today's chores, phone", "html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n", "x": 340, "y": 350, "w": 390, "h": 870}},
+          {"op": "set", "path": "elements/r-today-computer", "data": {"type": "html", "title": "Today's chores, computer", "html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n", "x": 780, "y": 350, "w": 1280, "h": 826}},
+          {"op": "set", "path": "board/meta", "data": {"v": 1, "title": "Chores: the design", "order": ["s-asked", "title", "intro", "calls", "r-today-caption", "r-today-phone", "r-today-computer"]}}
+        ]
+      }
     }
   },
   "changed": {
