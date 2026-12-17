@@ -346,6 +346,12 @@
       "files": {"design/screens/today-computer.html": "<html><body><p>Open the CALENDAR</p></body></html>"},
       "breaks": [["no-ruled-out", "today: calendar"]]
     },
+    "a ruled out term after a head that isn't closed": {
+      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
+      "files": {"design/screens/today-phone.html": "<html><head><title>Today</title><p>Pick a calendar day</p></html>"},
+      "breaks": [["no-ruled-out", "today: calendar"]]
+    },
     "a ruled out term in a placeholder": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
