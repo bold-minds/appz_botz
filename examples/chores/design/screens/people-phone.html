@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=390">
+<title>Chores - People</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:390px;height:844px;overflow:hidden;background:#f4f7f5;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1c2b27;position:relative}
+.status{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-size:15px;font-weight:600;background:#1f7a68;color:#fff}
+.status .icons{display:flex;gap:6px;align-items:center}
+.head{background:#1f7a68;color:#fff;padding:6px 20px 20px}
+.brand{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;opacity:.9}
+h1{font-size:28px;line-height:34px;margin-top:6px}
+.sub{font-size:14px;line-height:20px;opacity:.85;margin-top:2px}
+.list{padding:16px 16px 0;display:flex;flex-direction:column;gap:10px}
+.who{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#5b6f69;margin:6px 4px 0}
+.chore{display:flex;align-items:center;gap:14px;background:#fff;border-radius:14px;padding:14px;box-shadow:0 1px 2px rgba(20,50,40,.1)}
+.txt{flex:1;min-width:0}
+.name{font-size:17px;line-height:22px;font-weight:600}
+.meta{font-size:13px;line-height:18px;color:#5b6f69;margin-top:2px}
+.av{flex:none;width:34px;height:34px;border-radius:50%;color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.note{margin:14px 20px 0;font-size:13px;line-height:18px;color:#5b6f69;display:flex;gap:8px;align-items:flex-start}
+.note svg{flex:none;margin-top:1px}
+.add{background:#fff;border-radius:14px;padding:14px;box-shadow:0 1px 2px rgba(20,50,40,.1);display:flex;flex-direction:column;gap:10px}
+.add .name{display:flex;align-items:center;gap:8px}
+.add .row{display:flex;gap:10px}
+.field{flex:1;min-width:0;height:44px;border:1.5px solid #c5d3ce;border-radius:10px;padding:0 12px;font-size:15px;font-family:inherit;color:#1c2b27;background:#f9fbfa}
+.field::placeholder{color:#7d8f89}
+.field.n{flex:0 0 120px}
+.btn{height:44px;border-radius:22px;background:#e8833a;color:#fff;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:6px}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:84px;background:#fff;border-top:1px solid #dde5e2;display:flex;justify-content:space-around;padding-top:10px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:#6b7d77;width:90px}
+.tab.on{color:#1f7a68;font-weight:700}
+</style></head><body>
+<div class="status"><span>9:41</span><span class="icons">
+<svg width="18" height="12" viewBox="0 0 18 12" fill="#fff"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2.5" width="3" height="9.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+<svg width="17" height="12" viewBox="0 0 17 12" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M1 4.2a11 11 0 0 1 15 0"/><path d="M3.8 7a7 7 0 0 1 9.4 0"/><circle cx="8.5" cy="10" r="1" fill="#fff"/></svg>
+<svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="22" height="12" rx="3.5" fill="none" stroke="#fff"/><rect x="2" y="2" width="16" height="9" rx="2" fill="#fff"/><rect x="24" y="4" width="2.5" height="5" rx="1" fill="#fff"/></svg>
+</span></div>
+<div class="head">
+<div class="brand"><svg width="20" height="20" viewBox="0 0 20 20"><rect width="20" height="20" rx="6" fill="#fff"/><path d="M5 10.5l3.2 3.2L15 6.8" fill="none" stroke="#1f7a68" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Chores</div>
+<h1>People</h1>
+<div class="sub">Everyone in the house</div>
+</div>
+<div class="list">
+<div class="chore"><div class="av" style="background:#3b6fb6">S</div><div class="txt"><div class="name">Sam</div><div class="meta">+1 555 0142</div></div></div>
+<div class="chore"><div class="av" style="background:#a24f8f">P</div><div class="txt"><div class="name">Priya</div><div class="meta">+1 555 0187</div></div></div>
+<div class="chore"><div class="av" style="background:#c9702a">L</div><div class="txt"><div class="name">Leo</div><div class="meta">+1 555 0119</div></div></div>
+<div class="chore"><div class="av" style="background:#7d5ca3">N</div><div class="txt"><div class="name">Nia</div><div class="meta">+1 555 0163</div></div></div>
+</div>
+<div class="note"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#5b6f69" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></svg>Whoever is late with a chore gets a text at 7 in the evening.</div>
+<div class="list" style="padding-top:14px">
+<div class="add"><div class="name"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M9 3v12M3 9h12" stroke="#1f7a68" stroke-width="2.4" stroke-linecap="round"/></svg>Add a person</div>
+<div class="row"><input class="field n" type="text" placeholder="Name"><input class="field" type="tel" placeholder="Phone number"></div>
+<div class="btn">Add</div></div>
+</div>
+<div class="tabs">
+<div class="tab"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="18" height="18" rx="5"/><path d="M9 13.5l3 3 5-6"/></svg>Today</div>
+<div class="tab on"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="13" cy="9" r="4.5"/><path d="M4.5 22c.8-4.5 4-6.5 8.5-6.5s7.700 2 8.500 6.500"/></svg>People</div>
+</div>
+</body></html>

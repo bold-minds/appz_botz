@@ -1,0 +1,347 @@
+#!/usr/bin/env -S uv run --script
+# Copyright 2026 Bold Minds
+# /// script
+# requires-python = "==3.14.*"
+# dependencies = ["jsonschema==4.26.0", "skill-check @ git+https://github.com/bold-minds/skillz_botz@0c926ec54ec7a42676c9a7aed18299c0e35198a2#subdirectory=skill_check"]
+# ///
+"""Check the reply of design-app and the files it writes, as the skill's `## Out` says it."""
+
+import json
+import re
+import sys
+from html.parser import HTMLParser
+from pathlib import Path
+from typing import Any
+
+import jsonschema
+import skill_check
+
+type Broken = list[tuple[str, object]]
+
+HERE = Path(__file__).resolve().parents[1]
+STEP = "design-app"  # the step whose comments and answers are about this design
+SIDES = ("phone", "computer")
+MAX_CHARS = 14_000
+LINE = re.compile(r"(Wrote|Nothing to change|Page): (\S.*)")
+QUESTION = re.compile(r"Q(\d+): (.+) Pick: (\S.*)")
+HIDDEN = {"script", "style", "head", "title"}
+SHOWN_ATTRS = {"placeholder", "value", "alt", "aria-label", "label", "title"}
+OUTSIDE = (
+    r"""\bsrc\s*=\s*["']?\s*(?:https?:)?//""",
+    r"""<link\b[^>]*\brel\s*=\s*["']?stylesheet[^>]*\bhref\s*=\s*["']?\s*(?:https?:)?//""",
+    r"""<link\b[^>]*\bhref\s*=\s*["']?\s*(?:https?:)?//[^>]*\brel\s*=\s*["']?stylesheet""",
+    r"""@import\s+(?:url\(\s*)?["']?\s*(?:https?:)?//""",
+    r"""\burl\(\s*["']?\s*(?:https?:)?//""",
+)
+
+
+def read(path: Path) -> Any:  # ruff: ignore[any-type]: whatever JSON the file holds
+    """Read a JSON file; none when it can't be read."""
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except OSError, ValueError:
+        return None
+
+
+def text_of(path: Path) -> str | None:
+    """Read a text file; none when it can't be read."""
+    try:
+        return path.read_text(encoding="utf-8")
+    except OSError, ValueError:
+        return None
+
+
+def fits(name: str, held: Any) -> bool:  # ruff: ignore[any-type]: whatever JSON the file holds
+    """Tell whether JSON fits the schema `<name>.schema.json`."""
+    try:
+        jsonschema.validate(held, read(HERE / f"{name}.schema.json"))
+    except jsonschema.ValidationError:
+        return False
+    return True
+
+
+class Visible(HTMLParser):
+    """Collect the text a page shows: its body less scripts and styles, and the attributes that show text."""
+
+    def __init__(self) -> None:
+        """Start with nothing collected."""
+        super().__init__()
+        self.parts: list[str] = []
+        self.hidden = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        """Count a hidden element in, or collect the attributes of a shown one."""
+        if tag in HIDDEN:
+            self.hidden += 1
+        elif not self.hidden:
+            self.parts.extend(value for name, value in attrs if name in SHOWN_ATTRS and value)
+
+    def handle_endtag(self, tag: str) -> None:
+        """Count a hidden element out."""
+        if tag in HIDDEN and self.hidden:
+            self.hidden -= 1
+
+    def handle_data(self, data: str) -> None:
+        """Collect text that isn't hidden."""
+        if not self.hidden:
+            self.parts.append(data)
+
+
+def visible(page: str) -> str:
+    """Give the text a page shows."""
+    parser = Visible()
+    parser.feed(page)
+    parser.close()
+    return " ".join(parser.parts)
+
+
+def holds(text: str, term: str) -> bool:
+    """Tell whether a text holds a term, as a whole word or phrase, whatever its case."""
+    words = r"\s+".join(re.escape(word) for word in term.split())
+    return bool(words) and bool(re.search(rf"(?<!\w){words}(?!\w)", text, re.IGNORECASE))
+
+
+def named(output: list[str]) -> list[tuple[str, Path]]:
+    """List the files the reply's lines name, each with its kind of line."""
+    return [(match[1], Path(match[2])) for line in output if (match := LINE.fullmatch(line))]
+
+
+def design_of(lines: list[tuple[str, Path]]) -> Path:
+    """Give the folder of the board's line, or of the first line when none names a board."""
+    return next((path.parent for _, path in lines if path.name == "board.json"), lines[0][1].parent)
+
+
+def reply_form(output: list[str], asks: list[str]) -> Broken:
+    """Find what is wrong with which of the three replies this is."""
+    missing = [line for line in asks if line.startswith("Missing:")]
+    if not output:
+        right = bool(asks) and len(missing) in {0, len(asks)}
+    else:
+        first, middle, last = output[0], output[1:-1], output[-1]
+        wrote = bool(LINE.fullmatch(first)) and first.startswith("Wrote: ")
+        wrote = wrote and all(line.startswith("Wrote: ") and LINE.fullmatch(line) for line in middle)
+        nothing = first.startswith("Nothing to change: ") and bool(LINE.fullmatch(first)) and not middle
+        right = len(output) > 1 and last.startswith("Page: ") and (wrote or nothing) and not missing
+    return [] if right else [("reply-form", "reply")]
+
+
+def screen_paths(design: Path, board: dict[str, Any]) -> list[Path]:
+    """List the files a board's screens have, both of each."""
+    return [design / "screens" / f"{screen['id']}-{side}.html" for screen in board["screens"] for side in SIDES]
+
+
+def wrote_lines(lines: list[tuple[str, Path]], board: Any, inputs: dict[str, str]) -> Broken:  # ruff: ignore[any-type]: whatever JSON the file holds
+    """Find what is wrong with the files the lines name, and where they are."""
+    design = design_of(lines)
+    allowed = set(screen_paths(design, board)) if fits("board", board) else None
+    screens = [path for kind, path in lines[1:-1] if kind == "Wrote"]
+    right = lines[0][1].name == "board.json" and lines[-1] == ("Page", design / "whiteboard.json")
+    right = right and len(set(screens)) == len(screens) and all(kind == "Wrote" for kind, _ in lines[1:-1])
+    right = right and (allowed is None or set(screens) <= allowed)
+    right = right and ("out" not in inputs or Path(inputs["out"]).resolve() == design.resolve())
+    return [] if right else [("wrote-lines", lines[0][1])]
+
+
+def files_there(lines: list[tuple[str, Path]]) -> Broken:
+    """Find a file a line names that isn't there, or can't be read."""
+    found: Broken = []
+    for _, path in lines:
+        held = read(path) if path.suffix == ".json" else text_of(path)
+        if held is None:
+            found.append(("files-there", path))
+    return found
+
+
+def board_form(board: Any, path: Path) -> Broken:  # ruff: ignore[any-type]: whatever JSON the file holds
+    """Find what is wrong with board.json: its form, and an `id` or a `name` given twice."""
+    if not fits("board", board):
+        return [("board-form", path)]
+    for key in ("id", "name"):
+        keys = [screen[key] for screen in board["screens"]]
+        if len(set(keys)) != len(keys):
+            return [("board-form", path)]
+    return []
+
+
+def screen_files(design: Path, board: dict[str, Any]) -> Broken:
+    """Find a screen's file that is missing or too long, and a file in `screens/` that is no screen's."""
+    found: Broken = []
+    paths = screen_paths(design, board)
+    for path in paths:
+        page = text_of(path)
+        if page is None or len(page) >= MAX_CHARS:
+            found.append(("screen-files", path.name))
+    folder = design / "screens"
+    held = sorted(folder.iterdir()) if folder.is_dir() else []
+    found.extend(("screen-files", path.name) for path in held if path not in paths)
+    return found
+
+
+def screens_offline(design: Path, board: dict[str, Any]) -> Broken:
+    """Find a screen's file that fetches something from outside."""
+    found: Broken = []
+    for path in screen_paths(design, board):
+        page = text_of(path) or ""
+        if any(re.search(pattern, page, re.IGNORECASE) for pattern in OUTSIDE):
+            found.append(("screens-offline", path.name))
+    return found
+
+
+def whiteboard_fresh(design: Path, board: dict[str, Any]) -> Broken:
+    """Find a whiteboard that is missing or older than the board or a screen."""
+    try:
+        made = (design / "whiteboard.json").stat().st_mtime_ns
+        stamps = [path.stat().st_mtime_ns for path in [design / "board.json", *screen_paths(design, board)]]
+    except OSError:
+        return [("whiteboard-fresh", design / "whiteboard.json")]
+    return [] if made >= max(stamps) else [("whiteboard-fresh", design / "whiteboard.json")]
+
+
+def open_form(asks: list[str], design: Path) -> Broken:
+    """Find what is wrong with open-board.json: that it holds exactly the reply's questions, and no more."""
+    path = design / "open-board.json"
+    questions = [match.groups() for line in asks if (match := QUESTION.fullmatch(line))]
+    if not questions:
+        return [("open-form", path)] if path.exists() else []
+    held = read(path)
+    right = fits("open-board", held) and [(f"Q{n}", text, pick) for n, text, pick in questions] == [
+        (each["id"], each["question"], each["pick"]) for each in held["questions"]
+    ]
+    return [] if right else [("open-form", path)]
+
+
+def from_asked(design: Path, board: dict[str, Any]) -> Broken:
+    """Find a `question` in a `from` that open-board.json doesn't hold."""
+    held = read(design / "open-board.json")
+    open_ids = {each["id"] for each in held["questions"]} if fits("open-board", held) else set()
+    return [
+        ("from-asked", f"{screen['id']}: {each['question']}")
+        for screen in board["screens"]
+        for each in screen["from"]
+        if "question" in each and each["question"] not in open_ids
+    ]
+
+
+def entries(path: Path) -> list[dict[str, str]] | None:
+    """Read words.json; none when it isn't a list of entries, each with an id, a kind and words, all of them text."""
+    held = read(path)
+    keys = ("id", "kind", "words")
+    ok = isinstance(held, list) and all(
+        isinstance(each, dict) and all(isinstance(each.get(key), str) for key in keys) for each in held
+    )
+    return held if ok else None
+
+
+def wants_of(path: Path) -> dict[str, Any] | None:
+    """Read wants.json; none when it lacks a `wants`, a `ruled_out` or a `replaced` list of objects."""
+    held = read(path)
+    names = ("wants", "ruled_out", "replaced")
+    ok = isinstance(held, dict) and all(
+        isinstance(held.get(name), list) and all(isinstance(each, dict) for each in held[name]) for name in names
+    )
+    return held if ok else None
+
+
+def about_design(entry: dict[str, str]) -> bool:
+    """Tell whether a word is a comment or an answer about this design."""
+    return entry["kind"] in {"comment", "answer"} and entry.get("step") == STEP
+
+
+def behind(held: list[dict[str, str]], sorted_: Any) -> bool:  # ruff: ignore[any-type]: whatever JSON the file holds
+    """Tell whether the sorting stops before the last word that is no comment or answer about this design."""
+    sortable = [each for each in held if each["kind"] in {"said", "comment", "answer"} and not about_design(each)]
+    last = sortable[-1]["id"] if sortable else None
+    return not isinstance(sorted_, dict) or sorted_.get("through") != last or bool(sorted_.get("asked"))
+
+
+def reading(asks: list[str], inputs: dict[str, str]) -> tuple[Broken, list[dict[str, str]] | None, Any]:
+    """Read `words` and `wants`; give what is wrong with them, the words and the wants, none for any that can't be."""
+    said = {line.split(":")[1].strip() for line in asks if line.startswith("Missing:")}
+    found: Broken = []
+    held = entries(Path(inputs["words"])) if "words" in inputs else None
+    wants = wants_of(Path(inputs["wants"])) if "wants" in inputs else None
+    sorted_ = read(Path(inputs["wants"]).parent / "sorted.json") if "wants" in inputs else None
+    if "words" in inputs and held is None and "words" not in said:
+        found.append(("words-read", inputs["words"]))
+    if "wants" in inputs and (wants is None or not isinstance(sorted_, dict)) and "wants" not in said:
+        found.append(("wants-read", inputs["wants"]))
+    if held is not None and wants is not None and behind(held, sorted_) and "wants" not in said:
+        found.append(("sorted-through", inputs["wants"]))
+    return found, held, wants
+
+
+def traces(board: dict[str, Any], held: list[dict[str, str]]) -> Broken:
+    """Find a `from` quote that isn't in the words of the entry its `word` names."""
+    said = {each["id"]: each["words"] for each in held}
+    return [
+        ("quotes-exact", f"{screen['id']}: {each['word']}")
+        for screen in board["screens"]
+        for each in screen["from"]
+        if "word" in each and each["quote"] not in said.get(each["word"], "")
+    ]
+
+
+def good_pairs(board: dict[str, Any], held: list[dict[str, str]], wants: dict[str, Any]) -> Broken:
+    """Find a `from` pair that no want or comment about this design backs, or that wants.json lists as replaced."""
+    stands = {(each.get("word"), each.get("quote")) for each in wants["wants"]}
+    replaced = {(each.get("word"), each.get("quote")) for each in wants["replaced"]}
+    comments = {each["id"]: each["words"] for each in held if about_design(each)}
+    found: Broken = []
+    for screen in board["screens"]:
+        for each in screen["from"]:
+            pair = (each.get("word"), each.get("quote"))
+            if "word" not in each:
+                continue
+            backed = pair in stands or each["quote"] in comments.get(each["word"], "")
+            if not backed or pair in replaced:
+                found.append(("from-good", f"{screen['id']}: {each['word']}"))
+    return found
+
+
+def ruled_out(design: Path, board: dict[str, Any], wants: dict[str, Any]) -> Broken:
+    """Find a screen whose name, `shows` or visible text holds a term that wants.json rules out."""
+    terms = [term for each in wants["ruled_out"] for term in each.get("terms", []) if isinstance(term, str)]
+    found: Broken = []
+    for screen in board["screens"]:
+        pages = [text_of(design / "screens" / f"{screen['id']}-{side}.html") or "" for side in SIDES]
+        shown = " ".join([screen["name"], screen["shows"], *map(visible, pages)])
+        found.extend(("no-ruled-out", f"{screen['id']}: {term}") for term in terms if holds(shown, term))
+    return found
+
+
+def drawing(
+    design: Path, board: dict[str, Any], held: list[dict[str, str]] | None, wants: dict[str, Any] | None
+) -> Broken:
+    """Find what is wrong with the screens, as far as the inputs given let it be seen."""
+    found = screen_files(design, board) + screens_offline(design, board) + whiteboard_fresh(design, board)
+    found += from_asked(design, board)
+    if held is not None:
+        found += traces(board, held)
+    if held is not None and wants is not None:
+        found += good_pairs(board, held, wants)
+    if wants is not None:
+        found += ruled_out(design, board, wants)
+    return found
+
+
+def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken:
+    """Find each rule the reply breaks: its id, and where."""
+    found = reply_form(output, asks)
+    read_found, held, wants = reading(asks, inputs)
+    found += read_found
+    lines = named(output)
+    design = design_of(lines) if lines else Path(inputs["out"]) if "out" in inputs else None
+    if design is None or any(line.startswith("Missing:") for line in asks):
+        return found
+    found += open_form(asks, design)
+    if not lines:
+        return found
+    board = read(design / "board.json")
+    found += wrote_lines(lines, board, inputs) + files_there(lines) + board_form(board, design / "board.json")
+    if not fits("board", board):
+        return found
+    return found + drawing(design, board, held, wants)
+
+
+if __name__ == "__main__":
+    sys.exit(skill_check.main(__file__, broken))

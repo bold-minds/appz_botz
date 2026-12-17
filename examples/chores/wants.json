@@ -1,0 +1,15 @@
+{
+  "wants": [
+    {"want": "One page shows today's chores for everyone in the house", "word": "W1", "quote": "a page that shows today's chores for everyone in the house"},
+    {"want": "Chores on the page can be ticked off as they are done", "word": "W1", "quote": "we tick them off as we go"},
+    {"want": "Anyone can add a chore and say whose it is", "word": "W2", "quote": "anyone can add a chore and say whose it is"},
+    {"want": "Whoever is late with a chore gets a text at 7 in the evening", "word": "W4", "quote": "text them at 7 instead"},
+    {"want": "It runs on the old laptop in the kitchen", "word": "W5", "quote": "it runs on the old laptop in the kitchen"}
+  ],
+  "ruled_out": [
+    {"thing": "Signing in", "word": "W2", "quote": "no logins", "terms": ["login", "logins", "log in", "sign in", "account", "accounts", "password"]}
+  ],
+  "replaced": [
+    {"was": "Whoever is late with a chore gets a text at 8 in the evening", "word": "W3", "quote": "text whoever is late at 8 in the evening", "by": "W4"}
+  ]
+}

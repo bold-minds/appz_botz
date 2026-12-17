@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1280">
+<title>Chores</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1280px;height:800px;overflow:hidden;background:#f4f7f5;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1c2b27;display:flex}
+.side{width:240px;height:800px;background:#1f7a68;color:#fff;padding:28px 16px;display:flex;flex-direction:column;gap:6px}
+.brand{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700;padding:0 10px 22px}
+.nav{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;font-size:16px;font-weight:500;color:rgba(255,255,255,.82)}
+.nav.on{background:rgba(255,255,255,.18);color:#fff;font-weight:700}
+.main{flex:1;padding:36px 48px;overflow:hidden}
+.top{display:flex;align-items:flex-end;justify-content:space-between}
+h1{font-size:34px;line-height:40px}
+.sub{font-size:16px;color:#5b6f69;margin-top:4px}
+.btn{height:46px;padding:0 22px;border-radius:23px;background:#e8833a;color:#fff;font-weight:700;font-size:16px;display:flex;align-items:center;gap:8px}
+.bar{height:10px;background:#dbe5e1;border-radius:5px;margin:22px 0 26px;overflow:hidden}
+.bar i{display:block;height:100%;width:40%;background:#1f7a68;border-radius:5px}
+.cols{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+.card{background:#fff;border-radius:16px;overflow:hidden;padding:18px 20px 0;box-shadow:0 1px 3px rgba(20,50,40,.1)}
+.person{display:flex;align-items:center;gap:12px;font-size:18px;font-weight:700;margin-bottom:10px}
+.av{flex:none;width:36px;height:36px;border-radius:50%;color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center}
+.chore{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #edf1ef}
+.box{flex:none;width:28px;height:28px;border-radius:8px;border:2px solid #9bb3ab;display:flex;align-items:center;justify-content:center}
+.txt{flex:1;min-width:0}
+.name{font-size:17px;line-height:22px;font-weight:600}
+.meta{font-size:13px;line-height:18px;color:#5b6f69;margin-top:2px}
+.late{color:#b3261e;font-weight:600}
+.done .box{background:#8aa39a;border-color:#8aa39a}
+.done .name{color:#7d8f89;text-decoration:line-through}
+.done .meta{color:#8d9c97}
+.done{background:#eef2f0;margin:0 -20px;padding:12px 20px}
+</style></head><body>
+<div class="side">
+<div class="brand"><svg width="30" height="30" viewBox="0 0 20 20"><rect width="20" height="20" rx="6" fill="#fff"/><path d="M5 10.5l3.2 3.2L15 6.8" fill="none" stroke="#1f7a68" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Chores</div>
+<div class="nav on"><svg width="24" height="24" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="18" height="18" rx="5"/><path d="M9 13.5l3 3 5-6"/></svg>Today's chores</div>
+<div class="nav"><svg width="24" height="24" viewBox="0 0 18 18"><path d="M9 3v12M3 9h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>Add a chore</div>
+<div class="nav"><svg width="24" height="24" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="13" cy="9" r="4.5"/><path d="M4.5 22c.8-4.5 4-6.5 8.5-6.5s7.700 2 8.500 6.500"/></svg>People</div>
+</div>
+<div class="main">
+<div class="top"><div><h1>Today's chores</h1><div class="sub">Thursday, December 17 · 2 of 5 done</div></div>
+<div class="btn"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M9 3v12M3 9h12" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>Add a chore</div></div>
+<div class="bar"><i></i></div>
+<div class="cols">
+<div class="card"><div class="person"><div class="av" style="background:#3b6fb6">S</div>Sam</div>
+<div class="chore"><div class="box"></div><div class="txt"><div class="name">Take out the bins</div><div class="meta"><span class="late">Late</span> · text goes out at 7 pm</div></div></div>
+<div class="chore done"><div class="box"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="txt"><div class="name">Vacuum the living room</div><div class="meta">Done</div></div></div></div>
+<div class="card"><div class="person"><div class="av" style="background:#a24f8f">P</div>Priya</div>
+<div class="chore"><div class="box"></div><div class="txt"><div class="name">Fold the laundry</div><div class="meta">Due today</div></div></div></div>
+<div class="card"><div class="person"><div class="av" style="background:#c9702a">L</div>Leo</div>
+<div class="chore"><div class="box"></div><div class="txt"><div class="name">Wash the dishes after dinner</div><div class="meta">Due today</div></div></div></div>
+<div class="card"><div class="person"><div class="av" style="background:#7d5ca3">N</div>Nia</div>
+<div class="chore done"><div class="box"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="txt"><div class="name">Feed the cat</div><div class="meta">Done</div></div></div></div>
+</div></div>
+</body></html>

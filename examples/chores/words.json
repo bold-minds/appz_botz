@@ -1,0 +1,52 @@
+[
+  {
+    "id": "W1",
+    "at": "2026-12-17T09:36:49-07:00",
+    "where": "chat",
+    "step": "start",
+    "kind": "said",
+    "about": "",
+    "version": "",
+    "words": "I want a page that shows today's chores for everyone in the house, and we tick them off as we go"
+  },
+  {
+    "id": "W2",
+    "at": "2026-12-17T09:36:49-07:00",
+    "where": "chat",
+    "step": "start",
+    "kind": "said",
+    "about": "",
+    "version": "",
+    "words": "anyone can add a chore and say whose it is. no logins, it's just us"
+  },
+  {
+    "id": "W3",
+    "at": "2026-12-17T09:36:49-07:00",
+    "where": "chat",
+    "step": "start",
+    "kind": "said",
+    "about": "",
+    "version": "",
+    "words": "text whoever is late at 8 in the evening"
+  },
+  {
+    "id": "W4",
+    "at": "2026-12-17T09:36:49-07:00",
+    "where": "chat",
+    "step": "start",
+    "kind": "said",
+    "about": "",
+    "version": "",
+    "words": "actually text them at 7 instead, 8 is too late for the kids"
+  },
+  {
+    "id": "W5",
+    "at": "2026-12-17T09:36:49-07:00",
+    "where": "chat",
+    "step": "start",
+    "kind": "said",
+    "about": "",
+    "version": "",
+    "words": "it runs on the old laptop in the kitchen"
+  }
+]
