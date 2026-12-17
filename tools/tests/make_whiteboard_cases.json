@@ -1,1247 +1,153 @@
 {
+  "files": {
+    "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Everyone's chores for today, with the done ones grey", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores for everyone in the house"}, {"word": "W4", "quote": "make the done ones grey"}]}]},
+    "words.json": [],
+    "design/screens/today-phone.html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
+    "design/screens/today-computer.html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n",
+    "design/screens/repeat-phone.html": "<!doctype html><title>Repeat a chore</title><p>Repeat a chore, phone</p>\n",
+    "design/screens/repeat-computer.html": "<!doctype html><title>Repeat a chore</title><p>Repeat a chore, computer</p>\n",
+    "design/screens/add-phone.html": "<!doctype html><title>Add a chore</title><p>Add a chore, phone</p>\n",
+    "design/screens/add-computer.html": "<!doctype html><title>Add a chore</title><p>Add a chore, computer</p>\n",
+    "design/screens/people-phone.html": "<!doctype html><title>People</title><p>People, phone</p>\n",
+    "design/screens/people-computer.html": "<!doctype html><title>People</title><p>People, computer</p>\n"
+  },
+  "whiteboard": {
+    "made-from": "85069c598ad8946eb4a976d4f38c7cc476d5d42731472463ceac99aed213bb42",
+    "title": "Chores: the design",
+    "ops": [
+      {"op": "set", "path": "elements/s-asked", "data": {"type": "container", "text": "What you asked for", "color": "white", "x": -40, "y": 250, "w": 2140, "h": 946}},
+      {"op": "set", "path": "elements/title", "data": {"type": "text", "text": "Chores: the design", "size": "title", "x": 0, "y": 0}},
+      {"op": "set", "path": "elements/intro", "data": {"type": "text", "text": "Every screen on a phone and on a computer, with your words beside it. Comment on any part you want changed.", "wrap": 1600, "x": 0, "y": 84}},
+      {"op": "set", "path": "elements/r-today-caption", "data": {"type": "text", "text": "**1. Today's chores**\nEveryone's chores for today, with the done ones grey\nYou said: \"a page that shows today's chores for everyone in the house\"\nYou said: \"make the done ones grey\"", "wrap": 300, "x": 0, "y": 286}},
+      {"op": "set", "path": "elements/r-today-phone", "data": {"type": "html", "title": "Today's chores, phone", "html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n", "x": 340, "y": 286, "w": 390, "h": 870}},
+      {"op": "set", "path": "elements/r-today-computer", "data": {"type": "html", "title": "Today's chores, computer", "html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n", "x": 780, "y": 286, "w": 1280, "h": 826}},
+      {"op": "set", "path": "board/meta", "data": {"v": 1, "title": "Chores: the design", "order": ["s-asked", "title", "intro", "r-today-caption", "r-today-phone", "r-today-computer"]}}
+    ]
+  },
   "made": {
     "one group, and a screen that comes from two of the owner's words; no answers, so no calls and the section moves up": {
-      "files": {
-        "design/board.json": {
-          "app": "Chores",
-          "screens": [
-            {
-              "id": "today",
-              "name": "Today's chores",
-              "shows": "Everyone's chores for today, with the done ones grey",
-              "group": "asked",
-              "from": [
-                {"word": "W1", "quote": "a page that shows today's chores for everyone in the house"},
-                {"word": "W4", "quote": "make the done ones grey"}
-              ]
-            }
-          ]
-        },
-        "words.json": [],
-        "design/screens/today-phone.html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-        "design/screens/today-computer.html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n"
-      },
-      "made": {
-        "made-from": "85069c598ad8946eb4a976d4f38c7cc476d5d42731472463ceac99aed213bb42",
-        "title": "Chores: the design",
-        "ops": [
-          {
-            "op": "set",
-            "path": "elements/s-asked",
-            "data": {
-              "type": "container",
-              "text": "What you asked for",
-              "color": "white",
-              "x": -40,
-              "y": 250,
-              "w": 2140,
-              "h": 946
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/title",
-            "data": {"type": "text", "text": "Chores: the design", "size": "title", "x": 0, "y": 0}
-          },
-          {
-            "op": "set",
-            "path": "elements/intro",
-            "data": {
-              "type": "text",
-              "text": "Every screen on a phone and on a computer, with your words beside it. Comment on any part you want changed.",
-              "wrap": 1600,
-              "x": 0,
-              "y": 84
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-today-caption",
-            "data": {
-              "type": "text",
-              "text": "**1. Today's chores**\nEveryone's chores for today, with the done ones grey\nYou said: \"a page that shows today's chores for everyone in the house\"\nYou said: \"make the done ones grey\"",
-              "wrap": 300,
-              "x": 0,
-              "y": 286
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-today-phone",
-            "data": {
-              "type": "html",
-              "title": "Today's chores, phone",
-              "html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-              "x": 340,
-              "y": 286,
-              "w": 390,
-              "h": 870
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-today-computer",
-            "data": {
-              "type": "html",
-              "title": "Today's chores, computer",
-              "html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n",
-              "x": 780,
-              "y": 286,
-              "w": 1280,
-              "h": 826
-            }
-          },
-          {
-            "op": "set",
-            "path": "board/meta",
-            "data": {
-              "v": 1,
-              "title": "Chores: the design",
-              "order": ["s-asked", "title", "intro", "r-today-caption", "r-today-phone", "r-today-computer"]
-            }
-          }
-        ]
-      }
+      "files": {},
+      "whiteboard": {}
     },
     "two groups, listed out of order: the sections in their order, rows numbered through, none for needed": {
       "files": {
-        "design/board.json": {
-          "app": "Chores",
-          "screens": [
-            {
-              "id": "repeat",
-              "name": "Repeat a chore",
-              "shows": "How often a chore comes back",
-              "group": "accepted",
-              "from": [{"word": "W9", "quote": "yes, weekly"}]
-            },
-            {
-              "id": "today",
-              "name": "Today's chores",
-              "shows": "Everyone's chores for today, with the done ones grey",
-              "group": "asked",
-              "from": [
-                {"word": "W1", "quote": "a page that shows today's chores for everyone in the house"},
-                {"word": "W4", "quote": "make the done ones grey"}
-              ]
-            },
-            {
-              "id": "add",
-              "name": "Add a chore",
-              "shows": "A chore's name, who does it and its day",
-              "group": "asked",
-              "from": [{"word": "W2", "quote": "add a chore"}]
-            }
-          ]
-        },
-        "words.json": [],
-        "design/screens/repeat-phone.html": "<!doctype html><title>Repeat a chore</title><p>Repeat a chore, phone</p>\n",
-        "design/screens/repeat-computer.html": "<!doctype html><title>Repeat a chore</title><p>Repeat a chore, computer</p>\n",
-        "design/screens/today-phone.html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-        "design/screens/today-computer.html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n",
-        "design/screens/add-phone.html": "<!doctype html><title>Add a chore</title><p>Add a chore, phone</p>\n",
-        "design/screens/add-computer.html": "<!doctype html><title>Add a chore</title><p>Add a chore, computer</p>\n"
+        "design/board.json": {"app": "Chores", "screens": [{"id": "repeat", "name": "Repeat a chore", "shows": "How often a chore comes back", "group": "accepted", "from": [{"word": "W9", "quote": "yes, weekly"}]}, {"id": "today", "name": "Today's chores", "shows": "Everyone's chores for today, with the done ones grey", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores for everyone in the house"}, {"word": "W4", "quote": "make the done ones grey"}]}, {"id": "add", "name": "Add a chore", "shows": "A chore's name, who does it and its day", "group": "asked", "from": [{"word": "W2", "quote": "add a chore"}]}]}
       },
-      "made": {
+      "whiteboard": {
         "made-from": "174e76aaeacb2b8135b67e93df340d2649943a5d0b560f048eff445b6f414aa2",
-        "title": "Chores: the design",
         "ops": [
-          {
-            "op": "set",
-            "path": "elements/s-asked",
-            "data": {
-              "type": "container",
-              "text": "What you asked for",
-              "color": "white",
-              "x": -40,
-              "y": 250,
-              "w": 2140,
-              "h": 1946
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/s-accepted",
-            "data": {"type": "container", "text": "You accepted", "color": "white", "x": -40, "y": 2306, "w": 2140, "h": 946}
-          },
-          {
-            "op": "set",
-            "path": "elements/title",
-            "data": {"type": "text", "text": "Chores: the design", "size": "title", "x": 0, "y": 0}
-          },
-          {
-            "op": "set",
-            "path": "elements/intro",
-            "data": {
-              "type": "text",
-              "text": "Every screen on a phone and on a computer, with your words beside it. Comment on any part you want changed.",
-              "wrap": 1600,
-              "x": 0,
-              "y": 84
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-today-caption",
-            "data": {
-              "type": "text",
-              "text": "**1. Today's chores**\nEveryone's chores for today, with the done ones grey\nYou said: \"a page that shows today's chores for everyone in the house\"\nYou said: \"make the done ones grey\"",
-              "wrap": 300,
-              "x": 0,
-              "y": 286
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-today-phone",
-            "data": {
-              "type": "html",
-              "title": "Today's chores, phone",
-              "html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-              "x": 340,
-              "y": 286,
-              "w": 390,
-              "h": 870
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-today-computer",
-            "data": {
-              "type": "html",
-              "title": "Today's chores, computer",
-              "html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n",
-              "x": 780,
-              "y": 286,
-              "w": 1280,
-              "h": 826
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-add-caption",
-            "data": {
-              "type": "text",
-              "text": "**2. Add a chore**\nA chore's name, who does it and its day\nYou said: \"add a chore\"",
-              "wrap": 300,
-              "x": 0,
-              "y": 1286
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-add-phone",
-            "data": {
-              "type": "html",
-              "title": "Add a chore, phone",
-              "html": "<!doctype html><title>Add a chore</title><p>Add a chore, phone</p>\n",
-              "x": 340,
-              "y": 1286,
-              "w": 390,
-              "h": 870
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-add-computer",
-            "data": {
-              "type": "html",
-              "title": "Add a chore, computer",
-              "html": "<!doctype html><title>Add a chore</title><p>Add a chore, computer</p>\n",
-              "x": 780,
-              "y": 1286,
-              "w": 1280,
-              "h": 826
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-repeat-caption",
-            "data": {
-              "type": "text",
-              "text": "**3. Repeat a chore**\nHow often a chore comes back\nYou accepted: \"yes, weekly\"",
-              "wrap": 300,
-              "x": 0,
-              "y": 2342
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-repeat-phone",
-            "data": {
-              "type": "html",
-              "title": "Repeat a chore, phone",
-              "html": "<!doctype html><title>Repeat a chore</title><p>Repeat a chore, phone</p>\n",
-              "x": 340,
-              "y": 2342,
-              "w": 390,
-              "h": 870
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-repeat-computer",
-            "data": {
-              "type": "html",
-              "title": "Repeat a chore, computer",
-              "html": "<!doctype html><title>Repeat a chore</title><p>Repeat a chore, computer</p>\n",
-              "x": 780,
-              "y": 2342,
-              "w": 1280,
-              "h": 826
-            }
-          },
-          {
-            "op": "set",
-            "path": "board/meta",
-            "data": {
-              "v": 1,
-              "title": "Chores: the design",
-              "order": [
-                "s-asked",
-                "s-accepted",
-                "title",
-                "intro",
-                "r-today-caption",
-                "r-today-phone",
-                "r-today-computer",
-                "r-add-caption",
-                "r-add-phone",
-                "r-add-computer",
-                "r-repeat-caption",
-                "r-repeat-phone",
-                "r-repeat-computer"
-              ]
-            }
-          }
+          {"op": "set", "path": "elements/s-asked", "data": {"type": "container", "text": "What you asked for", "color": "white", "x": -40, "y": 250, "w": 2140, "h": 1946}},
+          {"op": "set", "path": "elements/s-accepted", "data": {"type": "container", "text": "You accepted", "color": "white", "x": -40, "y": 2306, "w": 2140, "h": 946}},
+          "elements/title", "elements/intro", "elements/r-today-caption", "elements/r-today-phone", "elements/r-today-computer",
+          {"op": "set", "path": "elements/r-add-caption", "data": {"type": "text", "text": "**2. Add a chore**\nA chore's name, who does it and its day\nYou said: \"add a chore\"", "wrap": 300, "x": 0, "y": 1286}},
+          {"op": "set", "path": "elements/r-add-phone", "data": {"type": "html", "title": "Add a chore, phone", "html": "<!doctype html><title>Add a chore</title><p>Add a chore, phone</p>\n", "x": 340, "y": 1286, "w": 390, "h": 870}},
+          {"op": "set", "path": "elements/r-add-computer", "data": {"type": "html", "title": "Add a chore, computer", "html": "<!doctype html><title>Add a chore</title><p>Add a chore, computer</p>\n", "x": 780, "y": 1286, "w": 1280, "h": 826}},
+          {"op": "set", "path": "elements/r-repeat-caption", "data": {"type": "text", "text": "**3. Repeat a chore**\nHow often a chore comes back\nYou accepted: \"yes, weekly\"", "wrap": 300, "x": 0, "y": 2342}},
+          {"op": "set", "path": "elements/r-repeat-phone", "data": {"type": "html", "title": "Repeat a chore, phone", "html": "<!doctype html><title>Repeat a chore</title><p>Repeat a chore, phone</p>\n", "x": 340, "y": 2342, "w": 390, "h": 870}},
+          {"op": "set", "path": "elements/r-repeat-computer", "data": {"type": "html", "title": "Repeat a chore, computer", "html": "<!doctype html><title>Repeat a chore</title><p>Repeat a chore, computer</p>\n", "x": 780, "y": 2342, "w": 1280, "h": 826}},
+          {"op": "set", "path": "board/meta", "data": {"v": 1, "title": "Chores: the design", "order": ["s-asked", "s-accepted", "title", "intro", "r-today-caption", "r-today-phone", "r-today-computer", "r-add-caption", "r-add-phone", "r-add-computer", "r-repeat-caption", "r-repeat-phone", "r-repeat-computer"]}}
         ]
       }
     },
     "three groups, each quote with its group's label; a question in a screen's from isn't quoted": {
       "files": {
-        "design/board.json": {
-          "app": "Chores",
-          "screens": [
-            {
-              "id": "today",
-              "name": "Today's chores",
-              "shows": "Everyone's chores for today, with the done ones grey",
-              "group": "asked",
-              "from": [
-                {"word": "W1", "quote": "a page that shows today's chores for everyone in the house"},
-                {"word": "W4", "quote": "make the done ones grey"}
-              ]
-            },
-            {
-              "id": "people",
-              "name": "People",
-              "shows": "Each person's name and phone number",
-              "group": "needed",
-              "from": [{"word": "W6", "quote": "text them at 7 instead"}, {"question": "Q1"}]
-            },
-            {
-              "id": "repeat",
-              "name": "Repeat a chore",
-              "shows": "How often a chore comes back",
-              "group": "accepted",
-              "from": [{"word": "W9", "quote": "yes, weekly"}]
-            }
-          ]
-        },
-        "words.json": [],
-        "design/screens/today-phone.html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-        "design/screens/today-computer.html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n",
-        "design/screens/people-phone.html": "<!doctype html><title>People</title><p>People, phone</p>\n",
-        "design/screens/people-computer.html": "<!doctype html><title>People</title><p>People, computer</p>\n",
-        "design/screens/repeat-phone.html": "<!doctype html><title>Repeat a chore</title><p>Repeat a chore, phone</p>\n",
-        "design/screens/repeat-computer.html": "<!doctype html><title>Repeat a chore</title><p>Repeat a chore, computer</p>\n"
+        "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Everyone's chores for today, with the done ones grey", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores for everyone in the house"}, {"word": "W4", "quote": "make the done ones grey"}]}, {"id": "people", "name": "People", "shows": "Each person's name and phone number", "group": "needed", "from": [{"word": "W6", "quote": "text them at 7 instead"}, {"question": "Q1"}]}, {"id": "repeat", "name": "Repeat a chore", "shows": "How often a chore comes back", "group": "accepted", "from": [{"word": "W9", "quote": "yes, weekly"}]}]}
       },
-      "made": {
+      "whiteboard": {
         "made-from": "d670aa9d7fe810c45b83f3cc8e89854cf38f47de8d8c38d9727c9a9c7ec1a2e7",
-        "title": "Chores: the design",
         "ops": [
-          {
-            "op": "set",
-            "path": "elements/s-asked",
-            "data": {
-              "type": "container",
-              "text": "What you asked for",
-              "color": "white",
-              "x": -40,
-              "y": 250,
-              "w": 2140,
-              "h": 946
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/s-needed",
-            "data": {
-              "type": "container",
-              "text": "Needed for those to work",
-              "color": "white",
-              "x": -40,
-              "y": 1306,
-              "w": 2140,
-              "h": 946
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/s-accepted",
-            "data": {"type": "container", "text": "You accepted", "color": "white", "x": -40, "y": 2362, "w": 2140, "h": 946}
-          },
-          {
-            "op": "set",
-            "path": "elements/title",
-            "data": {"type": "text", "text": "Chores: the design", "size": "title", "x": 0, "y": 0}
-          },
-          {
-            "op": "set",
-            "path": "elements/intro",
-            "data": {
-              "type": "text",
-              "text": "Every screen on a phone and on a computer, with your words beside it. Comment on any part you want changed.",
-              "wrap": 1600,
-              "x": 0,
-              "y": 84
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-today-caption",
-            "data": {
-              "type": "text",
-              "text": "**1. Today's chores**\nEveryone's chores for today, with the done ones grey\nYou said: \"a page that shows today's chores for everyone in the house\"\nYou said: \"make the done ones grey\"",
-              "wrap": 300,
-              "x": 0,
-              "y": 286
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-today-phone",
-            "data": {
-              "type": "html",
-              "title": "Today's chores, phone",
-              "html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-              "x": 340,
-              "y": 286,
-              "w": 390,
-              "h": 870
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-today-computer",
-            "data": {
-              "type": "html",
-              "title": "Today's chores, computer",
-              "html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n",
-              "x": 780,
-              "y": 286,
-              "w": 1280,
-              "h": 826
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-people-caption",
-            "data": {
-              "type": "text",
-              "text": "**2. People**\nEach person's name and phone number\nNeeded for: \"text them at 7 instead\"",
-              "wrap": 300,
-              "x": 0,
-              "y": 1342
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-people-phone",
-            "data": {
-              "type": "html",
-              "title": "People, phone",
-              "html": "<!doctype html><title>People</title><p>People, phone</p>\n",
-              "x": 340,
-              "y": 1342,
-              "w": 390,
-              "h": 870
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-people-computer",
-            "data": {
-              "type": "html",
-              "title": "People, computer",
-              "html": "<!doctype html><title>People</title><p>People, computer</p>\n",
-              "x": 780,
-              "y": 1342,
-              "w": 1280,
-              "h": 826
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-repeat-caption",
-            "data": {
-              "type": "text",
-              "text": "**3. Repeat a chore**\nHow often a chore comes back\nYou accepted: \"yes, weekly\"",
-              "wrap": 300,
-              "x": 0,
-              "y": 2398
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-repeat-phone",
-            "data": {
-              "type": "html",
-              "title": "Repeat a chore, phone",
-              "html": "<!doctype html><title>Repeat a chore</title><p>Repeat a chore, phone</p>\n",
-              "x": 340,
-              "y": 2398,
-              "w": 390,
-              "h": 870
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-repeat-computer",
-            "data": {
-              "type": "html",
-              "title": "Repeat a chore, computer",
-              "html": "<!doctype html><title>Repeat a chore</title><p>Repeat a chore, computer</p>\n",
-              "x": 780,
-              "y": 2398,
-              "w": 1280,
-              "h": 826
-            }
-          },
-          {
-            "op": "set",
-            "path": "board/meta",
-            "data": {
-              "v": 1,
-              "title": "Chores: the design",
-              "order": [
-                "s-asked",
-                "s-needed",
-                "s-accepted",
-                "title",
-                "intro",
-                "r-today-caption",
-                "r-today-phone",
-                "r-today-computer",
-                "r-people-caption",
-                "r-people-phone",
-                "r-people-computer",
-                "r-repeat-caption",
-                "r-repeat-phone",
-                "r-repeat-computer"
-              ]
-            }
-          }
+          "elements/s-asked",
+          {"op": "set", "path": "elements/s-needed", "data": {"type": "container", "text": "Needed for those to work", "color": "white", "x": -40, "y": 1306, "w": 2140, "h": 946}},
+          {"op": "set", "path": "elements/s-accepted", "data": {"type": "container", "text": "You accepted", "color": "white", "x": -40, "y": 2362, "w": 2140, "h": 946}},
+          "elements/title", "elements/intro", "elements/r-today-caption", "elements/r-today-phone", "elements/r-today-computer",
+          {"op": "set", "path": "elements/r-people-caption", "data": {"type": "text", "text": "**2. People**\nEach person's name and phone number\nNeeded for: \"text them at 7 instead\"", "wrap": 300, "x": 0, "y": 1342}},
+          {"op": "set", "path": "elements/r-people-phone", "data": {"type": "html", "title": "People, phone", "html": "<!doctype html><title>People</title><p>People, phone</p>\n", "x": 340, "y": 1342, "w": 390, "h": 870}},
+          {"op": "set", "path": "elements/r-people-computer", "data": {"type": "html", "title": "People, computer", "html": "<!doctype html><title>People</title><p>People, computer</p>\n", "x": 780, "y": 1342, "w": 1280, "h": 826}},
+          {"op": "set", "path": "elements/r-repeat-caption", "data": {"type": "text", "text": "**3. Repeat a chore**\nHow often a chore comes back\nYou accepted: \"yes, weekly\"", "wrap": 300, "x": 0, "y": 2398}},
+          {"op": "set", "path": "elements/r-repeat-phone", "data": {"type": "html", "title": "Repeat a chore, phone", "html": "<!doctype html><title>Repeat a chore</title><p>Repeat a chore, phone</p>\n", "x": 340, "y": 2398, "w": 390, "h": 870}},
+          {"op": "set", "path": "elements/r-repeat-computer", "data": {"type": "html", "title": "Repeat a chore, computer", "html": "<!doctype html><title>Repeat a chore</title><p>Repeat a chore, computer</p>\n", "x": 780, "y": 2398, "w": 1280, "h": 826}},
+          {"op": "set", "path": "board/meta", "data": {"v": 1, "title": "Chores: the design", "order": ["s-asked", "s-needed", "s-accepted", "title", "intro", "r-today-caption", "r-today-phone", "r-today-computer", "r-people-caption", "r-people-phone", "r-people-computer", "r-repeat-caption", "r-repeat-phone", "r-repeat-computer"]}}
         ]
       }
     },
     "answers: each question without its pick, then the owner's words, and the sections under them": {
       "files": {
-        "design/board.json": {
-          "app": "Chores",
-          "screens": [
-            {
-              "id": "today",
-              "name": "Today's chores",
-              "shows": "Everyone's chores for today, with the done ones grey",
-              "group": "asked",
-              "from": [
-                {"word": "W1", "quote": "a page that shows today's chores for everyone in the house"},
-                {"word": "W4", "quote": "make the done ones grey"}
-              ]
-            }
-          ]
-        },
-        "words.json": [
-          {
-            "id": "W10",
-            "at": "2026-12-17T09:00:00-07:00",
-            "where": "page",
-            "step": "design-app",
-            "kind": "answer",
-            "about": "Who uses the app? Pick: The family",
-            "version": "3f9a",
-            "words": "Agree"
-          },
-          {
-            "id": "W11",
-            "at": "2026-12-17T09:00:00-07:00",
-            "where": "page",
-            "step": "design-app",
-            "kind": "answer",
-            "about": "Can a chore repeat? Pick: No",
-            "version": "3f9a",
-            "words": "Disagree: yes, \"weekly\""
-          }
-        ],
-        "design/screens/today-phone.html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-        "design/screens/today-computer.html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n"
+        "words.json": [{"id": "W10", "step": "design-app", "kind": "answer", "about": "Who uses the app? Pick: The family", "words": "Agree"}, {"id": "W11", "step": "design-app", "kind": "answer", "about": "Can a chore repeat? Pick: No", "words": "Disagree: yes, \"weekly\""}]
       },
-      "made": {
+      "whiteboard": {
         "made-from": "a444087458018a8cd6b0d3831bbeb09ce41c37545037d001c7df4743e4a1aec5",
-        "title": "Chores: the design",
         "ops": [
-          {
-            "op": "set",
-            "path": "elements/s-asked",
-            "data": {
-              "type": "container",
-              "text": "What you asked for",
-              "color": "white",
-              "x": -40,
-              "y": 346,
-              "w": 2140,
-              "h": 946
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/title",
-            "data": {"type": "text", "text": "Chores: the design", "size": "title", "x": 0, "y": 0}
-          },
-          {
-            "op": "set",
-            "path": "elements/intro",
-            "data": {
-              "type": "text",
-              "text": "Every screen on a phone and on a computer, with your words beside it. Comment on any part you want changed.",
-              "wrap": 1600,
-              "x": 0,
-              "y": 84
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/calls",
-            "data": {
-              "type": "text",
-              "text": "**Your calls**\n- Who uses the app? \"Agree\"\n- Can a chore repeat? \"Disagree: yes, \"weekly\"\"",
-              "wrap": 1600,
-              "x": 0,
-              "y": 140
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-today-caption",
-            "data": {
-              "type": "text",
-              "text": "**1. Today's chores**\nEveryone's chores for today, with the done ones grey\nYou said: \"a page that shows today's chores for everyone in the house\"\nYou said: \"make the done ones grey\"",
-              "wrap": 300,
-              "x": 0,
-              "y": 382
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-today-phone",
-            "data": {
-              "type": "html",
-              "title": "Today's chores, phone",
-              "html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-              "x": 340,
-              "y": 382,
-              "w": 390,
-              "h": 870
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-today-computer",
-            "data": {
-              "type": "html",
-              "title": "Today's chores, computer",
-              "html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n",
-              "x": 780,
-              "y": 382,
-              "w": 1280,
-              "h": 826
-            }
-          },
-          {
-            "op": "set",
-            "path": "board/meta",
-            "data": {
-              "v": 1,
-              "title": "Chores: the design",
-              "order": ["s-asked", "title", "intro", "calls", "r-today-caption", "r-today-phone", "r-today-computer"]
-            }
-          }
+          {"op": "set", "path": "elements/s-asked", "data": {"type": "container", "text": "What you asked for", "color": "white", "x": -40, "y": 346, "w": 2140, "h": 946}},
+          "elements/title", "elements/intro",
+          {"op": "set", "path": "elements/calls", "data": {"type": "text", "text": "**Your calls**\n- Who uses the app? \"Agree\"\n- Can a chore repeat? \"Disagree: yes, \"weekly\"\"", "wrap": 1600, "x": 0, "y": 140}},
+          {"op": "set", "path": "elements/r-today-caption", "data": {"type": "text", "text": "**1. Today's chores**\nEveryone's chores for today, with the done ones grey\nYou said: \"a page that shows today's chores for everyone in the house\"\nYou said: \"make the done ones grey\"", "wrap": 300, "x": 0, "y": 382}},
+          {"op": "set", "path": "elements/r-today-phone", "data": {"type": "html", "title": "Today's chores, phone", "html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n", "x": 340, "y": 382, "w": 390, "h": 870}},
+          {"op": "set", "path": "elements/r-today-computer", "data": {"type": "html", "title": "Today's chores, computer", "html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n", "x": 780, "y": 382, "w": 1280, "h": 826}},
+          {"op": "set", "path": "board/meta", "data": {"v": 1, "title": "Chores: the design", "order": ["s-asked", "title", "intro", "calls", "r-today-caption", "r-today-phone", "r-today-computer"]}}
         ]
       }
     },
     "the same question answered twice: it keeps its place, with the last answer, though the pick changed": {
       "files": {
-        "design/board.json": {
-          "app": "Chores",
-          "screens": [
-            {
-              "id": "today",
-              "name": "Today's chores",
-              "shows": "Everyone's chores for today, with the done ones grey",
-              "group": "asked",
-              "from": [
-                {"word": "W1", "quote": "a page that shows today's chores for everyone in the house"},
-                {"word": "W4", "quote": "make the done ones grey"}
-              ]
-            }
-          ]
-        },
-        "words.json": [
-          {
-            "id": "W10",
-            "at": "2026-12-17T09:00:00-07:00",
-            "where": "page",
-            "step": "design-app",
-            "kind": "answer",
-            "about": "Can a chore repeat? Pick: No",
-            "version": "3f9a",
-            "words": "Agree"
-          },
-          {
-            "id": "W11",
-            "at": "2026-12-17T09:00:00-07:00",
-            "where": "page",
-            "step": "design-app",
-            "kind": "answer",
-            "about": "Who uses the app? Pick: The family",
-            "version": "3f9a",
-            "words": "Agree"
-          },
-          {
-            "id": "W12",
-            "at": "2026-12-17T09:00:00-07:00",
-            "where": "page",
-            "step": "design-app",
-            "kind": "answer",
-            "about": "Can a chore repeat? Pick: Weekly",
-            "version": "3f9a",
-            "words": "Disagree: monthly"
-          }
-        ],
-        "design/screens/today-phone.html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-        "design/screens/today-computer.html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n"
+        "words.json": [{"id": "W10", "step": "design-app", "kind": "answer", "about": "Can a chore repeat? Pick: No", "words": "Agree"}, {"id": "W11", "step": "design-app", "kind": "answer", "about": "Who uses the app? Pick: The family", "words": "Agree"}, {"id": "W12", "step": "design-app", "kind": "answer", "about": "Can a chore repeat? Pick: Weekly", "words": "Disagree: monthly"}]
       },
-      "made": {
+      "whiteboard": {
         "made-from": "f68af89e8c342e53a2093eab0da1f297fc7afc529860429614d2a44a60b072e5",
-        "title": "Chores: the design",
         "ops": [
-          {
-            "op": "set",
-            "path": "elements/s-asked",
-            "data": {
-              "type": "container",
-              "text": "What you asked for",
-              "color": "white",
-              "x": -40,
-              "y": 346,
-              "w": 2140,
-              "h": 946
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/title",
-            "data": {"type": "text", "text": "Chores: the design", "size": "title", "x": 0, "y": 0}
-          },
-          {
-            "op": "set",
-            "path": "elements/intro",
-            "data": {
-              "type": "text",
-              "text": "Every screen on a phone and on a computer, with your words beside it. Comment on any part you want changed.",
-              "wrap": 1600,
-              "x": 0,
-              "y": 84
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/calls",
-            "data": {
-              "type": "text",
-              "text": "**Your calls**\n- Can a chore repeat? \"Disagree: monthly\"\n- Who uses the app? \"Agree\"",
-              "wrap": 1600,
-              "x": 0,
-              "y": 140
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-today-caption",
-            "data": {
-              "type": "text",
-              "text": "**1. Today's chores**\nEveryone's chores for today, with the done ones grey\nYou said: \"a page that shows today's chores for everyone in the house\"\nYou said: \"make the done ones grey\"",
-              "wrap": 300,
-              "x": 0,
-              "y": 382
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-today-phone",
-            "data": {
-              "type": "html",
-              "title": "Today's chores, phone",
-              "html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-              "x": 340,
-              "y": 382,
-              "w": 390,
-              "h": 870
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-today-computer",
-            "data": {
-              "type": "html",
-              "title": "Today's chores, computer",
-              "html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n",
-              "x": 780,
-              "y": 382,
-              "w": 1280,
-              "h": 826
-            }
-          },
-          {
-            "op": "set",
-            "path": "board/meta",
-            "data": {
-              "v": 1,
-              "title": "Chores: the design",
-              "order": ["s-asked", "title", "intro", "calls", "r-today-caption", "r-today-phone", "r-today-computer"]
-            }
-          }
+          {"op": "set", "path": "elements/s-asked", "data": {"type": "container", "text": "What you asked for", "color": "white", "x": -40, "y": 346, "w": 2140, "h": 946}},
+          "elements/title", "elements/intro",
+          {"op": "set", "path": "elements/calls", "data": {"type": "text", "text": "**Your calls**\n- Can a chore repeat? \"Disagree: monthly\"\n- Who uses the app? \"Agree\"", "wrap": 1600, "x": 0, "y": 140}},
+          {"op": "set", "path": "elements/r-today-caption", "data": {"type": "text", "text": "**1. Today's chores**\nEveryone's chores for today, with the done ones grey\nYou said: \"a page that shows today's chores for everyone in the house\"\nYou said: \"make the done ones grey\"", "wrap": 300, "x": 0, "y": 382}},
+          {"op": "set", "path": "elements/r-today-phone", "data": {"type": "html", "title": "Today's chores, phone", "html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n", "x": 340, "y": 382, "w": 390, "h": 870}},
+          {"op": "set", "path": "elements/r-today-computer", "data": {"type": "html", "title": "Today's chores, computer", "html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n", "x": 780, "y": 382, "w": 1280, "h": 826}},
+          {"op": "set", "path": "board/meta", "data": {"v": 1, "title": "Chores: the design", "order": ["s-asked", "title", "intro", "calls", "r-today-caption", "r-today-phone", "r-today-computer"]}}
         ]
       }
     },
     "no answer on the design: a comment and a said on it, and an answer of another step, are no calls": {
       "files": {
-        "design/board.json": {
-          "app": "Chores",
-          "screens": [
-            {
-              "id": "today",
-              "name": "Today's chores",
-              "shows": "Everyone's chores for today, with the done ones grey",
-              "group": "asked",
-              "from": [
-                {"word": "W1", "quote": "a page that shows today's chores for everyone in the house"},
-                {"word": "W4", "quote": "make the done ones grey"}
-              ]
-            }
-          ]
-        },
-        "words.json": [
-          {
-            "id": "W10",
-            "at": "2026-12-17T09:00:00-07:00",
-            "where": "page",
-            "step": "design-app",
-            "kind": "comment",
-            "about": "Today's chores, phone",
-            "version": "3f9a",
-            "words": "bigger names"
-          },
-          {
-            "id": "W11",
-            "at": "2026-12-17T09:00:00-07:00",
-            "where": "page",
-            "step": "design-app",
-            "kind": "said",
-            "about": "",
-            "version": "3f9a",
-            "words": "looks good"
-          },
-          {
-            "id": "W12",
-            "at": "2026-12-17T09:00:00-07:00",
-            "where": "page",
-            "step": "sort-words",
-            "kind": "answer",
-            "about": "Is W3 a want? Pick: Yes",
-            "version": "3f9a",
-            "words": "Agree"
-          }
-        ],
-        "design/screens/today-phone.html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-        "design/screens/today-computer.html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n"
+        "words.json": [{"id": "W10", "step": "design-app", "kind": "comment", "about": "Today's chores, phone", "words": "bigger names"}, {"id": "W11", "step": "design-app", "kind": "said", "about": "", "words": "looks good"}, {"id": "W12", "step": "sort-words", "kind": "answer", "about": "Is W3 a want? Pick: Yes", "words": "Agree"}]
       },
-      "made": {
-        "made-from": "85069c598ad8946eb4a976d4f38c7cc476d5d42731472463ceac99aed213bb42",
-        "title": "Chores: the design",
-        "ops": [
-          {
-            "op": "set",
-            "path": "elements/s-asked",
-            "data": {
-              "type": "container",
-              "text": "What you asked for",
-              "color": "white",
-              "x": -40,
-              "y": 250,
-              "w": 2140,
-              "h": 946
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/title",
-            "data": {"type": "text", "text": "Chores: the design", "size": "title", "x": 0, "y": 0}
-          },
-          {
-            "op": "set",
-            "path": "elements/intro",
-            "data": {
-              "type": "text",
-              "text": "Every screen on a phone and on a computer, with your words beside it. Comment on any part you want changed.",
-              "wrap": 1600,
-              "x": 0,
-              "y": 84
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-today-caption",
-            "data": {
-              "type": "text",
-              "text": "**1. Today's chores**\nEveryone's chores for today, with the done ones grey\nYou said: \"a page that shows today's chores for everyone in the house\"\nYou said: \"make the done ones grey\"",
-              "wrap": 300,
-              "x": 0,
-              "y": 286
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-today-phone",
-            "data": {
-              "type": "html",
-              "title": "Today's chores, phone",
-              "html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-              "x": 340,
-              "y": 286,
-              "w": 390,
-              "h": 870
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-today-computer",
-            "data": {
-              "type": "html",
-              "title": "Today's chores, computer",
-              "html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n",
-              "x": 780,
-              "y": 286,
-              "w": 1280,
-              "h": 826
-            }
-          },
-          {
-            "op": "set",
-            "path": "board/meta",
-            "data": {
-              "v": 1,
-              "title": "Chores: the design",
-              "order": ["s-asked", "title", "intro", "r-today-caption", "r-today-phone", "r-today-computer"]
-            }
-          }
-        ]
-      }
+      "whiteboard": {}
     }
   },
   "changed": {
     "one screen changed and one didn't: the changed one's picture is the same element with its new file": {
       "files": {
-        "design/board.json": {
-          "app": "Chores",
-          "screens": [
-            {
-              "id": "today",
-              "name": "Today's chores",
-              "shows": "Everyone's chores for today, with the done ones grey",
-              "group": "asked",
-              "from": [
-                {"word": "W1", "quote": "a page that shows today's chores for everyone in the house"},
-                {"word": "W4", "quote": "make the done ones grey"}
-              ]
-            },
-            {
-              "id": "add",
-              "name": "Add a chore",
-              "shows": "A chore's name, who does it and its day",
-              "group": "asked",
-              "from": [{"word": "W2", "quote": "add a chore"}]
-            }
-          ]
-        },
-        "words.json": [],
-        "design/screens/today-phone.html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-        "design/screens/today-computer.html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n",
-        "design/screens/add-phone.html": "<!doctype html><title>Add a chore</title><p>Add a chore, phone</p>\n",
-        "design/screens/add-computer.html": "<!doctype html><title>Add a chore</title><p>Add a chore, computer</p>\n"
+        "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Everyone's chores for today, with the done ones grey", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores for everyone in the house"}, {"word": "W4", "quote": "make the done ones grey"}]}, {"id": "add", "name": "Add a chore", "shows": "A chore's name, who does it and its day", "group": "asked", "from": [{"word": "W2", "quote": "add a chore"}]}]}
       },
       "since": {
         "design/screens/today-phone.html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone, the names bigger</p>\n"
       },
-      "made": {
+      "whiteboard": {
         "made-from": "2862364923657822e93b2e0058aaf3681882008e37ed14584911977e2ea675dd",
-        "title": "Chores: the design",
         "ops": [
-          {
-            "op": "set",
-            "path": "elements/s-asked",
-            "data": {
-              "type": "container",
-              "text": "What you asked for",
-              "color": "white",
-              "x": -40,
-              "y": 250,
-              "w": 2140,
-              "h": 1946
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/title",
-            "data": {"type": "text", "text": "Chores: the design", "size": "title", "x": 0, "y": 0}
-          },
-          {
-            "op": "set",
-            "path": "elements/intro",
-            "data": {
-              "type": "text",
-              "text": "Every screen on a phone and on a computer, with your words beside it. Comment on any part you want changed.",
-              "wrap": 1600,
-              "x": 0,
-              "y": 84
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-today-caption",
-            "data": {
-              "type": "text",
-              "text": "**1. Today's chores**\nEveryone's chores for today, with the done ones grey\nYou said: \"a page that shows today's chores for everyone in the house\"\nYou said: \"make the done ones grey\"",
-              "wrap": 300,
-              "x": 0,
-              "y": 286
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-today-phone",
-            "data": {
-              "type": "html",
-              "title": "Today's chores, phone",
-              "html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone, the names bigger</p>\n",
-              "x": 340,
-              "y": 286,
-              "w": 390,
-              "h": 870
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-today-computer",
-            "data": {
-              "type": "html",
-              "title": "Today's chores, computer",
-              "html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n",
-              "x": 780,
-              "y": 286,
-              "w": 1280,
-              "h": 826
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-add-caption",
-            "data": {
-              "type": "text",
-              "text": "**2. Add a chore**\nA chore's name, who does it and its day\nYou said: \"add a chore\"",
-              "wrap": 300,
-              "x": 0,
-              "y": 1286
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-add-phone",
-            "data": {
-              "type": "html",
-              "title": "Add a chore, phone",
-              "html": "<!doctype html><title>Add a chore</title><p>Add a chore, phone</p>\n",
-              "x": 340,
-              "y": 1286,
-              "w": 390,
-              "h": 870
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-add-computer",
-            "data": {
-              "type": "html",
-              "title": "Add a chore, computer",
-              "html": "<!doctype html><title>Add a chore</title><p>Add a chore, computer</p>\n",
-              "x": 780,
-              "y": 1286,
-              "w": 1280,
-              "h": 826
-            }
-          },
-          {
-            "op": "set",
-            "path": "board/meta",
-            "data": {
-              "v": 1,
-              "title": "Chores: the design",
-              "order": [
-                "s-asked",
-                "title",
-                "intro",
-                "r-today-caption",
-                "r-today-phone",
-                "r-today-computer",
-                "r-add-caption",
-                "r-add-phone",
-                "r-add-computer"
-              ]
-            }
-          }
+          {"op": "set", "path": "elements/s-asked", "data": {"type": "container", "text": "What you asked for", "color": "white", "x": -40, "y": 250, "w": 2140, "h": 1946}},
+          "elements/title", "elements/intro", "elements/r-today-caption",
+          {"op": "set", "path": "elements/r-today-phone", "data": {"type": "html", "title": "Today's chores, phone", "html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone, the names bigger</p>\n", "x": 340, "y": 286, "w": 390, "h": 870}},
+          "elements/r-today-computer",
+          {"op": "set", "path": "elements/r-add-caption", "data": {"type": "text", "text": "**2. Add a chore**\nA chore's name, who does it and its day\nYou said: \"add a chore\"", "wrap": 300, "x": 0, "y": 1286}},
+          {"op": "set", "path": "elements/r-add-phone", "data": {"type": "html", "title": "Add a chore, phone", "html": "<!doctype html><title>Add a chore</title><p>Add a chore, phone</p>\n", "x": 340, "y": 1286, "w": 390, "h": 870}},
+          {"op": "set", "path": "elements/r-add-computer", "data": {"type": "html", "title": "Add a chore, computer", "html": "<!doctype html><title>Add a chore</title><p>Add a chore, computer</p>\n", "x": 780, "y": 1286, "w": 1280, "h": 826}},
+          {"op": "set", "path": "board/meta", "data": {"v": 1, "title": "Chores: the design", "order": ["s-asked", "title", "intro", "r-today-caption", "r-today-phone", "r-today-computer", "r-add-caption", "r-add-phone", "r-add-computer"]}}
         ]
       }
     },
     "an answer kept since: the calls show, and what is below moves down by the same ids": {
-      "files": {
-        "design/board.json": {
-          "app": "Chores",
-          "screens": [
-            {
-              "id": "today",
-              "name": "Today's chores",
-              "shows": "Everyone's chores for today, with the done ones grey",
-              "group": "asked",
-              "from": [
-                {"word": "W1", "quote": "a page that shows today's chores for everyone in the house"},
-                {"word": "W4", "quote": "make the done ones grey"}
-              ]
-            }
-          ]
-        },
-        "words.json": [],
-        "design/screens/today-phone.html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-        "design/screens/today-computer.html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n"
-      },
+      "files": {},
       "since": {
-        "words.json": [
-          {
-            "id": "W10",
-            "at": "2026-12-17T09:00:00-07:00",
-            "where": "page",
-            "step": "design-app",
-            "kind": "answer",
-            "about": "Can a chore repeat? Pick: No",
-            "version": "3f9a",
-            "words": "Agree"
-          }
-        ]
+        "words.json": [{"id": "W10", "step": "design-app", "kind": "answer", "about": "Can a chore repeat? Pick: No", "words": "Agree"}]
       },
-      "made": {
+      "whiteboard": {
         "made-from": "21ca71c01e8f070d107044b09a015afe36ab69e88e02758840324ff4021eb08f",
-        "title": "Chores: the design",
         "ops": [
-          {
-            "op": "set",
-            "path": "elements/s-asked",
-            "data": {
-              "type": "container",
-              "text": "What you asked for",
-              "color": "white",
-              "x": -40,
-              "y": 314,
-              "w": 2140,
-              "h": 946
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/title",
-            "data": {"type": "text", "text": "Chores: the design", "size": "title", "x": 0, "y": 0}
-          },
-          {
-            "op": "set",
-            "path": "elements/intro",
-            "data": {
-              "type": "text",
-              "text": "Every screen on a phone and on a computer, with your words beside it. Comment on any part you want changed.",
-              "wrap": 1600,
-              "x": 0,
-              "y": 84
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/calls",
-            "data": {"type": "text", "text": "**Your calls**\n- Can a chore repeat? \"Agree\"", "wrap": 1600, "x": 0, "y": 140}
-          },
-          {
-            "op": "set",
-            "path": "elements/r-today-caption",
-            "data": {
-              "type": "text",
-              "text": "**1. Today's chores**\nEveryone's chores for today, with the done ones grey\nYou said: \"a page that shows today's chores for everyone in the house\"\nYou said: \"make the done ones grey\"",
-              "wrap": 300,
-              "x": 0,
-              "y": 350
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-today-phone",
-            "data": {
-              "type": "html",
-              "title": "Today's chores, phone",
-              "html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-              "x": 340,
-              "y": 350,
-              "w": 390,
-              "h": 870
-            }
-          },
-          {
-            "op": "set",
-            "path": "elements/r-today-computer",
-            "data": {
-              "type": "html",
-              "title": "Today's chores, computer",
-              "html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n",
-              "x": 780,
-              "y": 350,
-              "w": 1280,
-              "h": 826
-            }
-          },
-          {
-            "op": "set",
-            "path": "board/meta",
-            "data": {
-              "v": 1,
-              "title": "Chores: the design",
-              "order": ["s-asked", "title", "intro", "calls", "r-today-caption", "r-today-phone", "r-today-computer"]
-            }
-          }
+          {"op": "set", "path": "elements/s-asked", "data": {"type": "container", "text": "What you asked for", "color": "white", "x": -40, "y": 314, "w": 2140, "h": 946}},
+          "elements/title", "elements/intro",
+          {"op": "set", "path": "elements/calls", "data": {"type": "text", "text": "**Your calls**\n- Can a chore repeat? \"Agree\"", "wrap": 1600, "x": 0, "y": 140}},
+          {"op": "set", "path": "elements/r-today-caption", "data": {"type": "text", "text": "**1. Today's chores**\nEveryone's chores for today, with the done ones grey\nYou said: \"a page that shows today's chores for everyone in the house\"\nYou said: \"make the done ones grey\"", "wrap": 300, "x": 0, "y": 350}},
+          {"op": "set", "path": "elements/r-today-phone", "data": {"type": "html", "title": "Today's chores, phone", "html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n", "x": 340, "y": 350, "w": 390, "h": 870}},
+          {"op": "set", "path": "elements/r-today-computer", "data": {"type": "html", "title": "Today's chores, computer", "html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n", "x": 780, "y": 350, "w": 1280, "h": 826}},
+          {"op": "set", "path": "board/meta", "data": {"v": 1, "title": "Chores: the design", "order": ["s-asked", "title", "intro", "calls", "r-today-caption", "r-today-phone", "r-today-computer"]}}
         ]
       }
     }
@@ -1249,262 +155,67 @@
   "refused": {
     "a screen's phone file isn't there: the whiteboard made before stays": {
       "files": {
-        "design/board.json": {
-          "app": "Chores",
-          "screens": [
-            {
-              "id": "today",
-              "name": "Today's chores",
-              "shows": "Everyone's chores for today, with the done ones grey",
-              "group": "asked",
-              "from": [
-                {"word": "W1", "quote": "a page that shows today's chores for everyone in the house"},
-                {"word": "W4", "quote": "make the done ones grey"}
-              ]
-            }
-          ]
-        },
-        "words.json": [],
-        "design/screens/today-computer.html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n",
-        "design/whiteboard.json": {"made-from": "0a1b", "title": "Chores: the design", "ops": []}
+        "design/whiteboard.json": {"made-from": "0a1b", "title": "Chores: the design", "ops": []},
+        "design/screens/today-phone.html": null
       },
       "prints": "make-whiteboard: design/screens/today-phone.html: No such file or directory\n"
     },
     "a screen's computer file isn't there": {
-      "files": {
-        "design/board.json": {
-          "app": "Chores",
-          "screens": [
-            {
-              "id": "today",
-              "name": "Today's chores",
-              "shows": "Everyone's chores for today, with the done ones grey",
-              "group": "asked",
-              "from": [
-                {"word": "W1", "quote": "a page that shows today's chores for everyone in the house"},
-                {"word": "W4", "quote": "make the done ones grey"}
-              ]
-            }
-          ]
-        },
-        "words.json": [],
-        "design/screens/today-phone.html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n"
-      },
+      "files": {"design/screens/today-computer.html": null},
       "prints": "make-whiteboard: design/screens/today-computer.html: No such file or directory\n"
     },
     "no board.json": {
-      "files": {
-        "words.json": [],
-        "design/screens/today-phone.html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-        "design/screens/today-computer.html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n"
-      },
+      "files": {"design/board.json": null},
       "prints": "make-whiteboard: design/board.json: No such file or directory\n"
     },
     "board.json isn't JSON": {
-      "files": {
-        "design/board.json": "{\"app\": \"Chores\",\n}",
-        "words.json": [],
-        "design/screens/today-phone.html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-        "design/screens/today-computer.html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n"
-      },
+      "files": {"design/board.json": "{\"app\": \"Chores\",\n}"},
       "prints": "make-whiteboard: design/board.json: Illegal trailing comma before end of object: line 1 column 17 (char 16)\n"
     },
     "board.json isn't an object": {
-      "files": {
-        "design/board.json": [],
-        "words.json": [],
-        "design/screens/today-phone.html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-        "design/screens/today-computer.html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n"
-      },
+      "files": {"design/board.json": []},
       "prints": "make-whiteboard: design/board.json: isn't a JSON object\n"
     },
     "a screen lacks what it shows": {
       "files": {
-        "design/board.json": {
-          "app": "Chores",
-          "screens": [
-            {
-              "id": "today",
-              "name": "Today's chores",
-              "group": "asked",
-              "from": [
-                {"word": "W1", "quote": "a page that shows today's chores for everyone in the house"},
-                {"word": "W4", "quote": "make the done ones grey"}
-              ]
-            }
-          ]
-        },
-        "words.json": [],
-        "design/screens/today-phone.html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-        "design/screens/today-computer.html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n"
+        "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores for everyone in the house"}, {"word": "W4", "quote": "make the done ones grey"}]}]}
       },
       "prints": "make-whiteboard: design/board.json: isn't a board as design-app writes it: KeyError('shows')\n"
     },
     "a screen's from isn't a list of words": {
       "files": {
-        "design/board.json": {
-          "app": "Chores",
-          "screens": [
-            {
-              "id": "today",
-              "name": "Today's chores",
-              "shows": "Everyone's chores for today, with the done ones grey",
-              "group": "asked",
-              "from": 7
-            }
-          ]
-        },
-        "words.json": [],
-        "design/screens/today-phone.html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-        "design/screens/today-computer.html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n"
+        "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Everyone's chores for today, with the done ones grey", "group": "asked", "from": 7}]}
       },
       "prints": "make-whiteboard: design/board.json: isn't a board as design-app writes it: TypeError(\"'int' object is not iterable\")\n"
     },
     "a screen's group isn't one of the three": {
       "files": {
-        "design/board.json": {
-          "app": "Chores",
-          "screens": [
-            {
-              "id": "today",
-              "name": "Today's chores",
-              "shows": "Everyone's chores for today, with the done ones grey",
-              "group": "wanted",
-              "from": [
-                {"word": "W1", "quote": "a page that shows today's chores for everyone in the house"},
-                {"word": "W4", "quote": "make the done ones grey"}
-              ]
-            }
-          ]
-        },
-        "words.json": [],
-        "design/screens/today-phone.html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-        "design/screens/today-computer.html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n"
+        "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Everyone's chores for today, with the done ones grey", "group": "wanted", "from": [{"word": "W1", "quote": "a page that shows today's chores for everyone in the house"}, {"word": "W4", "quote": "make the done ones grey"}]}]}
       },
       "prints": "make-whiteboard: design/board.json: the screen 'today' has the group 'wanted', which isn't one of asked, needed, accepted\n"
     },
     "a screen's file isn't UTF-8": {
-      "files": {
-        "design/board.json": {
-          "app": "Chores",
-          "screens": [
-            {
-              "id": "today",
-              "name": "Today's chores",
-              "shows": "Everyone's chores for today, with the done ones grey",
-              "group": "asked",
-              "from": [
-                {"word": "W1", "quote": "a page that shows today's chores for everyone in the house"},
-                {"word": "W4", "quote": "make the done ones grey"}
-              ]
-            }
-          ]
-        },
-        "words.json": [],
-        "design/screens/today-phone.html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-        "design/screens/today-computer.html": "<p>\udcff</p>"
-      },
+      "files": {"design/screens/today-computer.html": "<p>\udcff</p>"},
       "prints": "make-whiteboard: design/screens/today-computer.html: 'utf-8' codec can't decode byte 0xff in position 3: invalid start byte\n"
     },
     "a name that can't be written as UTF-8: the whiteboard made before stays": {
       "files": {
-        "design/board.json": {
-          "app": "Chores",
-          "screens": [
-            {
-              "id": "today",
-              "name": "Today\udcff",
-              "shows": "Everyone's chores for today, with the done ones grey",
-              "group": "asked",
-              "from": [
-                {"word": "W1", "quote": "a page that shows today's chores for everyone in the house"},
-                {"word": "W4", "quote": "make the done ones grey"}
-              ]
-            }
-          ]
-        },
-        "words.json": [],
-        "design/screens/today-phone.html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-        "design/screens/today-computer.html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n",
+        "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today\udcff", "shows": "Everyone's chores for today, with the done ones grey", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores for everyone in the house"}, {"word": "W4", "quote": "make the done ones grey"}]}]},
         "design/whiteboard.json": {"made-from": "0a1b", "title": "Chores: the design", "ops": []}
       },
       "prints": "make-whiteboard: design/whiteboard.json: 'utf-8' codec can't encode character '\\udcff' in position 1017: surrogates not allowed\n"
     },
     "words.json isn't there": {
-      "files": {
-        "design/board.json": {
-          "app": "Chores",
-          "screens": [
-            {
-              "id": "today",
-              "name": "Today's chores",
-              "shows": "Everyone's chores for today, with the done ones grey",
-              "group": "asked",
-              "from": [
-                {"word": "W1", "quote": "a page that shows today's chores for everyone in the house"},
-                {"word": "W4", "quote": "make the done ones grey"}
-              ]
-            }
-          ]
-        },
-        "design/screens/today-phone.html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-        "design/screens/today-computer.html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n"
-      },
+      "files": {"words.json": null},
       "prints": "make-whiteboard: words.json: No such file or directory\n"
     },
     "words.json isn't a list": {
-      "files": {
-        "design/board.json": {
-          "app": "Chores",
-          "screens": [
-            {
-              "id": "today",
-              "name": "Today's chores",
-              "shows": "Everyone's chores for today, with the done ones grey",
-              "group": "asked",
-              "from": [
-                {"word": "W1", "quote": "a page that shows today's chores for everyone in the house"},
-                {"word": "W4", "quote": "make the done ones grey"}
-              ]
-            }
-          ]
-        },
-        "words.json": {"W1": "Agree"},
-        "design/screens/today-phone.html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-        "design/screens/today-computer.html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n"
-      },
+      "files": {"words.json": {"W1": "Agree"}},
       "prints": "make-whiteboard: words.json: isn't a JSON list\n"
     },
     "an answer on the design with no words": {
       "files": {
-        "design/board.json": {
-          "app": "Chores",
-          "screens": [
-            {
-              "id": "today",
-              "name": "Today's chores",
-              "shows": "Everyone's chores for today, with the done ones grey",
-              "group": "asked",
-              "from": [
-                {"word": "W1", "quote": "a page that shows today's chores for everyone in the house"},
-                {"word": "W4", "quote": "make the done ones grey"}
-              ]
-            }
-          ]
-        },
-        "words.json": [
-          {
-            "id": "W10",
-            "at": "2026-12-17T09:00:00-07:00",
-            "where": "page",
-            "step": "design-app",
-            "kind": "answer",
-            "about": "Can a chore repeat? Pick: No",
-            "version": "3f9a"
-          }
-        ],
-        "design/screens/today-phone.html": "<!doctype html><title>Today's chores</title><p>Today's chores, phone</p>\n",
-        "design/screens/today-computer.html": "<!doctype html><title>Today's chores</title><p>Today's chores, computer</p>\n"
+        "words.json": [{"id": "W10", "step": "design-app", "kind": "answer", "about": "Can a chore repeat? Pick: No"}]
       },
       "prints": "make-whiteboard: words.json: entry 1 is an answer with no about or words\n"
     }
