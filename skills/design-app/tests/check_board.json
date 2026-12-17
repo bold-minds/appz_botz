@@ -8,7 +8,7 @@
     "design/screens/today-computer.html": "<html><head></head><body><p>today computer</p></body></html>",
     "design/screens/people-phone.html": "<html><head></head><body><p>people phone</p></body></html>",
     "design/screens/people-computer.html": "<html><head></head><body><p>people computer</p></body></html>",
-    "design/whiteboard.json": {"made": true}
+    "design/whiteboard.json": {"made-from": "e73efe8c7b9dc2c97bc70d1aebdc3fbd40c2eb66039eb3773c0742f9ecfd257c"}
   },
   "succeeds": {
     "a board with its screen files named": {
@@ -21,7 +21,7 @@
     },
     "a screen file of 13,999 characters": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
-      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
+      "inputs": {"wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"design/screens/today-phone.html": "<html><body>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</body></html>"}
     },
     "only a question": {
@@ -34,17 +34,18 @@
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {
         "design/open-board.json": {"title": "Chores: the design", "questions": [{"id": "Q1", "question": "Can a chore repeat?", "pick": "No", "why": "It is simplest"}]},
-        "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}, {"question": "Q1"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]}
+        "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}, {"question": "Q1"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]},
+        "design/whiteboard.json": {"made-from": "75c80a7c4e300a8b41bdd6cd1d3f8a4f929439b5e84ba89920c253bf49050243"}
       }
     },
     "a link out, images as data, an icon that fills from the page, and a data-src": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
-      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
+      "inputs": {"wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"design/screens/today-phone.html": "<html><body><a href=\"https://example.com/help\">Help</a><img src=\"data:image/png;base64,AAAA\" srcset=\"data:image/png;base64,AAAA 1x, data:image/png;base64,BBBB 2x\"><svg><path fill=\"url(#shade)\"/></svg><div data-src=\"later.png\"></div></body></html>"}
     },
     "a ruled out term only in a style block, and inside a longer word": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
-      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
+      "inputs": {"wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"design/screens/today-phone.html": "<html><head><style>.calendar{color:red}</style></head><body><p>Calendars of nothing</p></body></html>"}
     },
     "a quote from a comment about this design, after where the sorting stops": {
@@ -52,7 +53,8 @@
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {
         "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}, {"word": "W5", "quote": "grey is too dark"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]},
-        "words.json": [{"id": "W1", "kind": "said", "words": "I want a page that shows today's chores for everyone"}, {"id": "W2", "kind": "said", "words": "Please make the done ones grey"}, {"id": "W3", "kind": "said", "words": "Also a list of people with phone numbers"}, {"id": "W4", "kind": "said", "words": "Maybe show a map"}, {"id": "W5", "kind": "comment", "step": "design-app", "words": "The grey is too dark"}]
+        "words.json": [{"id": "W1", "kind": "said", "words": "I want a page that shows today's chores for everyone"}, {"id": "W2", "kind": "said", "words": "Please make the done ones grey"}, {"id": "W3", "kind": "said", "words": "Also a list of people with phone numbers"}, {"id": "W4", "kind": "said", "words": "Maybe show a map"}, {"id": "W5", "kind": "comment", "step": "design-app", "words": "The grey is too dark"}],
+        "design/whiteboard.json": {"made-from": "149ad333ef415b279481c252898aa2a596db6efaa22016a14fab294f4c162fb5"}
       }
     },
     "a sorting ahead, through a comment about this design after the last word it must reach": {
@@ -154,10 +156,11 @@
       "files": {"design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}]}, {"id": "people", "name": "Today's chores", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]}},
       "breaks": [["board-form", "<root>/design/board.json"]]
     },
-    "a screen file missing": {
+    "a screen file missing: the screen rule's alone": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"design/screens/people-phone.html": null},
-      "breaks": [["screen-files", "people-phone.html"], ["whiteboard-fresh", "<root>/design/whiteboard.json"]]
+      "breaks": [["screen-files", "people-phone.html"]]
     },
     "a screen file of 14,000 characters": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
@@ -194,13 +197,26 @@
       "files": {"design/screens/today-phone.html": "<html><body><div style=\"background:url(bg.png)\">x</div></body></html>"},
       "breaks": [["screens-offline", "today-phone.html"]]
     },
-    "a whiteboard older than a screen": {
+    "a whiteboard made before a screen was added": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {
         "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}, {"id": "extra", "name": "Extra", "shows": "Some chores", "group": "asked", "from": [{"word": "W2", "quote": "make the done ones grey"}]}]},
         "design/screens/extra-phone.html": "<html><body>e</body></html>",
         "design/screens/extra-computer.html": "<html><body>e</body></html>"
       },
+      "breaks": [["whiteboard-fresh", "<root>/design/whiteboard.json"]]
+    },
+    "a whiteboard made before an answer on the design, its call not on it": {
+      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
+      "files": {"words.json": [{"id": "W1", "kind": "said", "words": "I want a page that shows today's chores for everyone"}, {"id": "W2", "kind": "said", "words": "Please make the done ones grey"}, {"id": "W3", "kind": "said", "words": "Also a list of people with phone numbers"}, {"id": "W4", "kind": "said", "words": "Maybe show a map"}, {"id": "W5", "kind": "answer", "step": "design-app", "about": "Can a chore repeat? Pick: No", "words": "Agree"}]},
+      "breaks": [["whiteboard-fresh", "<root>/design/whiteboard.json"]]
+    },
+    "an answer on the design make-whiteboard can't list, so no whiteboard is fresh": {
+      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
+      "files": {"words.json": [{"id": "W1", "kind": "said", "words": "I want a page that shows today's chores for everyone"}, {"id": "W2", "kind": "said", "words": "Please make the done ones grey"}, {"id": "W3", "kind": "said", "words": "Also a list of people with phone numbers"}, {"id": "W4", "kind": "said", "words": "Maybe show a map"}, {"id": "W5", "kind": "answer", "step": "design-app", "words": "Agree"}]},
       "breaks": [["whiteboard-fresh", "<root>/design/whiteboard.json"]]
     },
     "a question with no open board": {
@@ -311,13 +327,13 @@
     "a quote not in the entry's words": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
       "inputs": {"words": "<root>/words.json", "out": "<root>/design"},
-      "files": {"design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "tomorrow's chores"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]}},
+      "files": {"design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "tomorrow's chores"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]}, "design/whiteboard.json": {"made-from": "1ed65fe9310aed465a41908d27535c0f43182fbea8babc71e30fa87210e94c3e"}},
       "breaks": [["quotes-exact", "today: W1"]]
     },
     "a pair no want backs": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
-      "files": {"design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}, {"word": "W2", "quote": "make the done"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]}},
+      "files": {"design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}, {"word": "W2", "quote": "make the done"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]}, "design/whiteboard.json": {"made-from": "00a3ad97c33c76fc583bf0391c0a76fd554fdc48cc9eab87d64b93c22bb12bbd"}},
       "breaks": [["from-good", "today: W2"]]
     },
     "a pair wants.json lists as replaced": {
@@ -325,7 +341,8 @@
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {
         "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}, {"word": "W4", "quote": "show a map"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]},
-        "wants.json": {"wants": [{"word": "W1", "quote": "a page that shows today's chores"}, {"word": "W3", "quote": "a list of people"}, {"word": "W4", "quote": "show a map"}], "ruled_out": [], "replaced": [{"word": "W4", "quote": "show a map"}]}
+        "wants.json": {"wants": [{"word": "W1", "quote": "a page that shows today's chores"}, {"word": "W3", "quote": "a list of people"}, {"word": "W4", "quote": "show a map"}], "ruled_out": [], "replaced": [{"word": "W4", "quote": "show a map"}]},
+        "design/whiteboard.json": {"made-from": "0672fe46038ce442485bf38ceac2acd37f770547c17990add8017d12bef62c36"}
       },
       "breaks": [["from-good", "today: W4"]]
     },
@@ -335,31 +352,32 @@
       "files": {
         "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}, {"word": "W5", "quote": "too dark"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]},
         "words.json": [{"id": "W1", "kind": "said", "words": "I want a page that shows today's chores for everyone"}, {"id": "W2", "kind": "said", "words": "Please make the done ones grey"}, {"id": "W3", "kind": "said", "words": "Also a list of people with phone numbers"}, {"id": "W4", "kind": "said", "words": "Maybe show a map"}, {"id": "W5", "kind": "comment", "step": "write-copy", "words": "It is too dark"}],
-        "sorted.json": {"through": "W5", "asked": []}
+        "sorted.json": {"through": "W5", "asked": []},
+        "design/whiteboard.json": {"made-from": "8ab573c8216082c695b1ae07b15b16a18a1bdd3c38c871abd478361916b6165f"}
       },
       "breaks": [["from-good", "today: W5"]]
     },
     "a ruled out term in a name": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
-      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
+      "inputs": {"wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Calendar of chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]}},
       "breaks": [["no-ruled-out", "today: calendar"]]
     },
     "a ruled out term in the shown text": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
-      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
+      "inputs": {"wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"design/screens/today-computer.html": "<html><body><p>Open the CALENDAR</p></body></html>"},
       "breaks": [["no-ruled-out", "today: calendar"]]
     },
     "a ruled out term after a head that isn't closed": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
-      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
+      "inputs": {"wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"design/screens/today-phone.html": "<html><head><title>Today</title><p>Pick a calendar day</p></html>"},
       "breaks": [["no-ruled-out", "today: calendar"]]
     },
     "a ruled out term in a placeholder": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
-      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
+      "inputs": {"wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"design/screens/today-phone.html": "<html><body><input placeholder=\"Pick from calendar\"></body></html>"},
       "breaks": [["no-ruled-out", "today: calendar"]]
     }

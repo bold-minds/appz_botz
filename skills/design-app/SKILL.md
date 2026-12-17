@@ -63,7 +63,7 @@ The skill replies in one of these ways, and with nothing else:
 - `screens/` holds no other file.
 - No term `wants.json` rules out is in a screen's name, its `shows` or its visible text, placeholders, values, labels and alt text too.
 
-`<out>/whiteboard.json` is no older than `board.json` and the screens.
+`<out>/whiteboard.json` is there, and its `made-from` is what `make-whiteboard` stamps now for `board.json`, the screens and the owner's calls: it is made again after the last change to any of them.
 
 `<out>/open-board.json`, only while something is asked:
 

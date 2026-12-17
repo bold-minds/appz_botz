@@ -29,6 +29,7 @@ import argparse
 import hashlib
 import json
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -244,8 +245,23 @@ def elements_of(out: Path) -> list[str]:
     ]
 
 
-def whiteboard(design: Path, words: Path) -> dict[str, Any]:
-    """Make whiteboard.json's content from the design folder and the owner's words."""
+@dataclass(frozen=True)
+class Design:
+    """What a whiteboard is made from: the app's name, its screens, their files by name, the calls, and its stamp."""
+
+    app: str
+    listed: list[dict[str, Any]]
+    files: dict[str, str]
+    answered: dict[str, str]
+    stamp: str
+
+
+def design_of(design: Path, words: Path) -> Design:
+    """Read the design folder and the owner's words; the stamp is the sha256 of board.json, the screens and the calls.
+
+    What it reads raises an OSError for a file that isn't there, and a TypeError or ValueError for one that isn't as it
+    must be, each naming the file.
+    """
     board = design / "board.json"
     app, listed = screens(board)
     names = [f"{screen['id']}-{kind}.html" for screen in listed for kind in PICTURES]
@@ -254,8 +270,20 @@ def whiteboard(design: Path, words: Path) -> dict[str, Any]:
     made = {"board.json": source(board), "calls": list(answered.items())}
     made |= {f"screens/{name}": files[name] for name in names}
     stamp = hashlib.sha256(json.dumps(made, sort_keys=True).encode()).hexdigest()
+    return Design(app, listed, files, answered, stamp)
+
+
+def stamp(design: Path, words: Path) -> str:
+    """Give the `made-from` that make-whiteboard writes for this design now; raises as design_of() does."""
+    return design_of(design, words).stamp
+
+
+def whiteboard(design: Path, words: Path) -> dict[str, Any]:
+    """Make whiteboard.json's content from the design folder and the owner's words."""
+    made = design_of(design, words)
     before = elements_of(design / "whiteboard.json")
-    return {"made-from": stamp, "title": f"{app}: the design", "ops": layout(app, listed, files, answered, before)}
+    ops = layout(made.app, made.listed, made.files, made.answered, before)
+    return {"made-from": made.stamp, "title": f"{made.app}: the design", "ops": ops}
 
 
 def encoded(out: Path, made: dict[str, Any]) -> bytes:

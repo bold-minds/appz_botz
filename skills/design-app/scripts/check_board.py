@@ -6,19 +6,25 @@
 # ///
 """Check the reply of design-app and the files it writes, as the skill's `## Out` says it."""
 
+import importlib.util
 import json
 import re
 import sys
+from functools import cache
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import jsonschema
 import skill_check
 
+if TYPE_CHECKING:
+    from types import ModuleType
+
 type Broken = list[tuple[str, object]]
 
 HERE = Path(__file__).resolve().parents[1]
+TOOL = HERE.parents[1] / "tools" / "make_whiteboard.py"  # make-whiteboard, in the plugin beside its skills
 STEP = "design-app"  # the step whose comments and answers are about this design
 KINDS = {"said", "comment", "answer"}  # the kinds of words.json's entries that are sorted
 SIDES = ("phone", "computer")
@@ -222,14 +228,32 @@ def screens_offline(design: Path, board: dict[str, Any]) -> Broken:
     return [("screens-offline", path.name) for path in screen_paths(design, board) if loads(text_of(path) or "")]
 
 
-def whiteboard_fresh(design: Path, board: dict[str, Any]) -> Broken:
-    """Find a whiteboard that is missing or older than the board or a screen."""
+@cache
+def make_whiteboard() -> ModuleType:
+    """Load make-whiteboard from the plugin the skill is in, so the stamp held to is the one it writes."""
+    spec = importlib.util.spec_from_file_location("make_whiteboard", TOOL)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def whiteboard_fresh(design: Path, board: dict[str, Any], words: Path | None) -> Broken:
+    """Find a whiteboard that isn't there, or, with `words`, isn't stamped as make-whiteboard stamps the design now.
+
+    A screen's file that can't be read is the screen rule's, so then the stamp isn't compared.
+    """
+    path = design / "whiteboard.json"
+    if not path.is_file():
+        return [("whiteboard-fresh", path)]
+    if words is None or any(text_of(each) is None for each in screen_paths(design, board)):
+        return []
+    held = read(path)
     try:
-        made = (design / "whiteboard.json").stat().st_mtime_ns
-        stamps = [path.stat().st_mtime_ns for path in [design / "board.json", *screen_paths(design, board)]]
-    except OSError:
-        return [("whiteboard-fresh", design / "whiteboard.json")]
-    return [] if made >= max(stamps) else [("whiteboard-fresh", design / "whiteboard.json")]
+        now = make_whiteboard().stamp(design, words)
+    except OSError, TypeError, ValueError:  # make-whiteboard can't make it, so no whiteboard.json is fresh
+        now = None
+    fresh = now is not None and isinstance(held, dict) and held.get("made-from") == now
+    return [] if fresh else [("whiteboard-fresh", path)]
 
 
 def open_form(asks: list[str], design: Path) -> Broken:
@@ -367,10 +391,14 @@ def ruled_out(design: Path, board: dict[str, Any], wants: dict[str, Any]) -> Bro
 
 
 def drawing(
-    design: Path, board: dict[str, Any], held: list[dict[str, str]] | None, wants: dict[str, Any] | None
+    design: Path,
+    board: dict[str, Any],
+    held: list[dict[str, str]] | None,
+    wants: dict[str, Any] | None,
+    words: Path | None,
 ) -> Broken:
-    """Find what is wrong with the screens, as far as the inputs given let it be seen."""
-    found = screen_files(design, board) + screens_offline(design, board) + whiteboard_fresh(design, board)
+    """Find what is wrong with the screens, as far as the inputs given let it be seen; `words` when it can be read."""
+    found = screen_files(design, board) + screens_offline(design, board) + whiteboard_fresh(design, board, words)
     found += from_asked(design, board)
     if held is not None:
         found += traces(board, held)
@@ -397,7 +425,7 @@ def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken
     found += wrote_lines(lines, board, inputs) + files_there(lines) + board_form(board, design / "board.json")
     if not fits("board", board):
         return found
-    return found + drawing(design, board, held, wants)
+    return found + drawing(design, board, held, wants, Path(inputs["words"]) if held is not None else None)
 
 
 if __name__ == "__main__":

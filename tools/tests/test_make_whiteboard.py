@@ -109,6 +109,19 @@ class TestMain(unittest.TestCase):
                 after = files | {WHITEBOARD: expected(case["whiteboard"])}
                 self.assertEqual((*result, there(root)), (0, PAGE, held(after)))
 
+    def test_stamp_succeeds(self) -> None:
+        """stamp() gives the `made-from` that main() writes for the same files."""
+        for name, case in CASES["made"].items():
+            with self.subTest(name):
+                # Arrange
+                root = self.fresh(folder(case["files"]))
+
+                # Act
+                made_from = make_whiteboard.stamp(root / "design", root / "words.json")
+
+                # Assert
+                self.assertEqual(made_from, expected(case["whiteboard"])["made-from"])
+
     def test_main_succeeds_with_a_new_version(self) -> None:
         """What changed since the last whiteboard is in the same elements, by the same ids; the rest stays as it was."""
         for name, case in CASES["changed"].items():
