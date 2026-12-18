@@ -14,34 +14,49 @@
 
 {% macro count(n, word) %}{{ n }} {{ word }}{{ "" if n == 1 else "s" }}{% endmacro %}
 
+{#
+  parts.html has eight colours, each a group's place. The milestones take them in turn, the ninth the first's again: a
+  drawing's group of each place holds what the milestones of that colour add there, named by those that add something,
+  and a card's place is its milestone's colour. Every drawing gets the same places, so a milestone keeps its colour.
+#}
+{% macro grouped(groups, plan, here) %}
+{% for place in range([plan | length, 8] | min) %}
+{% set names = [] %}
+{% set adders = [] %}
+{% for m in plan[place::8] %}
+{% set adds = m.adds | select("in", here) | list %}
+{% if adds %}{% set _ = adders.append(m.id ~ ": " ~ m.name) %}{% endif %}
+{% for name in adds %}{% set _ = names.append(name) %}{% endfor %}
+{% endfor %}
+{% set _ = groups.update({adders | join(" · ") or place: names}) %}
+{% endfor %}
+{% endmacro %}
+
 <style>
 .tag { color: var(--faint); font-size: 14px; font-weight: 600; margin: 0 0 6px }
-{% for n in range(9, milestones | length + 1) %}.c{{ n }} { --c: light-dark(#7a7f87, #9aa0a8) }
-{% endfor %}
 </style>
 
 <p class="lede">{{ count(milestones | length, "milestone") }} · {{ count(placed | length, "requirement") }} placed{% if waits %} · {{ waits }} not yet{% endif %}</p>
 
-{# every drawing gets every group, the start too, in the same order, so a milestone keeps its colour: its place in the plan #}
 {% set level_1 = system.boxes | map(attribute="name") | list %}
 {% set services = system.boxes | selectattr("kind", "equalto", "service") | list %}
 <h2>What each milestone builds</h2>
 {% set groups = {} %}
-{% for m in milestones %}{% set _ = groups.update({m.id ~ ": " ~ m.name: m.adds | select("in", level_1) | list}) %}{% endfor %}
+{{ grouped(groups, milestones, level_1) }}
 {{ drawing(drawings[0], app ~ ", level 1", groups, "Added by") }}
 {% for service in services %}
 {% set here = service.parts | map(attribute="name") | list %}
 {% for arrow in system.arrows if arrow.from == service.name %}{% set _ = here.append(arrow.to) %}{% endfor %}
 {% for arrow in system.arrows if arrow.to == service.name %}{% set _ = here.append(arrow.from) %}{% endfor %}
 {% set groups = {} %}
-{% for m in milestones %}{% set _ = groups.update({m.id ~ ": " ~ m.name: m.adds | select("in", here) | list}) %}{% endfor %}
+{{ grouped(groups, milestones, here) }}
 {{ drawing(drawings[loop.index], service.name, groups, "Added by") }}
 {% endfor %}
 
 <h2>The milestones, in order</h2>
 {% for m in milestones %}
 {% set place = m.id[1:] | int %}
-{% call card(m.id ~ ": " ~ m.name, m.id | lower, loop.index) %}
+{% call card(m.id ~ ": " ~ m.name, m.id | lower, loop.index0 % 8 + 1) %}
 <p class="tag">Milestone {{ place }} · {{ count(m.requirements | length, "requirement") }}</p>
 <p>{{ m.after }}</p>
 {% if m.id == "M0" %}
