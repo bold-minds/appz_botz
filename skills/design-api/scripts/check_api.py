@@ -423,14 +423,8 @@ def api_problems(doc: Any, twice: list[str]) -> list[str]:  # ruff: ignore[any-t
 
 
 def api_form(doc: Any, twice: list[str], path: Path) -> Broken:  # ruff: ignore[any-type]: whatever JSON the file holds
-    """Find what is wrong with the document's form, and an operationId used twice."""
-    found: Broken = [("api-form", f"{path.name}: {each}") for each in api_problems(doc, twice)]
-    if not found:
-        ids = [op["operationId"] for _, _, op in operations(doc)]
-        found = [
-            ("api-form", f"{path.name}: operationId twice: {each}") for each in sorted(set(ids)) if ids.count(each) > 1
-        ]
-    return found
+    """Find what is wrong with the document's form; the validator finds an operationId used twice."""
+    return [("api-form", f"{path.name}: {each}") for each in api_problems(doc, twice)]
 
 
 def service_parts(doc: dict[str, Any], service: str, system: dict[str, Any] | None) -> Broken:
