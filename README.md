@@ -17,6 +17,10 @@ claude --plugin-dir <skillz> --plugin-dir <appz>
 `/appz:design-app words=words.json wants=wants.json notes= needs= out=design` draws every screen of an app, finished-looking, on a phone and on a computer, from what the owner wants (`wants.json`, from skillz's `sort-words`), and redraws from their comments until they approve. It writes `design/board.json`, the screens in `design/screens/`, and, by running `make-whiteboard`, `design/whiteboard.json`, which skillz's `review-page` puts up as a whiteboard. It draws nothing nobody asked for, and leaves how and where the app runs to the technical design.
 
 `make-whiteboard <design folder> <words.json>` lays the screens out on the whiteboard, the same way every time: a section for each group of screens, a row for each screen with its name, what it shows and the owner's words beside it, then the phone and the computer, and the owner's answers on the design as "Your calls". A screen keeps its element from one version to the next, so a changed screen is updated where it is, and a screen taken off the board is deleted from the whiteboard.
+## write-requirements
+
+`/appz:write-requirements words=words.json wants=wants.json design=design notes= needs= out=requirements` writes `requirements/requirements.json`, the numbered list the app is held to, once its screens are approved. A requirement is what the owner said, what an approved screen needs to work, or a proposal they accepted, each with their exact words or its screens. A want that is no requirement is set aside: for the technical design, or for later. It asks only what nobody said and people would be surprised not to have, on the form of questions.
+
 ## Checks
 
 `task validate` runs the same checks as CI. You need [Task](https://taskfile.dev) and [uv](https://docs.astral.sh/uv/); uv fetches the pinned Python, ruff and coverage. Each step also runs alone:
