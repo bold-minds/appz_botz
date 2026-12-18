@@ -197,29 +197,26 @@ def scenarios_placed(plan: Plan, names: set[str]) -> Broken:
     return found
 
 
-def task_tested(plan: Plan) -> Broken:
-    """Find a task, but a `change`, with no scenario, own scenario, journey or chaos test."""
-    return [
-        ("task-tested", each["id"])
-        for each in plan.live
-        if each["kind"] != "change" and not (each["scenarios"] or each["own"] or each["journeys"] or each["chaos"])
-    ]
+def untested(each: dict[str, Any]) -> bool:
+    """Return whether a task lacks the tests its kind calls for, or lists tests that its kind doesn't have.
 
-
-def kind_broken(each: dict[str, Any]) -> bool:
-    """Tell whether a task lists what its kind doesn't hold."""
-    kind, scenarios, tests = each["kind"], len(each["scenarios"]), bool(each["journeys"] or each["chaos"])
+    Every task but a `change` has at least one test. A foundation lists no scenario from the stories, and a piece at
+    most one. A journeys task lists none, and has a journey or a chaos test. Only a journeys task or a change lists
+    journeys and chaos tests.
+    """
+    kind, scenarios, walks = each["kind"], len(each["scenarios"]), bool(each["journeys"] or each["chaos"])
     return (
-        (kind in NO_KINDS and tests)
+        (kind != "change" and not (scenarios or each["own"] or walks))
+        or (kind in NO_KINDS and walks)
         or (kind == "foundation" and scenarios > 0)
         or (kind == "piece" and scenarios > 1)
-        or (kind == "journeys" and (scenarios > 0 or not tests))
+        or (kind == "journeys" and (scenarios > 0 or not walks))
     )
 
 
-def kinds_hold(plan: Plan) -> Broken:
-    """Find a task that lists what its kind doesn't hold."""
-    return [("kinds-hold", each["id"]) for each in plan.live if kind_broken(each)]
+def task_tested(plan: Plan) -> Broken:
+    """Report each task that isn't merged and lacks the tests its kind calls for, or lists ones its kind doesn't have."""
+    return [("task-tested", each["id"]) for each in plan.live if untested(each)]
 
 
 def size_limit(plan: Plan) -> Broken:
@@ -262,13 +259,13 @@ def foundation_only(plan: Plan) -> Broken:
 
 
 def mock_until(plan: Plan) -> Broken:
-    """Find a mock whose part its task doesn't list, or whose `until` isn't a later task that lists the part."""
+    """Report a mock whose `until` isn't a later task that lists the part and waits on the task with the mock."""
     found: Broken = []
     for each in plan.live:
         for fake in each["fakes"]:
             later = plan.by_id.get(fake["until"])
-            right = fake["part"] in each["parts"] and later is not None
-            right = right and plan.place[later["id"]] > plan.place[each["id"]] and fake["part"] in later["parts"]
+            right = later is not None and plan.place[later["id"]] > plan.place[each["id"]]
+            right = right and fake["part"] in later["parts"]
             if not right or each["id"] not in plan.reaches(fake["until"]):
                 found.append(("mock-until", f"{each['id']}: {fake['part']}"))
     return found
@@ -344,10 +341,8 @@ def chaos_per_failure(plan: Plan, system: dict[str, Any], milestones: dict[str, 
 
 
 def journeys_last(plan: Plan) -> Broken:
-    """Find a milestone but 0 with no `journeys` task, and one not after, and not waiting on, the other tasks."""
+    """Report each task that a journeys task comes before, or doesn't wait on, other than a change or journeys task."""
     found: Broken = []
-    if plan.doc["milestone"] != "M0" and not any(each["kind"] == "journeys" for each in plan.tasks):
-        found.append(("journeys-last", plan.doc["milestone"]))
     others = [each for each in plan.live if each["kind"] not in {"journeys", "change"}]
     for each in (task for task in plan.live if task["kind"] == "journeys"):
         waited = plan.reaches(each["id"])
@@ -419,7 +414,7 @@ def against_files(plan: Plan, given: Given) -> Broken:
 
 def sound(plan: Plan) -> Broken:
     """Find what is wrong with the tasks as they are, with no input."""
-    found = unique_names(plan) + names_plain(plan) + task_tested(plan) + kinds_hold(plan) + size_limit(plan)
+    found = unique_names(plan) + names_plain(plan) + task_tested(plan) + size_limit(plan)
     found += waits_before(plan) + foundation_only(plan) + mock_until(plan) + journeys_last(plan)
     return found
 
@@ -437,8 +432,6 @@ def written(output: list[str], inputs: dict[str, str], given: Given) -> Broken:
     if doc is None or not checks.fits(TASKS, doc):
         return found + ([("tasks-form", path)] if doc is not None else [])
     plan = Plan(doc, merged_in(path.parent, doc))
-    if "milestone" in inputs and doc["milestone"] != inputs["milestone"]:
-        found.append(("milestone-named", doc["milestone"]))
     return found + sound(plan) + merged_kept(plan, path.parent) + against_files(plan, given)
 
 

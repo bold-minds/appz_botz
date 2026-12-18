@@ -30,11 +30,6 @@
     "fix": "write the tasks as the schema gives them"
   },
   {
-    "id": "milestone-named",
-    "rule": "tasks.json names the milestone the skill was given",
-    "fix": "set `milestone` to the milestone's id"
-  },
-  {
     "id": "unique-names",
     "rule": "no two tasks have the same id. No two tasks, journeys, chaos tests or scenarios of a task's own have the same name",
     "fix": "give each task an id of its own, and each task, journey, chaos test and own scenario a name of its own"
@@ -51,13 +46,8 @@
   },
   {
     "id": "task-tested",
-    "rule": "every task has a test: a scenario from the stories, one of its own, a journey or a chaos test. Only a `change` may have none",
-    "fix": "give the task a scenario, an own scenario, a journey or a chaos test"
-  },
-  {
-    "id": "kinds-hold",
-    "rule": "a `foundation` lists no scenario from the stories. A `piece` lists at most one. A `journeys` task lists none, and has at least one journey or chaos test. A `foundation`, a `scenarios` task and a `piece` list no journeys and no chaos tests",
-    "fix": "move the scenarios, journeys and chaos tests to the kind of task that holds them"
+    "rule": "every task has a test: a scenario from the stories, one of its own, a journey or a chaos test. Only a `change` may have none. A `foundation` lists no scenario from the stories. A `piece` lists at most one. A `journeys` task lists none, and has at least one journey or chaos test. A `foundation`, a `scenarios` task and a `piece` list no journeys and no chaos tests",
+    "fix": "give the task a scenario, an own scenario, a journey or a chaos test, and move the scenarios, journeys and chaos tests to the kind of task that holds them"
   },
   {
     "id": "size-limit",
@@ -81,7 +71,7 @@
   },
   {
     "id": "mock-until",
-    "rule": "a task that mocks a part lists it in its `parts`. The mock's `until` is a later task in the list that lists that part and waits on the task that mocks it, directly or through other tasks",
+    "rule": "a mock's `until` is a later task in the list that lists that part and waits on the task that mocks it, directly or through other tasks",
     "fix": "name the later task that builds the part for real, and make it wait on the task that mocks it, or take the mock out"
   },
   {
@@ -101,7 +91,7 @@
   },
   {
     "id": "journeys-last",
-    "rule": "a milestone but milestone 0 has a `journeys` task. In the list a `journeys` task comes after every task that isn't a `journeys` task or a `change`, and waits on each of them, directly or through other tasks",
+    "rule": "in the list a `journeys` task comes after every task that isn't a `journeys` task or a `change`, and waits on each of them, directly or through other tasks",
     "fix": "put the `journeys` task after the others, and make it wait on them"
   },
   {
