@@ -24,7 +24,6 @@ STORIES, OPEN = HERE / "stories.schema.json", HERE / "open-stories.schema.json"
 PLAN = HERE.parent / "plan-milestones" / "milestones.schema.json"
 LINE = checks.LINE
 listed = checks.listed
-METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace")  # the operations a path item may hold
 KEYWORD = re.compile(r"(given|when|then|and|but)\b", re.IGNORECASE)
 NUMBERED = re.compile(r"\b[A-Z][0-9]+\b|\b[0-9]+-[0-9]+\b|\b(?:part|scenario) [0-9]+\b", re.IGNORECASE)
 
@@ -81,11 +80,6 @@ def objects(held: object) -> bool:
     return isinstance(held, dict) and all(isinstance(each, dict) for each in held.values())
 
 
-def operations(api: dict[str, Any]) -> list[Any]:
-    """List the operations of an API whose paths are objects."""
-    return [item[method] for item in api["paths"].values() for method in METHODS if method in item]
-
-
 def operation_whole(api: dict[str, Any], operation: object) -> bool:
     """Tell whether an operation is as failures_in reads it, each `$ref` followed.
 
@@ -103,7 +97,7 @@ def api_whole(api: object) -> bool:
     """Tell whether an API is as failures_in reads it: its paths are objects, and so is each of their operations."""
     if not (isinstance(api, dict) and objects(api.get("paths"))):
         return False
-    return all(operation_whole(api, each) for each in operations(api))
+    return all(operation_whole(api, each) for _, _, each in checks.operations(api))
 
 
 def codes_of(api: dict[str, Any], response: dict[str, Any]) -> list[tuple[str, bool]]:
@@ -115,7 +109,7 @@ def codes_of(api: dict[str, Any], response: dict[str, Any]) -> list[tuple[str, b
 def failures_in(api: dict[str, Any]) -> list[tuple[str, set[str], bool]]:
     """List each failure of a whole API: `<operationId>.<code>`, its operation's requirements, and if a part broke."""
     found = []
-    for operation in operations(api):
+    for _, _, operation in checks.operations(api):
         wanted = set(operation.get("x-requirements", []))
         for status, response in checks.responses(api, operation).items():
             if status[:1] in {"4", "5"}:

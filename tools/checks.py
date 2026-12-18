@@ -24,6 +24,7 @@ KINDS = {"said", "comment", "answer"}  # the kinds of words.json's entries that 
 LINE = re.compile(r"(Wrote|Nothing to change|Page): (\S.*)")  # a reply's line that names a file it wrote, or its page
 QUESTION = re.compile(r"Q(\d+): (.+) Pick: (\S.*)")
 HTTP = re.compile(r"\bHTTPS?\b", re.IGNORECASE)  # an arrow's `how` that names HTTP or HTTPS as a word
+METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace")  # the operations a path item may hold
 
 
 @cache
@@ -117,6 +118,13 @@ def resolve(doc: Any, node: Any) -> dict[str, Any]:  # ruff: ignore[any-type]: a
     return node if isinstance(node, dict) else {}
 
 
+def operations(doc: Any) -> list[tuple[str, str, Any]]:  # ruff: ignore[any-type]: an OpenAPI document
+    """List every operation of an API: its path, its method, and the operation; none where a path isn't an object."""
+    paths = doc.get("paths") if isinstance(doc, dict) else None
+    items = [(path, item) for path, item in paths.items() if isinstance(item, dict)] if isinstance(paths, dict) else []
+    return [(path, method, item[method]) for path, item in items for method in METHODS if method in item]
+
+
 def responses(doc: Any, op: Any) -> dict[str, dict[str, Any]]:  # ruff: ignore[any-type]: an API's nodes
     """Give an operation's responses by status, each a `$ref` to `#/components/responses/...` followed."""
     held = op.get("responses") if isinstance(op, dict) else None
@@ -130,7 +138,7 @@ def named_examples(doc: Any, media: Any) -> dict[str, dict[str, Any]]:  # ruff: 
 
 
 def requirements_ready(path: Path) -> dict[str, Any] | None:
-    """Read requirements.json; none when its app isn't a text, its lists aren't entries, or open-requirements.json is by.
+    """Read requirements.json; none when its app isn't text, its lists aren't entries, or open-requirements.json is by.
 
     A requirement is an entry when it has an id, a text, and its screens, a list of texts. A want set aside is one when
     its word, quote and what it is for are texts.

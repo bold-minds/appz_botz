@@ -81,6 +81,12 @@
       {"name": "no examples", "args": [{}, {"schema": {}}], "gives": {}},
       {"name": "examples that aren't an object", "args": [{}, {"examples": [1]}], "gives": {}},
       {"name": "a media type that isn't an object", "args": [{}, 3], "gives": {}}
+    ],
+    "operations": [
+      {"name": "every method a path may hold, in the order OpenAPI gives them, and nothing else", "args": [{"paths": {"/chores": {"summary": "Chores", "parameters": [], "trace": {"operationId": "t"}, "head": {"operationId": "h"}, "options": {"operationId": "o"}, "get": {"operationId": "g"}}, "/chores/{chore_id}": {"patch": {"operationId": "c"}, "delete": {"operationId": "d"}, "put": {"operationId": "p"}, "post": {"operationId": "a"}}}}], "gives": [["/chores", "get", {"operationId": "g"}], ["/chores", "options", {"operationId": "o"}], ["/chores", "head", {"operationId": "h"}], ["/chores", "trace", {"operationId": "t"}], ["/chores/{chore_id}", "put", {"operationId": "p"}], ["/chores/{chore_id}", "post", {"operationId": "a"}], ["/chores/{chore_id}", "delete", {"operationId": "d"}], ["/chores/{chore_id}", "patch", {"operationId": "c"}]]},
+      {"name": "a path that isn't an object, left out", "args": [{"paths": {"/chores": 3, "/people": {"post": {"operationId": "add_person"}}}}], "gives": [["/people", "post", {"operationId": "add_person"}]]},
+      {"name": "paths that aren't an object", "args": [{"paths": ["/chores"]}], "gives": []},
+      {"name": "an API that isn't an object", "args": [3], "gives": []}
     ]
   },
   "reads": {
