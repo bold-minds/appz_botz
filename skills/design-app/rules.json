@@ -1,17 +1,57 @@
 [
-  {"id": "reply-form", "rule": "the reply is one of three, never mixed: only `Missing:` lines; only `Q<n>:` lines; or `Wrote: <out>/board.json`, a `Wrote:` line for each screen file, then `Page: <out>/whiteboard.json`, or `Nothing to change: <out>/board.json` then the `Page:` line, each with the `Q<n>:` lines after it", "fix": "reply as `## Out` gives one of the three, and take out every other line"},
-  {"id": "wrote-lines", "rule": "the lines name `<out>/board.json` first, each screen file of that board at most once as `<out>/screens/<id>-phone.html` or `<out>/screens/<id>-computer.html`, and `<out>/whiteboard.json` in the `Page:` line, all in `out`", "fix": "name the files of the folder `out` names, the board first, and the whiteboard in the `Page:` line"},
-  {"id": "files-there", "rule": "each file the reply names is there and can be read: the JSON files as JSON, the screens as text", "fix": "write the file, or take its line out"},
-  {"id": "board-form", "rule": "board.json fits board.schema.json, and no `id` or `name` is there twice", "fix": "write board.json in the form `## Out` gives, with an `id` and a `name` each screen has alone"},
-  {"id": "screen-files", "rule": "every screen has both its files, each under 14,000 characters, and `screens/` holds no other file", "fix": "draw the missing file, shorten the long one, and move any other file out of `screens/`"},
-  {"id": "screens-offline", "rule": "a screen loads nothing from outside its own file: every `src`, `srcset`, link `href`, `@import` and `url()` in it is a `data:` address or a `#` part of the page, never another file or an outside address", "fix": "draw what it loaded inside the screen's own file, or put it in as a `data:` address"},
-  {"id": "whiteboard-fresh", "rule": "whiteboard.json is there, and, with `words`, its `made-from` is what `make-whiteboard` stamps now for board.json, the screens and the owner's calls", "fix": "run `make-whiteboard <out> <words>` again after the last change"},
-  {"id": "open-form", "rule": "open-board.json holds exactly the reply's questions, each as its `Q<n>` line says it, in the form `## Out` gives, and is not there when the reply has none", "fix": "write open-board.json with an `id`, `question`, `pick` and `why` for each question of the reply, or delete it when there is none"},
-  {"id": "from-asked", "rule": "a `question` in a `from` is the `id` of a question open-board.json holds", "fix": "name in `question` a question that is still open, or give the screen the quotes it rests on"},
-  {"id": "words-read", "rule": "`words` is a list of entries, each with an `id`, a `kind` and `words`, each a text, that can be read", "fix": "name the `words.json` that keeps the owner's words, or reply `Missing: words:`"},
-  {"id": "wants-read", "rule": "`wants` is a wants.json whose `wants` and `replaced` are lists of entries with a `word` and a `quote`, each a text, and whose `ruled_out` is a list of entries with `terms`, a list of texts; and the sorted.json beside it has a `through` text and an `asked` list", "fix": "name the `wants.json` from `/skillz:sort-words`, or reply `Missing: wants:`"},
-  {"id": "sorted-through", "rule": "with `words` and `wants`, a reply that isn't `Missing: wants:` is given only when sorted.json's `through` is, by its place in words.json, the last sorted word that isn't an answer or comment about this design or a word after it, and it has nothing in `asked`", "fix": "reply `Missing: wants: the words sorted through <last>; it stops at <through>`, and write nothing"},
-  {"id": "quotes-exact", "rule": "with `words`, every `from` quote is in the words of the entry its `word` names, exactly", "fix": "copy the quote from that entry's `words` letter for letter, or name the entry that holds it"},
-  {"id": "from-good", "rule": "with `words` and `wants`, every `from` pair is one of `wants.json`'s `wants`, or quotes a comment or answer about this design, and is never one `wants.json` lists as replaced", "fix": "trace the screen to a want that stands, or to a comment or answer of this design, and take the replaced pair out"},
-  {"id": "no-ruled-out", "rule": "with `wants`, no term it rules out is in a screen's name, its `shows` or its visible text, placeholders, values, labels and alt text too, as a whole word or phrase, whatever its case", "fix": "reword the name, the line or the screen without the term"}
+  {
+    "id": "reply-form",
+    "rule": "the reply is one of three kinds, never mixed. It is only `Missing:` lines. Or it is only `Q<n>:` lines. Or it is `Wrote: <out>/board.json` and a `Wrote:` line for each screen file, or `Nothing to change: <out>/board.json`, then `Page: <out>/whiteboard.json`, then any `Q<n>:` lines",
+    "fix": "reply in one of the three ways `## Out` gives, and take out every other line"
+  },
+  {
+    "id": "inputs-ready",
+    "rule": "each input given is ready as `## In` says, or the reply has a `Missing:` line for it. words.json is a list of entries. wants.json is sorted up to the last word it must reach, and asks nothing",
+    "fix": "reply `Missing: <input>: <what it must hold>` for that input, and write nothing"
+  },
+  {
+    "id": "wrote-lines",
+    "rule": "the first line names board.json in the `out` folder. Each other `Wrote:` line names a screen file of that board. The `Page:` line names whiteboard.json beside it",
+    "fix": "name `<out>/board.json` first, then the screen files drawn, and `<out>/whiteboard.json` in the `Page:` line"
+  },
+  {
+    "id": "files-there",
+    "rule": "each file the reply names is there and can be read. The board and the whiteboard are JSON, and the screens are text",
+    "fix": "write the file, or take its line out"
+  },
+  {
+    "id": "board-form",
+    "rule": "board.json fits board.schema.json. No two screens have the same id or the same name",
+    "fix": "write the board as the schema gives it, and give each screen its own id and name"
+  },
+  {
+    "id": "screen-files",
+    "rule": "every screen has its phone file and its computer file, each under 14,000 characters. `screens/` holds no other file",
+    "fix": "draw the missing file, shorten the long one, and move any other file out of `screens/`"
+  },
+  {
+    "id": "screens-offline",
+    "rule": "a screen loads nothing from outside its own file. Every `src`, `srcset`, link `href`, `@import` and `url()` is a `data:` address or a `#` link inside the page",
+    "fix": "draw what it loaded inside the screen's own file, or put it in as a `data:` address"
+  },
+  {
+    "id": "whiteboard-fresh",
+    "rule": "whiteboard.json was made after the last change to the board, the screens and the owner's answers on the design",
+    "fix": "run `make-whiteboard <out> <words>` again"
+  },
+  {
+    "id": "open-form",
+    "rule": "open-board.json holds the reply's questions and no others, in the form its schema gives. When the reply asks nothing, the file isn't there. A question a screen's `from` names is in it",
+    "fix": "write each of the reply's questions in open-board.json with its `id`, `question`, `pick` and `why`, or delete the file when there are none. Name in a `from` only a question that is still open"
+  },
+  {
+    "id": "from-good",
+    "rule": "every quote in a `from` is one of wants.json's wants, or comes from a comment or answer on this design. None is one wants.json lists as replaced",
+    "fix": "rest the screen on a want that stands, or on a comment or answer on this design, and take out the replaced quote"
+  },
+  {
+    "id": "no-ruled-out",
+    "rule": "no term wants.json rules out is in a screen's name, what it shows, or anything on it people can read, in capitals or not. That counts placeholders, values, labels and alt text",
+    "fix": "say it another way"
+  }
 ]

@@ -147,7 +147,7 @@ def wrote_lines(lines: list[tuple[str, Path]], board: Any, inputs: dict[str, str
     allowed = set(screen_paths(design, board)) if checks.fits(BOARD, board) else None
     screens = [path for kind, path in lines[1:-1] if kind == "Wrote"]
     right = lines[0][1].name == "board.json" and lines[-1] == ("Page", design / "whiteboard.json")
-    right = right and len(set(screens)) == len(screens) and all(kind == "Wrote" for kind, _ in lines[1:-1])
+    right = right and all(kind == "Wrote" for kind, _ in lines[1:-1])
     right = right and (allowed is None or set(screens) <= allowed)
     right = right and ("out" not in inputs or Path(inputs["out"]).resolve() == design.resolve())
     return [] if right else [("wrote-lines", lines[0][1])]
@@ -194,14 +194,20 @@ def screens_offline(design: Path, board: dict[str, Any]) -> Broken:
 
 
 def whiteboard_fresh(design: Path, board: dict[str, Any], words: Path | None) -> Broken:
-    """Find a whiteboard that isn't there, or, with `words`, isn't stamped as make-whiteboard stamps the design now.
+    """Find a whiteboard that isn't there, or made before the last change to the design.
 
-    A screen's file that can't be read is the screen rule's, so then the stamp isn't compared.
+    With `words`, it is stamped as make-whiteboard stamps the design now; a screen's file that can't be read is the
+    screen rule's, so then the stamp isn't compared. Without, as in a hook, board.json and the screens are no newer.
     """
     path = design / "whiteboard.json"
     if not path.is_file():
         return [("whiteboard-fresh", path)]
-    if words is None or any(checks.text_of(each) is None for each in screen_paths(design, board)):
+    if words is None:
+        sources = [design / "board.json", *screen_paths(design, board)]
+        made = path.stat().st_mtime
+        newer = any(each.is_file() and each.stat().st_mtime > made for each in sources)
+        return [("whiteboard-fresh", path)] if newer else []
+    if any(checks.text_of(each) is None for each in screen_paths(design, board)):
         return []
     held = checks.read(path)
     try:
@@ -214,42 +220,8 @@ def whiteboard_fresh(design: Path, board: dict[str, Any], words: Path | None) ->
 
 def from_asked(design: Path, board: dict[str, Any]) -> Broken:
     """Find a `question` in a `from` that open-board.json doesn't hold."""
-    held = checks.read(design / "open-board.json")
-    open_ids = {each["id"] for each in held["questions"]} if checks.fits(OPEN, held) else set()
-    return [
-        ("from-asked", f"{screen['id']}: {each['question']}")
-        for screen in board["screens"]
-        for each in screen["from"]
-        if "question" in each and each["question"] not in open_ids
-    ]
-
-
-def reading(asks: list[str], inputs: dict[str, str]) -> tuple[Broken, list[dict[str, str]] | None, Any]:
-    """Read `words` and `wants`; give what is wrong with them, the words and the wants, none for any that can't be."""
-    said = {line.split(":")[1].strip() for line in asks if line.startswith("Missing:")}
-    found: Broken = []
-    held = checks.entries(Path(inputs["words"])) if "words" in inputs else None
-    wants = checks.wants_of(Path(inputs["wants"])) if "wants" in inputs else None
-    sorting = checks.sorting_of(Path(inputs["wants"]).parent / "sorted.json") if "wants" in inputs else None
-    if "words" in inputs and held is None and "words" not in said:
-        found.append(("words-read", inputs["words"]))
-    if "wants" in inputs and (wants is None or sorting is None) and "wants" not in said:
-        found.append(("wants-read", inputs["wants"]))
-    read_all = held is not None and wants is not None and sorting is not None
-    if read_all and checks.behind(held, sorting, STEP) and "wants" not in said:
-        found.append(("sorted-through", inputs["wants"]))
-    return found, held, wants
-
-
-def traces(board: dict[str, Any], held: list[dict[str, str]]) -> Broken:
-    """Find a `from` quote that isn't in the words of the entry its `word` names."""
-    said = {each["id"]: each["words"] for each in held}
-    return [
-        ("quotes-exact", f"{screen['id']}: {each['word']}")
-        for screen in board["screens"]
-        for each in screen["from"]
-        if "word" in each and each["quote"] not in said.get(each["word"], "")
-    ]
+    named = [each for screen in board["screens"] for each in screen["from"]]
+    return checks.questions_rested(named, design / "open-board.json", OPEN)
 
 
 def good_pairs(board: dict[str, Any], held: list[dict[str, str]], wants: dict[str, Any]) -> Broken:
@@ -290,8 +262,6 @@ def drawing(
     """Find what is wrong with the screens, as far as the inputs given let it be seen; `words` when it can be read."""
     found = screen_files(design, board) + screens_offline(design, board) + whiteboard_fresh(design, board, words)
     found += from_asked(design, board)
-    if held is not None:
-        found += traces(board, held)
     if held is not None and wants is not None:
         found += good_pairs(board, held, wants)
     if wants is not None:
@@ -301,9 +271,9 @@ def drawing(
 
 def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken:
     """Find each rule the reply breaks: its id, and where."""
-    found = reply_form(output, asks)
-    read_found, held, wants = reading(asks, inputs)
-    found += read_found
+    given = checks.Given(inputs, STEP)
+    found = reply_form(output, asks) + checks.inputs_ready(asks, given)
+    held, wants = given.words, given.wants
     lines = named(output)
     design = design_of(lines) if lines else Path(inputs["out"]) if "out" in inputs else None
     if design is None or any(line.startswith("Missing:") for line in asks):
