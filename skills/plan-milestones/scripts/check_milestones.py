@@ -23,7 +23,7 @@ checks = importlib.util.module_from_spec(SHARED)  # what the plugin's checks sha
 SHARED.loader.exec_module(checks)
 PLAN, OPEN = HERE / "milestones.schema.json", HERE / "open-milestones.schema.json"
 STEP = "plan-milestones"  # the step whose comments and answers are about the plan
-LINE = re.compile(r"(Wrote|Nothing to change|Page): (\S.*)")
+LINE = checks.LINE
 NUMBER = re.compile(r"M([0-9]+)")
 TITLE = re.compile(r"<title>(.*?)</title>", re.DOTALL)
 LEDE = re.compile(r'<p class="lede">(.*?)</p>', re.DOTALL)
@@ -41,20 +41,6 @@ def reply_form(output: list[str], asks: list[str]) -> Broken:
             len(kinds) == len(output) and kinds in (["Wrote", "Page"], ["Nothing to change", "Page"]) and not missing
         )
     return [] if right else [("reply-form", "reply")]
-
-
-def written_by(output: list[str]) -> Path | None:
-    """Give the plan the reply's first line names, none when the reply names none."""
-    match = LINE.fullmatch(output[0]) if output else None
-    return Path(match[2]) if match and match[1] != "Page" else None
-
-
-def out_of(output: list[str], inputs: dict[str, str]) -> Path | None:
-    """Give the folder the reply's first line names, or `out` when it has none."""
-    path = written_by(output)
-    if path:
-        return path.parent
-    return Path(inputs["out"]) if "out" in inputs else None
 
 
 def wrote_lines(output: list[str], inputs: dict[str, str]) -> Broken:
@@ -76,19 +62,6 @@ def listed(held: Any, key: str) -> list[dict[str, Any]]:  # ruff: ignore[any-typ
     return [one for one in each if isinstance(one, dict)] if isinstance(each, list) else []
 
 
-def system_of(folder: Path) -> dict[str, Any] | None:
-    """Read the technical design's system.json; none unless it is whole, with no open question and every API there."""
-    held = checks.read(folder / "system.json")
-    ok = isinstance(held, dict) and all(
-        isinstance(held.get(key), list) and all(isinstance(one, dict) for one in held[key])
-        for key in ("boxes", "arrows")
-    )
-    if not ok or any(folder.glob("open-*.json")):
-        return None
-    apis = (folder / f"api-{name}.json" for name in checks.called_over_http(held))
-    return held if all(api.is_file() for api in apis) else None
-
-
 def rule_requirements(system: dict[str, Any]) -> set[str]:
     """Give the ids of the requirements the parts of the design decide, by their rules or what they keep."""
     parts = [part for box in listed(system, "boxes") for part in listed(box, "parts")]
@@ -99,50 +72,28 @@ def rule_requirements(system: dict[str, Any]) -> set[str]:
     }
 
 
-class Given:
-    """The inputs the check was given, read: each is none when it wasn't given or can't be used as `## In` says."""
+class Given(checks.Given):
+    """The inputs the check was given, read: `system` is the design's folder, and every requirement has a home there."""
 
-    def __init__(self, inputs: dict[str, str]) -> None:
-        """Read each input given."""
-        self.inputs = inputs
-        self.words = checks.entries(Path(inputs["words"])) if "words" in inputs else None
-        self.wants = checks.wants_of(Path(inputs["wants"])) if "wants" in inputs else None
-        self.sorting = checks.sorting_of(Path(inputs["wants"]).parent / "sorted.json") if "wants" in inputs else None
-        self.requirements = (
-            checks.requirements_ready(Path(inputs["requirements"])) if "requirements" in inputs else None
-        )
-        self.system = system_of(Path(inputs["system"])) if "system" in inputs else None
+    @staticmethod
+    def system_at(path: Path) -> dict[str, Any] | None:
+        """Read the folder's system.json; none unless it is whole, with no open question and every API there."""
+        held = checks.system_of(path / "system.json")
+        if held is None or any(path.glob("open-*.json")):
+            return None
+        apis = (path / f"api-{name}.json" for name in checks.called_over_http(held))
+        return held if all(api.is_file() for api in apis) else None
 
     def unready(self) -> list[str]:
-        """Name each input given that can't be used as `## In` says."""
-        found = []
-        if "words" in self.inputs and self.words is None:
-            found.append("words")
-        if "wants" in self.inputs and self.wants_behind():
-            found.append("wants")
-        if "requirements" in self.inputs and self.requirements is None:
-            found.append("requirements")
-        if "system" in self.inputs and (self.system is None or self.homeless()):
-            found.append("system")
-        return found
-
-    def wants_behind(self) -> bool:
-        """Tell whether wants.json can't be used, or its sorting asks something or stops short of the last word."""
-        if self.wants is None or self.sorting is None or self.sorting["asked"]:
-            return True
-        return self.words is not None and checks.behind(self.words, self.sorting, STEP)
+        """Name each input given that can't be used as `## In` says, and the design when a requirement has no home."""
+        found = super().unready()
+        return [*found, "system"] if "system" not in found and self.homeless() else found
 
     def homeless(self) -> bool:
         """Tell whether a requirement has no part of the design that decides it."""
         if self.requirements is None or self.system is None:
             return False
         return any(each["id"] not in rule_requirements(self.system) for each in self.requirements["requirements"])
-
-
-def inputs_ready(asks: list[str], given: Given) -> Broken:
-    """Find an input given that can't be used as `## In` says, with no `Missing:` line for it."""
-    said = {line.split(":")[1].strip() for line in asks if line.startswith("Missing:")}
-    return [("inputs-ready", name) for name in given.unready() if name not in said]
 
 
 def merged_in(out: Path, doc: dict[str, Any]) -> set[str]:
@@ -386,7 +337,7 @@ def against_files(cut: Cut, given: Given) -> Broken:
 
 def written(output: list[str], asks: list[str], inputs: dict[str, str], given: Given) -> Broken:
     """Find what is wrong with the files the reply names."""
-    plan = written_by(output)
+    plan = checks.written_by(output)
     if plan is None:
         return []
     doc = checks.read(plan)
@@ -408,9 +359,9 @@ def written(output: list[str], asks: list[str], inputs: dict[str, str], given: G
 def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken:
     """Find each rule the reply breaks: its id, and where."""
     found = reply_form(output, asks)
-    given = Given(inputs)
-    found += inputs_ready(asks, given)
-    out = out_of(output, inputs)
+    given = Given(inputs, STEP)
+    found += checks.inputs_ready(asks, given)
+    out = checks.out_of(output, inputs)
     if out is None or any(line.startswith("Missing:") for line in asks):
         return found
     found += checks.open_form(asks, out / "open-milestones.json", OPEN)

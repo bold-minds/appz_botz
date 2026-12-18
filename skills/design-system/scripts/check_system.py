@@ -26,7 +26,7 @@ checks = importlib.util.module_from_spec(SHARED)  # what the plugin's checks sha
 SHARED.loader.exec_module(checks)
 SYSTEM, OPEN = HERE / "system.schema.json", HERE / "open-system.schema.json"
 STEP = "design-system"  # the step whose comments and answers are about this design
-LINE = re.compile(r"(Wrote|Nothing to change|Page): (\S.*)")
+LINE = checks.LINE
 ROUTE = re.compile(r"\b(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+/")
 MERMAID = re.compile(r"```\s*mermaid\b", re.IGNORECASE)  # a Mermaid code block, not the word
 SHAPES = {"rect", "circle", "ellipse", "polygon", "path", "polyline"}
@@ -56,14 +56,6 @@ def reply_form(output: list[str], asks: list[str]) -> Broken:
         )
         right = len(kinds) == len(output) and done and not missing
     return [] if right else [("reply-form", "reply")]
-
-
-def out_of(output: list[str], inputs: dict[str, str]) -> Path | None:
-    """Give the folder the reply's first line names, or `out` when it has none."""
-    match = LINE.fullmatch(output[0]) if output else None
-    if match and match[1] != "Page":
-        return Path(match[2]).parent
-    return Path(inputs["out"]) if "out" in inputs else None
 
 
 def levels(system: dict[str, Any]) -> dict[str, tuple[list[str], list[str]]]:
@@ -215,33 +207,6 @@ def wants_rested(system: dict[str, Any], requirements: dict[str, Any]) -> Broken
         for each in requirements["set_aside"]
         if each.get("for") == "system" and (each.get("word"), each.get("quote")) not in held
     ]
-
-
-def unread(inputs: dict[str, str], held: object, wants: object, sorting: object) -> list[str]:
-    """Name each input given that can't be read as `## In` says."""
-    found = []
-    if "words" in inputs and held is None:
-        found.append("words")
-    unread_wants = "wants" in inputs and (wants is None or sorting is None)
-    read_all = held is not None and wants is not None and sorting is not None
-    if unread_wants or (read_all and checks.behind(held, sorting, STEP)):
-        found.append("wants")
-    if "design" in inputs and not checks.design_ready(Path(inputs["design"])):
-        found.append("design")
-    if "requirements" in inputs and checks.requirements_ready(Path(inputs["requirements"])) is None:
-        found.append("requirements")
-    return found
-
-
-def reading(asks: list[str], inputs: dict[str, str]) -> tuple[Broken, list[dict[str, str]] | None, Any, Any]:
-    """Read the inputs; give what is wrong with them, and the words, the wants and the requirements, none if unread."""
-    said = {line.split(":")[1].strip() for line in asks if line.startswith("Missing:")}
-    held = checks.entries(Path(inputs["words"])) if "words" in inputs else None
-    wants = checks.wants_of(Path(inputs["wants"])) if "wants" in inputs else None
-    sorting = checks.sorting_of(Path(inputs["wants"]).parent / "sorted.json") if "wants" in inputs else None
-    requirements = checks.requirements_ready(Path(inputs["requirements"])) if "requirements" in inputs else None
-    found: Broken = [("inputs-ready", name) for name in unread(inputs, held, wants, sorting) if name not in said]
-    return found, held, wants, requirements
 
 
 def rest_pairs(system: dict[str, Any]) -> list[dict[str, str]]:
@@ -415,9 +380,9 @@ def written(
 def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken:
     """Find each rule the reply breaks: its id, and where."""
     found = reply_form(output, asks) + checks.pick_one(asks)
-    read_found, held, wants, requirements = reading(asks, inputs)
-    found += read_found
-    out = out_of(output, inputs)
+    given = checks.Given(inputs, STEP)
+    found += checks.inputs_ready(asks, given)
+    out = checks.out_of(output, inputs)
     if out is None or any(line.startswith("Missing:") for line in asks):
         return found
     found += checks.open_form(asks, out / "open-system.json", OPEN)
@@ -425,7 +390,7 @@ def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken
         return found
     system = checks.read(out / "system.json")
     found += wrote_lines(output, inputs, system if checks.fits(SYSTEM, system) else None)
-    return found + written(out, inputs, (held, wants, requirements))
+    return found + written(out, inputs, (given.words, given.wants, given.requirements))
 
 
 if __name__ == "__main__":

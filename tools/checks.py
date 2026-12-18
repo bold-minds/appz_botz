@@ -9,18 +9,19 @@ import importlib.util
 import json
 import re
 from functools import cache
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import jsonschema
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
-    from pathlib import Path
     from types import ModuleType
 
 type Broken = list[tuple[str, object]]
 
 KINDS = {"said", "comment", "answer"}  # the kinds of words.json's entries that are sorted
+LINE = re.compile(r"(Wrote|Nothing to change|Page): (\S.*)")  # a reply's line that names a file it wrote, or its page
 QUESTION = re.compile(r"Q(\d+): (.+) Pick: (\S.*)")
 ONE_THING = re.compile(r"\w+://\S*|`[^`]*`")  # an address, or a path in backticks: each names one thing
 TWO = re.compile(r"\bor\b|[^\W\d_]\s*/\s*[^\W\d_]", re.IGNORECASE)  # `or`, or a `/` between words, not in 12/17
@@ -199,3 +200,74 @@ def open_form(asks: list[str], path: Path, schema: Path) -> Broken:
         (each["id"], each["question"], each["pick"]) for each in held["questions"]
     ]
     return [] if right else [("open-form", path)]
+
+
+def written_by(output: list[str]) -> Path | None:
+    """Give the file the reply's first line names, none when the reply names none."""
+    match = LINE.fullmatch(output[0]) if output else None
+    return Path(match[2]) if match and match[1] != "Page" else None
+
+
+def out_of(output: list[str], inputs: dict[str, str]) -> Path | None:
+    """Give the folder the reply's first line names, or `out` when it has none."""
+    path = written_by(output)
+    if path:
+        return path.parent
+    return Path(inputs["out"]) if "out" in inputs else None
+
+
+def system_of(path: Path) -> dict[str, Any] | None:
+    """Read system.json; none when its boxes, arrows and failures aren't lists of objects, or open-system.json is by."""
+    held = read(path)
+    ok = isinstance(held, dict) and all(
+        isinstance(held.get(name, []), list) and all(isinstance(each, dict) for each in held.get(name, []))
+        for name in ("boxes", "arrows", "failures")
+    )
+    ok = ok and isinstance(held.get("boxes"), list) and isinstance(held.get("arrows"), list)
+    return held if ok and not (path.parent / "open-system.json").exists() else None
+
+
+class Given:
+    """The inputs a check was given, read: each is none when it wasn't given or can't be used as `## In` says."""
+
+    def __init__(self, inputs: dict[str, str], step: str) -> None:
+        """Read each input given, for the step whose comments and answers are about the work."""
+        self.inputs = inputs
+        self.step = step
+        self.words = entries(Path(inputs["words"])) if "words" in inputs else None
+        self.wants = wants_of(Path(inputs["wants"])) if "wants" in inputs else None
+        self.sorting = sorting_of(Path(inputs["wants"]).parent / "sorted.json") if "wants" in inputs else None
+        self.requirements = requirements_ready(Path(inputs["requirements"])) if "requirements" in inputs else None
+        self.system = self.system_at(Path(inputs["system"])) if "system" in inputs else None
+
+    @staticmethod
+    def system_at(path: Path) -> dict[str, Any] | None:
+        """Read the technical design `system` names: its system.json. A check given a folder reads it its own way."""
+        return system_of(path)
+
+    def unready(self) -> list[str]:
+        """Name each input given that can't be used as `## In` says."""
+        found = []
+        if "words" in self.inputs and self.words is None:
+            found.append("words")
+        if "wants" in self.inputs and self.wants_behind():
+            found.append("wants")
+        if "design" in self.inputs and not design_ready(Path(self.inputs["design"])):
+            found.append("design")
+        if "requirements" in self.inputs and self.requirements is None:
+            found.append("requirements")
+        if "system" in self.inputs and self.system is None:
+            found.append("system")
+        return found
+
+    def wants_behind(self) -> bool:
+        """Tell whether wants.json can't be used, or its sorting asks something or stops short of the last word."""
+        if self.wants is None or self.sorting is None or self.sorting["asked"]:
+            return True
+        return self.words is not None and behind(self.words, self.sorting, self.step)
+
+
+def inputs_ready(asks: list[str], given: Given) -> Broken:
+    """Find an input given that can't be used as `## In` says, with no `Missing:` line for it."""
+    said = {line.split(":")[1].strip() for line in asks if line.startswith("Missing:")}
+    return [("inputs-ready", name) for name in given.unready() if name not in said]
