@@ -392,8 +392,8 @@
     "a ruled-out term in a requirement's sentence": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"wants": "<root>/wants.json", "out": "<root>/requirements"},
-      "files": {"wants.json": {"wants": [{"word": "W1", "quote": "a list of today's chores"}, {"word": "W2", "quote": "text people at 7 in the evening"}, {"word": "W3", "quote": "it runs at home only"}, {"word": "W4", "quote": "maybe points for the kids later"}], "replaced": [], "ruled_out": [{"terms": ["Chores"]}]}},
-      "breaks": [["no-ruled-out", "A1: Chores"]]
+      "files": {"wants.json": {"wants": [{"word": "W1", "quote": "a list of today's chores"}, {"word": "W2", "quote": "text people at 7 in the evening"}, {"word": "W3", "quote": "it runs at home only"}, {"word": "W4", "quote": "maybe points for the kids later"}], "replaced": [], "ruled_out": [{"terms": ["chores"]}]}},
+      "breaks": [["no-ruled-out", "A1: chores"]]
     },
     "a ruled-out term in an area": {
       "reply": "Wrote: <root>/requirements/requirements.json",
