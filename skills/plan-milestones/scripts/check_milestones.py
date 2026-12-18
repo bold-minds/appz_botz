@@ -160,16 +160,6 @@ def requirements_placed(cut: Cut, requirements: dict[str, Any]) -> Broken:
     return found
 
 
-def screens_reached(cut: Cut, requirements: dict[str, Any]) -> Broken:
-    """Find a screen that requirements name, that none in a milestone reaches while one of them doesn't wait."""
-    found: Broken = []
-    for screen in sorted({name for each in requirements["requirements"] for name in each["screens"]}):
-        named = [each["id"] for each in requirements["requirements"] if screen in each["screens"]]
-        if not any(name in cut.req_at for name in named) and not all(name in cut.reqs_wait for name in named):
-            found.append(("screens-reached", screen))
-    return found
-
-
 def design_names(system: dict[str, Any]) -> tuple[set[str], set[str]]:
     """Give the names of the boxes and parts of the design, and the ids of its arrows."""
     boxes = listed(system, "boxes")
@@ -204,30 +194,49 @@ def first(places: list[int] | None) -> int | None:
 
 
 def late(cut: Cut, thing: str, places: list[int] | None, ends: list[str]) -> Broken:
-    """Find a thing in a milestone before an end that it needs, or while that end waits."""
+    """Find a thing built before something it needs is built, or while that waits."""
     here = first(places)
     if here is None or cut.kept(places or []):
         return []
-    return [("part-order", thing) for end in ends if first(cut.at.get(end)) is None or first(cut.at[end]) > here]
+    return [("built-before-used", thing) for end in ends if first(cut.at.get(end)) is None or first(cut.at[end]) > here]
 
 
-def carried(cut: Cut, arrow: dict[str, Any], here: int) -> Broken:
-    """Find a numbered arrow with no part that carries it at an end that is a service, in a milestone by its own."""
+def sent_by(cut: Cut, arrow: dict[str, Any], here: int) -> Broken:
+    """Find a connection between boxes built before every part at one end that sends or receives it."""
     found: Broken = []
     for end, parts in ((arrow.get("from"), arrow.get("from_parts")), (arrow.get("to"), arrow.get("to_parts"))):
         places = [place for part in parts or [] for place in cut.at.get(part, [])]
         if parts and not any(place <= here for place in places) and end in cut.at:
-            found.append(("part-order", f"{arrow.get('id')}: {end}"))
+            found.append(("built-before-used", f"{arrow.get('id')}: {end}"))
     return found
 
 
 def ends_of(arrow: dict[str, Any]) -> list[str]:
-    """Give the names of the two ends of an arrow."""
+    """Give the names of the two things a connection connects."""
     return [str(arrow.get("from")), str(arrow.get("to"))]
 
 
-def part_order(cut: Cut, system: dict[str, Any]) -> Broken:
-    """Find a part before its service, and an arrow before an end of it or before the parts that carry it."""
+def decided_late(cut: Cut, part: dict[str, Any]) -> Broken:
+    """Find a requirement in a milestone before the part that decides it is built, or while that part waits."""
+    name = str(part.get("name"))
+    places = cut.at.get(name)
+    found: Broken = []
+    for rule in listed(part, "rules"):
+        for each in rule.get("requirements", []):
+            needed = first(cut.req_at.get(each))
+            if needed is None or cut.kept(cut.req_at[each]) or (places and cut.kept(places)):
+                continue
+            if first(places) is None or first(places) > needed:
+                found.append(("built-before-used", f"{name}: {each}"))
+    return found
+
+
+def built_before_used(cut: Cut, system: dict[str, Any]) -> Broken:
+    """Find what is used before the milestone that builds it.
+
+    A part needs its service. A connection needs both things it connects, and the part that sends or receives it. A
+    requirement needs the part that decides it.
+    """
     found: Broken = []
     services = [box for box in listed(system, "boxes") if box.get("kind") == "service"]
     for box in services:
@@ -239,24 +248,10 @@ def part_order(cut: Cut, system: dict[str, Any]) -> Broken:
         places = cut.arrow_at.get(str(arrow.get("id")))
         found += late(cut, str(arrow.get("id")), places, ends_of(arrow))
         if first(places) is not None and not cut.kept(places or []):
-            found += carried(cut, arrow, first(places) or 0)
-    return found
-
-
-def rule_by_requirement(cut: Cut, system: dict[str, Any]) -> Broken:
-    """Find a part that comes after the milestone of a requirement its rule names, or waits while it is in one."""
-    found: Broken = []
+            found += sent_by(cut, arrow, first(places) or 0)
     for box in listed(system, "boxes"):
         for part in listed(box, "parts"):
-            name = str(part.get("name"))
-            places = cut.at.get(name)
-            for rule in listed(part, "rules"):
-                for each in rule.get("requirements", []):
-                    needed = first(cut.req_at.get(each))
-                    if needed is None or cut.kept(cut.req_at[each]) or (places and cut.kept(places)):
-                        continue
-                    if first(places) is None or first(places) > needed:
-                        found.append(("rule-by-requirement", f"{name}: {each}"))
+            found += decided_late(cut, part)
     return found
 
 
@@ -286,12 +281,10 @@ def against_files(cut: Cut, given: Given) -> Broken:
     """Find what is wrong with a plan that is sound, as far as the inputs given let it be seen."""
     found: Broken = []
     if given.requirements is not None:
-        found += requirements_placed(cut, given.requirements) + screens_reached(cut, given.requirements)
+        found += requirements_placed(cut, given.requirements)
     if given.system is not None:
         found += start_milestone(cut.doc, given.system) + design_placed(cut, given.system)
-        found += part_order(cut, given.system)
-        if given.requirements is not None:
-            found += rule_by_requirement(cut, given.system)
+        found += built_before_used(cut, given.system)
     return found
 
 

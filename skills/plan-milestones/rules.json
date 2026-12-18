@@ -1,77 +1,67 @@
 [
   {
     "id": "reply-form",
-    "rule": "the reply is one of three, never mixed: only `Missing:` lines; only `Q<n>:` lines; or `Wrote: <out>/milestones.json` then `Page: <out>/milestones.html`, or `Nothing to change: <out>/milestones.json` then `Page: <out>/milestones.html`, with the `Q<n>:` lines after",
-    "fix": "reply as `## Out` gives one of the three, and take out every other line"
+    "rule": "the reply is one of three kinds, never mixed. It is only `Missing:` lines. Or it is only `Q<n>:` lines. Or it is `Wrote: <out>/milestones.json` or `Nothing to change: <out>/milestones.json`, then `Page: <out>/milestones.html`, then any `Q<n>:` lines",
+    "fix": "reply in one of the three ways `## Out` gives, and take out every other line"
   },
   {
     "id": "inputs-ready",
-    "rule": "each input the reply was given is what `## In` says it holds, or the reply says `Missing:` for it: words.json a list of entries, wants.json sorted through the last of the words it must reach and with nothing in `asked`, requirements.json whose requirements each list their screens, with no open-requirements.json beside it, and `system` a folder with a whole system.json, its boxes' names and its arrows' ends texts and its lists of names and ids lists of texts, no open-*.json, an api-<service>.json for each service a numbered HTTP arrow ends at, and a part that decides each requirement",
-    "fix": "reply `Missing: <input>: <what it must hold>` for the input, and write nothing"
+    "rule": "each input given is ready as `## In` says, or the reply has a `Missing:` line for it. words.json is a list of entries. wants.json is sorted up to the last word it must reach, and asks nothing. requirements.json is whole, with no open questions beside it. The design's folder has a whole system.json, its drawings, an API for each service called over HTTP, and no open questions. Every requirement has a part that decides it",
+    "fix": "reply `Missing: <input>: <what it must hold>` for that input, and write nothing"
   },
   {
     "id": "wrote-lines",
-    "rule": "the first line names `milestones.json` in the folder `out` names, and the `Page:` line last names `milestones.html` beside it",
-    "fix": "name the plan in the folder `out` names, and the page beside it in the `Page:` line"
+    "rule": "the first line names milestones.json in the `out` folder. The `Page:` line names milestones.html beside it",
+    "fix": "name `<out>/milestones.json` first, and `<out>/milestones.html` in the `Page:` line"
   },
   {
     "id": "files-there",
-    "rule": "each file the reply names is there and can be read: the plan as JSON, the page as text",
+    "rule": "each file the reply names is there and can be read. The plan is JSON and the page is text",
     "fix": "write the file, or take its line out"
   },
   {
     "id": "open-form",
-    "rule": "open-milestones.json holds exactly the reply's questions, in the form `## Out` gives, and is not there when the reply has none",
-    "fix": "write open-milestones.json with an `id`, `question`, `pick` and `why` for each question of the reply, or delete it when there is none"
+    "rule": "open-milestones.json holds the reply's questions and no others, in the form its schema gives. When the reply asks nothing, the file isn't there",
+    "fix": "write each of the reply's questions in open-milestones.json with its `id`, `question`, `pick` and `why`, or delete the file when there are none"
   },
   {
     "id": "milestones-form",
-    "rule": "milestones.json fits milestones.schema.json: every milestone but `M0` has at least one requirement and one flow, and `M0` has neither; `waiting` holds its requirements and arrows as `{id, why}` and its parts as `{name, why}`",
-    "fix": "write the plan in the form `## Out` gives, give each milestone but `M0` a requirement and a flow, and give each thing that waits its why"
+    "rule": "milestones.json fits milestones.schema.json. Every milestone but `M0` has at least one requirement and one flow. `M0` has neither. Everything that waits says why",
+    "fix": "write the plan as the schema gives it. Give each milestone but `M0` a requirement and a flow, and give each thing that waits its why"
   },
   {
     "id": "ids-in-order",
-    "rule": "the ids run `M1`, `M2`, … in order, after `M0` when there is one, and no flow's name is there twice",
-    "fix": "number the milestones in order and name each flow once in the file"
+    "rule": "the milestones are numbered `M1`, `M2` and so on, in order, after `M0` when there is one. No two flows have the same name",
+    "fix": "number the milestones in order, and give each flow its own name"
   },
   {
     "id": "start-milestone",
-    "rule": "with `system`, `M0` is there exactly when system.json's `start` holds something, and it adds the services `start` names (its `programs` and its `site`) and nothing else: no requirement, no flow, no arrow",
-    "fix": "write `M0` when `start` holds something and not else, with the services `start` names in its `adds`, and leave a requirement, a flow and an arrow out of it"
+    "rule": "there is an `M0` when system.json's `start` holds something, and only then. It adds the services `start` names and nothing else: no requirement, no flow, no arrow",
+    "fix": "write `M0` only when `start` holds something. Put the services `start` names in its `adds`, and nothing more"
   },
   {
     "id": "requirements-placed",
-    "rule": "with `requirements`, every requirement is in exactly one milestone, or waiting, and every id named is a requirement; each id under `waiting` is a requirement",
-    "fix": "put each requirement in one milestone or under `waiting`, and name only ids that requirements.json has"
-  },
-  {
-    "id": "screens-reached",
-    "rule": "with `requirements`, every screen a requirement names is reached by a requirement that is in a milestone, unless all the requirements that name it wait",
-    "fix": "put a requirement that names the screen in a milestone, or let every requirement that names it wait"
+    "rule": "every requirement is in one milestone, or waits. None is in two. Every id named is a real requirement",
+    "fix": "put each requirement in one milestone or under `waiting`, and name only ids requirements.json has"
   },
   {
     "id": "design-placed",
-    "rule": "with `system`, every box, part and arrow of the technical design is added by exactly one milestone, or waits, and nothing is named that isn't in it: boxes and parts by name as system.json names them, arrows by their id, a number for one between boxes and a letter for one inside a service",
-    "fix": "add each box, part and arrow in one milestone or under `waiting`, name each as system.json does, and take out a name system.json lacks"
+    "rule": "every box, part and arrow of the technical design is added by one milestone, or waits. None is added twice. Nothing is named that the design doesn't have",
+    "fix": "add each box, part and arrow once, or put it under `waiting`. Name each as system.json does, and take out any name it doesn't have"
   },
   {
-    "id": "part-order",
-    "rule": "with `system`, a part comes no earlier than its service, and an arrow comes no earlier than both its ends and, at each end that is a service, one of the parts that carry it",
-    "fix": "move the part to its service's milestone or a later one, and the arrow to where its ends and the parts that carry it are"
-  },
-  {
-    "id": "rule-by-requirement",
-    "rule": "with `requirements` and `system`, the part whose rule names a requirement is there by the milestone that holds that requirement, and doesn't wait while that requirement is in a milestone",
-    "fix": "add the part in the milestone that holds the requirement, or an earlier one"
+    "id": "built-before-used",
+    "rule": "nothing is used before the milestone that builds it. A part needs its service. A connection needs both things it connects, and the part that sends or receives it. A requirement needs the part that decides it",
+    "fix": "move it to the milestone that builds what it needs, or a later one. Or build what it needs earlier"
   },
   {
     "id": "no-ruled-out",
-    "rule": "with `wants`, no term `wants.json` rules out is in the plan, as a whole word or phrase in any case",
-    "fix": "take the term out and say it another way, even to say it is left out"
+    "rule": "the plan never uses a term wants.json rules out, in capitals or not",
+    "fix": "say it another way, even to say it is left out"
   },
   {
     "id": "page-fresh",
-    "rule": "milestones.html is there and no older than the files it is made from: milestones.json beside it, and with inputs `requirements` and the files of `system`",
-    "fix": "make the page again with `make-page` after the last change"
+    "rule": "milestones.html was made after the last change to the files it shows: the plan, the requirements and the technical design",
+    "fix": "make the page again with `make-page`"
   }
 ]
