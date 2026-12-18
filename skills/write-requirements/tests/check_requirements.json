@@ -37,10 +37,13 @@
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json"},
       "files": {"sorted.json": {"through": "W2", "asked": []}}
     },
-    "missing design when open-board.json is there": {
+    "missing design when open-board.json is there, with questions open from before: out isn't held to the reply": {
       "reply": "Missing: design: an answer to Q1, Can a chore repeat?",
-      "inputs": {"design": "<root>/design"},
-      "files": {"design/open-board.json": {"title": "x", "questions": []}}
+      "inputs": {"design": "<root>/design", "out": "<root>/requirements"},
+      "files": {
+        "design/open-board.json": {"title": "x", "questions": []},
+        "requirements/open-requirements.json": {"title": "Chores: the requirements", "questions": [{"id": "Q1", "question": "Can a chore marked done by mistake be put back?", "pick": "Yes", "why": "People would be surprised not to be able to undo it"}]}
+      }
     },
     "missing words when words.json can't be read": {
       "reply": "Missing: words: words.json",
