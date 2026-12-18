@@ -120,7 +120,7 @@ The skill replies in one of these ways, and with nothing else:
    | A comment that changes what the app does | `Missing: requirements: <what they asked for>, W21`. The plan stays as it was |
    | A later step can't build a milestone as it is cut | It is run with that step's lines as `needs`, and cuts again what they ask for and what that forces. When `milestones.json` changed, an approval no longer holds, and the owner approves again |
    | A requirement is gone: `Missing: milestones: the plan without A3, which is gone` in `needs` | It is taken out of its milestone, unless that one is merged |
-   | A `needs` line the plan already meets | `Took: <the milestone that meets it>. Why: <how it meets it>`, and nothing changes |
+   | A `needs` line the plan already meets | `Nothing to change: <out>/milestones.json`, `Page: <out>/milestones.html` and `Took: <the milestone that meets it>. Why: <how it meets it>` |
    | Cut off partway | Typed again, it reads the answers to `open-milestones.json` from `words.json` and goes on |
 
 3. Build only from `wants.json`'s `wants`, the requirements and the technical design.

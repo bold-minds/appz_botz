@@ -17,6 +17,10 @@
       "reply": "Nothing to change: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants/wants.json", "requirements": "<root>/requirements/requirements.json", "system": "<root>/system", "out": "<root>/plan"}
     },
+    "a needs line the plan already meets": {
+      "reply": "Nothing to change: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\nTook: M1. Why: It already adds People, which the texts need\n",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants/wants.json", "requirements": "<root>/requirements/requirements.json", "system": "<root>/system", "out": "<root>/plan"}
+    },
     "a default taken is beside the lines": {
       "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\nTook: Both in milestone 1. Why: Nothing is late without a chore\n"
     },
