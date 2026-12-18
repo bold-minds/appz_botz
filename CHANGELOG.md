@@ -11,3 +11,4 @@
 - `/plan-milestones` splits an app into milestones in order, based on its requirements and technical design. Each milestone leaves an app that installs, starts and does more than before, and the page colours the design's drawings by milestone.
 - `/write-stories` writes the stories for one milestone, based on its requirements, screens, APIs and plan. They are Given, When, Then scenarios with plain names that become the milestone's tests, and they cover every requirement in the milestone and each failure a person can cause.
 - `tools/checks.py` now follows an API's `$ref`s for design-api and write-stories, and reads the technical design's folder for plan-milestones and write-stories.
+- `/design-app` follows every button, link and promise to a drawn screen or email, keeps each want on both the phone and the computer, and draws every screen from one set of sample data. Its check flags swipe, tap or pinch on a computer screen, and a he, she or her on any screen.

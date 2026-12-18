@@ -54,6 +54,7 @@ Each screen has two files: `<out>/screens/<id>-phone.html` at 390 by 844 with a 
 - Nothing else goes in `screens/`.
 - No term that `wants.json` rules out may appear anywhere people can read it: in a screen's name, its description, or the text on it, including placeholders, values, labels and alt text.
 - A computer screen is used with a mouse and keyboard, so nothing people can read on it says swipe, tap or pinch.
+- A screen never guesses a person's pronoun, so nothing people can read on it says he, she, him, her, his or hers.
 
 `make-whiteboard` builds `<out>/whiteboard.json`, and it has to run after the last change to the board, the screens or the owner's answers on the design.
 

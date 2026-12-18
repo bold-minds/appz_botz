@@ -58,5 +58,10 @@
     "id": "no-phone-gestures",
     "rule": "A computer screen is used with a mouse and keyboard, so nothing people can read on it says swipe, tap or pinch",
     "fix": "Give the gesture a button or a key on the computer screen, and say click or name the key instead"
+  },
+  {
+    "id": "no-pronouns",
+    "rule": "A screen never guesses a person's pronoun, so nothing people can read on it says he, she, him, her, his or hers",
+    "fix": "Use the person's name, or they and them"
   }
 ]

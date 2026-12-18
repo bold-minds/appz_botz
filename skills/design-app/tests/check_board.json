@@ -60,6 +60,14 @@
         "design/screens/today-computer.html": "<html><head><style>.swipe{color:red}</style></head><body><p>Click a chore to finish it. Fix the tape on the tapestry.</p></body></html>"
       }
     },
+    "they and them, a name, and words with a pronoun inside them": {
+      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "inputs": {"out": "<root>/design"},
+      "files": {
+        "design/screens/today-phone.html": "<html><head><style>.her{color:red}</style></head><body><p>They finished the other chores. Ask them where the shed key is.</p></body></html>",
+        "design/screens/today-computer.html": "<html><body><p>Hello, hero. Open Alex's list here, then there.</p></body></html>"
+      }
+    },
     "a quote from a comment on this design that came after the last sorted word": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
@@ -406,6 +414,21 @@
       "inputs": {"out": "<root>/design"},
       "files": {"design/screens/people-computer.html": "<html><body><p>Tapped twice? Pinching zooms in. Tapped again.</p><img alt=\"Tap to call\" src=\"data:image/png;base64,AAAA\"></body></html>"},
       "breaks": [["no-phone-gestures", "people-computer.html: tapped"], ["no-phone-gestures", "people-computer.html: pinching"], ["no-phone-gestures", "people-computer.html: tap"]]
+    },
+    "a guessed pronoun on a phone screen": {
+      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "inputs": {"out": "<root>/design"},
+      "files": {"design/screens/today-phone.html": "<html><body><p>Open her list</p></body></html>"},
+      "breaks": [["no-pronouns", "today-phone.html: her"]]
+    },
+    "guessed pronouns on both sides, in a placeholder and at the start of a sentence": {
+      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "inputs": {"out": "<root>/design"},
+      "files": {
+        "design/screens/people-phone.html": "<html><body><input placeholder=\"Send him a note\"><p>Hers is done. She said so.</p></body></html>",
+        "design/screens/today-computer.html": "<html><body><p>He finished his chores.</p></body></html>"
+      },
+      "breaks": [["no-pronouns", "people-phone.html: him"], ["no-pronouns", "people-phone.html: hers"], ["no-pronouns", "people-phone.html: she"], ["no-pronouns", "today-computer.html: he"], ["no-pronouns", "today-computer.html: his"]]
     }
   }
 }

@@ -36,6 +36,7 @@ CSS_LOADS = (  # what a style element or attribute loads: whatever `@import` and
 )
 ADDRESS = re.compile(r"[\s,]*(\S+)")  # the next address in a srcset, which runs up to a space
 GESTURES = re.compile(r"(?<!\w)(swip(?:e|es|ed|ing)|tap(?:s|ped|ping)?|pinch(?:es|ed|ing)?)(?!\w)", re.IGNORECASE)
+PRONOUNS = re.compile(r"(?<!\w)(he|she|him|her|his|hers)(?!\w)", re.IGNORECASE)
 
 
 class Visible(HTMLParser):
@@ -275,6 +276,7 @@ def drawing(
     """Check the screens as far as the given inputs allow. `words` is passed only when it can be read."""
     found = screen_files(design, board) + screens_offline(design, board) + whiteboard_fresh(design, board, words)
     found += from_asked(design, board) + flagged(design, board, "computer", GESTURES, "no-phone-gestures")
+    found += [each for side in SIDES for each in flagged(design, board, side, PRONOUNS, "no-pronouns")]
     if held is not None and wants is not None:
         found += good_pairs(board, held, wants)
     if wants is not None:
