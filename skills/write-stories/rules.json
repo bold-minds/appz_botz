@@ -45,14 +45,9 @@
     "fix": "write the name as what the scenario proves, in plain words, with no id or number that counts scenarios"
   },
   {
-    "id": "requirements-known",
-    "rule": "each requirement a scenario names is a requirement of requirements.json",
-    "fix": "name the requirement the scenario shows, by an id the requirements have"
-  },
-  {
     "id": "requirements-shown",
     "rule": "every requirement of this milestone is shown by a scenario, and a scenario names only requirements of this milestone",
-    "fix": "write the scenario a requirement of the milestone lacks, and take another milestone's requirement out of the scenarios that name it"
+    "fix": "write the scenario a requirement of the milestone lacks, and take out of a scenario each requirement that isn't the milestone's"
   },
   {
     "id": "failures-shown",

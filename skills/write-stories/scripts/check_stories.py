@@ -212,15 +212,6 @@ def moments_differ(doc: dict[str, Any], before: list[dict[str, Any]]) -> Broken:
     ]
 
 
-def requirements_known(doc: dict[str, Any], given: Given) -> Broken:
-    """Find a requirement id a scenario names that requirements.json lacks."""
-    if given.requirements is None:
-        return []
-    known = {each["id"] for each in given.requirements["requirements"]}
-    named = {name for _, each in scenarios_of(doc) for name in each["requirements"]}
-    return [("requirements-known", name) for name in sorted(named - known)]
-
-
 def milestone_of(given: Given, doc: dict[str, Any]) -> dict[str, Any] | None:
     """Give the plan's milestone these stories are for."""
     found = [each for each in listed(given.plan, "milestones") if each["id"] == given.inputs.get("milestone")]
@@ -308,7 +299,7 @@ def against_files(doc: dict[str, Any], given: Given) -> Broken:
         found.append(("stories-form", f"app: {doc['app']}"))
     if "milestone" in given.inputs and doc["milestone"] != given.inputs["milestone"]:
         found.append(("stories-form", f"milestone: {doc['milestone']}"))
-    found += requirements_known(doc, given) + screens_good(doc, given) + rests_good(doc, given)
+    found += screens_good(doc, given) + rests_good(doc, given)
     found += failures_shown(doc, given) if given.plan is not None else []
     found += requirements_shown(doc, given) if given.plan is not None else []
     return found + (no_ruled_out(doc, given.wants) if given.wants is not None else [])
