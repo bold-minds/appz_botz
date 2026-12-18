@@ -57,7 +57,7 @@
 {% for m in milestones %}
 {% set place = m.id[1:] | int %}
 {% call card(m.id ~ ": " ~ m.name, m.id | lower, loop.index0 % 8 + 1) %}
-<p class="tag">Milestone {{ place }} · {{ count(m.requirements | length, "requirement") }}</p>
+<p class="tag">Milestone {{ place }}{% if m.id != "M0" %} · {{ count(m.requirements | length, "requirement") }}{% endif %}</p>
 <p>{{ m.after }}</p>
 {% if m.id == "M0" %}
 {# the start has no requirement, flow or arrow; it starts from the starter, and adds what the repo lacks #}

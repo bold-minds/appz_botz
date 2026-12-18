@@ -74,7 +74,7 @@
     "wants_of": [{"name": "wants", "file": {"wants": [{"word": "W1", "quote": "a list"}], "replaced": [], "ruled_out": [{"terms": ["calendar"]}]}}],
     "sorting_of": [{"name": "a sorting", "file": {"through": "W1", "asked": []}}],
     "requirements_ready": [{"name": "requirements, and nothing open beside them", "file": {"requirements": [{"id": "A1", "screens": ["Today"]}], "set_aside": [{"word": "W1"}]}}],
-    "system_of": [{"name": "a whole system, and nothing open beside it", "file": {"boxes": [{"name": "Chores program", "parts": [{"name": "Chore list", "rules": [{"requirements": ["A1"]}]}]}], "arrows": [{"id": "1", "from_parts": [], "to_parts": ["Chore list"]}], "failures": [], "kept": [{"requirements": ["A2"]}], "start": {"programs": ["chores-program"]}}}]
+    "system_of": [{"name": "a whole system, and nothing open beside it", "file": {"boxes": [{"name": "Chores program", "parts": [{"name": "Chore list", "rules": [{"requirements": ["A1"]}]}]}], "arrows": [{"id": "1", "from": "Phone", "from_parts": [], "to": "Chores program", "to_parts": ["Chore list"]}], "failures": [], "kept": [{"requirements": ["A2"]}], "start": {"programs": ["chores-program"]}}}]
   },
   "refuses": {
     "read": [
@@ -116,7 +116,8 @@
       {"name": "a rule's requirements that aren't texts", "files": {"in": {"boxes": [{"parts": [{"rules": [{"requirements": [["A2"]]}]}]}], "arrows": []}}},
       {"name": "a kept thing's requirements that aren't a list", "files": {"in": {"boxes": [], "arrows": [], "kept": [{"requirements": 3}]}}},
       {"name": "an arrow's parts that aren't texts", "files": {"in": {"boxes": [], "arrows": [{"to_parts": [["Program link"]]}]}}},
-      {"name": "a box whose name isn't text", "files": {"in": {"boxes": [{"name": ["Chores program"], "kind": "service"}], "arrows": []}}},
+      {"name": "a box with no name", "files": {"in": {"boxes": [{"kind": "service"}], "arrows": []}}},
+      {"name": "a box whose name isn't text","files": {"in": {"boxes": [{"name": ["Chores program"], "kind": "service"}], "arrows": []}}},
       {"name": "an arrow whose end isn't text", "files": {"in": {"boxes": [], "arrows": [{"id": "1", "from": "Phone", "to": {"name": "Chores program"}}]}}},
       {"name": "an open-system.json beside it", "files": {"in": {"boxes": [], "arrows": []}, "open-system.json": {"title": "x", "questions": []}}}
     ]

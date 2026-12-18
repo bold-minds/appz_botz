@@ -243,8 +243,8 @@ def names_whole(system: dict[str, Any]) -> bool:
     rules = [rule for box in boxes for part in listed(box, "parts") for rule in listed(part, "rules")]
     named = [each.get("requirements", []) for each in [*rules, *listed(system, "kept")]]
     named += [arrow.get(end, []) for arrow in arrows for end in ("from_parts", "to_parts")]
-    named.append([box.get("name", "") for box in boxes])
-    named.append([arrow.get(end, "") for arrow in arrows for end in ("from", "to")])
+    named.append([box.get("name") for box in boxes])
+    named.append([arrow.get(end) for arrow in arrows for end in ("from", "to")])
     start = system.get("start", {})
     return isinstance(start, dict) and texts(start.get("programs", [])) and all(map(texts, named))
 

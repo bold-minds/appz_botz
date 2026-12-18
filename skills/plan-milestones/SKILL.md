@@ -35,7 +35,7 @@ The skill replies in one of these ways, and with nothing else:
 - `Wrote: <out>/milestones.json`, `Page: <out>/milestones.html`, and a `Took: <what it chose>. Why: <why>` line for each default and for each thing moved because the design changed.
 - When nothing has to change: `Nothing to change: <out>/milestones.json`, the page is still made again, and what is there is checked as always.
 - `Missing: <input>: <what it must hold>`, a line each, and nothing written.
-- `Q<n>: <question> Pick: <pick>`, a line each, alone or under the lines of the first.
+- `Q<n>: <question> Pick: <pick>`, a line each, alone or under the lines of the first two.
 
 The same questions, with why each pick, go in `<out>/open-milestones.json`, in the form `{"title", "questions": [{"id", "question", "pick", "why"}]}`, holding exactly the reply's `Q<n>:` lines, taken away once all are answered, and not there when there are none:
 
@@ -124,44 +124,41 @@ The same questions, with why each pick, go in `<out>/open-milestones.json`, in t
    | A `needs` line the plan already meets | `Nothing to change: <out>/milestones.json`, `Page: <out>/milestones.html` and `Took: <the milestone that meets it>. Why: <how it meets it>` |
    | Cut off partway | Typed again, it reads the answers to `open-milestones.json` from `words.json` and goes on |
 
-3. Build only from `wants.json`'s `wants`, the requirements and the technical design.
-4. Read JSON only. Read nothing out of markdown.
-5. Cut the requirements into milestones.
-6. After each milestone the app installs, starts and can be used, with only the milestones up to it, and people can do something they couldn't before.
-7. Put first what everything else is made or reached through, and a part after the parts it needs.
-8. A part comes in a milestone whose running app uses it by its end, never one where nothing reaches it.
-9. Never a milestone only to test a part first.
-10. What a requirement's own sentence needs comes no later than it. "A chore, with who does it" needs people, so people come in the same milestone or an earlier one.
-11. A requirement sits in the milestone that makes it true everywhere it applies.
-12. A rule that holds everywhere sits where it first applies.
-13. Nothing is listed by habit: no fixed checklist, and no line for something this app doesn't have.
-14. A milestone's name and its `after` are in people's words.
-15. Each milestone says why it is where it is.
-16. What the owner called later never becomes a requirement. The page shows it, and no milestone holds it.
-17. The order and where to cut are never asked. They are picked, and the page says why. Nor is anything the technical design settled.
-18. Ask only a choice other than the order or the cut, that the plan can't be written without and nothing settles. The owner reads the plan and talks it through in the session, when the workflow shows it with `review-page`, until they approve it: a change here touches much else, so each is talked through first.
-19. What they agree to comes back in `notes` as an `answer` whose `about` says all it changes.
-20. Settle every question you ask at once with `/skillz:settle-question`, started together, with a line each for `question=`, what must be chosen and what the work can't do until it is, `work=`, the paths of `wants`, `requirements` and `system`, and of `<out>/milestones.json` when it is there, and `words=`. What it returns:
+3. Read JSON only. Read nothing out of markdown.
+4. Cut the requirements into milestones.
+5. After each milestone the app installs, starts and can be used, with only the milestones up to it, and people can do something they couldn't before.
+6. Put first what everything else is made or reached through, and a part after the parts it needs.
+7. A part comes in a milestone whose running app uses it by its end, never one where nothing reaches it.
+8. Never a milestone only to test a part first.
+9. What a requirement's own sentence needs comes no later than it. "A chore, with who does it" needs people, so people come in the same milestone or an earlier one.
+10. A requirement sits in the milestone that makes it true everywhere it applies.
+11. A rule that holds everywhere sits where it first applies.
+12. Nothing is listed by habit: no fixed checklist, and no line for something this app doesn't have.
+13. A milestone's name and its `after` are in people's words.
+14. Each milestone says why it is where it is.
+15. What the owner called later never becomes a requirement. The page shows it, and no milestone holds it.
+16. The order and where to cut are never asked. They are picked, and the page says why. Nor is anything the technical design settled.
+17. Ask only a choice other than the order or the cut, that the plan can't be written without and nothing settles. The owner reads the plan and talks it through in the session, when the workflow shows it with `review-page`, until they approve it: a change here touches much else, so each is talked through first.
+18. What they agree to comes back in `notes` as an `answer` whose `about` says all it changes.
+19. Settle every question you ask at once with `/skillz:settle-question`, started together, with a line each for `question=`, what must be chosen and what the work can't do until it is, `work=`, the paths of `wants`, `requirements` and `system`, and of `<out>/milestones.json` when it is there, and `words=`. What it returns:
     - `settled`: write the answer in, and write each answer into the plan where its question blocked.
     - `default`: use it, and reply `Took: <the answer>. Why: <the why>`.
     - `question`: ask it, with the pick given.
     - `returned`: add what its `Lacks:` line names, and run it once more. Run a `New question:` it gives once too, when the output depends on it, and none that those give.
     - When it can't run, or returns a question twice, ask the question with a pick of your own.
-21. Revising changes what a comment or a changed design touches, and every other milestone keeps its number, name, requirements and flows, because later steps point to them.
-22. A comment on `M<n>` changes that milestone as its words say; a comment on a part changes that part wherever it is.
-23. A comment that asks rather than says changes nothing and is settled as a question.
-24. Write `<out>/milestones.json` and, while something is asked, `<out>/open-milestones.json`.
-25. Make the page, and name it `Page: <out>/milestones.html`:
+20. Revising changes what a comment or a changed design touches, and every other milestone keeps its number, name, requirements and flows, because later steps point to them.
+21. Write `<out>/milestones.json` and, while something is asked, `<out>/open-milestones.json`.
+22. Make the page, and name it `Page: <out>/milestones.html`:
 
     ```
     make-page ${CLAUDE_SKILL_DIR}/page.html <out>/milestones.json <out>/milestones.html requirements=<requirements> system=<system>/system.json drawings[]=<system>/level-1.svg drawings[]=<system>/level-2-<service>.svg
     ```
 
-    - Give each drawing, Level 1 first, then each service in order.
+    - Give each drawing, Level 1 first, then each service in `system.json`'s order.
     - The page holds the technical design's drawings, as they are, each box and part coloured by the milestone that adds it, with a key.
     - A milestone has the same colour in every drawing and on its card. What waits has no colour.
     - A card for each milestone: what people can do after it, why it comes here, its flows, its requirements in words, and the parts and arrows it adds.
     - `M0`'s card has none of the rows that are always empty for it: it gives the starter's tag, the services it adds, and what `start` says the repo lacks.
     - What is in no milestone and why, and what the owner called later, in their words, from the requirements' `set_aside`.
     - The look and order are those of the plan page kept for every app.
-26. Write the reply to a new file from `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_milestones.py <the file> <input>=<value> ...` as it stands, never through `python`: its first line starts it. Quote each value so the shell takes it as written, with its apostrophes, backticks and `$`. Fix what it prints until it prints `FAILS: 0`. Then reply with what the file holds, word for word, with no code fence around it and nothing else.
+23. Write the reply to a new file from `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_milestones.py <the file> <input>=<value> ...` as it stands, never through `python`: its first line starts it. Quote each value so the shell takes it as written, with its apostrophes, backticks and `$`. Fix what it prints until it prints `FAILS: 0`. Then reply with what the file holds, word for word, with no code fence around it and nothing else.
