@@ -21,11 +21,9 @@ SHARED = importlib.util.spec_from_file_location("checks", HERE.parents[1] / "too
 checks = importlib.util.module_from_spec(SHARED)  # the plugin's shared check code, loaded by its path inside the plugin
 SHARED.loader.exec_module(checks)
 STORIES, OPEN = HERE / "stories.schema.json", HERE / "open-stories.schema.json"
-PLAN = HERE.parent / "plan-milestones" / "milestones.schema.json"
 LINE = checks.LINE
 listed = checks.listed
 KEYWORD = re.compile(r"(given|when|then|and|but)\b", re.IGNORECASE)
-NUMBERED = re.compile(r"\b[A-Z][0-9]+\b|\b[0-9]+-[0-9]+\b|\b(?:part|scenario) [0-9]+\b", re.IGNORECASE)
 
 
 def reply_form(output: list[str], asks: list[str]) -> Broken:
@@ -66,13 +64,6 @@ def first_of(plan: dict[str, Any], milestone: str) -> list[dict[str, Any]]:
             break
         found += [each] if each["requirements"] else []
     return found
-
-
-def plan_at(path: Path) -> dict[str, Any] | None:
-    """Read milestones.json, or return None if it doesn't fit its schema or has an open-milestones.json next to it."""
-    held = checks.read(path)
-    ok = checks.fits(PLAN, held) and not (path.parent / "open-milestones.json").exists()
-    return held if ok else None
 
 
 def objects(held: object) -> bool:
@@ -126,7 +117,7 @@ class Given(checks.Given):
     def __init__(self, inputs: dict[str, str], step: str) -> None:
         """Read everything the base class reads, plus `milestones` and `earlier`."""
         super().__init__(inputs, step)
-        self.plan = plan_at(Path(inputs["milestones"])) if "milestones" in inputs else None
+        self.plan = checks.plan_at(Path(inputs["milestones"])) if "milestones" in inputs else None
         self.earlier = [checks.read(Path(each)) for each in inputs.get("earlier", "").split()]
 
     @staticmethod
@@ -193,7 +184,7 @@ def unique_names(doc: dict[str, Any], before: list[dict[str, Any]]) -> Broken:
 
 def names_plain(doc: dict[str, Any]) -> Broken:
     """Report each scenario name that contains an id or a scenario number."""
-    return [("names-plain", each["name"]) for _, each in scenarios_of(doc) if NUMBERED.search(each["name"])]
+    return [("names-plain", each["name"]) for _, each in scenarios_of(doc) if checks.numbered(each["name"])]
 
 
 def moments_differ(doc: dict[str, Any], before: list[dict[str, Any]]) -> Broken:

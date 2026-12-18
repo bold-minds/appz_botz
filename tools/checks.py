@@ -26,6 +26,11 @@ LINE = re.compile(r"(Wrote|Nothing to change|Page): (\S.*)")  # a reply line giv
 QUESTION = re.compile(r"Q(\d+): (.+) Pick: (\S.*)")
 HTTP = re.compile(r"\bHTTPS?\b", re.IGNORECASE)  # an arrow's `how` that mentions HTTP or HTTPS as a whole word
 METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace")  # the HTTP methods a path can have
+# An id or a count in a name, such as `A4`, `T3`, `01-3`, `part 2` or `scenario 5`. Scenarios and tasks are named in
+# plain words, because later steps and the tests refer to them by name.
+NUMBERED = re.compile(r"\b[A-Z][0-9]+\b|\b[0-9]+-[0-9]+\b|\b(?:part|scenario) [0-9]+\b", re.IGNORECASE)
+# The schema of the plan that plan-milestones writes, which the skills after it read
+PLAN = Path(__file__).resolve().parents[1] / "skills" / "plan-milestones" / "milestones.schema.json"
 
 
 @cache
@@ -190,6 +195,11 @@ def holds(text: str, term: str) -> bool:
     return bool(words) and bool(re.search(rf"(?<!\w){words}(?!\w)", text, flags))
 
 
+def numbered(name: str) -> bool:
+    """Return whether a name contains an id or a count, such as `A4`, `T3`, `01-3`, `part 2` or `scenario 5`."""
+    return bool(NUMBERED.search(name))
+
+
 def entries(path: Path) -> list[dict[str, str]] | None:
     """Read words.json, or return None unless it's a list of entries that each have a string id, kind and words."""
     held = read(path)
@@ -299,6 +309,37 @@ def names_whole(system: dict[str, Any]) -> bool:
     named.append([arrow.get(end) for arrow in arrows for end in ("from", "to")])
     start = system.get("start", {})
     return isinstance(start, dict) and texts(start.get("programs", [])) and all(map(texts, named))
+
+
+def plan_at(path: Path) -> dict[str, Any] | None:
+    """Read milestones.json, or return None if it doesn't fit its schema or has an open-milestones.json next to it."""
+    held = read(path)
+    ok = fits(PLAN, held) and not (path.parent / "open-milestones.json").exists()
+    return held if ok else None
+
+
+def merged_in(folder: Path, items: list[dict[str, Any]], letter: str) -> set[str]:
+    """Return the ids of the merged milestones or tasks among the items.
+
+    An item's id is the letter and a number, such as `M2` or `T2`. It's merged when the `pull.json` in the folder's
+    subfolder for it, such as `m2/` or `t2/`, says `merged`.
+    """
+    found = set()
+    for each in items:
+        number = re.fullmatch(rf"{letter}([0-9]+)", str(each.get("id")))
+        pulled = read(folder / f"{letter.lower()}{number[1]}" / "pull.json") if number else None
+        if "merged" in strings(pulled):
+            found.add(each["id"])
+    return found
+
+
+def design_names(system: dict[str, Any]) -> tuple[set[str], set[str]]:
+    """Return the names of the design's boxes and parts, and the ids of its arrows."""
+    boxes = listed(system, "boxes")
+    names = {str(each.get("name")) for each in boxes}
+    names |= {str(part.get("name")) for box in boxes for part in listed(box, "parts")}
+    ids = {str(each.get("id")) for each in listed(system, "arrows")}
+    return names, ids | {str(each.get("id")) for box in boxes for each in listed(box, "arrows")}
 
 
 def system_of(path: Path) -> dict[str, Any] | None:
