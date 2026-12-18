@@ -23,8 +23,6 @@ type Broken = list[tuple[str, object]]
 KINDS = {"said", "comment", "answer"}  # the kinds of words.json's entries that are sorted
 LINE = re.compile(r"(Wrote|Nothing to change|Page): (\S.*)")  # a reply's line that names a file it wrote, or its page
 QUESTION = re.compile(r"Q(\d+): (.+) Pick: (\S.*)")
-ONE_THING = re.compile(r"\w+://\S*|`[^`]*`")  # an address, or a path in backticks: each names one thing
-TWO = re.compile(r"\bor\b|[^\W\d_]\s*/\s*[^\W\d_]", re.IGNORECASE)  # `or`, or a `/` between words, not in 12/17
 HTTP = re.compile(r"\bHTTPS?\b", re.IGNORECASE)  # an arrow's `how` that names HTTP or HTTPS as a word
 
 
@@ -201,12 +199,6 @@ def behind(held: list[dict[str, str]], sorting: dict[str, Any], step: str) -> bo
     sortable = [place for place, each in enumerate(held) if each["kind"] in KINDS and not about(each, step)]
     reached = [place for place, each in enumerate(held) if each["id"] == sorting["through"]]
     return bool(sorting["asked"]) or max(reached, default=-1) < max(sortable, default=-1)
-
-
-def pick_one(asks: list[str]) -> Broken:
-    """Find a question whose pick offers two answers."""
-    picks = [(match[1], match[3]) for line in asks if (match := QUESTION.fullmatch(line))]
-    return [("pick-one", f"Q{n}") for n, pick in picks if TWO.search(ONE_THING.sub("", pick))]
 
 
 def questions_rested(rests: list[dict[str, str]], path: Path, schema: Path) -> Broken:

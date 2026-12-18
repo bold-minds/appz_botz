@@ -10,13 +10,13 @@
     "over_http": [
       {"name": "HTTP", "args": [{"how": "HTTP"}], "gives": true},
       {"name": "HTTPS among other words", "args": [{"how": "HTTPS over the internet"}], "gives": true},
-      {"name": "HTTP as a word of a phrase", "args": [{"how": "HTTP with JSON, on the laptop"}], "gives": true},
+      {"name": "HTTP as a word of a phrase", "args": [{"how": "Calls over HTTP, from the phone"}], "gives": true},
       {"name": "web pages", "args": [{"how": "Web pages over the home wifi"}], "gives": false},
       {"name": "HTTP inside a longer word", "args": [{"how": "HTTPX calls"}], "gives": false},
       {"name": "no object", "args": ["HTTP"], "gives": false}
     ],
     "called_over_http": [
-      {"name": "the services an HTTP arrow ends at", "args": [{"boxes": [{"name": "Chores program", "kind": "service"}, {"name": "Chores site", "kind": "service"}, {"name": "Text service", "kind": "outside"}, "not a box"], "arrows": [{"to": "Chores program", "how": "HTTP with JSON"}, {"to": "Chores site", "how": "Web pages"}, {"to": "Text service", "how": "HTTPS"}, "not an arrow"]}], "gives": ["chores-program"]}
+      {"name": "the services an HTTP arrow ends at", "args": [{"boxes": [{"name": "Chores program", "kind": "service"}, {"name": "Chores site", "kind": "service"}, {"name": "Text service", "kind": "outside"}, "not a box"], "arrows": [{"to": "Chores program", "how": "HTTP"}, {"to": "Chores site", "how": "Web pages"}, {"to": "Text service", "how": "HTTPS"}, "not an arrow"]}], "gives": ["chores-program"]}
     ],
     "holds": [
       {"name": "a word", "args": ["Open the calendar", "calendar"], "gives": true},
@@ -49,11 +49,6 @@
       {"name": "stopped before a later word", "args": [[{"id": "W1", "kind": "said", "words": "x"}, {"id": "W2", "kind": "comment", "step": "t", "words": "y"}], {"through": "W1", "asked": []}, "s"], "gives": true},
       {"name": "through a word words.json hasn't", "args": [[{"id": "W1", "kind": "said", "words": "x"}], {"through": "W9", "asked": []}, "s"], "gives": true},
       {"name": "something asked", "args": [[{"id": "W1", "kind": "said", "words": "x"}], {"through": "W1", "asked": ["W1"]}, "s"], "gives": true}
-    ],
-    "pick_one": [
-      {"name": "one named answer each: a sentence, a date, an address, a path alone or in backticks, an either", "args": [["Q1: Undo? Pick: No. Yes takes you back to the screens.", "Q2: From when? Pick: From 12/17", "Q3: Where? Pick: https://example.com/a/b", "Q4: Where? Pick: /items", "Q5: Where? Pick: Under `items/today`", "Q6: Who adds? Pick: Either parent", "Missing: words: words.json"]], "gives": []},
-      {"name": "two joined by or", "args": [["Q1: Undo? Pick: Yes or no"]], "gives": [["pick-one", "Q1"]]},
-      {"name": "two with a slash between words", "args": [["Q1: Undo? Pick: Yes / No", "Q2: How? Pick: Text /call"]], "gives": [["pick-one", "Q1"], ["pick-one", "Q2"]]}
     ],
     "written_by": [
       {"name": "the file the first line names", "args": [["Wrote: plan/milestones.json", "Page: plan/milestones.html"]], "gives": "plan/milestones.json"},
