@@ -71,7 +71,7 @@
 {% for flow in m.flows %}{% set _ = flows.append(flow.what) %}{% endfor %}
 {% set arrows = [] %}
 {% for id in m.arrows %}{% set _ = arrows.append(id ~ " (" ~ arrow_of.get(id, id) ~ ")") %}{% endfor %}
-{{ facts_of([["Why here", m.why_here], ["What people do", flows | join("; ")], ["Requirements", wants | join("; ")], ["Parts it adds", m.adds | join(", ") or "None"], ["Arrows it adds", arrows | join("; ") or "None"]]) }}
+{{ facts_of([["Why here", m.why_here], ["What people do", flows | join("; ")], ["Requirements", wants | join(" ")], ["Parts it adds", m.adds | join(", ") or "None"], ["Arrows it adds", arrows | join("; ") or "None"]]) }}
 {% endif %}
 {% endcall %}
 {% endfor %}
