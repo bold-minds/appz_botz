@@ -4,7 +4,7 @@
 # requires-python = "==3.14.*"
 # dependencies = ["jsonschema==4.26.0", "skill-check @ git+https://github.com/bold-minds/skillz_botz@0c926ec54ec7a42676c9a7aed18299c0e35198a2#subdirectory=skill_check"]
 # ///
-"""Check the reply of plan-tasks and the files it writes, as the skill's `## Out` says it."""
+"""Check plan-tasks' reply and the files it writes against the skill's `## Out` section."""
 
 import importlib.util
 import re
@@ -18,19 +18,19 @@ type Broken = list[tuple[str, object]]
 
 HERE = Path(__file__).resolve().parents[1]
 SHARED = importlib.util.spec_from_file_location("checks", HERE.parents[1] / "tools" / "checks.py")
-checks = importlib.util.module_from_spec(SHARED)  # what the plugin's checks share, loaded by its path in the plugin
+checks = importlib.util.module_from_spec(SHARED)  # the code the plugin's checks share, loaded by its path
 SHARED.loader.exec_module(checks)
 TASKS, OPEN = HERE / "tasks.schema.json", HERE / "open-tasks.schema.json"
 LINE = checks.LINE
 listed = checks.listed
 TASK_NUMBER = re.compile(r"T([0-9]+)")
 MOST_LINES = 400
-SHORTEST_WALK = 2  # a journey walks two scenarios, unless the milestone has only one
-NO_KINDS = {"foundation", "scenarios", "piece"}  # the kinds that list no journey and no chaos test
+SHORTEST_WALK = 2  # a journey walks at least two scenarios, unless the milestone has only one
+NO_KINDS = {"foundation", "scenarios", "piece"}  # the kinds of task that have no journeys and no chaos tests
 
 
 def reply_form(output: list[str], asks: list[str]) -> Broken:
-    """Find what is wrong with which of the ways to reply this is."""
+    """Report the reply if it isn't exactly one of the three allowed forms."""
     missing = [line for line in asks if line.startswith("Missing:")]
     if not output:
         right = bool(asks) and len(missing) in {0, len(asks)}
@@ -43,8 +43,8 @@ def reply_form(output: list[str], asks: list[str]) -> Broken:
 
 
 def wrote_lines(output: list[str], inputs: dict[str, str]) -> Broken:
-    """Find tasks that aren't `tasks.json` in `out`, and a page that isn't `tasks.html` beside it."""
-    tasks, page = Path(LINE.fullmatch(output[0])[2]), LINE.fullmatch(output[-1])  # reply_form holds both to LINE
+    """Report tasks that aren't `tasks.json` in `out`, and a page that isn't `tasks.html` next to them."""
+    tasks, page = Path(LINE.fullmatch(output[0])[2]), LINE.fullmatch(output[-1])  # reply_form makes both match LINE
     found: Broken = []
     if tasks.name != "tasks.json":
         found.append(("wrote-lines", output[0]))
@@ -56,7 +56,7 @@ def wrote_lines(output: list[str], inputs: dict[str, str]) -> Broken:
 
 
 def design_names(system: dict[str, Any]) -> set[str]:
-    """Give the names of the boxes and parts of the design."""
+    """Return the names of the design's boxes and parts."""
     boxes = listed(system, "boxes")
     return {str(each.get("name")) for each in boxes} | {
         str(part.get("name")) for box in boxes for part in listed(box, "parts")
@@ -64,16 +64,16 @@ def design_names(system: dict[str, Any]) -> set[str]:
 
 
 def texts_of(held: object, key: str) -> list[str]:
-    """Give the texts a JSON object holds in a list under a key; empty when it holds anything else there."""
+    """Return the strings in the list under a key of a JSON object, or an empty list if there's no list there."""
     each = held.get(key) if isinstance(held, dict) else None
     return [one for one in each if isinstance(one, str)] if isinstance(each, list) else []
 
 
 class Given(checks.Given):
-    """The inputs the check was given, read: the design's folder, the milestones and the milestone's stories."""
+    """The inputs the check was given, read in: the design's folder, the plan and the milestone's stories."""
 
     def __init__(self, inputs: dict[str, str], step: str) -> None:
-        """Read each input given, and the milestone's id."""
+        """Read everything the base class reads, plus the milestone's id, the plan and the stories."""
         super().__init__(inputs, step)
         self.milestone = inputs.get("milestone")
         self.milestones = self.milestones_at(Path(inputs["milestones"])) if "milestones" in inputs else None
@@ -105,7 +105,11 @@ class Given(checks.Given):
         return held if has else None
 
     def stories_at(self, path: Path) -> dict[str, Any] | None:
-        """Read stories.json; none unless its scenarios have names, it is the milestone's, and nothing is open."""
+        """Read stories.json, or return None if it can't be used.
+
+        It can't be used when it has no scenario, a scenario has no name, the stories are another milestone's, or
+        there's an open-stories.json next to it.
+        """
         held = checks.read(path)
         each = [scene for story in listed(held, "stories") for scene in listed(story, "scenarios")]
         whole = bool(each) and all(isinstance(scene.get("name"), str) for scene in each)
@@ -113,17 +117,17 @@ class Given(checks.Given):
         return held if whole and mine and not (path.parent / "open-stories.json").exists() else None
 
     def unready(self) -> list[str]:
-        """Name each input given that can't be used as `## In` says."""
+        """List each input that was given but can't be used the way `## In` says."""
         found = super().unready()
         found += ["milestones"] if "milestones" in self.inputs and self.milestones is None else []
         return found + (["stories"] if "stories" in self.inputs and self.stories is None else [])
 
 
 class Plan:
-    """The tasks as the rules read them: in order, which are merged, and what each waits on."""
+    """The tasks, indexed for the rules: their order, which are merged, and what each one waits on."""
 
     def __init__(self, doc: dict[str, Any], merged: set[str]) -> None:
-        """Index the tasks by id and by place."""
+        """Index the tasks by their ids and by their positions in the list."""
         self.doc = doc
         self.merged = merged
         self.tasks = listed(doc, "tasks")
@@ -132,7 +136,7 @@ class Plan:
         self.place = {each["id"]: place for place, each in enumerate(self.tasks)}
 
     def reaches(self, name: str) -> set[str]:
-        """Give the ids of the tasks a task waits on, directly or through other tasks."""
+        """Return the ids of the tasks a task waits on, directly or through other tasks."""
         seen: set[str] = set()
         todo = [name]
         while todo:
@@ -144,12 +148,12 @@ class Plan:
 
 
 def journeys_of(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Give each journey of these tasks."""
+    """Return every journey of these tasks."""
     return [journey for each in tasks for journey in each["journeys"]]
 
 
 def merged_in(out: Path, doc: dict[str, Any]) -> set[str]:
-    """Give the ids of the tasks merged: `t<k>/pull.json`, beside the tasks, says `merged`."""
+    """Return the ids of the merged tasks: those whose `t<k>/pull.json`, next to the tasks, says `merged`."""
     found = set()
     for each in listed(doc, "tasks"):
         number = TASK_NUMBER.fullmatch(str(each.get("id")))
@@ -160,7 +164,7 @@ def merged_in(out: Path, doc: dict[str, Any]) -> set[str]:
 
 
 def names_of(tasks: list[dict[str, Any]]) -> list[str]:
-    """Give the names of these tasks, their journeys, their chaos tests and their own scenarios."""
+    """Return the names of these tasks, their journeys, their chaos tests and their own scenarios."""
     found = [each["name"] for each in tasks]
     for each in tasks:
         found += [thing["name"] for key in ("journeys", "chaos", "own") for thing in each[key]]
@@ -168,7 +172,7 @@ def names_of(tasks: list[dict[str, Any]]) -> list[str]:
 
 
 def unique_names(plan: Plan) -> Broken:
-    """Find an id used by two tasks, and a name used twice."""
+    """Report an id that two tasks share, and a name that's used twice."""
     ids = [each["id"] for each in plan.tasks]
     names = names_of(plan.tasks)
     found: Broken = [("unique-names", name) for name in sorted({name for name in ids if ids.count(name) > 1})]
@@ -176,12 +180,12 @@ def unique_names(plan: Plan) -> Broken:
 
 
 def names_plain(plan: Plan) -> Broken:
-    """Report each name in a task that isn't merged that contains an id or a count."""
+    """Report each name that contains an id or a count, in the tasks that aren't merged yet."""
     return [("names-plain", name) for name in names_of(plan.live) if checks.numbered(name)]
 
 
 def scenarios_placed(plan: Plan, names: set[str]) -> Broken:
-    """Find a scenario of the stories in no task, or in two that aren't merged, and a name the stories lack."""
+    """Report a scenario in no task or in two unmerged ones, and a scenario name the stories don't have."""
     holders: dict[str, set[str]] = {}
     for each in plan.tasks:
         for name in each["scenarios"]:
@@ -219,12 +223,12 @@ def task_tested(plan: Plan) -> Broken:
 
 
 def size_limit(plan: Plan) -> Broken:
-    """Find a task of more than 400 lines."""
+    """Report each unmerged task that changes more than 400 source lines."""
     return [("size-limit", each["id"]) for each in plan.live if each["lines"] > MOST_LINES]
 
 
 def waits_before(plan: Plan) -> Broken:
-    """Find a task that waits on one that isn't before it, and a task but the first that waits on none."""
+    """Report a task that waits on one that isn't before it, and a task after the first that waits on nothing."""
     found: Broken = []
     for place, each in enumerate(plan.tasks):
         before = all(plan.place.get(name, place) < place for name in each["waits"])
@@ -234,7 +238,7 @@ def waits_before(plan: Plan) -> Broken:
 
 
 def parts_known(plan: Plan, system: dict[str, Any], milestones: dict[str, Any]) -> Broken:
-    """Find a part, listed or mocked, that the design lacks or that a later milestone adds."""
+    """Report a part a task lists or mocks that the design doesn't have, or that a later milestone adds."""
     each = listed(milestones, "milestones")
     here = (
         [one["id"] for one in each].index(plan.doc["milestone"])
@@ -251,7 +255,7 @@ def parts_known(plan: Plan, system: dict[str, Any], milestones: dict[str, Any]) 
 
 
 def foundation_only(plan: Plan) -> Broken:
-    """Find a milestone 0 that isn't one foundation, and a foundation in another milestone."""
+    """Report milestone 0 if its only task isn't a foundation, and any other milestone that has a foundation."""
     kinds = [each["kind"] for each in plan.tasks]
     right = kinds == ["foundation"] if plan.doc["milestone"] == "M0" else "foundation" not in kinds
     return [] if right else [("foundation-only", plan.doc["milestone"])]
@@ -271,12 +275,12 @@ def mock_until(plan: Plan) -> Broken:
 
 
 def inside(small: list[str], big: list[str]) -> bool:
-    """Tell whether a walk is a run of steps of another."""
+    """Return whether one walk appears, step for step and in order, inside another."""
     return any(big[place : place + len(small)] == small for place in range(len(big) - len(small) + 1))
 
 
 def part_of_another(plan: Plan) -> Broken:
-    """Find a journey, of a task not merged, whose walk is part of another journey's."""
+    """Report a journey in an unmerged task whose walk is part of another journey's."""
     every = journeys_of(plan.tasks)
     return [
         ("flows-walked", journey["name"])
@@ -286,7 +290,7 @@ def part_of_another(plan: Plan) -> Broken:
 
 
 def flows_walked(plan: Plan, flows: set[str] | None, names: set[str] | None) -> Broken:
-    """Find a flow with no journey, a journey of another flow or of scenarios the stories lack, and a walk too short."""
+    """Report a flow with no journey, and a journey that's too short or uses a flow or scenario this milestone lacks."""
     found = part_of_another(plan)
     if flows is not None:
         walked = {journey["flow"] for journey in journeys_of(plan.tasks)}
@@ -301,7 +305,7 @@ def flows_walked(plan: Plan, flows: set[str] | None, names: set[str] | None) -> 
 
 
 def failures_walked(plan: Plan, failing: set[str]) -> Broken:
-    """Find a scenario that shows a failure that no journey walks, and a journey that ends on one."""
+    """Report a scenario that shows a failure and that no journey walks, and a journey that ends on such a scenario."""
     walked = {step for journey in journeys_of(plan.tasks) for step in journey["scenarios"]}
     found: Broken = [("failures-walked", name) for name in sorted(failing - walked)]
     for journey in journeys_of(plan.live):
@@ -311,7 +315,7 @@ def failures_walked(plan: Plan, failing: set[str]) -> Broken:
 
 
 def last_places(system: dict[str, Any], milestones: dict[str, Any]) -> dict[str, int]:
-    """Give, for each failure, the place of the last milestone that adds an arrow it can come from."""
+    """Return, for each failure, the position of the last milestone that adds an arrow the failure can come from."""
     place_of = {name: place for place, one in enumerate(listed(milestones, "milestones")) for name in one["arrows"]}
     arrows = [*listed(system, "arrows"), *(arrow for box in listed(system, "boxes") for arrow in listed(box, "arrows"))]
     last: dict[str, int] = {}
@@ -323,7 +327,7 @@ def last_places(system: dict[str, Any], milestones: dict[str, Any]) -> dict[str,
 
 
 def chaos_per_failure(plan: Plan, system: dict[str, Any], milestones: dict[str, Any]) -> Broken:
-    """Find a failure whose last arrow is added here with no chaos test or two, and a chaos test of any other."""
+    """Report a failure whose last arrow this milestone adds without exactly one chaos test, and a test of any other."""
     ids = [one["id"] for one in listed(milestones, "milestones")]
     if plan.doc["milestone"] not in ids:
         return []
@@ -354,7 +358,7 @@ def journeys_last(plan: Plan) -> Broken:
 
 
 def merged_kept(plan: Plan, out: Path) -> Broken:
-    """Find a merged task gone from the list, and one whose name isn't the title of its pull request."""
+    """Report a merged task missing from the list, and one whose name isn't the title of its pull request."""
     found: Broken = []
     for pulled in sorted(out.glob("t[0-9]*/pull.json")):
         number = pulled.parent.name[1:]
@@ -369,9 +373,9 @@ def merged_kept(plan: Plan, out: Path) -> Broken:
 
 
 def page_fresh(out: Path, inputs: dict[str, str]) -> Broken:
-    """Find a file the page is made from that is newer than it: the tasks, and the inputs given.
+    """Report any file the page is made from that's newer than it: the tasks, and the inputs that were given.
 
-    open-tasks.json is none of them: the page doesn't show the questions.
+    open-tasks.json isn't one of them, because the page doesn't show the questions.
     """
     page = out / "tasks.html"
     if not page.is_file():
@@ -383,7 +387,7 @@ def page_fresh(out: Path, inputs: dict[str, str]) -> Broken:
 
 
 def of_stories(plan: Plan, given: Given) -> Broken:
-    """Find what is wrong with the tasks next to the milestone's stories."""
+    """Check the tasks against the milestone's stories, and report what's wrong."""
     if given.stories is None:
         return []
     scenes = [scene for story in listed(given.stories, "stories") for scene in listed(story, "scenarios")]
@@ -393,14 +397,14 @@ def of_stories(plan: Plan, given: Given) -> Broken:
 
 
 def of_design(plan: Plan, given: Given) -> Broken:
-    """Find what is wrong with the tasks next to the technical design and the milestones."""
+    """Check the tasks against the technical design and the plan, and report what's wrong."""
     if given.system is None or given.milestones is None:
         return []
     return parts_known(plan, given.system, given.milestones) + chaos_per_failure(plan, given.system, given.milestones)
 
 
 def against_files(plan: Plan, given: Given) -> Broken:
-    """Find what is wrong with tasks that are sound, as far as the inputs given let it be seen."""
+    """Check tasks that match their schema against whichever inputs were given, and report what's wrong."""
     found = of_stories(plan, given) + of_design(plan, given)
     flows = names = None
     if given.milestones is not None and given.milestone is not None:
@@ -412,14 +416,14 @@ def against_files(plan: Plan, given: Given) -> Broken:
 
 
 def sound(plan: Plan) -> Broken:
-    """Find what is wrong with the tasks as they are, with no input."""
+    """Check the tasks on their own, without any input, and report what's wrong."""
     found = unique_names(plan) + names_plain(plan) + task_tested(plan) + size_limit(plan)
     found += waits_before(plan) + foundation_only(plan) + mock_until(plan) + journeys_last(plan)
     return found
 
 
 def written(output: list[str], inputs: dict[str, str], given: Given) -> Broken:
-    """Find what is wrong with the files the reply names."""
+    """Report what's wrong with the files the reply mentions."""
     path = checks.written_by(output)
     if path is None:
         return []
@@ -435,7 +439,7 @@ def written(output: list[str], inputs: dict[str, str], given: Given) -> Broken:
 
 
 def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken:
-    """Find each rule the reply breaks: its id, and where."""
+    """Return each rule the reply breaks, as its id and where it breaks."""
     found = reply_form(output, asks)
     step = f"plan-tasks-{inputs.get('milestone', '').lower()}"  # comments and answers on the tasks are filed under it
     given = Given(inputs, step)

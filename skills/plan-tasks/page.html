@@ -4,9 +4,7 @@
 {% block body %}
 {% set here = milestones.milestones | selectattr("id", "equalto", milestone) | list | first %}
 
-{#
-  Text in backticks is shown as a quiet name chip; the rest is escaped like everything on the page.
-#}
+{# Text in backticks is shown as a quiet chip, because it's a name. The rest is escaped like everything on the page. #}
 {% macro chips(text) %}{% for piece in text.split("`") %}{% if loop.index0 is odd %}<code class="chip">{{ piece }}</code>{% else %}{{ piece }}{% endif %}{% endfor %}{% endmacro %}
 
 {% macro count(n, word) %}{{ n }} {{ word }}{{ "" if n == 1 else "s" }}{% endmacro %}
@@ -30,11 +28,11 @@
 {{ facts([["Given", sentences(scene.given)], ["When", sentences(scene.when)], ["Then", sentences(scene.then)]]) }}
 {% for rest in scene.get("rests", []) %}
 {% if rest.word is defined %}{{ quote(rest.quote, rest.word) }}
-{% elif rest.default is defined %}<p class="sub">A default: {{ rest.default }}. {{ rest.why }}</p>
+{% elif rest.default is defined %}<p class="sub">A default the skill took: {{ rest.default }}. {{ rest.why }}</p>
 {% endif %}
 {% endfor %}
 {% else %}
-<p class="sub">Not in the stories.</p>
+<p class="sub">This scenario isn't in the stories.</p>
 {% endif %}
 {% endmacro %}
 
@@ -89,7 +87,7 @@ h4 { margin: 18px 0 6px; font-size: 16px }
 {% for test in task.chaos %}
 {% set failure = failures.get(test.failure) %}
 <h4>{{ test.name }}</h4>
-{{ facts([["What breaks", failure.when if failure else test.failure], ["What people then see", failure.then if failure else ""]]) }}
+{{ facts([["What breaks", failure.when if failure else test.failure], ["What people see then", failure.then if failure else ""]]) }}
 {% endfor %}
 {% endif %}
 {% endcall %}
