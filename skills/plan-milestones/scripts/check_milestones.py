@@ -67,13 +67,7 @@ class Given(checks.Given):
     @staticmethod
     def system_at(path: Path) -> dict[str, Any] | None:
         """Read the folder's system.json; none unless it is whole, with no open question, its APIs and drawings."""
-        held = checks.system_of(path / "system.json")
-        if held is None or any(path.glob("open-*.json")):
-            return None
-        services = [checks.slug(box["name"]) for box in listed(held, "boxes") if box.get("kind") == "service"]
-        needed = [path / f"api-{name}.json" for name in checks.called_over_http(held)]
-        needed += [path / "level-1.svg", *(path / f"level-2-{name}.svg" for name in services)]
-        return held if all(each.is_file() for each in needed) else None
+        return checks.system_folder(path, drawings=True)
 
     def unready(self) -> list[str]:
         """Name each input given that can't be used as `## In` says, and the design when a requirement has no home."""
