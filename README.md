@@ -29,6 +29,10 @@ claude --plugin-dir <skillz> --plugin-dir <appz>
 
 `/appz:design-api words=words.json wants=wants.json design=design requirements=requirements/requirements.json system=system/system.json service=chores-program notes= needs= out=system` writes the API of one service that others call over HTTP, as OpenAPI 3.1 in `system/api-<service>.json`: what can be asked of it, each answer and each failure with what the person sees, every body with an example, from the technical design, the requirements and the screens. It makes the technical design's page again with every API on it, and never changes the design itself. It is run on its own, once for each service a numbered HTTP arrow ends at.
 
+## plan-milestones
+
+`/appz:plan-milestones words=words.json wants=wants.json requirements=requirements/requirements.json system=system notes= needs= out=plan` cuts the app into milestones in order, once its technical design is approved, each leaving an app that installs, starts and does more than before. It writes `plan/milestones.json`: each milestone's requirements, what people do in it, and the boxes, parts and arrows of the technical design it adds, with milestone 0 for the start when the design has one. It makes the page, `plan/milestones.html`, with skillz's `make-page`: the technical design's drawings coloured by milestone, and a card for each. The order and where to cut are picked, never asked; the owner talks the plan through in the session until they approve it.
+
 The checks share `tools/checks.py`: reading the files they are given, and the rules every skill holds the same way. Each loads it by its path in the plugin.
 
 ## Checks
