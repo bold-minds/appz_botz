@@ -8,6 +8,8 @@
 {% for failure in failures %}{% set _ = failed.update({failure.id: failure}) %}{% endfor %}
 {% set needed = {} %}
 {% for requirement in requirements.requirements %}{% set _ = needed.update({requirement.id: requirement.text}) %}{% endfor %}
+{% set asked = {} %}
+{% if questions is defined %}{% for question in questions.questions %}{% set _ = asked.update({question.id: question}) %}{% endfor %}{% endif %}
 {% set colours = {} %}
 {% for service in services %}{% set _ = colours.update({service.name: [service.name]}) %}{% endfor %}
 
@@ -15,15 +17,14 @@
 {% for rest in rests %}
 {% if rest.word is defined %}{{ quote(rest.quote, rest.word) }}
 {% elif rest.requirement is defined %}<p>Requirement {{ rest.requirement }}: {{ needed[rest.requirement] }}</p>
+{% elif rest.stack is defined %}<p>Every app's stack.</p>
 {% elif rest.default is defined %}<p>Nobody said, and it is easy to change: {{ rest.default }}</p>
-{% else %}<p>Waiting on the answer to {{ rest.question }}.</p>
+{% else %}<p>Waiting on your answer to {{ rest.question }}: {{ asked[rest.question].question }} The pick: {{ asked[rest.question].pick }}</p>
 {% endif %}
 {% endfor %}
 {% endmacro %}
 
-<h2>Level 1: what runs where, and what crosses between</h2>
-{{ drawing(drawings[0], app ~ ", level 1", colours, "Service") }}
-{% call card("What crosses", "arrows") %}
+{% macro crossing(arrows) %}
 {% set rows = [] %}
 {% for arrow in arrows %}
 {% set fails = [] %}
@@ -31,6 +32,12 @@
 {% set _ = rows.append([arrow.id, arrow.from, arrow.to, arrow.how, arrow.what, fails | join("; ")]) %}
 {% endfor %}
 {{ table(["Arrow", "From", "To", "How it crosses", "What crosses", "When it fails"], rows) }}
+{% endmacro %}
+
+<h2>Level 1: what runs where, and what crosses between</h2>
+{{ drawing(drawings[0], app ~ ", level 1", colours, "Service") }}
+{% call card("What crosses", "arrows") %}
+{{ crossing(arrows) }}
 {% endcall %}
 {% call card("The boxes", "boxes") %}
 {% set rows = [] %}
@@ -44,18 +51,7 @@
 {% for other in services %}{% set _ = inside.update({other.name: (service.parts | map(attribute="name") | list) if other.name == service.name else []}) %}{% endfor %}
 {{ drawing(drawings[loop.index], service.name, inside, "Service") }}
 {% call card("What crosses", "arrows-" ~ loop.index) %}
-{% set rows = [] %}
-{% for arrow in service.arrows %}
-{% set fails = [] %}
-{% for id in arrow.failures %}{% set _ = fails.append(failed[id].when ~ ": " ~ failed[id].then) %}{% endfor %}
-{% set _ = rows.append([arrow.id, arrow.from, arrow.to, arrow.how, arrow.what, fails | join("; ")]) %}
-{% endfor %}
-{% for arrow in arrows if service.name in [arrow.from, arrow.to] %}
-{% set fails = [] %}
-{% for id in arrow.failures %}{% set _ = fails.append(failed[id].when ~ ": " ~ failed[id].then) %}{% endfor %}
-{% set _ = rows.append([arrow.id, arrow.from, arrow.to, arrow.how, arrow.what, fails | join("; ")]) %}
-{% endfor %}
-{{ table(["Arrow", "From", "To", "How it crosses", "What crosses", "When it fails"], rows) }}
+{{ crossing(service.arrows + (arrows | selectattr("from", "equalto", service.name) | list) + (arrows | selectattr("to", "equalto", service.name) | list)) }}
 {% endcall %}
 {% for part in service.parts %}
 {% call card(part.name, "part-" ~ loop.index ~ "-" ~ service.name | lower | replace(" ", "-"), 1) %}
@@ -69,13 +65,6 @@
 {% for thing in kept if thing.part == part.name %}{% set _ = keeps.append(thing.what ~ " (" ~ thing.fields | join(", ") ~ ")") %}{% endfor %}
 {{ facts([["Its job", part.job], ["What it offers", part.offers], ["What it keeps", keeps | join("; ") or "Nothing"]]) }}
 {{ table(["Its rules", "What each is for"], rules) }}
-{% if apis is defined %}
-{% for api in apis if api.service is defined and api.service == service.name and api.endpoints is defined %}
-{% set endpoints = [] %}
-{% for endpoint in api.endpoints %}{% set _ = endpoints.append([endpoint.name if endpoint.name is defined else endpoint]) %}{% endfor %}
-{{ table(["Its endpoints"], endpoints) }}
-{% endfor %}
-{% endif %}
 {% endcall %}
 {% endfor %}
 {% endfor %}
