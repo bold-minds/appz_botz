@@ -241,18 +241,28 @@ def parameters(doc: dict[str, Any], path: str, op: dict[str, Any]) -> list[dict[
     return [resolve(doc, each) for each in [*doc["paths"][path].get("parameters", []), *op.get("parameters", [])]]
 
 
-def bodies(op: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+def responses(doc: dict[str, Any], op: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Give an operation's responses by status, each a `$ref` to `#/components/responses/...` followed."""
+    return {status: resolve(doc, each) for status, each in op.get("responses", {}).items()}
+
+
+def bodies(doc: dict[str, Any], op: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
     """List each body an operation takes or answers with: where it is, and its media type object."""
-    found = [("request", media) for media in op.get("requestBody", {}).get("content", {}).values()]
-    for status, response in op.get("responses", {}).items():
+    found = [("request", media) for media in resolve(doc, op.get("requestBody")).get("content", {}).values()]
+    for status, response in responses(doc, op).items():
         found += [(status, media) for media in response.get("content", {}).values()]
     return found
 
 
-def examples_of(media: dict[str, Any]) -> list[tuple[str, Any]]:
+def named_examples(doc: dict[str, Any], media: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Give a media type object's named examples, each a `$ref` to `#/components/examples/...` followed."""
+    return {name: resolve(doc, each) for name, each in media.get("examples", {}).items()}
+
+
+def examples_of(doc: dict[str, Any], media: dict[str, Any]) -> list[tuple[str, Any]]:
     """List the examples of a media type object: the name of each, and its value."""
     found: list[tuple[str, Any]] = [("example", media["example"])] if "example" in media else []
-    return found + [(name, each.get("value")) for name, each in media.get("examples", {}).items()]
+    return found + [(name, each.get("value")) for name, each in named_examples(doc, media).items()]
 
 
 def all_schemas(doc: dict[str, Any]) -> list[dict[str, Any]]:
@@ -260,7 +270,7 @@ def all_schemas(doc: dict[str, Any]) -> list[dict[str, Any]]:
     roots = list(doc.get("components", {}).get("schemas", {}).values())
     for path, _, op in operations(doc):
         roots += [each.get("schema") for each in parameters(doc, path, op)]
-        roots += [media.get("schema") for _, media in bodies(op)]
+        roots += [media.get("schema") for _, media in bodies(doc, op)]
     return [found for root in roots for found in subschemas(root)]
 
 
@@ -269,9 +279,9 @@ def success_of(op: dict[str, Any]) -> list[str]:
     return [status for status in op.get("responses", {}) if status.startswith("2")]
 
 
-def failures_of(op: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+def failures_of(doc: dict[str, Any], op: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
     """List each answer of an operation that isn't a success: its status and its response."""
-    return [(status, each) for status, each in op.get("responses", {}).items() if not status.startswith("2")]
+    return [(status, each) for status, each in responses(doc, op).items() if not status.startswith("2")]
 
 
 def reply_form(output: list[str], asks: list[str]) -> Broken:
@@ -447,8 +457,8 @@ def failure_ids(doc: dict[str, Any]) -> list[str]:
     return [
         each["x-failure"]
         for _, _, op in operations(doc)
-        for _, media in bodies(op)
-        for each in media.get("examples", {}).values()
+        for _, media in bodies(doc, op)
+        for each in named_examples(doc, media).values()
         if "x-failure" in each
     ]
 
@@ -563,11 +573,11 @@ def methods_fit(doc: dict[str, Any]) -> Broken:
     return found
 
 
-def failure_status(path: str, method: str, op: dict[str, Any], status: str) -> bool:
+def failure_status(doc: dict[str, Any], path: str, method: str, op: dict[str, Any], status: str) -> bool:
     """Tell whether a failure's status is 400 or above, and 404, 409 and 422 are only where they apply."""
     if not (status.isdigit() and len(status) == 3 and int(status) >= 400):  # ruff: ignore[magic-value-comparison]
         return False
-    sent = bool(op.get("requestBody")) or any(each.get("in") == "query" for each in op.get("parameters", []))
+    sent = bool(op.get("requestBody")) or any(each.get("in") == "query" for each in parameters(doc, path, op))
     return {
         "404": any(is_id(part) for part in segments(path)),
         "409": method not in {"get", "head"},
@@ -583,13 +593,13 @@ def statuses_fit(doc: dict[str, Any]) -> Broken:
         if success_of(op) != [SUCCESS[method]]:
             found.append(("statuses-fit", f"{label}: {success_of(op)}"))
         else:
-            has_body = "content" in op["responses"][SUCCESS[method]]
+            has_body = "content" in responses(doc, op)[SUCCESS[method]]
             if has_body == (SUCCESS[method] == "204") and method != "head":
                 found.append(("statuses-fit", f"{label}: {SUCCESS[method]} body"))
         found += [
             ("statuses-fit", f"{label}: {status}")
-            for status, _ in failures_of(op)
-            if not failure_status(path, method, op, status)
+            for status, _ in failures_of(doc, op)
+            if not failure_status(doc, path, method, op, status)
         ]
     return found
 
@@ -613,12 +623,12 @@ def error_shape(doc: dict[str, Any]) -> Broken:
     statuses: dict[str, set[str]] = {}
     for path, method, op in operations(doc):
         label = f"{method.upper()} {path}"
-        for status, response in failures_of(op):
+        for status, response in failures_of(doc, op):
             media = response.get("content", {}).get("application/json", {})
             if media.get("schema") != {"$ref": "#/components/schemas/Error"} or "examples" not in media:
                 found.append(("error-shape", f"{label} {status}"))
                 continue
-            for name, each in media["examples"].items():
+            for name, each in named_examples(doc, media).items():
                 found += error_example(label, status, name, each)
                 statuses.setdefault(name, set()).add(status)
     return found + [
@@ -642,8 +652,8 @@ def examples_fit(doc: dict[str, Any]) -> Broken:
         if (each.get("type") == "object" or "properties" in each) and each.get("additionalProperties") is not False
     ]
     for path, method, op in operations(doc):
-        for where, media in bodies(op):
-            held = examples_of(media)
+        for where, media in bodies(doc, op):
+            held = examples_of(doc, media)
             if not held:
                 found.append(("examples-fit", f"{method.upper()} {path} {where}: no example"))
             found += [
@@ -659,8 +669,8 @@ def names_of(doc: dict[str, Any]) -> list[str]:
     found = [key for each in all_schemas(doc) for key in each.get("properties", {})]
     for path, _, op in operations(doc):
         found += [each.get("name", "") for each in parameters(doc, path, op)] + [op["operationId"]]
-        for _, media in bodies(op):
-            found += [key for _, value in examples_of(media) for key in keys_of(value)]
+        for _, media in bodies(doc, op):
+            found += [key for _, value in examples_of(doc, media) for key in keys_of(value)]
             found += list(media.get("examples", {}))
     return found + re.findall(r"\{([^}]*)\}", " ".join(doc["paths"]))
 
