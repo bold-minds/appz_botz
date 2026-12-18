@@ -26,9 +26,7 @@ LINE = checks.LINE
 listed = checks.listed
 METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace")  # the operations a path item may hold
 KEYWORD = re.compile(r"(given|when|then|and|but)\b", re.IGNORECASE)
-NUMBERED = re.compile(
-    r"\b[A-Z][0-9]+\b|\b[0-9]+-[0-9]+\b|\b[0-9]+ of [0-9]+\b|\b(?:part|scenario) [0-9]+\b", re.IGNORECASE
-)
+NUMBERED = re.compile(r"\b[A-Z][0-9]+\b|\b[0-9]+-[0-9]+\b|\b(?:part|scenario) [0-9]+\b", re.IGNORECASE)
 
 
 def reply_form(output: list[str], asks: list[str]) -> Broken:
