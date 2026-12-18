@@ -52,7 +52,7 @@
   {
     "id": "size-limit",
     "rule": "No task changes more than 400 source lines",
-    "fix": "Cut the task again, so that each part is under 400 source lines"
+    "fix": "Cut the task again, so that each new task changes 400 source lines at most"
   },
   {
     "id": "waits-before",

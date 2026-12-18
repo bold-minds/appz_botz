@@ -296,7 +296,11 @@ def last_places(system: dict[str, Any], milestones: dict[str, Any]) -> dict[str,
 
 
 def chaos_per_failure(plan: Plan, system: dict[str, Any], milestones: dict[str, Any]) -> Broken:
-    """Report a failure whose last arrow this milestone adds without exactly one chaos test, and a test of any other."""
+    """Report each failure that doesn't have the number of chaos tests it should.
+
+    A failure whose last arrow is added in this milestone should have exactly one chaos test, and no task that isn't
+    merged yet should have a chaos test for any other failure.
+    """
     ids = [one["id"] for one in listed(milestones, "milestones")]
     if plan.doc["milestone"] not in ids:
         return []

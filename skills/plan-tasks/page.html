@@ -9,8 +9,19 @@
 
 {% macro count(n, word) %}{{ n }} {{ word }}{{ "" if n == 1 else "s" }}{% endmacro %}
 
-{# A scenario's steps as sentences: each starts with a capital letter and ends with a full stop. #}
-{% macro sentences(steps) %}{% for step in steps %}{{ step[:1] | upper }}{{ step[1:] }}{{ "" if step.endswith((".", "!", "?")) else "." }}{{ " " if not loop.last }}{% endfor %}{% endmacro %}
+{# A scenario's steps as sentences: each starts with a capital letter and ends with a full stop, with its names as chips. #}
+{% macro sentences(steps) %}{% for step in steps %}{{ chips((step[:1] | upper) ~ step[1:] ~ ("" if step.endswith((".", "!", "?")) else ".")) }}{{ " " if not loop.last }}{% endfor %}{% endmacro %}
+
+{# What asked for a change: the owner's words, a requirement that's gone, a screen as it's drawn now, or the checks. #}
+{% macro asked(each) %}
+{% set heard = words | selectattr("id", "equalto", each) | list %}
+{% if heard %}{{ quote(heard[0].words, each) }}
+{% elif each == "checks" %}<p>Red checks or a conflict on the milestone.</p>
+{% elif "@" in each %}<p>The {{ chips("`" ~ each.partition("@")[0] ~ "`") }} screen, as it's drawn now.</p>
+{% elif each.startswith("A") %}<p>Requirement {{ chips("`" ~ each ~ "`") }}, which is gone.</p>
+{% else %}<p>The owner's words {{ chips("`" ~ each ~ "`") }}.</p>
+{% endif %}
+{% endmacro %}
 
 {# Each scenario in the stories, by its name. Milestone 0 has no stories, so its page is made without them. #}
 {% set said = {} %}
@@ -28,7 +39,7 @@
 {{ facts([["Given", sentences(scene.given)], ["When", sentences(scene.when)], ["Then", sentences(scene.then)]]) }}
 {% for rest in scene.get("rests", []) %}
 {% if rest.word is defined %}{{ quote(rest.quote, rest.word) }}
-{% elif rest.default is defined %}<p class="sub">A default the skill took: {{ rest.default }}. {{ rest.why }}</p>
+{% elif rest.default is defined %}<p class="sub">A default the skill took: {{ chips(rest.default) }}. {{ chips(rest.why) }}</p>
 {% endif %}
 {% endfor %}
 {% else %}
@@ -65,14 +76,12 @@ h4 { margin: 18px 0 6px; font-size: 16px }
 {% for own in task.own %}{{ scenario(own, own.name) }}{% endfor %}
 {% set waited = [] %}
 {% for each in task.waits %}{% set _ = waited.append(ids.get(each, each)) %}{% endfor %}
-{% set rows = [["Parts it touches", task.parts | join(", ") or "None"], ["Waits on", waited | join(", ") or "nothing"]] %}
+{% set rows = [["Parts it touches", task.parts | join(", ") or "None"], ["Waits on", waited | join(", ") or "None"]] %}
 {% for fake in task.fakes %}{% set _ = rows.append(["Mocks " ~ fake.part, "until " ~ ids.get(fake.until, fake.until)]) %}{% endfor %}
 {{ facts(rows) }}
 {% if task.kind == "change" %}
-{% for each in task["for"] %}
-{% set heard = words | selectattr("id", "equalto", each) | list %}
-{% if heard %}{{ quote(heard[0].words, each) }}{% elif each == "checks" %}<p class="sub">Red checks or a conflict on the milestone.</p>{% else %}<p class="sub">{{ each }}</p>{% endif %}
-{% endfor %}
+<h3>What asked for it</h3>
+{% for each in task["for"] %}{{ asked(each) }}{% endfor %}
 {% endif %}
 {% if task.journeys %}
 <h3>Journeys</h3>

@@ -124,5 +124,5 @@ For example, part of Chores' first milestone: "Add a chore" builds the Add a cho
     make-page ${CLAUDE_SKILL_DIR}/page.html <out>/tasks.json <out>/tasks.html stories=<stories> milestones=<milestones> system=<system>/system.json words=<words>
     ```
 
-17. The owner comments on the page or approves it when the workflow shows it to them. The approval is for the step `plan-tasks-m1`, where `m1` is the milestone's id in lower case. It covers `<stories>`, if there are any, and then `<out>/tasks.json`, because the page shows both.
+17. The owner comments on the page or approves it when the workflow shows it to them. The approval is for the step `plan-tasks-m1`, where `m1` is the milestone's id in lower case. It covers `<stories>`, if there are any, and then `<out>/tasks.json`, because the page shows both. The workflow shows the page and records the approval. This skill never does.
 18. Write the reply to a new file made with `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_tasks.py <the file> <input>=<value> ...` directly, not through `python`, because its first line tells the shell how to run it. Quote each value so the shell passes it through unchanged, including apostrophes, backticks and `$`. Fix whatever it reports until it prints `FAILS: 0`. Then reply with the file's contents, word for word, with no code fence and nothing else.
