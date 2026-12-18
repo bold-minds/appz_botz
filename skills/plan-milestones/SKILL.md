@@ -37,46 +37,9 @@ The skill replies in one of these ways, and with nothing else:
 - `Missing: <input>: <what it must hold>`, a line each, and nothing written.
 - `Q<n>: <question> Pick: <pick>`, a line each, alone or under the lines of the first two.
 
-The same questions, with why each pick, go in `<out>/open-milestones.json`, in the form `{"title", "questions": [{"id", "question", "pick", "why"}]}`, holding exactly the reply's `Q<n>:` lines, taken away once all are answered, and not there when there are none:
+The same questions, with why each pick, go in `<out>/open-milestones.json`, which fits `${CLAUDE_SKILL_DIR}/open-milestones.schema.json`. It holds exactly the reply's `Q<n>:` lines, is taken away once all are answered, and isn't there when there are none.
 
-```json
-{"title": "Chores: the milestones", "questions": [
-  {"id": "Q1", "question": "Texts need chores to be late with. Put both in milestone 1?", "pick": "Yes", "why": "Nothing else is late without a chore"}]}
-```
-
-`<out>/milestones.json`:
-
-```json
-{
-  "app": "Chores",
-  "milestones": [
-    {"id": "M0", "name": "The start",
-     "after": "The app installs, starts and its checks run, with nothing in it yet",
-     "why_here": "Everything after it is built on this",
-     "requirements": [], "flows": [],
-     "adds": ["Chores site", "Chores program"], "arrows": []},
-    {"id": "M1", "name": "Today's chores on one page",
-     "after": "Everyone in the house can see today's chores, add one, and mark one done or not done",
-     "why_here": "Every other piece shows or uses a chore",
-     "requirements": ["A1", "A2", "A3", "A4", "A7"],
-     "flows": [{"name": "add-and-finish", "what": "Someone adds a chore, sees it on today's page and marks it done"}],
-     "adds": ["Pages", "Chore list", "People", "Chores file"], "arrows": ["1", "2"]},
-    {"id": "M2", "name": "A text at 7",
-     "after": "Whoever is late gets a text at 7 in the evening",
-     "why_here": "It needs chores to be late with, and numbers to text",
-     "requirements": ["A6"],
-     "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text at 7"}],
-     "adds": ["Evening texts", "Text service"], "arrows": ["3", "a", "b"]},
-    {"id": "M3", "name": "Chores that repeat",
-     "after": "A chore can come back every week by itself",
-     "why_here": "The page is useful without it",
-     "requirements": ["A5"],
-     "flows": [{"name": "weekly-chore", "what": "Someone adds a weekly chore and finds it there again next week"}],
-     "adds": [], "arrows": []}
-  ],
-  "waiting": {"requirements": [], "parts": [], "arrows": []}
-}
-```
+`<out>/milestones.json` fits `${CLAUDE_SKILL_DIR}/milestones.schema.json`: the app's name, its milestones in order, and what waits. Each milestone has its id, its name, what people can do after it, why it is where it is, its requirements by id, its flows, and what it adds.
 
 - `id`: `M1`, `M2`, … in order, after `M0`, the start, when there is one.
 - `M0` is there exactly when `system.json`'s `start` holds something.
