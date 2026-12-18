@@ -59,7 +59,7 @@ The same questions go in `<out>/open-system.json`, each with why it was picked. 
 - `rests`: what a choice stands on. It can be the owner's words, as a word and its exact quote. Or a requirement, by its id. Or the stack every app has. Or a default, with why, when nobody said and it is easy to change. Or a question, by its id, while it is open.
 - A quote is one of `wants.json`'s wants, or comes from a comment or answer on the technical design. It is never one `wants.json` lists as replaced.
 - Our own code rests on a requirement, a question's pick or the owner's words, and says why no library or framework feature fits. A default alone isn't enough.
-- `start`: what the repo needs before any feature, read from `repo`. `starter` is the newest tag of bold-minds/starter. `repo` is `new` when it has no code yet, else `existing`. `programs` and `site` are the services made from the starter's, each by its folder name, and none the repo has already. `lacks` lists what an existing repo is missing of the start, such as its checks on GitHub.
+- `start`: what the repo needs before any feature, read from `repo`. `starter` is the newest tag of bold-minds/starter. `repo` is `new` when it has no code yet, else `existing`. The starter has a program and a site. `programs` and `site` name the services made from them, each by its folder name. A service the repo already has isn't named. `lacks` lists what an existing repo is missing of the start, such as its checks on GitHub.
 - A service's folder name is its name in lower case, with one hyphen for each run of other characters: `Chores program` is `chores-program`.
 - When an existing repo has all of the start, `start` is empty, and the plan has no milestone 0.
 - Ids and names stay the same when the design is revised.
@@ -110,7 +110,7 @@ The drawings are SVG, drawn by hand:
 12. A service has an API only when a numbered arrow whose `how` names HTTP or HTTPS ends at it. The part that arrow comes into answers it, and its `offers` says in plain words what the API offers. The endpoints are design-api's. A site people open has no API.
 13. Give each pair of parts that talk one lettered arrow, with the calls or events that cross and what happens when it fails. In `from_parts` and `to_parts`, name the part where each numbered arrow starts or ends.
 14. For each thing kept, give its fields, the one part that keeps it, and the requirements that need it.
-15. Put nothing in out of habit. There is no list of concerns to fill in. A thing is there because a requirement or the design needs it.
+15. Add nothing out of habit. There is no list of concerns to fill in. A thing is there because a requirement or the design needs it.
 16. For each job the app needs done, use the framework's own feature first. Next, the widely used, maintained library. Last, our own code, and only when a requirement, a question's pick or the owner's words ask for it.
 17. `runs` has a line for each way people get, open or update the app that a requirement needs.
 18. Never assume where it runs, whether it needs a server, who else uses it, or how devices stay in step. Ask what the requirements and the owner's words don't say.

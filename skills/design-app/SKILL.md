@@ -83,11 +83,11 @@ Each screen has two files. `<out>/screens/<id>-phone.html` is 390 by 844, with a
 3. List the screens before drawing any. First each thing people said they would do or see. Then each screen those can't work without, such as a wait, what a list opens to, or a list with nothing in it. The first screen is the first thing they said they would do.
 4. Draw nothing nobody asked for. Never accounts, sign-in or an outside service no one named.
 5. Leave alone any words about how or where the app is built or runs. Never draw them or ask about them. The technical design works from them later.
-6. Four questions go straight to the owner, each with a pick:
+6. These questions go straight to the owner, each with a pick:
    - Who uses the app, and whether what one device saves shows on another, when no words say. Ask it alone, before anything is drawn.
    - An idea nobody asked for that would help. Ask it under the finished board: `Q1: Can a chore repeat? Pick: No`.
    - Whether to take a screen away, when later words replaced the only ones it rested on: `Q<n>: Remove "<screen name>"? It rests on "<words>", which "<later words>" replaced. Pick: <pick>`.
-   - Which of two things a comment means, when it could still be both.
+   - Which of two things a comment means, when it could still be both, or what a comment that only asks wants done.
 
    A pick is only a suggestion. Nothing changes for a question until the owner answers it.
 7. Settle every other question with `/skillz:settle-question` first. Start them all at once. Give each one a line for each of these:

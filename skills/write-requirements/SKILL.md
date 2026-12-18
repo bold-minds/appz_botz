@@ -87,7 +87,7 @@ The same questions go in `<out>/open-requirements.json`, each with why it was pi
 7. A proposal goes straight to the owner as a question: `Q1: Can a chore marked done by mistake be put back? Pick: Yes`. When taking it would change a screen, the pick says so: `Pick: No. Yes takes you back to the screens.`
 8. New words can clash with an earlier requirement's sentence. Then write the new requirement, and keep the old one. Ask which of the two holds, and pick what the later words say. While it is open, the old requirement's `from` names the question in place of the pair the later words replaced.
 9. Ask only what the list can't be written without, and nothing else settles. Ask once about each choice, even when several comments ask it. Never ask about the list itself, what the design settled, what the owner turned down before, or how the app is built.
-10. Before asking anything, settle each question with `/skillz:settle-question`. Start them all at once. Give each one a line for each of these:
+10. Before asking any other question, settle it with `/skillz:settle-question`. Proposals skip this: they go straight to the owner. Start them all at once. Give each one a line for each of these:
     - `question=`: what must be chosen, and what the work can't do until it is.
     - `work=`: the paths of `<out>/requirements.json`, `design` and `wants`.
     - `words=`.

@@ -120,10 +120,10 @@ The same questions go in `<out>/open-api-<service>.json`, each with why it was p
     - If it can't run, or hands the question back twice, ask the question with your own pick.
 13. When revising, change only what a comment or a change asks for, and what that forces. Every other endpoint, field and code stays as it was.
 14. Write `<out>/api-<service>.json`. While something is asked, write `<out>/open-api-<service>.json` too.
-15. Make the page again with design-system's `page.html`, and name it in the line `Page: <out>/system.html`. Give each drawing, Level 1 first, then one per service in order. Give each `api-*.json` in `<out>` as `apis[]=`, and each `open-api-*.json` there as `api_questions[]=`:
+15. Make the page again with design-system's `page.html`, and name it in the line `Page: <out>/system.html`. Give every service's drawing and every API in `<out>`, not only this service's: Level 1 first, then one drawing per service in `system.json`'s order, each `api-*.json` as `apis[]=`, and each `open-api-*.json` as `api_questions[]=`. For an app with two services, `site` and `program`:
 
     ```
-    make-page ${CLAUDE_SKILL_DIR}/../design-system/page.html <system> <out>/system.html requirements=<requirements> drawings[]=<out>/level-1.svg drawings[]=<out>/level-2-<service>.svg apis[]=<out>/api-<service>.json api_questions[]=<out>/open-api-<service>.json
+    make-page ${CLAUDE_SKILL_DIR}/../design-system/page.html <system> <out>/system.html requirements=<requirements> drawings[]=<out>/level-1.svg drawings[]=<out>/level-2-site.svg drawings[]=<out>/level-2-program.svg apis[]=<out>/api-program.json
     ```
 
 16. Write the reply to a new file from `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_api.py <the file> <input>=<value> ...` as it is, never through `python`: its first line starts it. Quote each value so the shell keeps it as written, with its apostrophes, backticks and `$`. Fix what it prints until it prints `FAILS: 0`. Then reply with what the file holds, word for word, with no code fence and nothing else.
