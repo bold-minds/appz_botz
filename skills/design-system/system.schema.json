@@ -31,6 +31,12 @@
           },
           {
             "type": "object",
+            "required": ["stack"],
+            "additionalProperties": false,
+            "properties": {"stack": {"const": true}}
+          },
+          {
+            "type": "object",
             "required": ["default"],
             "additionalProperties": false,
             "properties": {"default": {"type": "string", "minLength": 1}}

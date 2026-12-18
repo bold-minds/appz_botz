@@ -30,6 +30,7 @@ QUESTION = re.compile(r"Q(\d+): (.+) Pick: (\S.*)")
 ONE_THING = re.compile(r"\w+://\S*|`[^`]*`")  # an address, or a path in backticks: each names one thing
 TWO = re.compile(r"\bor\b|[^\W\d_]\s*/\s*[^\W\d_]", re.IGNORECASE)  # `or`, or a `/` between words, not in 12/17
 ROUTE = re.compile(r"\b(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+/")
+MERMAID = re.compile(r"```\s*mermaid\b", re.IGNORECASE)  # a Mermaid code block, not the word
 SHAPES = {"rect", "circle", "ellipse", "polygon", "path", "polyline"}
 LINES = {"line", "path", "polyline"}
 COLOURS = {"fill", "stroke", "style", "class", "color"}  # a look of a part's own; the page colours the parts
@@ -140,10 +141,10 @@ def levels(system: dict[str, Any]) -> dict[str, tuple[list[str], list[str]]]:
 
 def wrote_lines(output: list[str], inputs: dict[str, str], system: dict[str, Any] | None) -> Broken:
     """Find a line that names a file other than the system, a drawing of its levels or the page, or one off `out`."""
-    first = LINE.fullmatch(output[0])
-    out = Path(first[2]).parent if first else Path()
+    first = LINE.fullmatch(output[0])  # broken() holds the first line to LINE before it asks
+    out = Path(first[2]).parent
     found: Broken = []
-    if not first or Path(first[2]).name != "system.json":
+    if Path(first[2]).name != "system.json":
         found.append(("wrote-lines", output[0]))
     if "out" in inputs and Path(inputs["out"]).resolve() != out.resolve():
         found.append(("wrote-lines", output[0]))
@@ -182,11 +183,11 @@ def rests_of(system: dict[str, Any]) -> list[dict[str, str]]:
 
 
 def questions_rested(system: dict[str, Any], out: Path) -> Broken:
-    """Find a question a `rests` names that open-system.json lacks, and one it holds that no `rests` names."""
+    """Find a question a `rests` names that open-system.json lacks; it may hold others, such as one on a comment."""
     held = read(out / "open-system.json")
     asked = {each["id"] for each in held["questions"]} if fits("open-system", held) else set()
     named = {rest["question"] for rest in rests_of(system) if "question" in rest}
-    return [("open-form", question) for question in sorted(asked ^ named)]
+    return [("open-form", question) for question in sorted(named - asked)]
 
 
 def names_once(system: dict[str, Any]) -> Broken:
@@ -247,6 +248,14 @@ def failures_named(system: dict[str, Any]) -> Broken:
 def route_free(system: dict[str, Any]) -> Broken:
     """Find a text of the system that names an HTTP route."""
     return [("no-route", text) for text in strings(system) if ROUTE.search(text)]
+
+
+def start_names(system: dict[str, Any]) -> Broken:
+    """Find a program or site of `start` that is no service's folder name, the name its drawing has."""
+    start = system["start"]
+    folders = {slug(box["name"]) for box in services(system)}
+    named = [*start.get("programs", []), *([start["site"]] if "site" in start else [])]
+    return [("start-names", name) for name in named if name not in folders]
 
 
 def part_rules(system: dict[str, Any]) -> list[tuple[str, str]]:
@@ -423,7 +432,7 @@ def rests_good(system: dict[str, Any], held: list[dict[str, str]], wants: dict[s
 def parse(path: Path) -> Element | None:
     """Read a drawing as SVG; none when it isn't well-formed, doesn't start at an `svg` element, or holds Mermaid."""
     text = text_of(path)
-    if text is None or "mermaid" in text.lower():
+    if text is None or MERMAID.search(text):
         return None
     try:
         root = ElementTree.fromstring(text)
@@ -498,7 +507,7 @@ def page_fresh(out: Path, system: dict[str, Any], inputs: dict[str, str]) -> Bro
     page = out / "system.html"
     if not page.is_file():
         return []
-    sources = [out / "system.json", *out.glob("level-*.svg"), *out.glob("api-*.json")]
+    sources = [out / "system.json", *out.glob("level-*.svg"), out / "open-system.json"]
     sources += [Path(inputs["requirements"])] if "requirements" in inputs else []
     found: Broken = [
         ("page-fresh", path) for path in sources if path.is_file() and path.stat().st_mtime > page.stat().st_mtime
@@ -516,6 +525,7 @@ def structure(system: dict[str, Any]) -> Broken:
         + failures_named(system)
         + one_part_per_rule(system)
         + route_free(system)
+        + start_names(system)
     )
 
 

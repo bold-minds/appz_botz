@@ -150,7 +150,7 @@ The skill replies in one of these ways, and with nothing else:
 24. Revising works in `notes` and `needs`, and any new requirement. What they agree to comes back in `notes` as an `answer` whose `about` says all it changes. A comment on a box changes that box, and one on a drawing changes it and the lines it draws; one that asks rather than says changes nothing and is settled as a question.
     - Keep every box's name, and everything no comment, need or new requirement touches, as it was; change what they force elsewhere too.
     - Keep each question still open with its id; new ones take the next ids.
-25. Write `system.json`, then draw each level by hand as `## Out` says. On a drawing: room around words, outside things dashed, no word on a line, nothing cut off.
+25. Write `system.json` and, while something is asked, `open-system.json`, then draw each level by hand as `## Out` says. On a drawing: room around words, outside things dashed, no word on a line, nothing cut off.
 26. Make the page, `<out>/system.html`, with `make-page`, and name it `Page: <out>/system.html`:
 
     ```
