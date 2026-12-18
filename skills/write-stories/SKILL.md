@@ -54,7 +54,7 @@ The same questions go in `<out>/open-stories.json`, each with why it was picked.
 - `failures`: each failure code it shows, written `<operationId>.<code>`, such as `add_chore.no_what`.
 - A scenario shows each failure code of each built endpoint, here or in an earlier milestone. An endpoint is built once all its requirements are in this milestone or earlier ones. Every code a scenario names is in an API.
 - A part breaking, such as a service that is down, is not a scenario, even when an API names it. That failure has an `x-failure`, and a later task tests it.
-- `rests`: what its steps say that no requirement, screen or API gives. Each is the owner's words, as a word and its exact quote. Or a default, with why. Or a question, by its id, while it is open.
+- `rests`: what its steps say that the requirements, the screens, the APIs, the plan and the technical design don't give. Each is the owner's words, as a word and its exact quote. Or a default, with why. Or a question, by its id, while it is open.
 - A quote is one of `wants.json`'s wants, or comes from a comment or answer on these stories. It is never one `wants.json` lists as replaced.
 - `given`, `when`, `then`: the steps, each without its keyword. The first of each kind is said with its keyword, the rest with `And`.
 - No two scenarios have the same Given and When, here or in an earlier milestone. Case and punctuation don't count.
@@ -104,7 +104,7 @@ For example, "A chore with no words is turned down" on `add-chore`: Given Sam li
    - A result and then its effect is one scenario, not two.
    - Something kept, or never sent anywhere, is shown by doing something and then looking. For something kept: close, open again, and it is still there.
    - It shows only what exists once this milestone is done: what its requirements, flows, `after` and `adds` name. A screen may show a button that a later milestone makes work. That button is in no scenario here.
-   - It says only what its requirement, screen or API gives. Anything more goes in `rests`.
+   - It says only what its requirements, its screen, the APIs, the plan and the technical design give. Anything more goes in `rests`.
 9. Ask the owner only about a gap that changes what people get, when nothing else settles it. For example: `Q1: Two people add the same chore for the same day. Keep both? Pick: Yes`.
 10. Never ask about the stories themselves. Never ask how something is worded or laid out. Never ask about a failure the API or the technical design already answers. Never ask what is easy to change later. Take a default instead, and say so in a `Took:` line.
 11. Ask about each choice a story can't be written without, when the requirements and screens don't settle it.

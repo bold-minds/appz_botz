@@ -67,7 +67,7 @@
   {
     "id": "rests-good",
     "rule": "every quote in a `rests` is one of wants.json's wants, or comes from a comment or answer on these stories, is exact in the word it names, and is never one wants.json lists as replaced",
-    "fix": "quote the owner's words exactly, from a want or from a comment or answer on these stories, or rest the scenario on a default, with why, or on a question"
+    "fix": "quote the owner's words exactly, from a want or from a comment or answer on these stories, or rest the scenario on a default, with why, or on a question. Take the quote out when the requirements, the screens, the APIs, the plan or the technical design give what it rests"
   },
   {
     "id": "no-ruled-out",
