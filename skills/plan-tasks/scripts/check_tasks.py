@@ -93,19 +93,24 @@ class Given(checks.Given):
         return held if all(each.is_file() for each in needed) else None
 
     def milestones_at(self, path: Path) -> dict[str, Any] | None:
-        """Read milestones.json; none unless its milestones list what they add, and it has the milestone."""
+        """Read milestones.json, or return None if it's incomplete or doesn't have the milestone.
+
+        It's complete when it has a list of milestones, each an object with a string id, `adds` and `arrows` that are
+        lists of strings, and flows whose names are strings.
+        """
         held = checks.read(path)
         each = listed(held, "milestones")
-        whole = isinstance(held, dict) and isinstance(held.get("milestones"), list) and len(each) > 0
+        whole = isinstance(held, dict) and isinstance(held.get("milestones"), list)
+        whole = whole and len(each) == len(held["milestones"]) > 0
         whole = whole and all(
             isinstance(one.get("id"), str)
-            and isinstance(one.get("adds"), list)
-            and isinstance(one.get("arrows"), list)
+            and checks.texts(one.get("adds"))
+            and checks.texts(one.get("arrows"))
             and all(isinstance(flow.get("name"), str) for flow in listed(one, "flows"))
             for one in each
         )
-        has = self.milestone is None or any(one["id"] == self.milestone for one in each)
-        return held if whole and has else None
+        has = whole and (self.milestone is None or any(one["id"] == self.milestone for one in each))
+        return held if has else None
 
     def stories_at(self, path: Path) -> dict[str, Any] | None:
         """Read stories.json; none unless its scenarios have names, it is the milestone's, and nothing is open."""
