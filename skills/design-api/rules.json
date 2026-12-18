@@ -51,12 +51,12 @@
   },
   {
     "id": "methods-fit",
-    "rule": "GET and HEAD take no body; POST is on a collection, not on one thing by its `{<id>}`; PUT, PATCH and DELETE are on one thing, by its id as the last segment or a single resource, never a collection; each field of a PATCH body is optional and each of a PUT body required",
+    "rule": "GET takes no body; POST is on a collection, not on one thing by its `{<id>}`; PUT, PATCH and DELETE are on one thing, by its id as the last segment or a single resource, never a collection; each field of a PATCH body is optional and each of a PUT body required",
     "fix": "put what a GET needs in its path or query, POST to the collection, act with PUT, PATCH or DELETE on one thing, and make each PATCH field optional and each PUT field required"
   },
   {
     "id": "statuses-fit",
-    "rule": "GET, HEAD, PUT and PATCH answer 200, POST 201 and DELETE 204 with no body, and every other success has a body; a failure's status is 400 or above; 404 is only where the path names something by its id, 409 only where something would change, 422 only where something is sent in the query or the body",
+    "rule": "GET, PUT and PATCH answer 200, POST 201 and DELETE 204 with no body, and every other success has a body; a failure's status is 400 or above; 404 is only where the path names something by its id, 409 only where something would change, 422 only where something is sent in the query or the body",
     "fix": "answer with the one status the method takes, give a 204 no body, and keep 404, 409 and 422 to where they apply"
   },
   {

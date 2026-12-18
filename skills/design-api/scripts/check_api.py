@@ -34,8 +34,8 @@ LINE = re.compile(r"(Wrote|Nothing to change|Page): (\S.*)")
 FILE = re.compile(r"api-([a-z0-9]+(?:-[a-z0-9]+)*)\.json")
 SERVICE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 SNAKE = re.compile(r"[a-z0-9]+(?:_[a-z0-9]+)*")
-METHODS = ("get", "put", "post", "delete", "patch", "head")
-SUCCESS = {"get": "200", "head": "200", "put": "200", "patch": "200", "post": "201", "delete": "204"}
+METHODS = ("get", "put", "post", "delete", "patch")
+SUCCESS = {"get": "200", "put": "200", "patch": "200", "post": "201", "delete": "204"}
 ONE_THING = ("put", "patch", "delete")
 ACTIONS = frozenset(
     [
@@ -560,7 +560,7 @@ def methods_fit(doc: dict[str, Any]) -> Broken:
     for path, method, op in ops:
         schema = body_schema(doc, op)
         required = set(schema.get("required", []))
-        if method in {"get", "head"} and "requestBody" in op:
+        if method == "get" and "requestBody" in op:
             found.append(("methods-fit", f"{method.upper()} {path}: body"))
         if method == "post" and is_id((segments(path) or [""])[-1]):
             found.append(("methods-fit", f"POST {path}: on one thing"))
@@ -580,7 +580,7 @@ def failure_status(doc: dict[str, Any], path: str, method: str, op: dict[str, An
     sent = bool(op.get("requestBody")) or any(each.get("in") == "query" for each in parameters(doc, path, op))
     return {
         "404": any(is_id(part) for part in segments(path)),
-        "409": method not in {"get", "head"},
+        "409": method != "get",
         "422": sent,
     }.get(status, True)
 
@@ -594,7 +594,7 @@ def statuses_fit(doc: dict[str, Any]) -> Broken:
             found.append(("statuses-fit", f"{label}: {success_of(op)}"))
         else:
             has_body = "content" in responses(doc, op)[SUCCESS[method]]
-            if has_body == (SUCCESS[method] == "204") and method != "head":
+            if has_body == (SUCCESS[method] == "204"):
                 found.append(("statuses-fit", f"{label}: {SUCCESS[method]} body"))
         found += [
             ("statuses-fit", f"{label}: {status}")

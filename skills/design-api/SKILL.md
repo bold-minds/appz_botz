@@ -15,7 +15,7 @@ hooks:
 # Design API
 
 It writes OpenAPI 3.1.
-Only HTTP. Commands and functions as endpoints go.
+Only HTTP calls are endpoints.
 It writes its own file and makes the page again.
 It never changes the design, its questions or its drawings.
 It is run by itself, not from inside design-system.
@@ -27,7 +27,7 @@ It is run by itself, not from inside design-system.
 | `words` | `words.json` |
 | `wants` | `wants.json`. The `sorted.json` beside it says `through` the last of those words that isn't an answer or comment about the technical design or its APIs, and nothing in `asked` |
 | `design` | The design's folder, approved as it is now: what each screen shows and sends is where the fields come from |
-| `requirements` | `requirements.json` |
+| `requirements` | `requirements.json`, with no `open-requirements.json` beside it |
 | `system` | `system.json`, the file, with no `open-system.json` beside it. A file and not its folder, since this skill writes in that folder |
 | `service` | The service's name in lower case with hyphens, `chores-program`. A numbered arrow over HTTP ends at it: one whose `how` names HTTP or HTTPS as a word, such as `HTTP with JSON, on the laptop` |
 | `notes` | The same notes design-system gets, `words notes <words.json> --step design-system`, because both are on one page |
@@ -42,13 +42,13 @@ The skill replies in one of these ways, and with nothing else:
 
 - `Wrote: <out>/api-<service>.json`, `Page: <out>/system.html`, and a `Took: <the answer>. Why: <the why>` line for each default taken.
 - When nothing has to change: `Nothing to change: <out>/api-<service>.json`, the page is still made again, and what is there is checked as always.
-- `Missing: <input>: <what it must hold>`, a line each, and nothing written; its maker is `design-system` for `system`, `write-requirements` for `requirements` and `design-app` for `design`.
+- `Missing: <input>: <what it must hold>`, a line each, and nothing written.
 - `Q<n>: <question> Pick: <pick>`, a line each, alone or under the lines of the first. A pick is one named answer, never two joined by `or` or a `/` between words, but for a path or an address.
 - The same questions, with why each pick, go in `<out>/open-api-<service>.json`, in the form `{"title", "questions": [{"id", "question", "pick", "why"}]}`, holding exactly the reply's `Q<n>:` lines and every `question` in a `rests`, taken away once all are answered, and not there when there are none:
 
 ```json
 {"title": "Chores program: the API", "questions": [
-  {"id": "Q1", "question": "Will anyone else's app use this?", "pick": "No", "why": "Only the site calls it, and they are installed together"}]}
+  {"id": "Q1", "question": "Will anyone else's app use this? Then its paths need a version from the start.", "pick": "No", "why": "Only the site calls it, and they are installed together"}]}
 ```
 
 `<out>/api-<service>.json` is an OpenAPI 3.1 document in JSON, shortened here to one path:
@@ -117,7 +117,7 @@ The skill replies in one of these ways, and with nothing else:
    | The API needs something the design lacks: a thing nobody keeps, a part nobody has, a call between parts | `Missing: system: a part that keeps who did each chore; the Today's chores screen shows it`. Nothing is written. design-system runs with this line as its `needs`, then this skill runs again |
    | A later step lacks an endpoint, a field or a failure of this service | It is run with that step's lines as `needs`, and writes what they ask for and what that forces |
    | A later step finds that nothing can cause a failure | It is taken out |
-   | A `needs` line this API already meets | `Took:` says which endpoint, and nothing changes |
+   | A `needs` line this API already meets | `Took: <the endpoint that meets it>. Why: <why nothing changes for it>`, and nothing changes |
    | A `needs` line about another service, or about a part or a box | Left alone |
    | `open-system.json` is there | `Missing: system: an answer to Q1` |
    | Nothing calls the service | `Missing: service: one that a numbered HTTP arrow ends at; chores-site has none`. Nothing is written |
@@ -129,16 +129,16 @@ The skill replies in one of these ways, and with nothing else:
 
 3. The service is a `service` box of `system.json`, and a numbered arrow over HTTP that ends at it, one whose `how` names HTTP or HTTPS as a word, brings calls in; without one it has no API.
 4. Start from the screens: what does each show and send that this service holds? Those are the fields.
-5. Name the things first: what each endpoint is about, and whether each is a collection, one of it, or one thing of its own; something reached through a thing sits under it. The path names the thing, the method says what is done.
+5. Name the things first: what each endpoint is about, and whether each is a collection, one of it, or one thing of its own. The path names the thing, the method says what is done.
    - An action on many things that has to be undone is a thing it makes, such as a batch, which a DELETE takes away.
    - Choosing and ordering a list are query parameters on it.
 6. Each failure says what the person sees, not what went wrong inside.
    - A failure is listed only when something people or the app can do causes it, or a part that breaks.
    - An app where nothing takes a chore away has no "that chore is gone".
    - Examples hold believable made-up data.
-7. Ask only a choice that is hard to undo (changing it later would mean changing every caller, or moving people's data), that nothing settles (no requirement, answered question or way the callers are shipped does) and that the owner would care about, and each comment that asks, merging those about one choice, after `/skillz:settle-question`: `Q1: Will anyone else's app use this? Then its paths need a version from the start. Pick: No`.
+7. Ask only a choice that is hard to undo (changing it later would mean changing every caller, or moving people's data), that nothing settles (no requirement, answered question or way the callers are shipped does) and that the owner would care about, and each comment that asks, after `/skillz:settle-question`: `Q1: Will anyone else's app use this? Then its paths need a version from the start. Pick: No`.
    - **Never asked**: the shape of a path, a status, a field's name, or how choosing and ordering a list works.
-8. Settle every question together, each in its own subagent (sonnet, low effort) that runs `/skillz:settle-question` with a line each for `question=`, what must be chosen and what the work can't do until it is, `work=` the API of the service, the paths of `requirements`, `design`, `system` and `wants`, and `words=`. What it returns:
+8. Settle every question with `/skillz:settle-question`, started together, with a line each for `question=`, what must be chosen and what the work can't do until it is, `work=`, the paths of `requirements`, `design`, `system` and `wants`, and of `<out>/api-<service>.json` when it is there, and `words=`. What it returns:
    - `settled`: write the answer in, resting on the ids it names.
    - `default`: use it, and reply `Took: <the answer>. Why: <the why>`.
    - `question`: ask it, with the pick given.
@@ -146,16 +146,11 @@ The skill replies in one of these ways, and with nothing else:
    - When it can't run, or returns a question twice, ask the question with a pick of your own.
 9. Revising changes what each comment or change asks for and what it forces elsewhere, and keeps every endpoint, field and code no comment or change touches.
 10. Write `<out>/api-<service>.json` and, while something is asked, `<out>/open-api-<service>.json`.
-11. Make the page again with design-system's `page.html`, and name it `Page: <out>/system.html`:
+11. Make the page again with design-system's `page.html` and every API there, and name it `Page: <out>/system.html`:
 
     ```
-    make-page ${CLAUDE_SKILL_DIR}/../design-system/page.html <system> <out>/system.html requirements=<requirements> drawings[]=<out>/level-1.svg drawings[]=<out>/level-2-<service>.svg apis[]=<out>/api-<service>.json
+    make-page ${CLAUDE_SKILL_DIR}/../design-system/page.html <system> <out>/system.html requirements=<requirements> drawings[]=<out>/level-1.svg drawings[]=<out>/level-2-<service>.svg apis[]=<out>/api-<service>.json api_questions[]=<out>/open-api-<service>.json
     ```
 
-    - Give each drawing and each API that is there, Level 1 first, then each service in order, and `questions=<out>/open-api-<service>.json` while it is there.
-    - design-system's `page.html` shows, in the card of each part that answers calls:
-    - what every call shares: the choices and the one failure shape;
-    - a card for each endpoint: its method and path, what it is for, what is sent and what comes back as tables, each with its example, then each failure, its code and what the person sees.
-    - On a phone nothing scrolls sideways.
-    - Each endpoint's card is titled `<service> API: <METHOD> <path>`, so a comment says which skill it is for.
+    - Give each drawing, Level 1 first, then each service in order; each `api-*.json` there as `apis[]=`; and each `open-api-*.json` there as `api_questions[]=`.
 12. Write the reply to a new file from `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_api.py <the file> <input>=<value> ...` as it stands, never through `python`: its first line starts it. Quote each value so the shell takes it as written, with its apostrophes, backticks and `$`. Fix what it prints until it prints `FAILS: 0`. Then reply with what the file holds, word for word, with no code fence around it and nothing else.
