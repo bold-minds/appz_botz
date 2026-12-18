@@ -36,6 +36,10 @@
       {"name": "a part's number", "args": ["Add a chore, part 2 of 3"], "gives": true},
       {"name": "a scenario's count", "args": ["A chore is turned down (scenario 5)"], "gives": true}
     ],
+    "design_names": [
+      {"name": "the boxes and parts by name, and the arrows between and inside boxes by id", "args": [{"boxes": [{"name": "Chores program", "parts": [{"name": "Chore list"}, {"name": "People"}, "not a part"], "arrows": [{"id": "a"}]}, {"name": "Phone"}, "not a box"], "arrows": [{"id": "1"}, {"id": "2"}, "not an arrow"]}], "gives": [["Chore list", "Chores program", "People", "Phone"], ["1", "2", "a"]]},
+      {"name": "a design with no boxes or arrows", "args": [{}], "gives": [[], []]}
+    ],
     "pair": [
       {"name": "a word and a quote", "args": [{"word": "W1", "quote": "a list"}], "gives": true},
       {"name": "a quote that isn't a string", "args": [{"word": "W1", "quote": ["a list"]}], "gives": false},
@@ -202,6 +206,14 @@
     {"name": "requirements with an open question next to them", "asks": [], "files": {"requirements/open-requirements.json": {"title": "x", "questions": []}}, "gives": [["inputs-ready", "requirements"]]},
     {"name": "a system with an open question next to it", "asks": [], "files": {"system/open-system.json": {"title": "x", "questions": []}}, "gives": [["inputs-ready", "system"]]},
     {"name": "an input that isn't ready, with a Missing line for it", "asks": ["Missing: words: words.json, a list of entries"], "files": {"words.json": {"no": "list"}}, "gives": []}
+  ],
+  "merged_in": [
+    {"name": "a merged task", "items": [{"id": "T1"}, {"id": "T2"}], "letter": "T", "files": {"t1/pull.json": {"state": "merged"}}, "gives": ["T1"]},
+    {"name": "a merged milestone", "items": [{"id": "M1"}, {"id": "M2"}], "letter": "M", "files": {"m2/pull.json": {"state": "merged"}}, "gives": ["M2"]},
+    {"name": "a pull request that's still open", "items": [{"id": "T1"}], "letter": "T", "files": {"t1/pull.json": {"state": "open"}}, "gives": []},
+    {"name": "a pull.json that isn't JSON", "items": [{"id": "T1"}], "letter": "T", "files": {"t1/pull.json": "merged"}, "gives": []},
+    {"name": "an id with another letter", "items": [{"id": "M1"}], "letter": "T", "files": {"t1/pull.json": {"state": "merged"}, "m1/pull.json": {"state": "merged"}}, "gives": []},
+    {"name": "an id that isn't the letter and a number", "items": [{"id": "task-1"}, {"id": 1}, {}], "letter": "T", "files": {"t1/pull.json": {"state": "merged"}}, "gives": []}
   ],
   "design_ready": [
     {"name": "a board with screens, and a screens folder", "files": {"board.json": {"screens": [{"id": "today"}]}, "screens/today-phone.html": "<p>Today</p>"}, "gives": true},

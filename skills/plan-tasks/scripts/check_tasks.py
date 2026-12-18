@@ -7,7 +7,6 @@
 """Check plan-tasks' reply and the files it writes against the skill's `## Out` section."""
 
 import importlib.util
-import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -24,7 +23,6 @@ TASKS, OPEN = HERE / "tasks.schema.json", HERE / "open-tasks.schema.json"
 STORIES = HERE.parent / "write-stories" / "stories.schema.json"
 LINE = checks.LINE
 listed = checks.listed
-TASK_NUMBER = re.compile(r"T([0-9]+)")
 MOST_LINES = 400
 SHORTEST_WALK = 2  # a journey walks at least two scenarios, unless the milestone has only one
 NO_KINDS = {"foundation", "scenarios", "piece"}  # the kinds of task that have no journeys and no chaos tests
@@ -54,14 +52,6 @@ def wrote_lines(output: list[str], inputs: dict[str, str]) -> Broken:
     if not page or page[1] != "Page" or Path(page[2]) != tasks.parent / "tasks.html":
         found.append(("wrote-lines", output[-1]))
     return found
-
-
-def design_names(system: dict[str, Any]) -> set[str]:
-    """Return the names of the design's boxes and parts."""
-    boxes = listed(system, "boxes")
-    return {str(each.get("name")) for each in boxes} | {
-        str(part.get("name")) for box in boxes for part in listed(box, "parts")
-    }
 
 
 def texts_of(held: object, key: str) -> list[str]:
@@ -140,17 +130,6 @@ class Plan:
 def journeys_of(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Return every journey of these tasks."""
     return [journey for each in tasks for journey in each["journeys"]]
-
-
-def merged_in(out: Path, doc: dict[str, Any]) -> set[str]:
-    """Return the ids of the merged tasks: those whose `t<k>/pull.json`, next to the tasks, says `merged`."""
-    found = set()
-    for each in listed(doc, "tasks"):
-        number = TASK_NUMBER.fullmatch(str(each.get("id")))
-        pulled = checks.read(out / f"t{number[1]}" / "pull.json") if number else None
-        if "merged" in checks.strings(pulled):
-            found.add(each["id"])
-    return found
 
 
 def names_of(tasks: list[dict[str, Any]]) -> list[str]:
@@ -236,7 +215,7 @@ def parts_known(plan: Plan, system: dict[str, Any], milestones: dict[str, Any]) 
         else -1
     )
     added = {name for one in each[: here + 1] for name in one["adds"]}
-    known = design_names(system)
+    known, _ = checks.design_names(system)
     found: Broken = []
     for task in plan.live:
         named = [*task["parts"], *(fake["part"] for fake in task["fakes"])]
@@ -424,7 +403,7 @@ def written(output: list[str], inputs: dict[str, str], given: Given) -> Broken:
     found += page_fresh(path.parent, inputs)
     if doc is None or not checks.fits(TASKS, doc):
         return found + ([("tasks-form", path)] if doc is not None else [])
-    plan = Plan(doc, merged_in(path.parent, doc))
+    plan = Plan(doc, checks.merged_in(path.parent, listed(doc, "tasks"), "T"))  # t<k>/ is next to tasks.json
     return found + sound(plan) + merged_kept(plan, path.parent) + against_files(plan, given)
 
 

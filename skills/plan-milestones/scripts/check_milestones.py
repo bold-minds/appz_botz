@@ -7,7 +7,6 @@
 """Check plan-milestones' reply and the files it writes against the skill's `## Out` section."""
 
 import importlib.util
-import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -24,7 +23,6 @@ PLAN, OPEN = HERE / "milestones.schema.json", HERE / "open-milestones.schema.jso
 STEP = "plan-milestones"  # comments and answers about the plan are filed under this step
 LINE = checks.LINE
 listed = checks.listed
-NUMBER = re.compile(r"M([0-9]+)")
 
 
 def reply_form(output: list[str], asks: list[str]) -> Broken:
@@ -82,17 +80,6 @@ class Given(checks.Given):
         if self.requirements is None or self.system is None:
             return False
         return any(each["id"] not in rule_requirements(self.system) for each in self.requirements["requirements"])
-
-
-def merged_in(out: Path, doc: dict[str, Any]) -> set[str]:
-    """Return the ids of the merged milestones: those whose `m<N>/pull.json`, beside the plan folder, says `merged`."""
-    found = set()
-    for each in listed(doc, "milestones"):
-        number = NUMBER.fullmatch(str(each.get("id")))
-        pulled = checks.read(out.parent / f"m{number[1]}" / "pull.json") if number else None
-        if "merged" in checks.strings(pulled):
-            found.add(each["id"])
-    return found
 
 
 class Cut:
@@ -157,18 +144,9 @@ def requirements_placed(cut: Cut, requirements: dict[str, Any]) -> Broken:
     return found
 
 
-def design_names(system: dict[str, Any]) -> tuple[set[str], set[str]]:
-    """Return the names of the design's boxes and parts, and the ids of its arrows."""
-    boxes = listed(system, "boxes")
-    names = {str(each.get("name")) for each in boxes}
-    names |= {str(part.get("name")) for box in boxes for part in listed(box, "parts")}
-    ids = {str(each.get("id")) for each in listed(system, "arrows")}
-    return names, ids | {str(each.get("id")) for box in boxes for each in listed(box, "arrows")}
-
-
 def design_placed(cut: Cut, system: dict[str, Any]) -> Broken:
     """Report a box, part or arrow that isn't added exactly once or waiting, and any name the design doesn't have."""
-    names, ids = design_names(system)
+    names, ids = checks.design_names(system)
     heard = [name for each in cut.list for name in each["adds"]] + sorted(cut.waits)
     arrows = [name for each in cut.list for name in each["arrows"]] + sorted(cut.arrows_wait)
     found: Broken = [("design-placed", name) for name in sorted(names) if heard.count(name) != 1]
@@ -297,7 +275,7 @@ def written(output: list[str], inputs: dict[str, str], given: Given) -> Broken:
     found += page_fresh(plan.parent, inputs)
     if doc is None or not checks.fits(PLAN, doc):
         return found + ([("milestones-form", plan)] if doc is not None else [])
-    cut = Cut(doc, merged_in(plan.parent, doc))
+    cut = Cut(doc, checks.merged_in(plan.parent.parent, listed(doc, "milestones"), "M"))  # m<N>/ is beside plan/
     found += ids_in_order(doc) + against_files(cut, given)
     if given.wants is not None:
         found += no_ruled_out(list(checks.strings(doc)), given.wants)

@@ -318,6 +318,30 @@ def plan_at(path: Path) -> dict[str, Any] | None:
     return held if ok else None
 
 
+def merged_in(folder: Path, items: list[dict[str, Any]], letter: str) -> set[str]:
+    """Return the ids of the merged milestones or tasks among the items.
+
+    An item's id is the letter and a number, such as `M2` or `T2`. It's merged when the `pull.json` in the folder's
+    subfolder for it, such as `m2/` or `t2/`, says `merged`.
+    """
+    found = set()
+    for each in items:
+        number = re.fullmatch(rf"{letter}([0-9]+)", str(each.get("id")))
+        pulled = read(folder / f"{letter.lower()}{number[1]}" / "pull.json") if number else None
+        if "merged" in strings(pulled):
+            found.add(each["id"])
+    return found
+
+
+def design_names(system: dict[str, Any]) -> tuple[set[str], set[str]]:
+    """Return the names of the design's boxes and parts, and the ids of its arrows."""
+    boxes = listed(system, "boxes")
+    names = {str(each.get("name")) for each in boxes}
+    names |= {str(part.get("name")) for box in boxes for part in listed(box, "parts")}
+    ids = {str(each.get("id")) for each in listed(system, "arrows")}
+    return names, ids | {str(each.get("id")) for box in boxes for each in listed(box, "arrows")}
+
+
 def system_of(path: Path) -> dict[str, Any] | None:
     """Read system.json, or return None if it's incomplete or there's an open-system.json next to it.
 
