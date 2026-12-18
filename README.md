@@ -21,6 +21,12 @@ claude --plugin-dir <skillz> --plugin-dir <appz>
 
 `/appz:write-requirements words=words.json wants=wants.json design=design notes= needs= out=requirements` writes `requirements/requirements.json`, the numbered list the app is held to, once its screens are approved. A requirement is what the owner said, what an approved screen needs to work, or a proposal they accepted, each with their exact words or its screens. A want that is no requirement is set aside: for the technical design, or for later. It asks only what nobody said and people would be surprised not to have, on the form of questions.
 
+## design-system
+
+`/appz:design-system words=words.json wants=wants.json design=design requirements=requirements/requirements.json notes= needs= repo=<the app's repo> out=system` designs how the app is built, once its requirements are ready: its services, the parts inside each, what passes between them and what the other side sees when that fails, each requirement given a home in one part. It writes `system/system.json`, a hand-drawn SVG for each level, and the page, `system/system.html`, made with skillz's `make-page`, and asks only what is hard to undo and nothing settles. Every app has the same stack, Go with Fiber, TypeScript with Astro and Svelte, Tailwind, unless the owner's words say otherwise. It replies; the workflow shows the page.
+
+The checks share `tools/checks.py`: reading the files they are given, and the rules every skill holds the same way. Each loads it by its path in the plugin.
+
 ## Checks
 
 `task validate` runs the same checks as CI. You need [Task](https://taskfile.dev) and [uv](https://docs.astral.sh/uv/); uv fetches the pinned Python, ruff and coverage. Each step also runs alone:
