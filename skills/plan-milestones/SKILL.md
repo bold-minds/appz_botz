@@ -137,24 +137,22 @@ The skill replies in one of these ways, and with nothing else:
 13. Nothing is listed by habit: no fixed checklist, and no line for something this app doesn't have, so first run, settings, saved data and error states sit in the milestone that places the requirement asking for them.
 14. A milestone's name and its `after` are in people's words.
 15. Each milestone says why it is where it is.
-16. Put no dated ruling and no example from a real app in the plan.
-17. What the owner called later never becomes a requirement. The page shows it, and no milestone holds it.
-18. Where the technical design can't build a requirement in the milestone that holds it, and an answer to one of its questions settles it, apply it as settled: move the requirement or reword the line as that answer says, and nothing more.
-19. The order and where to cut are never asked. They are picked, and the page says why. Nor is anything the technical design settled.
-20. Ask only a choice other than the order or the cut, that the plan can't be written without and nothing settles. The owner reads the plan and talks it through in the session, when the workflow shows it with `review-page`, until they approve it: a change here touches much else, so each is talked through first.
-21. What they agree to comes back in `notes` as an `answer` whose `about` says all it changes.
-22. Settle every question you ask at once with `/skillz:settle-question`, started together, with a line each for `question=`, what must be chosen and what the work can't do until it is, `work=`, the paths of `wants`, `requirements` and `system`, and of `<out>/milestones.json` when it is there, and `words=`. What it returns:
+16. What the owner called later never becomes a requirement. The page shows it, and no milestone holds it.
+17. Where the technical design can't build a requirement in the milestone that holds it, and an answer to one of its questions settles it, apply it as settled: move the requirement or reword the line as that answer says, and nothing more.
+18. The order and where to cut are never asked. They are picked, and the page says why. Nor is anything the technical design settled.
+19. Ask only a choice other than the order or the cut, that the plan can't be written without and nothing settles. The owner reads the plan and talks it through in the session, when the workflow shows it with `review-page`, until they approve it: a change here touches much else, so each is talked through first.
+20. What they agree to comes back in `notes` as an `answer` whose `about` says all it changes.
+21. Settle every question you ask at once with `/skillz:settle-question`, started together, with a line each for `question=`, what must be chosen and what the work can't do until it is, `work=`, the paths of `wants`, `requirements` and `system`, and of `<out>/milestones.json` when it is there, and `words=`. What it returns:
     - `settled`: write the answer in, and write each answer into the plan where its question blocked.
     - `default`: use it, and reply `Took: <the answer>. Why: <the why>`.
     - `question`: ask it, with the pick given.
     - `returned`: add what its `Lacks:` line names, and run it once more. Run a `New question:` it gives once too, when the output depends on it, and none that those give.
     - When it can't run, or returns a question twice, ask the question with a pick of your own.
-23. Revising changes what a comment or a changed design touches, and every other milestone keeps its number, name, requirements and flows, because later steps point to them.
-24. A comment on `M<n>` changes that milestone as its words say; a comment on a part changes that part wherever it is.
-25. A comment that asks rather than says changes nothing and is settled as a question.
-26. Write `<out>/milestones.json` and, while something is asked, `<out>/open-milestones.json`.
-27. Run `cat ${CLAUDE_SKILL_DIR}/references/page.md` before making the page, and follow every rule it prints.
-28. Make the page, and name it `Page: <out>/milestones.html`:
+22. Revising changes what a comment or a changed design touches, and every other milestone keeps its number, name, requirements and flows, because later steps point to them.
+23. A comment on `M<n>` changes that milestone as its words say; a comment on a part changes that part wherever it is.
+24. A comment that asks rather than says changes nothing and is settled as a question.
+25. Write `<out>/milestones.json` and, while something is asked, `<out>/open-milestones.json`.
+26. Make the page, and name it `Page: <out>/milestones.html`:
 
     ```
     make-page ${CLAUDE_SKILL_DIR}/page.html <out>/milestones.json <out>/milestones.html requirements=<requirements> system=<system>/system.json drawings[]=<system>/level-1.svg drawings[]=<system>/level-2-<service>.svg
@@ -166,4 +164,4 @@ The skill replies in one of these ways, and with nothing else:
     - A card for each milestone: what people can do after it, why it comes here, its flows, its requirements in words, and the parts and arrows it adds.
     - What is in no milestone and why, and what the owner called later, in their words, from the requirements' `set_aside`.
     - The look and order are those of the plan page kept for every app.
-29. Write the reply to a new file from `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_milestones.py <the file> <input>=<value> ...` as it stands, never through `python`: its first line starts it. Quote each value so the shell takes it as written, with its apostrophes, backticks and `$`. Fix what it prints until it prints `FAILS: 0`. Then reply with what the file holds, word for word, with no code fence around it and nothing else.
+27. Write the reply to a new file from `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_milestones.py <the file> <input>=<value> ...` as it stands, never through `python`: its first line starts it. Quote each value so the shell takes it as written, with its apostrophes, backticks and `$`. Fix what it prints until it prints `FAILS: 0`. Then reply with what the file holds, word for word, with no code fence around it and nothing else.
