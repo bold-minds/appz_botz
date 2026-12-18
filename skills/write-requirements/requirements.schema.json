@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "requirements.json",
+  "type": "object",
+  "required": ["app", "last_id", "requirements", "set_aside"],
+  "additionalProperties": false,
+  "properties": {
+    "app": {"type": "string", "minLength": 1},
+    "last_id": {"type": "integer", "minimum": 0},
+    "requirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "area", "text", "from", "screens"],
+        "additionalProperties": false,
+        "anyOf": [
+          {"properties": {"from": {"minItems": 1}}},
+          {"properties": {"screens": {"minItems": 1}}}
+        ],
+        "properties": {
+          "id": {"type": "string", "pattern": "^A[0-9]+$"},
+          "area": {"type": "string", "minLength": 1},
+          "text": {"type": "string", "minLength": 1},
+          "from": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "required": ["word", "quote"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "word": {"type": "string", "pattern": "^W[0-9]+$"},
+                    "quote": {"type": "string", "minLength": 1}
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": ["question"],
+                  "additionalProperties": false,
+                  "properties": {"question": {"type": "string", "pattern": "^Q[0-9]+$"}}
+                }
+              ]
+            }
+          },
+          "screens": {"type": "array", "items": {"type": "string", "minLength": 1}}
+        }
+      }
+    },
+    "set_aside": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["word", "quote", "for"],
+        "additionalProperties": false,
+        "properties": {
+          "word": {"type": "string", "pattern": "^W[0-9]+$"},
+          "quote": {"type": "string", "minLength": 1},
+          "for": {"enum": ["system", "later"]}
+        }
+      }
+    }
+  }
+}
