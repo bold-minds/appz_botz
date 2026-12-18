@@ -87,19 +87,30 @@ For example, part of Chores' first milestone: "Add a chore" builds the Add a cho
 | A `needs` line the tasks already meet | `Nothing to change: <out>/tasks.json`, `Page: <out>/tasks.html` and `Took: <the task that meets it>. Why: <how it meets it>` |
 | The run was cut off partway | When typed again, it reads the answers to `open-tasks.json` from `words.json`, and goes on |
 
-3. When something already merged has to be different, or a task is merged, run `cat ${CLAUDE_SKILL_DIR}/references/changes.md` and follow every rule it prints.
-4. Read the app's code, when there is any, and build only from the inputs and the code. Read each note as a comment on its card. When revising, change only what a comment, a `needs` line or a changed story touches, and what that forces. Every other task keeps its id and its words.
+3. Merged work is never reopened.
+   - A merged task keeps its entry as it was. It stays in the list under its id, and its `name` stays the title of its pull request.
+   - What a merged task built still counts, as a scenario built or a flow walked. Its own entry can only fail the rules on the form of the tasks, on unique ids and names, on the foundation, on what a task waits on, and on its pull request's title.
+   - Anything in merged work that has to be different becomes a `change` task in the milestone under way. Its `for` is the id the `needs` line ends with, or `checks`. The line can come from a comment on the milestone's pull request, a screen drawn again (`today@5c2e90`), or a requirement that is gone (`A3`, as in `Missing: tasks: take out "A chore marked done by mistake can be put back", A3`). `checks` is for red checks or a conflict on the milestone.
+   - The `change` goes before the journeys while they aren't merged, and at the end of the list once they are. A scenario that changed is in its scenarios too.
+   - When a `change` that isn't merged yet already does what's asked, add the new id to its `for`.
+4. Read the app's code, when there is any, and build only from the inputs and the code. Read each note as a comment on its card: a comment's `about` is the card's title or the scenario's name. When revising, change only what a comment, a `needs` line or a changed story touches, and what that forces. Every other task keeps its id and its words.
 5. Cut tasks by behaviour: the foundation first, then a task for each scenario, or for a few scenarios that share new code, from one story or from several. Each task is one pull request. Never plan a unit test, since unit tests are written with the code, and never a task for code that no scenario, journey or chaos test proves.
-6. When the milestone is milestone 0, run `cat ${CLAUDE_SKILL_DIR}/references/foundation.md` and follow every rule it prints.
+6. The foundation is milestone 0's only task, and no other milestone has one. Always call it the foundation, never the skeleton. It copies the starter at the tag the technical design's `start` gives, and builds what `start` lists and nothing more. Once it's done, the app installs, starts and opens at its address with the least code that does that, each service is there and empty, the test setup the technical design needs is ready, and one test opens the app and passes. Nothing a scenario asks for goes in it.
 7. What other tasks build on comes first, and a scenario's task also builds what its Given needs. A service that a later milestone adds comes with the first task that needs it.
 8. Size each task from what it changes, part by part, not from a feeling. Once earlier tasks have merged, their real sizes in source lines, and what each held, are the best guide. A scenario that needs more than 400 lines is built in pieces, from the inside out. Each piece proves something by itself through the running app, and the last piece's task has the scenario.
-9. When a task's code can be reached through the running app only by something a later task builds, run `cat ${CLAUDE_SKILL_DIR}/references/mocks.md` and follow every rule it prints.
+9. Build what a task depends on first, so that each task's behaviour test reaches its code through the running program once the tasks before it are in. Only when no plain order works, because the running app could reach a part only through something built later, flip the two tasks and use a mock:
+   - The task that builds the way in goes first and mocks the part, and its own behaviour tests run through the real program. It lists the mock in its `fakes`, with the id of the later task.
+   - The part's task follows. It lists the part in its `parts`, puts the real part in, removes the mock and its setting, and waits on the task with the mock, directly or through other tasks.
 10. Content the app ships that depends on the owner's taste, such as the list of feeds an app ships with, is never made up in a task. A task that ships it builds from a list the owner approved first, which its `builds` names. When there is none, ask a question whose pick is a sourced proposal for the list, and the task waits on its answer.
-11. Plan the journeys last. Run `cat ${CLAUDE_SKILL_DIR}/references/journeys.md` and follow every rule it prints.
-12. Last come the `journeys` tasks, waiting on every other task: for each flow, as many focused journeys as it needs, each a few scenarios in the order a person does them, and no scenario the point of two. Each journey has a point no other journey has, and none is one long walk through everything. Each failure the technical design lists gets a chaos test, in the milestone that adds its last arrow.
-13. Ask about only two things. One is a choice that is hard to undo and that the stories, the technical design, the milestones and the code don't settle, and otherwise it is no question. The other is content only the owner can give. For example: `Q1: Which chores should a new house start with? Pick: None`. Merge the questions that are about one choice.
-14. A comment that only asks something is a question back: it changes nothing and goes straight to the owner as a question. Never ask the order of the tasks, which scenarios share a task, how big a task is, or which tests there are. Never ask which tools to test with, and never name one. They are the same for every app.
-15. Every other question goes through `/skillz:settle-question` first. Start them all at once. Give each one a line for each of these:
+11. Plan the journeys last, in `journeys` tasks that come after every other task except a `change`, and wait on each of them, directly or through other tasks.
+   - A journey is what one person does from start to end, across several scenarios. When something in its flow can go wrong, one of them is that thing going wrong.
+   - Each journey follows a flow of the milestone and walks the milestone's scenarios in the order a person does them: two or more of them, or the only one there is.
+   - Every flow has a journey, and it has as many focused journeys as it needs. Each journey has a point no other journey has, no scenario is the point of two, and none is one long walk through everything. One journey's walk is never part of another's.
+   - Every scenario that shows a failure is walked by a journey. It's never the journey's last step, unless it's the only one, because after it the journey shows people getting on.
+   - Each failure the technical design lists gets exactly one chaos test, in the milestone that adds the last arrow it can come from. No other failure gets one in this milestone.
+12. Ask about only two things. One is a choice that is hard to undo and that the stories, the technical design, the milestones and the code don't settle, and otherwise it is no question. The other is content only the owner can give. For example: `Q1: Which chores should a new house start with? Pick: None`. Merge the questions that are about one choice.
+13. A comment that only asks something is a question back: it changes nothing and goes straight to the owner as a question. Never ask the order of the tasks, which scenarios share a task, how big a task is, or which tests there are. Never ask which tools to test with, and never name one. They are the same for every app.
+14. Every other question goes through `/skillz:settle-question` first. Start them all at once. Give each one a line for each of these:
 - `question=`: what must be chosen, and what the work can't do until it is.
 - `work=`: the paths of `stories`, `system` and `milestones`, and of `<out>/tasks.json` when it is there.
 - `words=`.
@@ -111,7 +122,12 @@ What it returns:
 - `returned`: add what its `Lacks:` line names, and run it once more. If it gives a `New question:` the tasks depend on, settle that once too. Don't settle the new questions that one gives.
 - If it can't run, or hands the question back twice, ask the question with your own pick.
 
-16. Write `<out>/tasks.json`. While something is asked, write `<out>/open-tasks.json` too.
-17. Run `cat ${CLAUDE_SKILL_DIR}/references/page.md` and follow every rule it prints. Make the page as it says, and name it in the line `Page: <out>/tasks.html`.
-18. The owner comments on the page or approves it when the workflow shows it. The approval is for the step `plan-tasks-m1`, where `m1` is the milestone's id in lower case, and covers `<stories>`, when there are any, and then `<out>/tasks.json`, because the page shows both.
-19. Write the reply to a new file from `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_tasks.py <the file> <input>=<value> ...` as it stands, never through `python`: its first line starts it. Quote each value so the shell takes it as written, with its apostrophes, backticks and `$`. Fix what it prints until it prints `FAILS: 0`. Then reply with what the file holds, word for word, with no code fence around it and nothing else.
+15. Write `<out>/tasks.json`. While something is asked, write `<out>/open-tasks.json` too.
+16. Make the page, and put its path in the line `Page: <out>/tasks.html`. For milestone 0, which has no stories, leave out `stories=`:
+
+    ```
+    make-page ${CLAUDE_SKILL_DIR}/page.html <out>/tasks.json <out>/tasks.html stories=<stories> milestones=<milestones> system=<system>/system.json words=<words>
+    ```
+
+17. The owner comments on the page or approves it when the workflow shows it. The approval is for the step `plan-tasks-m1`, where `m1` is the milestone's id in lower case, and covers `<stories>`, when there are any, and then `<out>/tasks.json`, because the page shows both.
+18. Write the reply to a new file from `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_tasks.py <the file> <input>=<value> ...` as it stands, never through `python`: its first line starts it. Quote each value so the shell takes it as written, with its apostrophes, backticks and `$`. Fix what it prints until it prints `FAILS: 0`. Then reply with what the file holds, word for word, with no code fence around it and nothing else.
