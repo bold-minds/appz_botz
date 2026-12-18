@@ -9,18 +9,19 @@ import importlib.util
 import json
 import re
 from functools import cache
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import jsonschema
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
-    from pathlib import Path
     from types import ModuleType
 
 type Broken = list[tuple[str, object]]
 
 KINDS = {"said", "comment", "answer"}  # the kinds of words.json's entries that are sorted
+LINE = re.compile(r"(Wrote|Nothing to change|Page): (\S.*)")  # a reply's line that names a file it wrote, or its page
 QUESTION = re.compile(r"Q(\d+): (.+) Pick: (\S.*)")
 ONE_THING = re.compile(r"\w+://\S*|`[^`]*`")  # an address, or a path in backticks: each names one thing
 TWO = re.compile(r"\bor\b|[^\W\d_]\s*/\s*[^\W\d_]", re.IGNORECASE)  # `or`, or a `/` between words, not in 12/17
@@ -95,15 +96,32 @@ def called_over_http(system: dict[str, Any]) -> set[str]:
     return {slug(arrow["to"]) for arrow in system.get("arrows", []) if over_http(arrow) and arrow.get("to") in names}
 
 
+def texts(held: object) -> bool:
+    """Tell whether a JSON value is a list of texts."""
+    return isinstance(held, list) and all(isinstance(each, str) for each in held)
+
+
+def listed(held: object, key: str) -> list[dict[str, Any]]:
+    """Give the objects a JSON object holds in a list under a key; empty when it holds anything else there."""
+    each = held.get(key) if isinstance(held, dict) else None
+    return [one for one in each if isinstance(one, dict)] if isinstance(each, list) else []
+
+
 def requirements_ready(path: Path) -> dict[str, Any] | None:
-    """Read requirements.json; none when its lists aren't entries, or an open-requirements.json is beside it."""
+    """Read requirements.json; none when its lists aren't entries, or an open-requirements.json is beside it.
+
+    A requirement is an entry when it has an id, a text, and its screens, a list of texts.
+    """
     held = read(path)
     lists = (
         isinstance(held, dict)
         and isinstance(held.get("requirements"), list)
         and isinstance(held.get("set_aside"), list)
     )
-    ok = lists and all(isinstance(each, dict) and isinstance(each.get("id"), str) for each in held["requirements"])
+    ok = lists and all(
+        isinstance(each, dict) and isinstance(each.get("id"), str) and texts(each.get("screens"))
+        for each in held["requirements"]
+    )
     ok = ok and all(isinstance(each, dict) for each in held["set_aside"])
     return held if ok and not (path.parent / "open-requirements.json").exists() else None
 
@@ -199,3 +217,93 @@ def open_form(asks: list[str], path: Path, schema: Path) -> Broken:
         (each["id"], each["question"], each["pick"]) for each in held["questions"]
     ]
     return [] if right else [("open-form", path)]
+
+
+def written_by(output: list[str]) -> Path | None:
+    """Give the file the reply's first line names, none when the reply names none."""
+    match = LINE.fullmatch(output[0]) if output else None
+    return Path(match[2]) if match and match[1] != "Page" else None
+
+
+def out_of(output: list[str], inputs: dict[str, str]) -> Path | None:
+    """Give the folder the reply's first line names, or `out` when it has none."""
+    path = written_by(output)
+    if path:
+        return path.parent
+    return Path(inputs["out"]) if "out" in inputs else None
+
+
+def names_whole(system: dict[str, Any]) -> bool:
+    """Tell whether the names a system.json holds, as the checks read them, are texts.
+
+    Those are each box's name, the two ends of an arrow between boxes, and the lists: `start`'s programs, each rule's
+    and each kept thing's requirements, and the parts at the ends of an arrow between boxes.
+    """
+    boxes, arrows = listed(system, "boxes"), listed(system, "arrows")
+    rules = [rule for box in boxes for part in listed(box, "parts") for rule in listed(part, "rules")]
+    named = [each.get("requirements", []) for each in [*rules, *listed(system, "kept")]]
+    named += [arrow.get(end, []) for arrow in arrows for end in ("from_parts", "to_parts")]
+    named.append([box.get("name") for box in boxes])
+    named.append([arrow.get(end) for arrow in arrows for end in ("from", "to")])
+    start = system.get("start", {})
+    return isinstance(start, dict) and texts(start.get("programs", [])) and all(map(texts, named))
+
+
+def system_of(path: Path) -> dict[str, Any] | None:
+    """Read system.json; none when it isn't whole, or open-system.json is by.
+
+    It is whole when its boxes, arrows, failures and kept things are lists of objects, and its lists of names are texts.
+    """
+    held = read(path)
+    ok = isinstance(held, dict) and all(
+        isinstance(held.get(name, []), list) and all(isinstance(each, dict) for each in held.get(name, []))
+        for name in ("boxes", "arrows", "failures", "kept")
+    )
+    ok = ok and isinstance(held.get("boxes"), list) and isinstance(held.get("arrows"), list) and names_whole(held)
+    return held if ok and not (path.parent / "open-system.json").exists() else None
+
+
+class Given:
+    """The inputs a check was given, read: each is none when it wasn't given or can't be used as `## In` says."""
+
+    def __init__(self, inputs: dict[str, str], step: str) -> None:
+        """Read each input given, for the step whose comments and answers are about the work."""
+        self.inputs = inputs
+        self.step = step
+        self.words = entries(Path(inputs["words"])) if "words" in inputs else None
+        self.wants = wants_of(Path(inputs["wants"])) if "wants" in inputs else None
+        self.sorting = sorting_of(Path(inputs["wants"]).parent / "sorted.json") if "wants" in inputs else None
+        self.requirements = requirements_ready(Path(inputs["requirements"])) if "requirements" in inputs else None
+        self.system = self.system_at(Path(inputs["system"])) if "system" in inputs else None
+
+    @staticmethod
+    def system_at(path: Path) -> dict[str, Any] | None:
+        """Read the technical design `system` names: its system.json. A check given a folder reads it its own way."""
+        return system_of(path)
+
+    def unready(self) -> list[str]:
+        """Name each input given that can't be used as `## In` says."""
+        found = []
+        if "words" in self.inputs and self.words is None:
+            found.append("words")
+        if "wants" in self.inputs and self.wants_behind():
+            found.append("wants")
+        if "design" in self.inputs and not design_ready(Path(self.inputs["design"])):
+            found.append("design")
+        if "requirements" in self.inputs and self.requirements is None:
+            found.append("requirements")
+        if "system" in self.inputs and self.system is None:
+            found.append("system")
+        return found
+
+    def wants_behind(self) -> bool:
+        """Tell whether wants.json can't be used, or its sorting asks something or stops short of the last word."""
+        if self.wants is None or self.sorting is None or self.sorting["asked"]:
+            return True
+        return self.words is not None and behind(self.words, self.sorting, self.step)
+
+
+def inputs_ready(asks: list[str], given: Given) -> Broken:
+    """Find an input given that can't be used as `## In` says, with no `Missing:` line for it."""
+    said = {line.split(":")[1].strip() for line in asks if line.startswith("Missing:")}
+    return [("inputs-ready", name) for name in given.unready() if name not in said]

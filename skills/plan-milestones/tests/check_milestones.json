@@ -1,0 +1,598 @@
+{
+  "files": {
+    "words.json": [{"id": "W1", "kind": "said", "words": "A list of today's chores"}, {"id": "W2", "kind": "said", "words": "Texts for whoever is late"}],
+    "wants/wants.json": {"wants": [{"word": "W1", "quote": "A list of today's chores"}], "replaced": [{"word": "W2", "quote": "reminder emails"}], "ruled_out": [{"terms": ["calendar"]}]},
+    "wants/sorted.json": {"through": "W2", "asked": []},
+    "requirements/requirements.json": {"app": "Chores", "last_id": 3, "requirements": [{"id": "A1", "area": "Today", "text": "Everyone sees the chores for today.", "from": [{"word": "W1", "quote": "A list of today's chores"}], "screens": ["Today"]}, {"id": "A2", "area": "Texts", "text": "Whoever is late gets a text.", "from": [{"word": "W2", "quote": "Texts for whoever is late"}], "screens": []}, {"id": "A3", "area": "Today", "text": "A chore says who does it.", "from": [{"word": "W1", "quote": "A list of today's chores"}], "screens": []}], "set_aside": []},
+    "system/system.json": {"app": "Chores", "boxes": [{"name": "Chores program", "kind": "service", "what": "The program the family uses", "parts": [{"name": "Chore list", "job": "Keeps the chores", "offers": "Today's chores", "rules": [{"rule": "A chore is on one day's list", "requirements": ["A1"]}]}, {"name": "People", "job": "Keeps who is in the house", "offers": "The names", "rules": []}, {"name": "Chores file", "job": "Keeps what is saved", "offers": "Nothing to others", "rules": []}], "arrows": [{"id": "a", "from": "Chore list", "to": "People", "how": "call", "what": "Who does the chore", "failures": []}]}, {"name": "Texts program", "kind": "service", "what": "Sends the texts", "parts": [{"name": "Reminders", "job": "Finds who is late", "offers": "Nothing to others", "rules": [{"rule": "Whoever is late gets one text", "requirements": ["A2"]}]}], "arrows": []}, {"name": "Phone", "kind": "outside", "what": "A family member's phone"}, {"name": "Text service", "kind": "outside", "what": "Sends texts for us"}], "arrows": [{"id": "1", "from": "Phone", "from_parts": [], "to": "Chores program", "to_parts": ["People"], "how": "web page", "what": "The day's list", "failures": []}, {"id": "2", "from": "Texts program", "from_parts": ["Reminders"], "to": "Text service", "to_parts": [], "how": "text call", "what": "A text for one person", "failures": []}], "failures": [], "built_with": [], "kept": [{"what": "Chores", "fields": ["name", "day"], "part": "Chore list", "requirements": ["A3"]}], "start": {"programs": ["Chores program"]}},
+    "system/level-1.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
+    "system/level-2-chores-program.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
+    "system/level-2-texts-program.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
+    "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
+    "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
+  },
+  "succeeds": {
+    "a plan and its page": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants/wants.json", "requirements": "<root>/requirements/requirements.json", "system": "<root>/system", "out": "<root>/plan"}
+    },
+    "nothing to change, the page made again": {
+      "reply": "Nothing to change: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants/wants.json", "requirements": "<root>/requirements/requirements.json", "system": "<root>/system", "out": "<root>/plan"}
+    },
+    "a needs line the plan already meets": {
+      "reply": "Nothing to change: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\nTook: M1. Why: It already adds People, which the texts need\n",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants/wants.json", "requirements": "<root>/requirements/requirements.json", "system": "<root>/system", "out": "<root>/plan"}
+    },
+    "a default taken is beside the lines": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\nTook: Both in milestone 1. Why: Nothing is late without a chore\n"
+    },
+    "questions under the lines of the plan": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\nQ1: Texts need chores to be late with. Put both in milestone 1? Pick: Yes\n",
+      "files": {
+        "plan/open-milestones.json": {"title": "Chores: the milestones", "questions": [{"id": "Q1", "question": "Texts need chores to be late with. Put both in milestone 1?", "pick": "Yes", "why": "Nothing else is late without a chore"}]}
+      }
+    },
+    "questions alone": {
+      "reply": "Q1: Texts need chores to be late with. Put both in milestone 1? Pick: Yes\nQ2: Split the page by screen? Pick: No\n",
+      "inputs": {"out": "<root>/plan"},
+      "files": {
+        "plan/open-milestones.json": {"title": "Chores: the milestones", "questions": [{"id": "Q1", "question": "Texts need chores to be late with. Put both in milestone 1?", "pick": "Yes", "why": "Nothing else is late without a chore"}, {"id": "Q2", "question": "Split the page by screen?", "pick": "No", "why": "Nothing else is late without a chore"}]}
+      }
+    },
+    "missing lines for several inputs": {
+      "reply": "Missing: requirements: requirements.json\nMissing: system: the owner's approval of the technical design\n"
+    },
+    "a missing line for an input that isn't ready": {
+      "reply": "Missing: words: words.json\n",
+      "inputs": {"words": "<root>/words.json"},
+      "files": {
+        "words.json": {"W1": "x"}
+      }
+    },
+    "a comment about the plan after the last sorted word": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants/wants.json"},
+      "files": {
+        "words.json": [{"id": "W1", "kind": "said", "words": "A list of today's chores"}, {"id": "W2", "kind": "said", "words": "Texts for whoever is late"}, {"id": "W3", "kind": "comment", "step": "plan-milestones", "words": "Texts later"}]
+      }
+    },
+    "no start, no M0": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "system/system.json": {"app": "Chores", "boxes": [{"name": "Chores program", "kind": "service", "what": "The program the family uses", "parts": [{"name": "Chore list", "job": "Keeps the chores", "offers": "Today's chores", "rules": [{"rule": "A chore is on one day's list", "requirements": ["A1"]}]}, {"name": "People", "job": "Keeps who is in the house", "offers": "The names", "rules": []}, {"name": "Chores file", "job": "Keeps what is saved", "offers": "Nothing to others", "rules": []}], "arrows": [{"id": "a", "from": "Chore list", "to": "People", "how": "call", "what": "Who does the chore", "failures": []}]}, {"name": "Texts program", "kind": "service", "what": "Sends the texts", "parts": [{"name": "Reminders", "job": "Finds who is late", "offers": "Nothing to others", "rules": [{"rule": "Whoever is late gets one text", "requirements": ["A2"]}]}], "arrows": []}, {"name": "Phone", "kind": "outside", "what": "A family member's phone"}, {"name": "Text service", "kind": "outside", "what": "Sends texts for us"}], "arrows": [{"id": "1", "from": "Phone", "from_parts": [], "to": "Chores program", "to_parts": ["People"], "how": "web page", "what": "The day's list", "failures": []}, {"id": "2", "from": "Texts program", "from_parts": ["Reminders"], "to": "Text service", "to_parts": [], "how": "text call", "what": "A text for one person", "failures": []}], "failures": [], "built_with": [], "kept": [{"what": "Chores", "fields": ["name", "day"], "part": "Chore list", "requirements": ["A3"]}], "start": {}},
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file", "Chores program"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">2 milestones · 3 requirements placed</p><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
+      }
+    },
+    "an api written for a service reached over HTTP": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "system/system.json": {"app": "Chores", "boxes": [{"name": "Chores program", "kind": "service", "what": "The program the family uses", "parts": [{"name": "Chore list", "job": "Keeps the chores", "offers": "Today's chores", "rules": [{"rule": "A chore is on one day's list", "requirements": ["A1"]}]}, {"name": "People", "job": "Keeps who is in the house", "offers": "The names", "rules": []}, {"name": "Chores file", "job": "Keeps what is saved", "offers": "Nothing to others", "rules": []}], "arrows": [{"id": "a", "from": "Chore list", "to": "People", "how": "call", "what": "Who does the chore", "failures": []}]}, {"name": "Texts program", "kind": "service", "what": "Sends the texts", "parts": [{"name": "Reminders", "job": "Finds who is late", "offers": "Nothing to others", "rules": [{"rule": "Whoever is late gets one text", "requirements": ["A2"]}]}], "arrows": []}, {"name": "Phone", "kind": "outside", "what": "A family member's phone"}, {"name": "Text service", "kind": "outside", "what": "Sends texts for us"}], "arrows": [{"id": "1", "from": "Phone", "from_parts": [], "to": "Chores program", "to_parts": ["People"], "how": "web call over HTTP", "what": "The day's list", "failures": []}, {"id": "2", "from": "Texts program", "from_parts": ["Reminders"], "to": "Text service", "to_parts": [], "how": "text call", "what": "A text for one person", "failures": []}], "failures": [], "built_with": [], "kept": [{"what": "Chores", "fields": ["name", "day"], "part": "Chore list", "requirements": ["A3"]}], "start": {"programs": ["Chores program"]}},
+        "system/api-chores-program.json": {"app": "Chores"}
+      }
+    },
+    "a requirement the owner put off waits": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"requirements": "<root>/requirements/requirements.json"},
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [{"id": "A3", "why": "The owner put it off"}], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 2 requirements placed · 1 not yet</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 1 requirement</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section><h2>Not in any milestone yet</h2></body></html>"
+      }
+    },
+    "what the owner called later is on the page": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"requirements": "<root>/requirements/requirements.json"},
+      "files": {
+        "requirements/requirements.json": {"app": "Chores", "last_id": 3, "requirements": [{"id": "A1", "area": "Today", "text": "Everyone sees the chores for today.", "from": [{"word": "W1", "quote": "A list of today's chores"}], "screens": ["Today"]}, {"id": "A2", "area": "Texts", "text": "Whoever is late gets a text.", "from": [{"word": "W2", "quote": "Texts for whoever is late"}], "screens": []}, {"id": "A3", "area": "Today", "text": "A chore says who does it.", "from": [{"word": "W1", "quote": "A list of today's chores"}], "screens": []}], "set_aside": [{"word": "W3", "quote": "a map of the house", "for": "later"}]},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed · 1 not yet</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section><h2>Not in any milestone yet</h2></body></html>"
+      }
+    },
+    "a part whose rule names a requirement that waits, waits too": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"requirements": "<root>/requirements/requirements.json", "system": "<root>/system"},
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file"], "arrows": ["1", "a"]}], "waiting": {"requirements": [{"id": "A2", "why": "The owner put it off"}], "parts": [{"name": "Texts program", "why": "Only what waits needs it"}, {"name": "Reminders", "why": "Only what waits needs it"}, {"name": "Text service", "why": "Only what waits needs it"}], "arrows": [{"id": "2", "why": "Only what waits needs it"}]}}
+      }
+    },
+    "a part and its arrows wait together": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "Chores file"], "arrows": []}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2"]}], "waiting": {"requirements": [], "parts": [{"name": "People", "why": "Only what waits needs it"}], "arrows": [{"id": "1", "why": "Only what waits needs it"}, {"id": "a", "why": "Only what waits needs it"}]}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed · 3 not yet</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section><h2>Not in any milestone yet</h2></body></html>"
+      }
+    },
+    "a term only inside a longer word is not the term": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"wants": "<root>/wants/wants.json"},
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Calendars of the week", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Calendars of the week</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
+      }
+    },
+    "a merged milestone keeps a requirement that is gone": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"requirements": "<root>/requirements/requirements.json"},
+      "files": {
+        "requirements/requirements.json": {"app": "Chores", "last_id": 3, "requirements": [{"id": "A1", "area": "Today", "text": "Everyone sees the chores for today.", "from": [{"word": "W1", "quote": "A list of today's chores"}], "screens": ["Today"]}, {"id": "A2", "area": "Texts", "text": "Whoever is late gets a text.", "from": [{"word": "W2", "quote": "Texts for whoever is late"}], "screens": []}], "set_aside": []},
+        "m1/pull.json": {"state": "merged"}
+      }
+    },
+    "a merged milestone keeps a part the design dropped": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "m1/pull.json": {"state": "merged"},
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file", "Old part"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
+      }
+    }
+  },
+  "fails": {
+    "a stray line between the plan and the page": {
+      "reply": "Wrote: <root>/plan/milestones.json\nAll is well.\nPage: <root>/plan/milestones.html\n",
+      "breaks": [["reply-form", "reply"]]
+    },
+    "only the plan line": {
+      "reply": "Wrote: <root>/plan/milestones.json\n",
+      "breaks": [["reply-form", "reply"], ["wrote-lines", "Wrote: <root>/plan/milestones.json"]]
+    },
+    "a missing line beside the plan": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\nMissing: requirements: requirements.json\n",
+      "breaks": [["reply-form", "reply"]]
+    },
+    "a missing line beside a question": {
+      "reply": "Missing: requirements: requirements.json\nQ1: Texts need chores to be late with. Put both in milestone 1? Pick: Yes\n",
+      "breaks": [["reply-form", "reply"]]
+    },
+    "a reply of only prose": {
+      "reply": "All done.\n",
+      "breaks": [["reply-form", "reply"]]
+    },
+    "words is not a list of entries": {
+      "reply": "Missing: notes: comments on the plan\n",
+      "inputs": {"words": "<root>/words.json"},
+      "files": {
+        "words.json": {"W1": "x"}
+      },
+      "breaks": [["inputs-ready", "words"]]
+    },
+    "wants is sorted with a question asked": {
+      "reply": "Missing: notes: comments on the plan\n",
+      "inputs": {"wants": "<root>/wants/wants.json"},
+      "files": {
+        "wants/sorted.json": {"through": "W2", "asked": [{"word": "W2", "question": "Which one?"}]}
+      },
+      "breaks": [["inputs-ready", "wants"]]
+    },
+    "wants is sorted short of the last word": {
+      "reply": "Missing: notes: comments on the plan\n",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants/wants.json"},
+      "files": {
+        "wants/sorted.json": {"through": "W1", "asked": []}
+      },
+      "breaks": [["inputs-ready", "wants"]]
+    },
+    "requirements has open questions beside it": {
+      "reply": "Missing: notes: comments on the plan\n",
+      "inputs": {"requirements": "<root>/requirements/requirements.json"},
+      "files": {
+        "requirements/open-requirements.json": {"title": "Chores: the requirements", "questions": []}
+      },
+      "breaks": [["inputs-ready", "requirements"]]
+    },
+    "system has open questions": {
+      "reply": "Missing: notes: comments on the plan\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "system/open-system.json": {"title": "Chores: the system", "questions": []}
+      },
+      "breaks": [["inputs-ready", "system"]]
+    },
+    "system lacks the api of a service reached over HTTP": {
+      "reply": "Missing: notes: comments on the plan\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "system/system.json": {"app": "Chores", "boxes": [{"name": "Chores program", "kind": "service", "what": "The program the family uses", "parts": [{"name": "Chore list", "job": "Keeps the chores", "offers": "Today's chores", "rules": [{"rule": "A chore is on one day's list", "requirements": ["A1"]}]}, {"name": "People", "job": "Keeps who is in the house", "offers": "The names", "rules": []}, {"name": "Chores file", "job": "Keeps what is saved", "offers": "Nothing to others", "rules": []}], "arrows": [{"id": "a", "from": "Chore list", "to": "People", "how": "call", "what": "Who does the chore", "failures": []}]}, {"name": "Texts program", "kind": "service", "what": "Sends the texts", "parts": [{"name": "Reminders", "job": "Finds who is late", "offers": "Nothing to others", "rules": [{"rule": "Whoever is late gets one text", "requirements": ["A2"]}]}], "arrows": []}, {"name": "Phone", "kind": "outside", "what": "A family member's phone"}, {"name": "Text service", "kind": "outside", "what": "Sends texts for us"}], "arrows": [{"id": "1", "from": "Phone", "from_parts": [], "to": "Chores program", "to_parts": ["People"], "how": "web call over HTTP", "what": "The day's list", "failures": []}, {"id": "2", "from": "Texts program", "from_parts": ["Reminders"], "to": "Text service", "to_parts": [], "how": "text call", "what": "A text for one person", "failures": []}], "failures": [], "built_with": [], "kept": [{"what": "Chores", "fields": ["name", "day"], "part": "Chore list", "requirements": ["A3"]}], "start": {"programs": ["Chores program"]}}
+      },
+      "breaks": [["inputs-ready", "system"]]
+    },
+    "system has no part that decides a requirement": {
+      "reply": "Missing: notes: comments on the plan\n",
+      "inputs": {"requirements": "<root>/requirements/requirements.json", "system": "<root>/system"},
+      "files": {
+        "requirements/requirements.json": {"app": "Chores", "last_id": 4, "requirements": [{"id": "A1", "area": "Today", "text": "Everyone sees the chores for today.", "from": [{"word": "W1", "quote": "A list of today's chores"}], "screens": ["Today"]}, {"id": "A2", "area": "Texts", "text": "Whoever is late gets a text.", "from": [{"word": "W2", "quote": "Texts for whoever is late"}], "screens": []}, {"id": "A3", "area": "Today", "text": "A chore says who does it.", "from": [{"word": "W1", "quote": "A list of today's chores"}], "screens": []}, {"id": "A4", "area": "Today", "text": "A chore has a note.", "from": [], "screens": []}], "set_aside": []}
+      },
+      "breaks": [["inputs-ready", "system"]]
+    },
+    "system has no system.json": {
+      "reply": "Missing: notes: comments on the plan\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "system/system.json": null
+      },
+      "breaks": [["inputs-ready", "system"]]
+    },
+    "system's start names programs that aren't a list": {
+      "reply": "Missing: notes: comments on the plan\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "system/system.json": {"boxes": [], "arrows": [], "start": {"programs": null}}
+      },
+      "breaks": [["inputs-ready", "system"]]
+    },
+    "system has a rule whose requirements aren't a list": {
+      "reply": "Missing: notes: comments on the plan\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "system/system.json": {"boxes": [{"name": "Chores program", "kind": "service", "parts": [{"name": "Chore list", "rules": [{"rule": "A chore is on one day's list", "requirements": 1}]}]}], "arrows": []}
+      },
+      "breaks": [["inputs-ready", "system"]]
+    },
+    "system has a rule whose requirements aren't texts": {
+      "reply": "Missing: notes: comments on the plan\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "system/system.json": {"boxes": [{"name": "Texts program", "kind": "service", "parts": [{"name": "Reminders", "rules": [{"rule": "Whoever is late gets one text", "requirements": [["A2"]]}]}]}], "arrows": []}
+      },
+      "breaks": [["inputs-ready", "system"]]
+    },
+    "system keeps a thing whose requirements aren't a list": {
+      "reply": "Missing: notes: comments on the plan\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "system/system.json": {"boxes": [], "arrows": [], "kept": [{"what": "Chores", "part": "Chore list", "requirements": 3}]}
+      },
+      "breaks": [["inputs-ready", "system"]]
+    },
+    "system has an arrow whose parts aren't texts": {
+      "reply": "Missing: notes: comments on the plan\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "system/system.json": {"boxes": [], "arrows": [{"id": "1", "from": "Chores site", "from_parts": [["Program link"]], "to": "Chores program", "to_parts": []}]}
+      },
+      "breaks": [["inputs-ready", "system"]]
+    },
+    "system has a box whose name isn't text": {
+      "reply": "Missing: notes: comments on the plan\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "system/system.json": {"boxes": [{"name": ["Chores program"], "kind": "service"}], "arrows": []}
+      },
+      "breaks": [["inputs-ready", "system"]]
+    },
+    "system has an arrow whose end isn't text": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "system/system.json": {"app": "Chores", "boxes": [{"name": "Chores program", "kind": "service", "what": "The program the family uses", "parts": [{"name": "Chore list", "job": "Keeps the chores", "offers": "Today's chores", "rules": [{"rule": "A chore is on one day's list", "requirements": ["A1"]}]}, {"name": "People", "job": "Keeps who is in the house", "offers": "The names", "rules": []}, {"name": "Chores file", "job": "Keeps what is saved", "offers": "Nothing to others", "rules": []}], "arrows": [{"id": "a", "from": "Chore list", "to": "People", "how": "call", "what": "Who does the chore", "failures": []}]}, {"name": "Texts program", "kind": "service", "what": "Sends the texts", "parts": [{"name": "Reminders", "job": "Finds who is late", "offers": "Nothing to others", "rules": [{"rule": "Whoever is late gets one text", "requirements": ["A2"]}]}], "arrows": []}, {"name": "Phone", "kind": "outside", "what": "A family member's phone"}, {"name": "Text service", "kind": "outside", "what": "Sends texts for us"}], "arrows": [{"id": "1", "from": ["Phone"], "from_parts": ["Reminders"], "to": "Chores program", "to_parts": ["People"], "how": "web page", "what": "The day's list", "failures": []}, {"id": "2", "from": "Texts program", "from_parts": ["Reminders"], "to": "Text service", "to_parts": [], "how": "text call", "what": "A text for one person", "failures": []}], "failures": [], "built_with": [], "kept": [{"what": "Chores", "fields": ["name", "day"], "part": "Chore list", "requirements": ["A3"]}], "start": {"programs": ["Chores program"]}}
+      },
+      "breaks": [["inputs-ready", "system"]]
+    },
+    "system has a box with no name": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "system/system.json": {"app": "Chores", "boxes": [{"kind": "service", "what": "The program the family uses"}], "arrows": [], "start": {"programs": ["--"]}}
+      },
+      "breaks": [["inputs-ready", "system"]]
+    },
+    "system has no drawing of a service": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "system/level-2-texts-program.svg": null
+      },
+      "breaks": [["inputs-ready", "system"]]
+    },
+    "requirements has one with no screens": {
+      "reply": "Missing: notes: comments on the plan\n",
+      "inputs": {"requirements": "<root>/requirements/requirements.json"},
+      "files": {
+        "requirements/requirements.json": {"app": "Chores", "last_id": 1, "requirements": [{"id": "A1", "area": "Today", "text": "Everyone sees the chores for today.", "from": [{"word": "W1", "quote": "A list of today's chores"}]}], "set_aside": []}
+      },
+      "breaks": [["inputs-ready", "requirements"]]
+    },
+    "the plan is not named milestones.json": {
+      "reply": "Wrote: <root>/plan/chores.json\nPage: <root>/plan/milestones.html\n",
+      "files": {
+        "plan/chores.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}}
+      },
+      "breaks": [["wrote-lines", "Wrote: <root>/plan/chores.json"]]
+    },
+    "the plan is not in the folder out names": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"out": "<root>/elsewhere"},
+      "breaks": [["wrote-lines", "Wrote: <root>/plan/milestones.json"]]
+    },
+    "the page is not named milestones.html": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/page.html\n",
+      "breaks": [["wrote-lines", "Page: <root>/plan/page.html"]]
+    },
+    "the plan is not there": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "files": {
+        "plan/milestones.json": null
+      },
+      "breaks": [["files-there", "<root>/plan/milestones.json"]]
+    },
+    "the plan is not JSON": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "files": {
+        "plan/milestones.json": "Chores, in order"
+      },
+      "breaks": [["files-there", "<root>/plan/milestones.json"]]
+    },
+    "the page is not there": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "files": {
+        "plan/milestones.html": null
+      },
+      "breaks": [["files-there", "<root>/plan/milestones.html"]]
+    },
+    "the page is not text": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "files": {
+        "plan/milestones.html": "\udcff"
+      },
+      "breaks": [["files-there", "<root>/plan/milestones.html"]]
+    },
+    "a question with no open-milestones.json": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\nQ1: Texts need chores to be late with. Put both in milestone 1? Pick: Yes\n",
+      "breaks": [["open-form", "<root>/plan/open-milestones.json"]]
+    },
+    "an open-milestones.json with no question": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "files": {
+        "plan/open-milestones.json": {"title": "Chores: the milestones", "questions": [{"id": "Q1", "question": "Texts need chores to be late with. Put both in milestone 1?", "pick": "Yes", "why": "Nothing else is late without a chore"}]}
+      },
+      "breaks": [["open-form", "<root>/plan/open-milestones.json"]]
+    },
+    "an open-milestones.json that holds another pick": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\nQ1: Texts need chores to be late with. Put both in milestone 1? Pick: Yes\n",
+      "files": {
+        "plan/open-milestones.json": {"title": "Chores: the milestones", "questions": [{"id": "Q1", "question": "Texts need chores to be late with. Put both in milestone 1?", "pick": "No", "why": "Nothing else is late without a chore"}]}
+      },
+      "breaks": [["open-form", "<root>/plan/open-milestones.json"]]
+    },
+    "a milestone but M0 with no requirement": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": [], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 2 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 0 requirements</p></section></body></html>"
+      },
+      "breaks": [["milestones-form", "<root>/plan/milestones.json"]]
+    },
+    "a milestone but M0 with no flow": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
+      },
+      "breaks": [["milestones-form", "<root>/plan/milestones.json"]]
+    },
+    "M0 with a flow": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [{"name": "start", "what": "Someone opens the app"}], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
+      },
+      "breaks": [["milestones-form", "<root>/plan/milestones.json"]]
+    },
+    "a part that waits with no why": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [{"name": "Chores file"}], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed · 1 not yet</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section><h2>Not in any milestone yet</h2></body></html>"
+      },
+      "breaks": [["milestones-form", "<root>/plan/milestones.json"]]
+    },
+    "an id that skips a number": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file"], "arrows": ["1"]}, {"id": "M3", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 3 · 1 requirement</p></section></body></html>"
+      },
+      "breaks": [["ids-in-order", "M3"]]
+    },
+    "a flow named twice": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "add-and-finish", "what": "Someone gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
+      },
+      "breaks": [["ids-in-order", "add-and-finish"]]
+    },
+    "no M0 when start holds something": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Chores program", "Phone", "Chore list", "People", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">2 milestones · 3 requirements placed</p><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
+      },
+      "breaks": [["start-milestone", "M0"]]
+    },
+    "an M0 when start holds nothing": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "system/system.json": {"app": "Chores", "boxes": [{"name": "Chores program", "kind": "service", "what": "The program the family uses", "parts": [{"name": "Chore list", "job": "Keeps the chores", "offers": "Today's chores", "rules": [{"rule": "A chore is on one day's list", "requirements": ["A1"]}]}, {"name": "People", "job": "Keeps who is in the house", "offers": "The names", "rules": []}, {"name": "Chores file", "job": "Keeps what is saved", "offers": "Nothing to others", "rules": []}], "arrows": [{"id": "a", "from": "Chore list", "to": "People", "how": "call", "what": "Who does the chore", "failures": []}]}, {"name": "Texts program", "kind": "service", "what": "Sends the texts", "parts": [{"name": "Reminders", "job": "Finds who is late", "offers": "Nothing to others", "rules": [{"rule": "Whoever is late gets one text", "requirements": ["A2"]}]}], "arrows": []}, {"name": "Phone", "kind": "outside", "what": "A family member's phone"}, {"name": "Text service", "kind": "outside", "what": "Sends texts for us"}], "arrows": [{"id": "1", "from": "Phone", "from_parts": [], "to": "Chores program", "to_parts": ["People"], "how": "web page", "what": "The day's list", "failures": []}, {"id": "2", "from": "Texts program", "from_parts": ["Reminders"], "to": "Text service", "to_parts": [], "how": "text call", "what": "A text for one person", "failures": []}], "failures": [], "built_with": [], "kept": [{"what": "Chores", "fields": ["name", "day"], "part": "Chore list", "requirements": ["A3"]}], "start": {}},
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": [], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Chores program", "Phone", "Chore list", "People", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}}
+      },
+      "breaks": [["start-milestone", "M0"]]
+    },
+    "M0 adds a part": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program", "Chores file"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
+      },
+      "breaks": [["start-milestone", "M0"]]
+    },
+    "M0 adds an arrow": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": ["1"]}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file"], "arrows": []}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
+      },
+      "breaks": [["start-milestone", "M0"], ["built-before-used", "1"], ["built-before-used", "1: Chores program"]]
+    },
+    "a requirement in no milestone": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"requirements": "<root>/requirements/requirements.json"},
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 2 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 1 requirement</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
+      },
+      "breaks": [["requirements-placed", "A3"]]
+    },
+    "a requirement in two milestones": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"requirements": "<root>/requirements/requirements.json"},
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2", "A3"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 4 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 2 requirements</p></section></body></html>"
+      },
+      "breaks": [["requirements-placed", "A3"]]
+    },
+    "a milestone names an id that is no requirement": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"requirements": "<root>/requirements/requirements.json"},
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2", "A9"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 4 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 2 requirements</p></section></body></html>"
+      },
+      "breaks": [["requirements-placed", "A9"]]
+    },
+    "a waiting requirement that is no requirement": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"requirements": "<root>/requirements/requirements.json"},
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [{"id": "A8", "why": "The owner put it off"}], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed · 1 not yet</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section><h2>Not in any milestone yet</h2></body></html>"
+      },
+      "breaks": [["requirements-placed", "A8"]]
+    },
+    "a milestone not merged keeps a requirement that is gone": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"requirements": "<root>/requirements/requirements.json"},
+      "files": {
+        "requirements/requirements.json": {"app": "Chores", "last_id": 3, "requirements": [{"id": "A1", "area": "Today", "text": "Everyone sees the chores for today.", "from": [{"word": "W1", "quote": "A list of today's chores"}], "screens": ["Today"]}, {"id": "A2", "area": "Texts", "text": "Whoever is late gets a text.", "from": [{"word": "W2", "quote": "Texts for whoever is late"}], "screens": []}], "set_aside": []},
+        "m1/pull.json": {"state": "open"}
+      },
+      "breaks": [["requirements-placed", "A3"]]
+    },
+    "a part added by no milestone": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
+      },
+      "breaks": [["design-placed", "Chores file"]]
+    },
+    "a part added by two milestones": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service", "Chores file"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
+      },
+      "breaks": [["design-placed", "Chores file"]]
+    },
+    "an arrow added by no milestone": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
+      },
+      "breaks": [["design-placed", "a"]]
+    },
+    "a part the design doesn't have": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service", "Kitchen"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
+      },
+      "breaks": [["design-placed", "Kitchen"]]
+    },
+    "an arrow the design doesn't have": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a", "z"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
+      },
+      "breaks": [["design-placed", "z"]]
+    },
+    "a part before its service": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file", "Reminders"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
+      },
+      "breaks": [["built-before-used", "Reminders"]]
+    },
+    "an arrow before one of its ends": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Chore list", "People", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service", "Phone"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
+      },
+      "breaks": [["built-before-used", "1"]]
+    },
+    "an arrow before the part that carries it": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service", "People"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
+      },
+      "breaks": [["built-before-used", "1: Chores program"]]
+    },
+    "a requirement before the part that decides it": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"requirements": "<root>/requirements/requirements.json", "system": "<root>/system"},
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "People", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service", "Chore list"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
+      },
+      "breaks": [["built-before-used", "Chore list: A1"]]
+    },
+    "a requirement in a milestone while the part that decides it waits": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"requirements": "<root>/requirements/requirements.json", "system": "<root>/system"},
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "People", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2"]}], "waiting": {"requirements": [], "parts": [{"name": "Chore list", "why": "Nothing needs it"}], "arrows": [{"id": "a", "why": "Nothing needs it"}]}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed · 2 not yet</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section><h2>Not in any milestone yet</h2></body></html>"
+      },
+      "breaks": [["built-before-used", "Chore list: A1"]]
+    },
+    "a ruled out term in the plan": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"wants": "<root>/wants/wants.json"},
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "The Calendar of chores", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
+        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>The Calendar of chores</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
+      },
+      "breaks": [["no-ruled-out", "calendar"]]
+    },
+    "a file the page is made from is newer than it": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "system/level-2-chores-site.svg": "<svg/>"
+      },
+      "breaks": [["page-fresh", "<root>/system/level-2-chores-site.svg"]]
+    }
+  }
+}

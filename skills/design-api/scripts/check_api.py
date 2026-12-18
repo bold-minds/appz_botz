@@ -30,7 +30,7 @@ checks = importlib.util.module_from_spec(SHARED)  # what the plugin's checks sha
 SHARED.loader.exec_module(checks)
 API, OPEN = HERE / "api.schema.json", HERE / "open-api.schema.json"
 STEP = "design-system"  # the step whose comments and answers are about the technical design and its APIs
-LINE = re.compile(r"(Wrote|Nothing to change|Page): (\S.*)")
+LINE = checks.LINE
 FILE = re.compile(r"api-([a-z0-9]+(?:-[a-z0-9]+)*)\.json")
 SERVICE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 SNAKE = re.compile(r"[a-z0-9]+(?:_[a-z0-9]+)*")
@@ -297,25 +297,11 @@ def reply_form(output: list[str], asks: list[str]) -> Broken:
     return [] if right else [("reply-form", "reply")]
 
 
-def written_by(output: list[str]) -> Path | None:
-    """Give the API file the reply's first line names, none when the reply names none."""
-    match = LINE.fullmatch(output[0]) if output else None
-    return Path(match[2]) if match and match[1] != "Page" else None
-
-
 def service_of(output: list[str], inputs: dict[str, str]) -> str | None:
     """Give the service, as the reply's API file names it, or else as `service` does."""
-    path = written_by(output)
+    path = checks.written_by(output)
     named = FILE.fullmatch(path.name) if path else None
     return named[1] if named else inputs.get("service")
-
-
-def out_of(output: list[str], inputs: dict[str, str]) -> Path | None:
-    """Give the folder the reply's first line names, or `out` when it has none."""
-    path = written_by(output)
-    if path:
-        return path.parent
-    return Path(inputs["out"]) if "out" in inputs else None
 
 
 def wrote_lines(output: list[str], inputs: dict[str, str]) -> Broken:
@@ -345,65 +331,19 @@ def numbered_into(system: dict[str, Any], service: str) -> tuple[str, set[str]] 
     return (name, {part for each in arrows for part in each.get("to_parts", [])}) if arrows else None
 
 
-def system_of(path: Path) -> dict[str, Any] | None:
-    """Read system.json; none when its boxes, arrows and failures aren't lists of objects, or open-system.json is by."""
-    held = checks.read(path)
-    ok = isinstance(held, dict) and all(
-        isinstance(held.get(name, []), list) and all(isinstance(each, dict) for each in held.get(name, []))
-        for name in ("boxes", "arrows", "failures")
-    )
-    ok = ok and isinstance(held.get("boxes"), list) and isinstance(held.get("arrows"), list)
-    return held if ok and not (path.parent / "open-system.json").exists() else None
-
-
-class Given:
-    """The inputs the check was given, read: each is none when it wasn't given or can't be used as `## In` says."""
-
-    def __init__(self, inputs: dict[str, str]) -> None:
-        """Read each input given."""
-        self.inputs = inputs
-        self.words = checks.entries(Path(inputs["words"])) if "words" in inputs else None
-        self.wants = checks.wants_of(Path(inputs["wants"])) if "wants" in inputs else None
-        self.sorting = checks.sorting_of(Path(inputs["wants"]).parent / "sorted.json") if "wants" in inputs else None
-        self.requirements = (
-            checks.requirements_ready(Path(inputs["requirements"])) if "requirements" in inputs else None
-        )
-        self.system = system_of(Path(inputs["system"])) if "system" in inputs else None
+class Given(checks.Given):
+    """The inputs the check was given, read: and the service, which a numbered HTTP arrow ends at."""
 
     def unready(self) -> list[str]:
         """Name each input given that can't be used as `## In` says."""
-        found = []
-        if "words" in self.inputs and self.words is None:
-            found.append("words")
-        if "wants" in self.inputs and self.wants_behind():
-            found.append("wants")
-        if "design" in self.inputs and not checks.design_ready(Path(self.inputs["design"])):
-            found.append("design")
-        if "requirements" in self.inputs and self.requirements is None:
-            found.append("requirements")
-        if "system" in self.inputs and self.system is None:
-            found.append("system")
-        if "service" in self.inputs and not self.called(self.inputs["service"]):
-            found.append("service")
-        return found
-
-    def wants_behind(self) -> bool:
-        """Tell whether wants.json can't be used, or its sorting asks something or stops short of the last word."""
-        if self.wants is None or self.sorting is None or self.sorting["asked"]:
-            return True
-        return self.words is not None and checks.behind(self.words, self.sorting, STEP)
+        found = super().unready()
+        return [*found, "service"] if "service" in self.inputs and not self.called(self.inputs["service"]) else found
 
     def called(self, service: str) -> bool:
         """Tell whether the service is named as a folder is and, with `system`, a numbered HTTP arrow ends at it."""
         if not SERVICE.fullmatch(service):
             return False
         return self.system is None or numbered_into(self.system, service) is not None
-
-
-def inputs_ready(asks: list[str], given: Given) -> Broken:
-    """Find an input given that can't be used as `## In` says, with no `Missing:` line for it."""
-    said = {line.split(":")[1].strip() for line in asks if line.startswith("Missing:")}
-    return [("inputs-ready", name) for name in given.unready() if name not in said]
 
 
 def api_problems(doc: Any, twice: list[str]) -> list[str]:  # ruff: ignore[any-type]: whatever JSON the file holds
@@ -703,7 +643,7 @@ def against_doc(doc: dict[str, Any], service: str, given: Given) -> Broken:
 
 def written(output: list[str], inputs: dict[str, str], given: Given) -> Broken:
     """Find what is wrong with the files the reply names."""
-    api = written_by(output)
+    api = checks.written_by(output)
     if api is None:
         return []
     doc, twice = load(api)
@@ -725,9 +665,9 @@ def written(output: list[str], inputs: dict[str, str], given: Given) -> Broken:
 def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken:
     """Find each rule the reply breaks: its id, and where."""
     found = reply_form(output, asks) + checks.pick_one(asks)
-    given = Given(inputs)
-    found += inputs_ready(asks, given)
-    out, service = out_of(output, inputs), service_of(output, inputs)
+    given = Given(inputs, STEP)
+    found += checks.inputs_ready(asks, given)
+    out, service = checks.out_of(output, inputs), service_of(output, inputs)
     if out is None or any(line.startswith("Missing:") for line in asks):
         return found
     if service is not None:

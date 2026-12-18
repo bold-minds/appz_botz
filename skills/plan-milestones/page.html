@@ -1,0 +1,91 @@
+{% extends "skillz.html" %}
+{% from "parts.html" import card, facts, table, quote, drawing %}
+{% block title %}The plan for {{ app }}{% endblock %}
+{% block body %}
+{% set needed = {} %}
+{% for requirement in requirements.requirements %}{% set _ = needed.update({requirement.id: requirement.text}) %}{% endfor %}
+{% set arrow_of = {} %}
+{% for arrow in system.arrows %}{% set _ = arrow_of.update({arrow.id: arrow.from ~ " to " ~ arrow.to ~ ": " ~ arrow.what}) %}{% endfor %}
+{% for box in system.boxes %}{% for arrow in box.arrows | default([]) %}{% set _ = arrow_of.update({arrow.id: arrow.from ~ " to " ~ arrow.to ~ ": " ~ arrow.what}) %}{% endfor %}{% endfor %}
+{% set later = requirements.set_aside | selectattr("for", "equalto", "later") | list %}
+{% set waits = waiting.requirements | length + waiting.parts | length + waiting.arrows | length + later | length %}
+{% set placed = [] %}
+{% for m in milestones %}{% for id in m.requirements %}{% set _ = placed.append(id) %}{% endfor %}{% endfor %}
+
+{% macro count(n, word) %}{{ n }} {{ word }}{{ "" if n == 1 else "s" }}{% endmacro %}
+
+{#
+  parts.html has eight colours, each a group's place. The milestones take them in turn, the ninth the first's again: a
+  drawing's group of each place holds what the milestones of that colour add there, named by those that add something,
+  and a card's place is its milestone's colour. Every drawing gets the same places, so a milestone keeps its colour.
+#}
+{% macro grouped(groups, plan, here) %}
+{% for place in range([plan | length, 8] | min) %}
+{% set names = [] %}
+{% set adders = [] %}
+{% for m in plan[place::8] %}
+{% set adds = m.adds | select("in", here) | list %}
+{% if adds %}{% set _ = adders.append(m.id ~ ": " ~ m.name) %}{% endif %}
+{% for name in adds %}{% set _ = names.append(name) %}{% endfor %}
+{% endfor %}
+{% set _ = groups.update({adders | join(" · ") or place: names}) %}
+{% endfor %}
+{% endmacro %}
+
+<style>
+.tag { color: var(--faint); font-size: 14px; font-weight: 600; margin: 0 0 6px }
+</style>
+
+<p class="lede">{{ count(milestones | length, "milestone") }} · {{ count(placed | length, "requirement") }} placed{% if waits %} · {{ waits }} not yet{% endif %}</p>
+
+{% set level_1 = system.boxes | map(attribute="name") | list %}
+{% set services = system.boxes | selectattr("kind", "equalto", "service") | list %}
+<h2>What each milestone builds</h2>
+{% set groups = {} %}
+{{ grouped(groups, milestones, level_1) }}
+{{ drawing(drawings[0], app ~ ", level 1", groups, "Added by") }}
+{% for service in services %}
+{% set here = service.parts | map(attribute="name") | list %}
+{% for arrow in system.arrows if arrow.from == service.name %}{% set _ = here.append(arrow.to) %}{% endfor %}
+{% for arrow in system.arrows if arrow.to == service.name %}{% set _ = here.append(arrow.from) %}{% endfor %}
+{% set groups = {} %}
+{{ grouped(groups, milestones, here) }}
+{{ drawing(drawings[loop.index], service.name, groups, "Added by") }}
+{% endfor %}
+
+<h2>The milestones, in order</h2>
+{% for m in milestones %}
+{% set place = m.id[1:] | int %}
+{% call card(m.id ~ ": " ~ m.name, m.id | lower, loop.index0 % 8 + 1) %}
+<p class="tag">Milestone {{ place }}{% if m.id != "M0" %} · {{ count(m.requirements | length, "requirement") }}{% endif %}</p>
+<p>{{ m.after }}</p>
+{% if m.id == "M0" %}
+{# the start has no requirement, flow or arrow; it starts from the starter, and adds what the repo lacks #}
+{% set start = system.get("start", {}) %}
+{% set rows = [["Why here", m.why_here], ["Starts from", "bold-minds/starter at " ~ start.get("starter", "")]] %}
+{% if m.adds %}{% set _ = rows.append(["Services it adds", m.adds | join(", ")]) %}{% endif %}
+{% if start.get("lacks") %}{% set _ = rows.append(["What it adds that the repo lacks", start.lacks | join("; ")]) %}{% endif %}
+{{ facts(rows) }}
+{% else %}
+{% set wants = [] %}
+{% for id in m.requirements %}{% set _ = wants.append(id ~ ": " ~ needed.get(id, id)) %}{% endfor %}
+{% set flows = [] %}
+{% for flow in m.flows %}{% set _ = flows.append(flow.what) %}{% endfor %}
+{% set arrows = [] %}
+{% for id in m.arrows %}{% set _ = arrows.append(id ~ " (" ~ arrow_of.get(id, id) ~ ")") %}{% endfor %}
+{{ facts([["Why here", m.why_here], ["What people do", flows | join("; ")], ["Requirements", wants | join(" ")], ["Parts it adds", m.adds | join(", ") or "None"], ["Arrows it adds", arrows | join("; ") or "None"]]) }}
+{% endif %}
+{% endcall %}
+{% endfor %}
+
+{% if waits %}
+<h2>Not in any milestone yet</h2>
+<p class="sub">What the owner put off, and what only that needs.</p>
+{% set rows = [] %}
+{% for each in waiting.requirements %}{% set _ = rows.append(["Requirement " ~ each.id, needed.get(each.id, each.id), each.why]) %}{% endfor %}
+{% for each in waiting.parts %}{% set _ = rows.append(["Part", each.name, each.why]) %}{% endfor %}
+{% for each in waiting.arrows %}{% set _ = rows.append(["Arrow " ~ each.id, arrow_of.get(each.id, each.id), each.why]) %}{% endfor %}
+{% if rows %}{{ table(["What", "Which", "Why it waits"], rows) }}{% endif %}
+{% for each in later %}{{ quote(each.quote, each.word) }}{% endfor %}
+{% endif %}
+{% endblock %}

@@ -35,14 +35,6 @@ def reply_form(output: list[str], asks: list[str]) -> Broken:
     return [] if right else [("reply-form", "reply")]
 
 
-def out_of(output: list[str], inputs: dict[str, str]) -> Path | None:
-    """Give the folder the reply's line names, or `out` when it has none."""
-    match = LINE.fullmatch(output[0]) if len(output) == 1 else None
-    if match:
-        return Path(match[2]).parent
-    return Path(inputs["out"]) if "out" in inputs else None
-
-
 def wrote_line(output: list[str], inputs: dict[str, str]) -> Broken:
     """Find a line that names a file other than requirements.json, or one outside `out`."""
     path = Path(LINE.fullmatch(output[0])[2])  # broken() holds the line to LINE before it asks
@@ -189,7 +181,7 @@ def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken
     found = reply_form(output, asks) + checks.pick_one(asks)
     read_found, held, wants = reading(asks, inputs)
     found += read_found
-    out = out_of(output, inputs)
+    out = checks.out_of(output, inputs)
     if out is None or any(line.startswith("Missing:") for line in asks):
         return found
     found += checks.open_form(asks, out / "open-requirements.json", OPEN)

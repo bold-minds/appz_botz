@@ -18,15 +18,23 @@ CASES = json.loads(Path(__file__).with_name("checks_cases.json").read_text(encod
 
 
 def put(root: Path, files: dict[str, Any]) -> None:
-    """Write each file in the folder: a text as it is, anything else as JSON."""
+    """Write each file in the folder, and the folders it is in: a text as it is, none not at all, else as JSON."""
     for name, held in files.items():
+        if held is None:
+            continue
         text = held if isinstance(held, str) else json.dumps(held)
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
         (root / name).write_bytes(text.encode(errors="surrogateescape"))
 
 
+def plain(found: object) -> Any:  # ruff: ignore[any-type]: a path, or what can be sorted
+    """Give what JSON can't hold as it can: a path as its text, a set or a generator sorted."""
+    return found.as_posix() if isinstance(found, Path) else sorted(found)
+
+
 def as_json(found: object) -> Any:  # ruff: ignore[any-type]: whatever JSON a function's answer is
-    """Give an answer as JSON gives it back: a tuple as the list a case writes, a set or a generator sorted."""
-    return json.loads(json.dumps(found, default=sorted))
+    """Give an answer as JSON gives it back: a tuple as the list a case writes, a path as its text, a set sorted."""
+    return json.loads(json.dumps(found, default=plain))
 
 
 def shown(found: list[tuple[str, object]], root: Path) -> list[list[str]]:
@@ -138,6 +146,21 @@ class TestChecks(unittest.TestCase):
 
                 # Assert
                 self.assertEqual(shown(found, root), case["gives"])
+
+    def test_inputs_ready_succeeds(self) -> None:
+        """Each input given that can't be used as `## In` says is named, unless a `Missing:` line names it."""
+        for case in CASES["inputs_ready"]:
+            with self.subTest(case["name"]):
+                # Arrange
+                root = self.fresh(CASES["ready_files"] | case["files"])
+                inputs = {name: str(root / value) for name, value in CASES["ready_inputs"].items()}
+                given = checks.Given(inputs, CASES["ready_step"])
+
+                # Act
+                found = checks.inputs_ready(case["asks"], given)
+
+                # Assert
+                self.assertEqual(as_json(found), case["gives"])
 
     def test_load_succeeds(self) -> None:
         """A module of the plugin is loaded by its path, once."""
