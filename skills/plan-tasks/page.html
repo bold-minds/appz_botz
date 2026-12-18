@@ -1,0 +1,86 @@
+{% extends "skillz.html" %}
+{% from "parts.html" import card, facts, steps, quote %}
+{% block title %}The tasks for {{ app }}{% endblock %}
+{% block body %}
+{% set here = milestones.milestones | selectattr("id", "equalto", milestone) | list | first %}
+
+{#
+  Text in backticks is shown as a quiet name chip; the rest is escaped like everything on the page.
+#}
+{% macro chips(text) %}{% for piece in text.split("`") %}{% if loop.index0 is odd %}<code class="chip">{{ piece }}</code>{% else %}{{ piece }}{% endif %}{% endfor %}{% endmacro %}
+
+{% macro count(n, word) %}{{ n }} {{ word }}{{ "" if n == 1 else "s" }}{% endmacro %}
+
+{# a scenario by its name, as a story or the task itself words it #}
+{% set said = {} %}
+{% for story in stories.stories %}{% for scene in story.scenarios %}{% set _ = said.update({scene.name: scene}) %}{% endfor %}{% endfor %}
+{% set ids = {} %}
+{% for task in tasks %}{% set _ = ids.update({task.id: task.name}) %}{% endfor %}
+{% set failures = {} %}
+{% for failure in system.failures %}{% set _ = failures.update({failure.id: failure}) %}{% endfor %}
+
+{% macro scenario(scene, name) %}
+<h4>{{ name }}</h4>
+{% if scene %}
+{{ facts([["Given", scene.given | join(". ")], ["When", scene.when | join(". ")], ["Then", scene.then | join(". ")]]) }}
+{% for rest in scene.get("rests", []) %}
+{% if rest.word is defined %}{{ quote(rest.quote, rest.word) }}
+{% elif rest.default is defined %}<p class="sub">A default: {{ rest.default }}. {{ rest.why }}</p>
+{% endif %}
+{% endfor %}
+{% else %}
+<p class="sub">Not in the stories.</p>
+{% endif %}
+{% endmacro %}
+
+<style>
+.chip { background: var(--chip); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; font: 0.9em var(--mono); color: var(--soft) }
+h4 { margin: 18px 0 6px; font-size: 16px }
+</style>
+
+<p class="lede">{{ here.name }} · {{ here.after }}</p>
+
+<h2>The tasks, in order</h2>
+{% set items = [] %}
+{% for task in tasks %}
+{% set n = task.scenarios | length + task.own | length %}
+{% set _ = items.append({"title": task.name ~ " · " ~ count(n, "scenario") ~ " · about " ~ task.lines ~ " lines", "id": task.id | lower}) %}
+{% endfor %}
+{{ steps(items) }}
+
+<h2>What each task builds</h2>
+{% for task in tasks %}
+{% call card(task.name, task.id | lower) %}
+<p>{{ chips(task.builds) }}</p>
+{% for name in task.scenarios %}{{ scenario(said.get(name), name) }}{% endfor %}
+{% for own in task.own %}{{ scenario(own, own.name) }}{% endfor %}
+{% set waited = [] %}
+{% for each in task.waits %}{% set _ = waited.append(ids.get(each, each)) %}{% endfor %}
+{% set rows = [["Parts it touches", task.parts | join(", ") or "None"], ["Waits on", waited | join(", ") or "nothing"]] %}
+{% for fake in task.fakes %}{% set _ = rows.append(["Mocks " ~ fake.part, "until " ~ ids.get(fake.until, fake.until)]) %}{% endfor %}
+{{ facts(rows) }}
+{% if task.kind == "change" %}
+{% for each in task["for"] %}
+{% set heard = words | selectattr("id", "equalto", each) | list %}
+{% if heard %}{{ quote(heard[0].words, each) }}{% elif each == "checks" %}<p class="sub">Red checks or a conflict on the milestone.</p>{% else %}<p class="sub">{{ each }}</p>{% endif %}
+{% endfor %}
+{% endif %}
+{% if task.journeys %}
+<h3>Journeys</h3>
+{% for journey in task.journeys %}
+<h4>{{ journey.name }}</h4>
+<p class="sub">Follows the flow {{ chips("`" ~ journey.flow ~ "`") }}</p>
+<ol>{% for step in journey.scenarios %}<li>{{ step }}</li>{% endfor %}</ol>
+{% endfor %}
+{% endif %}
+{% if task.chaos %}
+<h3>Chaos tests</h3>
+{% for test in task.chaos %}
+{% set failure = failures.get(test.failure) %}
+<h4>{{ test.name }}</h4>
+{{ facts([["What breaks", failure.when if failure else test.failure], ["What people then see", failure.then if failure else ""]]) }}
+{% endfor %}
+{% endif %}
+{% endcall %}
+{% endfor %}
+{% endblock %}

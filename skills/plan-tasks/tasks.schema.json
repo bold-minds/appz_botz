@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "tasks.json",
+  "type": "object",
+  "required": ["app", "milestone", "tasks"],
+  "additionalProperties": false,
+  "$defs": {
+    "text": {"type": "string", "minLength": 1},
+    "texts": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "steps": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "task_id": {"type": "string", "pattern": "^T[0-9]+$"},
+    "task": {
+      "type": "object",
+      "required": ["id", "kind", "name", "builds", "scenarios", "own", "journeys", "chaos", "parts", "fakes", "lines", "waits"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/task_id"},
+        "kind": {"enum": ["foundation", "scenarios", "piece", "journeys", "change"]},
+        "name": {"$ref": "#/$defs/text"},
+        "builds": {"$ref": "#/$defs/text"},
+        "scenarios": {"$ref": "#/$defs/texts"},
+        "own": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "given", "when", "then"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {"$ref": "#/$defs/text"},
+              "given": {"$ref": "#/$defs/steps"},
+              "when": {"$ref": "#/$defs/steps"},
+              "then": {"$ref": "#/$defs/steps"}
+            }
+          }
+        },
+        "journeys": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "flow", "scenarios"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {"$ref": "#/$defs/text"},
+              "flow": {"$ref": "#/$defs/text"},
+              "scenarios": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/text"}}
+            }
+          }
+        },
+        "chaos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "failure"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {"$ref": "#/$defs/text"},
+              "failure": {"type": "string", "pattern": "^X[0-9]+$"}
+            }
+          }
+        },
+        "parts": {"$ref": "#/$defs/texts"},
+        "fakes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["part", "until"],
+            "additionalProperties": false,
+            "properties": {"part": {"$ref": "#/$defs/text"}, "until": {"$ref": "#/$defs/task_id"}}
+          }
+        },
+        "lines": {"type": "integer", "minimum": 0},
+        "waits": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/task_id"}},
+        "for": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string", "pattern": "^(W[0-9]+|A[0-9]+|[A-Za-z0-9_-]+@[0-9a-f]+|checks)$"}
+        }
+      },
+      "if": {"properties": {"kind": {"const": "change"}}},
+      "then": {"required": ["for"]},
+      "else": {"not": {"required": ["for"]}}
+    }
+  },
+  "properties": {
+    "app": {"$ref": "#/$defs/text"},
+    "milestone": {"type": "string", "pattern": "^M[0-9]+$"},
+    "tasks": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/task"}}
+  }
+}

@@ -1,0 +1,117 @@
+[
+  {
+    "id": "reply-form",
+    "rule": "the reply is one of the ways `## Out` gives, never mixed. It is only `Missing:` lines. Or it is only `Q<n>:` lines. Or it is `Wrote: <out>/tasks.json` or `Nothing to change: <out>/tasks.json`, then `Page: <out>/tasks.html`, then any `Q<n>:` lines",
+    "fix": "reply in one of the ways `## Out` gives, and take out every other line"
+  },
+  {
+    "id": "inputs-ready",
+    "rule": "each input given is ready as `## In` says, or the reply has a `Missing:` line for it. words.json is a list of entries. The design's folder has a whole system.json, an API for each service called over HTTP, and no open questions. milestones.json is whole and has the milestone. stories.json is whole, is the milestone's, and has no open-stories.json beside it",
+    "fix": "reply `Missing: <input>: <what it must hold>` for that input, and write nothing"
+  },
+  {
+    "id": "wrote-lines",
+    "rule": "the first line names tasks.json in the `out` folder. The `Page:` line names tasks.html beside it",
+    "fix": "name `<out>/tasks.json` first, and `<out>/tasks.html` in the `Page:` line"
+  },
+  {
+    "id": "files-there",
+    "rule": "each file the reply names is there and can be read. The tasks are JSON and the page is text",
+    "fix": "write the file, or take its line out"
+  },
+  {
+    "id": "open-form",
+    "rule": "open-tasks.json contains the reply's questions and no others, in the form its schema gives. When the reply asks nothing, the file isn't there",
+    "fix": "write each of the reply's questions in open-tasks.json with its `id`, `question`, `pick` and `why`, or delete the file when there are none"
+  },
+  {
+    "id": "tasks-form",
+    "rule": "tasks.json fits tasks.schema.json: it has at least one task, ids run `T1`, `T2` and so on, a `kind` is one of the five, a `for` is on a `change` and only there, and each journey, chaos test, mock and own scenario has its fields",
+    "fix": "write the tasks as the schema gives them"
+  },
+  {
+    "id": "milestone-named",
+    "rule": "tasks.json names the milestone the skill was given",
+    "fix": "set `milestone` to the milestone's id"
+  },
+  {
+    "id": "unique-names",
+    "rule": "no two tasks have the same id. No two tasks, journeys, chaos tests or scenarios of a task's own have the same name",
+    "fix": "give each task an id of its own, and each task, journey, chaos test and own scenario a name of its own"
+  },
+  {
+    "id": "plain-names",
+    "rule": "no name contains an id or a number, such as `A4`, `T3`, `part 2 of 3` or `scenario 5`",
+    "fix": "name it by what it does, without an id or a count"
+  },
+  {
+    "id": "scenarios-placed",
+    "rule": "every scenario in stories.json is in a task, and in only one task that isn't merged. Every scenario that a task not yet merged lists is in stories.json",
+    "fix": "put each scenario of the stories in one task, and take out a name that stories.json doesn't have"
+  },
+  {
+    "id": "task-tested",
+    "rule": "every task has a test: a scenario from the stories, one of its own, a journey or a chaos test. Only a `change` may have none",
+    "fix": "give the task a scenario, an own scenario, a journey or a chaos test"
+  },
+  {
+    "id": "kinds-hold",
+    "rule": "a `foundation` lists no scenario from the stories. A `piece` lists at most one. A `journeys` task lists none, and has at least one journey or chaos test. A `foundation`, a `scenarios` task and a `piece` list no journeys and no chaos tests",
+    "fix": "move the scenarios, journeys and chaos tests to the kind of task that holds them"
+  },
+  {
+    "id": "size-limit",
+    "rule": "no task's `lines` is over 400",
+    "fix": "cut the task again, so each part is under 400 source lines"
+  },
+  {
+    "id": "waits-before",
+    "rule": "a task waits only on tasks that exist and are before it in the list, and every task but the first waits on at least one",
+    "fix": "wait on the tasks before it whose code it builds on, and put the list in the order the tasks are built"
+  },
+  {
+    "id": "parts-known",
+    "rule": "every part a task lists, or mocks, is in system.json, and is added in this milestone or an earlier one",
+    "fix": "name each part as system.json does, and list only parts the milestones add by this one"
+  },
+  {
+    "id": "foundation-only",
+    "rule": "milestone 0 has exactly one task, the foundation. No task in any other milestone is a foundation",
+    "fix": "give milestone 0 one task of kind `foundation`, and no other milestone any"
+  },
+  {
+    "id": "mock-until",
+    "rule": "a task that mocks a part lists it in its `parts`. The mock's `until` is a later task in the list that lists that part and waits on the task that mocks it, directly or through other tasks",
+    "fix": "name the later task that builds the part for real, and make it wait on the task that mocks it, or take the mock out"
+  },
+  {
+    "id": "flows-walked",
+    "rule": "every flow of the milestone has a journey. A journey follows a flow of the milestone and walks scenarios of its stories: two or more, or its only one. Its walk isn't part of another journey's",
+    "fix": "give each flow a journey with a point of its own, and name only the flow and the scenarios of this milestone"
+  },
+  {
+    "id": "failures-walked",
+    "rule": "every scenario that shows a failure is walked by a journey. It is never the journey's last step, unless it is the only one",
+    "fix": "add a journey that walks the scenario, and put a scenario after it that shows people getting on"
+  },
+  {
+    "id": "chaos-per-failure",
+    "rule": "every failure whose last arrow is added in this milestone has exactly one chaos test. No other failure has one",
+    "fix": "write one chaos test for each such failure, and take out the others"
+  },
+  {
+    "id": "journeys-last",
+    "rule": "a milestone but milestone 0 has a `journeys` task. In the list a `journeys` task comes after every task that isn't a `journeys` task or a `change`, and waits on each of them, directly or through other tasks",
+    "fix": "put the `journeys` task after the others, and make it wait on them"
+  },
+  {
+    "id": "merged-kept",
+    "rule": "a merged task is still in the list under its id, and its `name` is still the title of its pull request. A task is merged when the `t<k>/pull.json` beside tasks.json says `merged`",
+    "fix": "put the merged task back under its id, and set its `name` to the title in `t<k>/pr.json`"
+  },
+  {
+    "id": "page-fresh",
+    "rule": "tasks.html was made after the last change to the files it shows: the tasks, and the stories, milestones, technical design and words given",
+    "fix": "make the page again with `make-page`"
+  }
+]
