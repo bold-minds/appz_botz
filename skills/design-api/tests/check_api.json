@@ -12,6 +12,11 @@
     "system/system.html": "<html><body><h1>Chores program</h1></body></html>"
   },
   "succeeds": {
+    "a service an arrow calls with \"HTTP with JSON, on the laptop\"": {
+      "reply": "Q1: Will anyone else's app use this? Pick: No",
+      "inputs": {"system": "<root>/system/system.json", "service": "chores-program"},
+      "files": {"system/system.json": {"app": "Chores", "boxes": [{"name": "Chores program", "kind": "service", "what": "The program the family uses", "parts": [{"name": "Chore list"}, {"name": "Reminders"}]}, {"name": "Phone", "kind": "outside", "what": "A family member's phone"}], "arrows": [{"id": "1", "from": "Phone", "from_parts": [], "to": "Chores program", "to_parts": ["Chore list"], "how": "HTTP with JSON, on the laptop", "what": "The day's list and a tick for each chore", "failures": ["X1"]}], "failures": [{"id": "X1", "when": "The other side doesn't answer", "then": "The person sees the last list"}]}}
+    },
     "an API written with every input": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "requirements": "<root>/requirements/requirements.json", "system": "<root>/system/system.json", "service": "chores-program", "out": "<root>/system"}
@@ -130,6 +135,12 @@
     }
   },
   "fails": {
+    "a service reached only by web pages, not over HTTP": {
+      "reply": "Q1: Will anyone else's app use this? Pick: No",
+      "inputs": {"system": "<root>/system/system.json", "service": "chores-program"},
+      "files": {"system/system.json": {"app": "Chores", "boxes": [{"name": "Chores program", "kind": "service", "what": "The program the family uses", "parts": [{"name": "Chore list"}, {"name": "Reminders"}]}, {"name": "Phone", "kind": "outside", "what": "A family member's phone"}], "arrows": [{"id": "1", "from": "Phone", "from_parts": [], "to": "Chores program", "to_parts": ["Chore list"], "how": "web pages over the home wifi", "what": "The day's list and a tick for each chore", "failures": ["X1"]}], "failures": [{"id": "X1", "when": "The other side doesn't answer", "then": "The person sees the last list"}]}},
+      "breaks": [["inputs-ready", "service"]]
+    },
     "a missing line beside a question": {
       "reply": "Missing: system: an answer to Q1\nQ1: Will anyone else's app use this? Pick: No",
       "breaks": [["reply-form", "reply"]]

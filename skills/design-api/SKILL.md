@@ -29,7 +29,7 @@ It is run by itself, not from inside design-system.
 | `design` | The design's folder, approved as it is now: what each screen shows and sends is where the fields come from |
 | `requirements` | `requirements.json` |
 | `system` | `system.json`, the file, with no `open-system.json` beside it. A file and not its folder, since this skill writes in that folder |
-| `service` | The service's name in lower case with hyphens, `chores-program`. A numbered arrow whose `how` is `HTTP` or `HTTPS` ends at it |
+| `service` | The service's name in lower case with hyphens, `chores-program`. A numbered arrow over HTTP ends at it: one whose `how` names HTTP or HTTPS as a word, such as `HTTP with JSON, on the laptop` |
 | `notes` | The same notes design-system gets, `words notes <words.json> --step design-system`, because both are on one page |
 | `needs` | The same `Missing: system:` lines design-system gets, in a file. Most often none |
 | `out` | `system/`. An `api-<service>.json` there is the last version |
@@ -127,7 +127,7 @@ The skill replies in one of these ways, and with nothing else:
    | A comment on something that isn't an endpoint | Left alone: design-system answers it |
    | The design changed | Only what the change forces |
 
-3. The service is a `service` box of `system.json`, and a numbered arrow whose `how` is `HTTP` or `HTTPS` that ends at it brings calls in; without one it has no API.
+3. The service is a `service` box of `system.json`, and a numbered arrow over HTTP that ends at it, one whose `how` names HTTP or HTTPS as a word, brings calls in; without one it has no API.
 4. Start from the screens: what does each show and send that this service holds? Those are the fields.
 5. Name the things first: what each endpoint is about, and whether each is a collection, one of it, or one thing of its own; something reached through a thing sits under it. The path names the thing, the method says what is done.
    - An action on many things that has to be undone is a thing it makes, such as a batch, which a DELETE takes away.

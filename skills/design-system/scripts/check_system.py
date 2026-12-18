@@ -16,7 +16,6 @@ import skill_check
 from defusedxml import ElementTree
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
     from xml.etree.ElementTree import Element
 
 type Broken = list[tuple[str, object]]
@@ -33,28 +32,6 @@ MERMAID = re.compile(r"```\s*mermaid\b", re.IGNORECASE)  # a Mermaid code block,
 SHAPES = {"rect", "circle", "ellipse", "polygon", "path", "polyline"}
 LINES = {"line", "path", "polyline"}
 COLOURS = {"fill", "stroke", "style", "class", "color"}  # a look of a part's own; the page colours the parts
-
-
-def slug(name: str) -> str:
-    """Name a service as its drawing does: lower case, each run of other characters one hyphen."""
-    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "service"
-
-
-def strings(held: Any) -> Iterator[str]:  # ruff: ignore[any-type]: whatever JSON the file holds
-    """Give every text a JSON value holds, keys left out.
-
-    Yields:
-        Each text, in the order the value holds them.
-
-    """
-    if isinstance(held, str):
-        yield held
-    elif isinstance(held, list):
-        for each in held:
-            yield from strings(each)
-    elif isinstance(held, dict):
-        for each in held.values():
-            yield from strings(each)
 
 
 def services(system: dict[str, Any]) -> list[dict[str, Any]]:
@@ -97,7 +74,7 @@ def levels(system: dict[str, Any]) -> dict[str, tuple[list[str], list[str]]]:
         others = {arrow["to"] if arrow["from"] == box["name"] else arrow["from"] for arrow in touching}
         names = [*part_names(box), *sorted(others)]
         ids = [arrow["id"] for arrow in touching] + [arrow["id"] for arrow in box["arrows"]]
-        drawn[f"level-2-{slug(box['name'])}.svg"] = (names, ids)
+        drawn[f"level-2-{checks.slug(box['name'])}.svg"] = (names, ids)
     return drawn
 
 
@@ -129,14 +106,6 @@ def wrote_lines(output: list[str], inputs: dict[str, str], system: dict[str, Any
 def rests_of(system: dict[str, Any]) -> list[dict[str, str]]:
     """List every entry of every `rests` in the system."""
     return [rest for each in [*system["built_with"], *system["runs"]] for rest in each["rests"]]
-
-
-def questions_rested(system: dict[str, Any], out: Path) -> Broken:
-    """Find a question a `rests` names that open-system.json lacks; it may hold others, such as one on a comment."""
-    held = checks.read(out / "open-system.json")
-    asked = {each["id"] for each in held["questions"]} if checks.fits(OPEN, held) else set()
-    named = {rest["question"] for rest in rests_of(system) if "question" in rest}
-    return [("open-form", question) for question in sorted(named - asked)]
 
 
 def names_once(system: dict[str, Any]) -> Broken:
@@ -196,13 +165,13 @@ def failures_named(system: dict[str, Any]) -> Broken:
 
 def route_free(system: dict[str, Any]) -> Broken:
     """Find a text of the system that names an HTTP route."""
-    return [("no-route", text) for text in strings(system) if ROUTE.search(text)]
+    return [("no-route", text) for text in checks.strings(system) if ROUTE.search(text)]
 
 
 def start_names(system: dict[str, Any]) -> Broken:
     """Find a program or site of `start` that is no service's folder name, the name its drawing has."""
     start = system["start"]
-    folders = {slug(box["name"]) for box in services(system)}
+    folders = {checks.slug(box["name"]) for box in services(system)}
     named = [*start.get("programs", []), *([start["site"]] if "site" in start else [])]
     return [("start-names", name) for name in named if name not in folders]
 
@@ -228,19 +197,6 @@ def one_part_per_rule(system: dict[str, Any]) -> Broken:
     ]
 
 
-def requirements_ready(path: Path) -> dict[str, Any] | None:
-    """Read requirements.json; none when its lists aren't entries, or an open-requirements.json is beside it."""
-    held = checks.read(path)
-    lists = (
-        isinstance(held, dict)
-        and isinstance(held.get("requirements"), list)
-        and isinstance(held.get("set_aside"), list)
-    )
-    ok = lists and all(isinstance(each, dict) and isinstance(each.get("id"), str) for each in held["requirements"])
-    ok = ok and all(isinstance(each, dict) for each in held["set_aside"])
-    return held if ok and not (path.parent / "open-requirements.json").exists() else None
-
-
 def requirements_home(system: dict[str, Any], requirements: dict[str, Any]) -> Broken:
     """Find a requirement no rule or way it runs names, and an id named anywhere that is no requirement."""
     known = {each["id"] for each in requirements["requirements"]}
@@ -261,13 +217,6 @@ def wants_rested(system: dict[str, Any], requirements: dict[str, Any]) -> Broken
     ]
 
 
-def design_ready(path: Path) -> bool:
-    """Tell whether a design folder holds a board.json with screens and no open-board.json."""
-    board = checks.read(path / "board.json")
-    screens = board.get("screens") if isinstance(board, dict) else None
-    return isinstance(screens, list) and not (path / "open-board.json").exists()
-
-
 def unread(inputs: dict[str, str], held: object, wants: object, sorting: object) -> list[str]:
     """Name each input given that can't be read as `## In` says."""
     found = []
@@ -277,9 +226,9 @@ def unread(inputs: dict[str, str], held: object, wants: object, sorting: object)
     read_all = held is not None and wants is not None and sorting is not None
     if unread_wants or (read_all and checks.behind(held, sorting, STEP)):
         found.append("wants")
-    if "design" in inputs and not design_ready(Path(inputs["design"])):
+    if "design" in inputs and not checks.design_ready(Path(inputs["design"])):
         found.append("design")
-    if "requirements" in inputs and requirements_ready(Path(inputs["requirements"])) is None:
+    if "requirements" in inputs and checks.requirements_ready(Path(inputs["requirements"])) is None:
         found.append("requirements")
     return found
 
@@ -290,7 +239,7 @@ def reading(asks: list[str], inputs: dict[str, str]) -> tuple[Broken, list[dict[
     held = checks.entries(Path(inputs["words"])) if "words" in inputs else None
     wants = checks.wants_of(Path(inputs["wants"])) if "wants" in inputs else None
     sorting = checks.sorting_of(Path(inputs["wants"]).parent / "sorted.json") if "wants" in inputs else None
-    requirements = requirements_ready(Path(inputs["requirements"])) if "requirements" in inputs else None
+    requirements = checks.requirements_ready(Path(inputs["requirements"])) if "requirements" in inputs else None
     found: Broken = [("inputs-ready", name) for name in unread(inputs, held, wants, sorting) if name not in said]
     return found, held, wants, requirements
 
@@ -347,7 +296,7 @@ def shown(element: Element) -> str:
 def ruled_out(system: dict[str, Any], drawings: list[Element], wants: dict[str, Any]) -> Broken:
     """Find a term that wants.json rules out in the system's text or a drawing's text."""
     terms = [term for each in wants["ruled_out"] for term in each["terms"]]
-    texts = [*strings(system), *(shown(root) for root in drawings)]
+    texts = [*checks.strings(system), *(shown(root) for root in drawings)]
     return [("no-ruled-out", term) for term in terms if any(checks.holds(text, term) for text in texts)]
 
 
@@ -399,16 +348,17 @@ def drawing_marks(system: dict[str, Any], roots: dict[str, Element]) -> Broken:
 
 
 def page_fresh(out: Path, system: dict[str, Any], inputs: dict[str, str]) -> Broken:
-    """Find a file the page is made from that is newer than it, and an API of a service no numbered arrow comes into."""
+    """Find a file the page is made from that is newer than it, and an API of a service no HTTP arrow comes into."""
     page = out / "system.html"
     if not page.is_file():
         return []
     sources = [out / "system.json", *out.glob("level-*.svg"), out / "open-system.json"]
+    sources += [*out.glob("api-*.json"), *out.glob("open-api-*.json")]
     sources += [Path(inputs["requirements"])] if "requirements" in inputs else []
     found: Broken = [
         ("page-fresh", path) for path in sources if path.is_file() and path.stat().st_mtime > page.stat().st_mtime
     ]
-    called = {slug(arrow["to"]) for arrow in system["arrows"]} & {slug(box["name"]) for box in services(system)}
+    called = checks.called_over_http(system)
     return found + [("page-fresh", path) for path in sorted(out.glob("api-*.json")) if path.stem[4:] not in called]
 
 
@@ -455,7 +405,7 @@ def written(
         return [("files-there", out / "system.json")]
     if not checks.fits(SYSTEM, system):
         return [("system-form", out / "system.json")]
-    found = structure(system) + questions_rested(system, out)
+    found = structure(system) + checks.questions_rested(rests_of(system), out / "open-system.json", OPEN)
     unread_files = drawing_files(out, system)
     found += unread_files[0] + drawing_marks(system, unread_files[1])
     found += [("files-there", out / "system.html")] if checks.text_of(out / "system.html") is None else []

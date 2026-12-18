@@ -11,7 +11,7 @@
   },
   {
     "id": "inputs-ready",
-    "rule": "each input the reply was given is what `## In` says it holds, or the reply says `Missing:` for it: words.json a list of entries, wants.json sorted through the last of the words it must reach and with nothing in `asked`, the design folder with a board.json and no open-board.json, requirements.json with no open-requirements.json beside it, system.json with no open-system.json beside it, and `service` a name in lower case with hyphens that a numbered HTTP or HTTPS arrow of system.json ends at",
+    "rule": "each input the reply was given is what `## In` says it holds, or the reply says `Missing:` for it: words.json a list of entries, wants.json sorted through the last of the words it must reach and with nothing in `asked`, the design folder with a board.json and no open-board.json, requirements.json with no open-requirements.json beside it, system.json with no open-system.json beside it, and `service` a name in lower case with hyphens that a numbered arrow of system.json over HTTP ends at, one whose `how` names HTTP or HTTPS as a word",
     "fix": "reply `Missing: <input>: <what it must hold>` for the input, and write nothing"
   },
   {

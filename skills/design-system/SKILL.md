@@ -95,7 +95,7 @@ The skill replies in one of these ways, and with nothing else:
 - Each box or part is `<g data-part="<its name>">` holding a shape and its name as text, with no colour of its own.
 - Each arrow is `<g data-arrow="<its id>">` holding a line and its id in a small circle beside it.
 
-`<out>/system.html`, made again after the last change to `system.json` or a drawing, so that no file it is made from is newer than it. No API is there for a service nothing calls.
+`<out>/system.html`, made again after the last change to `system.json` or a drawing, so that no file it is made from is newer than it. No API is there for a service no numbered arrow over HTTP ends at.
 
 ## Think
 
@@ -129,7 +129,7 @@ The skill replies in one of these ways, and with nothing else:
 8. A box's name is what it is to the owner, in plain words, never a product's own term for it; the technology goes in what it is.
 9. For each pair that talk, one numbered arrow: how it crosses (the protocol, or the files), what crosses, and what happens when it fails. A failure says what the other side sees. What crosses is said in words, and no endpoint is named here.
 10. Level 2, for each service: one part per job, each with the rules it decides, each rule with the requirement ids it serves; a screen belongs to the part that serves it. One job a part, and each rule decided in one part only.
-11. Give each part what it offers others: functions, commands or screens. Only a service a numbered arrow carries calls into, a program, has an API: the part that arrow comes into serves it, its `offers` says in plain words what the API offers, and each endpoint is `design-api`'s, in that service's API file. A site people open has none.
+11. Give each part what it offers others: functions, commands or screens. Only a service a numbered arrow over HTTP ends at, one whose `how` names HTTP or HTTPS as a word (`HTTP with JSON, on the laptop`), has an API: the part that arrow comes into serves it, its `offers` says in plain words what the API offers, and each endpoint is `design-api`'s, in that service's API file. A site people open has none.
 12. For each pair of parts that talk, one lettered arrow: the calls or events that cross, and what happens when it fails. Carry each numbered arrow of the service from or to the part it starts or ends at, by `from_parts` and `to_parts`.
 13. For each thing kept, its fields, the one part that keeps it and the ids that need it.
 14. A thing is there because a requirement or the design needs it, never from habit; there is no list of concerns to fill in.
