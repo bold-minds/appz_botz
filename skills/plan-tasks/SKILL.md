@@ -38,7 +38,7 @@ The skill writes the task list and its page, and nothing else. The reply takes o
 - `Missing: <input>: <what it must hold>`, one line per problem. No files are written.
 - `Q<n>: <question> Pick: <pick>`, one line per question. The questions can be the whole reply, or come after the `Page:` line.
 
-The same questions also go in `<out>/open-tasks.json`, each with the reason for its pick. The file must match `${CLAUDE_SKILL_DIR}/open-tasks.schema.json` and contain exactly the questions in the reply. Delete it once every question is answered. When the skill asks nothing, the file shouldn't exist. A question that's still open keeps its id when it's asked again, and a new question takes the next number.
+The same questions also go in `<out>/open-tasks.json`, each with the reason for its pick. The file must match `${CLAUDE_SKILL_DIR}/open-tasks.schema.json` and contain exactly the questions in the reply. Delete it once every question is answered. When the skill asks nothing, the file shouldn't exist.
 
 Every file the skill reads or writes is JSON, and nothing is read out of markdown. `<out>/tasks.json` must match `${CLAUDE_SKILL_DIR}/tasks.schema.json`. It contains the app's name, the milestone's id, and the milestone's tasks in the order they're built. Each task has an id, a kind, a name, what it builds, the scenarios it builds, any scenarios of its own, its journeys and chaos tests, the parts of the technical design it touches, the parts it mocks, its size in source lines, and the tasks it waits on.
 
@@ -52,8 +52,8 @@ Every file the skill reads or writes is JSON, and nothing is read out of markdow
 - `chaos`: each chaos test has a name and the id of the failure in `system.json` that it tests, such as `X1`. That failure says what to break and what people should see then.
 - `parts`: the parts of the technical design the task touches, named the way `system.json` names them. Every part a task lists is in `system.json`, and is added in this milestone or an earlier one.
 - `fakes`: each part that a later task builds and that this task mocks until then, with the id of that later task. Usually there are none.
-- `lines`: how many source lines the task will change. Aim for about 300, and never go over 400. Tests, test data, lock files and the files every app starts with don't count, and a task is never cut because of the tests it needs: the limit is there to keep too many features out of one review, not to limit tests. A `journeys` task only changes app code to fix a bug that a journey finds, so its `lines` is usually 0.
-- `waits`: the ids of the tasks it waits on, which are the tasks before it whose code it builds on. A piece waits on the piece before it. A task waits only on tasks before it in the list, and every task except the first waits on at least one.
+- `lines`: how many source lines the task will change. Aim for about 300, and never go over 400. Tests, test data, lock files and the files every app starts with don't count, and a task is never cut because of the tests it needs: the limit is there to keep too many features out of one review, not to limit tests.
+- `waits`: the ids of the tasks it waits on, which are the tasks before it whose code it builds on. A task waits only on tasks before it in the list, and every task except the first waits on at least one.
 - `for`: only on a `change`, which has at least one. It says what asked for the change: the id a `needs` line ends with, which is the comment or the owner's words behind it (`W13`), a requirement that's gone (`A3`), or a screen as it's drawn now (`today@5c2e90`). Otherwise it's `checks`, for red checks or a conflict.
 
 Every task has a test: a scenario from the stories, one of its own, a journey or a chaos test. A `change` may have none when no scenario could describe it, because it redraws a screen, takes something out, or changes something nobody sees. Its `builds` then says which of these it is, and its unit tests prove it. A `foundation`, a `scenarios` task and a `piece` have no journeys and no chaos tests. A `foundation` lists no scenario from the stories, and a `piece` lists at most one. A `journeys` task lists none, and has at least one journey or chaos test.
@@ -64,8 +64,6 @@ For example, part of Chores' first milestone: "Add a chore" builds the Add a cho
 
 ## Think
 
-- Is each scenario proved by a behaviour test that runs the real app, or real components together, and never by one component on its own?
-- Do the parts this task touches contain only what its scenarios need?
 - Where could the person get stuck, and which journey shows that they don't?
 
 ## Act
@@ -99,7 +97,7 @@ For example, part of Chores' first milestone: "Add a chore" builds the Add a cho
 9. Build what a task depends on first, so that each task's behaviour test reaches its code through the running program once the tasks before it are in. Only when no plain order works, because the running app could reach a part only through something built later, swap the two tasks and use a mock:
    - The task that builds the way in goes first and mocks the part, and its own behaviour tests run through the real program. It lists the mock in its `fakes`, with the id of the later task.
    - The part's task comes after it. It lists the part in its `parts`, puts the real part in, removes the mock and its setting, and waits on the task with the mock, directly or through other tasks.
-10. Content the app ships that depends on the owner's taste, such as the list of feeds an app starts with, is never made up in a task. A task that ships it builds from a list the owner approved first, and its `builds` says which list. If there isn't one, ask the owner for it.
+10. Content the app ships that depends on the owner's taste, such as the list of feeds an app starts with, is never made up in a task. A task that ships it builds from a list the owner approved first. If there isn't one, ask the owner for it.
 11. Plan the journeys last, in `journeys` tasks that come after every other task except a `change`, and wait on all of them, directly or through other tasks.
     - A journey is what one person does from start to finish, across several scenarios. When something in its flow can go wrong, one of those scenarios is that thing going wrong.
     - Each journey follows one of the milestone's flows and walks the milestone's scenarios in the order a person does them: two or more of them, or the only one there is.
