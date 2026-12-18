@@ -60,6 +60,33 @@
       {"name": "the folder of the file the first line names, over out", "args": [["Wrote: plan/milestones.json"], {"out": "other"}], "gives": "plan"},
       {"name": "out, with no file named", "args": [[], {"out": "plan"}], "gives": "plan"},
       {"name": "none, with neither", "args": [[], {}], "gives": null}
+    ],
+    "resolve": [
+      {"name": "a node with no $ref, as it is", "args": [{}, {"description": "Added"}], "gives": {"description": "Added"}},
+      {"name": "a $ref followed", "args": [{"components": {"responses": {"no_what": {"description": "Turned down"}}}}, {"$ref": "#/components/responses/no_what"}], "gives": {"description": "Turned down"}},
+      {"name": "a $ref to a $ref, both followed", "args": [{"components": {"responses": {"a": {"$ref": "#/components/responses/b"}, "b": {"description": "Turned down"}}}}, {"$ref": "#/components/responses/a"}], "gives": {"description": "Turned down"}},
+      {"name": "a $ref with a slash in a name", "args": [{"paths": {"/chores": {"get": {"summary": "list"}}}}, {"$ref": "#/paths/~1chores/get"}], "gives": {"summary": "list"}},
+      {"name": "a $ref that leads nowhere", "args": [{"components": {}}, {"$ref": "#/components/responses/gone"}], "gives": {}},
+      {"name": "a $ref through something that isn't an object", "args": [{"components": [1]}, {"$ref": "#/components/responses/gone"}], "gives": {}},
+      {"name": "a node that isn't an object", "args": [{}, 3], "gives": {}}
+    ],
+    "responses": [
+      {"name": "each response by its status, a $ref followed", "args": [{"components": {"responses": {"no_what": {"description": "Turned down"}}}}, {"responses": {"201": {"description": "Added"}, "400": {"$ref": "#/components/responses/no_what"}}}], "gives": {"201": {"description": "Added"}, "400": {"description": "Turned down"}}},
+      {"name": "no responses", "args": [{}, {"operationId": "add_chore"}], "gives": {}},
+      {"name": "responses that aren't an object", "args": [{}, {"responses": 3}], "gives": {}},
+      {"name": "an operation that isn't an object", "args": [{}, [1]], "gives": {}}
+    ],
+    "named_examples": [
+      {"name": "each example by its name, a $ref followed", "args": [{"components": {"examples": {"not_read": {"x-failure": "X2"}}}}, {"examples": {"no_what": {"summary": "no_what"}, "not_read": {"$ref": "#/components/examples/not_read"}}}], "gives": {"no_what": {"summary": "no_what"}, "not_read": {"x-failure": "X2"}}},
+      {"name": "no examples", "args": [{}, {"schema": {}}], "gives": {}},
+      {"name": "examples that aren't an object", "args": [{}, {"examples": [1]}], "gives": {}},
+      {"name": "a media type that isn't an object", "args": [{}, 3], "gives": {}}
+    ],
+    "operations": [
+      {"name": "every method a path may hold, in the order OpenAPI gives them, and nothing else", "args": [{"paths": {"/chores": {"summary": "Chores", "parameters": [], "trace": {"operationId": "t"}, "head": {"operationId": "h"}, "options": {"operationId": "o"}, "get": {"operationId": "g"}}, "/chores/{chore_id}": {"patch": {"operationId": "c"}, "delete": {"operationId": "d"}, "put": {"operationId": "p"}, "post": {"operationId": "a"}}}}], "gives": [["/chores", "get", {"operationId": "g"}], ["/chores", "options", {"operationId": "o"}], ["/chores", "head", {"operationId": "h"}], ["/chores", "trace", {"operationId": "t"}], ["/chores/{chore_id}", "put", {"operationId": "p"}], ["/chores/{chore_id}", "post", {"operationId": "a"}], ["/chores/{chore_id}", "delete", {"operationId": "d"}], ["/chores/{chore_id}", "patch", {"operationId": "c"}]]},
+      {"name": "a path that isn't an object, left out", "args": [{"paths": {"/chores": 3, "/people": {"post": {"operationId": "add_person"}}}}], "gives": [["/people", "post", {"operationId": "add_person"}]]},
+      {"name": "paths that aren't an object", "args": [{"paths": ["/chores"]}], "gives": []},
+      {"name": "an API that isn't an object", "args": [3], "gives": []}
     ]
   },
   "reads": {
@@ -68,7 +95,7 @@
     "entries": [{"name": "entries", "file": [{"id": "W1", "kind": "said", "words": "a list"}]}],
     "wants_of": [{"name": "wants", "file": {"wants": [{"word": "W1", "quote": "a list"}], "replaced": [], "ruled_out": [{"terms": ["calendar"]}]}}],
     "sorting_of": [{"name": "a sorting", "file": {"through": "W1", "asked": []}}],
-    "requirements_ready": [{"name": "requirements, and nothing open beside them", "file": {"requirements": [{"id": "A1", "screens": ["Today"]}], "set_aside": [{"word": "W1", "quote": "at home", "for": "system"}]}}],
+    "requirements_ready": [{"name": "requirements, and nothing open beside them", "file": {"app": "Chores", "requirements":[{"id": "A1", "screens": ["Today"]}], "set_aside": [{"word": "W1", "quote": "at home", "for": "system"}]}}],
     "system_of": [{"name": "a whole system, and nothing open beside it", "file": {"boxes": [{"name": "Chores program", "parts": [{"name": "Chore list", "rules": [{"requirements": ["A1"]}]}]}], "arrows": [{"id": "1", "from": "Phone", "from_parts": [], "to": "Chores program", "to_parts": ["Chore list"]}], "failures": [], "kept": [{"requirements": ["A2"]}], "start": {"programs": ["chores-program"]}}}]
   },
   "refuses": {
@@ -95,13 +122,15 @@
       {"name": "an asked that isn't a list", "files": {"in": {"through": "W1", "asked": "Q1"}}}
     ],
     "requirements_ready": [
-      {"name": "no set_aside list", "files": {"in": {"requirements": []}}},
-      {"name": "a requirement with no id", "files": {"in": {"requirements": [{"text": "x", "screens": []}], "set_aside": []}}},
-      {"name": "a requirement whose screens aren't a list", "files": {"in": {"requirements": [{"id": "A1", "screens": null}], "set_aside": []}}},
-      {"name": "a set_aside entry that isn't an object", "files": {"in": {"requirements": [], "set_aside": ["W1"]}}},
-      {"name": "a set_aside entry whose quote isn't text", "files": {"in": {"requirements": [], "set_aside": [{"word": "W1", "quote": ["x"], "for": "system"}]}}},
-      {"name": "a set_aside entry with no for", "files": {"in": {"requirements": [], "set_aside": [{"word": "W1", "quote": "x"}]}}},
-      {"name": "an open-requirements.json beside it", "files": {"in": {"requirements": [], "set_aside": []}, "open-requirements.json": {"title": "x", "questions": []}}}
+      {"name": "no app", "files": {"in": {"requirements": [], "set_aside": []}}},
+      {"name": "an app that isn't text", "files": {"in": {"app": ["Chores"], "requirements": [], "set_aside": []}}},
+      {"name": "no set_aside list", "files": {"in": {"app": "Chores", "requirements": []}}},
+      {"name": "a requirement with no id", "files": {"in": {"app": "Chores", "requirements": [{"text": "x", "screens": []}], "set_aside": []}}},
+      {"name": "a requirement whose screens aren't a list", "files": {"in": {"app": "Chores", "requirements": [{"id": "A1", "screens": null}], "set_aside": []}}},
+      {"name": "a set_aside entry that isn't an object", "files": {"in": {"app": "Chores", "requirements": [], "set_aside": ["W1"]}}},
+      {"name": "a set_aside entry whose quote isn't text", "files": {"in": {"app": "Chores", "requirements": [], "set_aside": [{"word": "W1", "quote": ["x"], "for": "system"}]}}},
+      {"name": "a set_aside entry with no for", "files": {"in": {"app": "Chores", "requirements": [], "set_aside": [{"word": "W1", "quote": "x"}]}}},
+      {"name": "an open-requirements.json beside it", "files": {"in": {"app": "Chores", "requirements": [], "set_aside": []}, "open-requirements.json": {"title": "x", "questions": []}}}
     ],
     "system_of": [
       {"name": "no boxes list", "files": {"in": {"arrows": []}}},
@@ -120,13 +149,26 @@
     ]
   },
   "ready_step": "the-step",
+  "system_folder": {
+    "reads": [
+      {"name": "a whole system and its API", "drawings": false, "files": {"api-chores-program.json": {}}},
+      {"name": "every drawing, when they are needed", "drawings": true, "files": {"api-chores-program.json": {}, "level-1.svg": "<svg/>", "level-2-chores-program.svg": "<svg/>"}}
+    ],
+    "refuses": [
+      {"name": "no API for a service called over HTTP", "drawings": false, "files": {}},
+      {"name": "a question open in the folder", "drawings": false, "files": {"api-chores-program.json": {}, "open-api-chores-program.json": {}}},
+      {"name": "a system.json that isn't whole", "drawings": false, "files": {"system.json": {"boxes": 3}, "api-chores-program.json": {}}},
+      {"name": "a service's drawing missing, when they are needed", "drawings": true, "files": {"api-chores-program.json": {}, "level-1.svg": "<svg/>"}}
+    ]
+  },
+  "system_folder_system": {"boxes": [{"name": "Chores program", "kind": "service"}, {"name": "Phone", "kind": "outside"}], "arrows": [{"from": "Phone", "to": "Chores program", "how": "HTTP"}]},
   "ready_files": {
     "words.json": [{"id": "W1", "kind": "said", "words": "A list"}, {"id": "W2", "kind": "said", "words": "Texts"}],
     "wants/wants.json": {"wants": [{"word": "W1", "quote": "A list"}], "replaced": [], "ruled_out": []},
     "wants/sorted.json": {"through": "W2", "asked": []},
     "design/board.json": {"screens": [{"id": "today"}]},
     "design/screens/today-phone.html": "<p>Today</p>",
-    "requirements/requirements.json": {"requirements": [{"id": "A1", "screens": ["Today"]}], "set_aside": []},
+    "requirements/requirements.json": {"app": "Chores", "requirements": [{"id": "A1", "screens": ["Today"]}], "set_aside": []},
     "system/system.json": {"boxes": [], "arrows": []}
   },
   "ready_inputs": {"words": "words.json", "wants": "wants/wants.json", "design": "design", "requirements": "requirements/requirements.json", "system": "system/system.json"},
@@ -138,7 +180,8 @@
     {"name": "wants sorted with something asked", "asks": [], "files": {"wants/sorted.json": {"through": "W2", "asked": ["W2"]}}, "gives": [["inputs-ready", "wants"]]},
     {"name": "wants sorted short of the last word", "asks": [], "files": {"wants/sorted.json": {"through": "W1", "asked": []}}, "gives": [["inputs-ready", "wants"]]},
     {"name": "a design with no board", "asks": [], "files": {"design/board.json": null}, "gives": [["inputs-ready", "design"]]},
-    {"name": "requirements with a question open beside them", "asks": [], "files": {"requirements/open-requirements.json": {"title": "x", "questions": []}}, "gives": [["inputs-ready", "requirements"]]},
+    {"name": "requirements with no app", "asks": [], "files": {"requirements/requirements.json": {"requirements": [{"id": "A1", "screens": ["Today"]}], "set_aside": []}}, "gives": [["inputs-ready", "requirements"]]},
+    {"name": "requirements with a question open beside them","asks": [], "files": {"requirements/open-requirements.json": {"title": "x", "questions": []}}, "gives": [["inputs-ready", "requirements"]]},
     {"name": "a system with a question open beside it", "asks": [], "files": {"system/open-system.json": {"title": "x", "questions": []}}, "gives": [["inputs-ready", "system"]]},
     {"name": "an input that isn't ready, with a Missing line for it", "asks": ["Missing: words: words.json, a list of entries"], "files": {"words.json": {"no": "list"}}, "gives": []}
   ],

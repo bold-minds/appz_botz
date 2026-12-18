@@ -31,11 +31,12 @@ SHARED.loader.exec_module(checks)
 API, OPEN = HERE / "api.schema.json", HERE / "open-api.schema.json"
 STEP = "design-system"  # the step whose comments and answers are about the technical design and its APIs
 LINE = checks.LINE
+resolve, responses, named_examples = checks.resolve, checks.responses, checks.named_examples  # `$ref`s followed
+operations = checks.operations  # every operation, with its path and method
 FILE = re.compile(r"api-([a-z0-9]+(?:-[a-z0-9]+)*)\.json")
 SERVICE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 SNAKE = re.compile(r"[a-z0-9]+(?:_[a-z0-9]+)*")
-METHODS = ("get", "put", "post", "delete", "patch")
-SUCCESS = {"get": "200", "put": "200", "patch": "200", "post": "201", "delete": "204"}
+SUCCESS = {"get": "200", "put": "200", "patch": "200", "post": "201", "delete": "204"}  # the methods statuses-fit names
 ONE_THING = ("put", "patch", "delete")
 WORDS = json.loads((HERE / "scripts" / "path_words.json").read_text(encoding="utf-8"))
 ACTIONS = frozenset(WORDS["actions"])  # a word for what is done, never the last word of a path's segment
@@ -59,18 +60,6 @@ def load(path: Path) -> tuple[Any, list[str]]:
         return None, twice
 
 
-def resolve(doc: dict[str, Any], node: Any) -> dict[str, Any]:  # ruff: ignore[any-type]: a node of the document
-    """Follow the local `$ref`s of a node to what they name; an empty object when one leads nowhere."""
-    for _ in range(10):
-        if not (isinstance(node, dict) and "$ref" in node):
-            break
-        target: Any = doc
-        for part in str(node["$ref"]).removeprefix("#/").split("/"):
-            target = target.get(part.replace("~1", "/").replace("~0", "~")) if isinstance(target, dict) else None
-        node = target
-    return node if isinstance(node, dict) else {}
-
-
 def subschemas(schema: Any) -> Iterator[dict[str, Any]]:  # ruff: ignore[any-type]: a node of the document
     """Give a schema and every schema inside it, without following a `$ref`.
 
@@ -90,19 +79,9 @@ def subschemas(schema: Any) -> Iterator[dict[str, Any]]:  # ruff: ignore[any-typ
             yield from subschemas(each)
 
 
-def operations(doc: dict[str, Any]) -> list[Operation]:
-    """List every operation of the document, with its path and method."""
-    return [(path, method, item[method]) for path, item in doc["paths"].items() for method in METHODS if method in item]
-
-
 def parameters(doc: dict[str, Any], path: str, op: dict[str, Any]) -> list[dict[str, Any]]:
     """List the parameters of an operation, those of its path included."""
     return [resolve(doc, each) for each in [*doc["paths"][path].get("parameters", []), *op.get("parameters", [])]]
-
-
-def responses(doc: dict[str, Any], op: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Give an operation's responses by status, each a `$ref` to `#/components/responses/...` followed."""
-    return {status: resolve(doc, each) for status, each in op.get("responses", {}).items()}
 
 
 def request_body(doc: dict[str, Any], op: dict[str, Any]) -> dict[str, Any]:
@@ -116,11 +95,6 @@ def bodies(doc: dict[str, Any], op: dict[str, Any]) -> list[tuple[str, dict[str,
     for status, response in responses(doc, op).items():
         found += [(status, media) for media in response.get("content", {}).values()]
     return found
-
-
-def named_examples(doc: dict[str, Any], media: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Give a media type object's named examples, each a `$ref` to `#/components/examples/...` followed."""
-    return {name: resolve(doc, each) for name, each in media.get("examples", {}).items()}
 
 
 def examples_of(doc: dict[str, Any], media: dict[str, Any]) -> list[tuple[str, Any]]:
@@ -384,13 +358,16 @@ def failure_status(doc: dict[str, Any], path: str, method: str, op: dict[str, An
 
 
 def statuses_fit(doc: dict[str, Any]) -> Broken:
-    """Find a status the method doesn't take, a 204 with a body, or a failure's status out of place."""
+    """Find a status the method doesn't take, a 204 with a body, or a failure's status out of place.
+
+    Only the methods the rule names have a status they take.
+    """
     found: Broken = []
     for path, method, op in operations(doc):
         label = f"{method.upper()} {path}"
-        if success_of(op) != [SUCCESS[method]]:
+        if method in SUCCESS and success_of(op) != [SUCCESS[method]]:
             found.append(("statuses-fit", f"{label}: {success_of(op)}"))
-        elif SUCCESS[method] == "204" and "content" in responses(doc, op)["204"]:
+        elif SUCCESS.get(method) == "204" and "content" in responses(doc, op)["204"]:
             found.append(("statuses-fit", f"{label}: 204 body"))
         found += [
             ("statuses-fit", f"{label}: {status}")
