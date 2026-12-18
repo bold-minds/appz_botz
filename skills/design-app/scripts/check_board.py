@@ -4,7 +4,7 @@
 # requires-python = "==3.14.*"
 # dependencies = ["jsonschema==4.26.0", "skill-check @ git+https://github.com/bold-minds/skillz_botz@0c926ec54ec7a42676c9a7aed18299c0e35198a2#subdirectory=skill_check"]
 # ///
-"""Check the reply of design-app and the files it writes, as the skill's `## Out` says it."""
+"""Check design-app's reply and the files it writes against the skill's `## Out`."""
 
 import importlib.util
 import re
@@ -19,26 +19,26 @@ type Broken = list[tuple[str, object]]
 
 HERE = Path(__file__).resolve().parents[1]
 SHARED = importlib.util.spec_from_file_location("checks", HERE.parents[1] / "tools" / "checks.py")
-checks = importlib.util.module_from_spec(SHARED)  # what the plugin's checks share, loaded by its path in the plugin
+checks = importlib.util.module_from_spec(SHARED)  # the checks the plugin's skills share, loaded by path
 SHARED.loader.exec_module(checks)
 BOARD, OPEN = HERE / "board.schema.json", HERE / "open-board.schema.json"
-TOOL = HERE.parents[1] / "tools" / "make_whiteboard.py"  # make-whiteboard, in the plugin beside its skills
-STEP = "design-app"  # the step whose comments and answers are about this design
+TOOL = HERE.parents[1] / "tools" / "make_whiteboard.py"  # make-whiteboard, which sits in the plugin next to its skills
+STEP = "design-app"  # comments and answers tagged with this step are about this design
 SIDES = ("phone", "computer")
 MAX_CHARS = 14_000
 LINE = checks.LINE
-HIDDEN = {"script", "style", "title"}  # never `head`: a page that doesn't close it shows what comes after
+HIDDEN = {"script", "style", "title"}  # not `head`: if a page never closes it, what comes after is still shown
 SHOWN_ATTRS = {"placeholder", "value", "alt", "aria-label", "label", "title"}
-INSIDE = ("data:", "#")  # how an address starts that a page holds itself: its own data, or a part of the page
-CSS_LOADS = (  # what a stylesheet loads, in a style element or attribute: what `@import` and `url()` name
+INSIDE = ("data:", "#")  # how addresses that stay inside the page start: inline data, or a link to part of the page
+CSS_LOADS = (  # what a style element or attribute loads: whatever `@import` and `url()` point to
     r"""@import\s+(?:url\(\s*)?["']?\s*([^"'\s);]+)""",
     r"""\burl\(\s*["']?\s*([^"'\s)]+)""",
 )
-ADDRESS = re.compile(r"[\s,]*(\S+)")  # the next address of a srcset: it runs to a space
+ADDRESS = re.compile(r"[\s,]*(\S+)")  # the next address in a srcset, which runs up to a space
 
 
 class Visible(HTMLParser):
-    """Collect the text a page shows: its body less scripts and styles, and the attributes that show text."""
+    """Collect the text a page shows: its body without scripts and styles, plus the attributes that display text."""
 
     def __init__(self) -> None:
         """Start with nothing collected."""
@@ -47,14 +47,14 @@ class Visible(HTMLParser):
         self.hidden = 0
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        """Count a hidden element in, or collect the attributes of a shown one."""
+        """Note that a hidden element has started, or collect the text attributes of a visible one."""
         if tag in HIDDEN:
             self.hidden += 1
         elif not self.hidden:
             self.parts.extend(value for name, value in attrs if name in SHOWN_ATTRS and value)
 
     def handle_endtag(self, tag: str) -> None:
-        """Count a hidden element out."""
+        """Note that a hidden element has ended."""
         if tag in HIDDEN and self.hidden:
             self.hidden -= 1
 
@@ -65,7 +65,7 @@ class Visible(HTMLParser):
 
 
 class Loads(HTMLParser):
-    """Collect each address a page's elements load: every `src`, every address of a `srcset`, and a link's `href`."""
+    """Collect every address a page's elements load: each `src`, each address in a `srcset`, and a link's `href`."""
 
     def __init__(self) -> None:
         """Start with nothing collected."""
@@ -82,9 +82,10 @@ class Loads(HTMLParser):
 
 
 def candidates(srcset: str) -> list[str]:
-    """Give the addresses of a srcset: each runs to a space, then what describes it runs to a comma.
+    """Return the addresses in a srcset. Each address runs up to a space, and its descriptor then runs up to a comma.
 
-    A comma inside an address, as in a `data:` one, is part of it; a comma that ends it ends the candidate too.
+    A comma inside an address, as in a `data:` address, is part of it; a comma at the end of an address also ends
+    that candidate.
     """
     found: list[str] = []
     rest = srcset
@@ -96,7 +97,7 @@ def candidates(srcset: str) -> list[str]:
 
 
 def loads(page: str) -> list[str]:
-    """Give each address a page loads that isn't inside it."""
+    """Return every address a page loads from outside itself."""
     parser = Loads()
     parser.feed(page)
     parser.close()
@@ -105,7 +106,7 @@ def loads(page: str) -> list[str]:
 
 
 def visible(page: str) -> str:
-    """Give the text a page shows."""
+    """Return the text a page shows."""
     parser = Visible()
     parser.feed(page)
     parser.close()
@@ -113,17 +114,17 @@ def visible(page: str) -> str:
 
 
 def named(output: list[str]) -> list[tuple[str, Path]]:
-    """List the files the reply's lines name, each with its kind of line."""
+    """List the files the reply mentions, each with the kind of line it's on."""
     return [(match[1], Path(match[2])) for line in output if (match := LINE.fullmatch(line))]
 
 
 def design_of(lines: list[tuple[str, Path]]) -> Path:
-    """Give the folder of the board's line, or of the first line when none names a board."""
+    """Return the folder of the board.json line, or of the first line if no line mentions a board."""
     return next((path.parent for _, path in lines if path.name == "board.json"), lines[0][1].parent)
 
 
 def reply_form(output: list[str], asks: list[str]) -> Broken:
-    """Find what is wrong with which of the three replies this is."""
+    """Check that the reply takes exactly one of the three allowed forms."""
     missing = [line for line in asks if line.startswith("Missing:")]
     if not output:
         right = bool(asks) and len(missing) in {0, len(asks)}
@@ -137,12 +138,12 @@ def reply_form(output: list[str], asks: list[str]) -> Broken:
 
 
 def screen_paths(design: Path, board: dict[str, Any]) -> list[Path]:
-    """List the files a board's screens have, both of each."""
+    """List both files of every screen on the board."""
     return [design / "screens" / f"{screen['id']}-{side}.html" for screen in board["screens"] for side in SIDES]
 
 
-def wrote_lines(lines: list[tuple[str, Path]], board: Any, inputs: dict[str, str]) -> Broken:  # ruff: ignore[any-type]: whatever JSON the file holds
-    """Find what is wrong with the files the lines name, and where they are."""
+def wrote_lines(lines: list[tuple[str, Path]], board: Any, inputs: dict[str, str]) -> Broken:  # ruff: ignore[any-type]: whatever JSON the file contains
+    """Check the files the lines mention, and where they are."""
     design = design_of(lines)
     allowed = set(screen_paths(design, board)) if checks.fits(BOARD, board) else None
     screens = [path for kind, path in lines[1:-1] if kind == "Wrote"]
@@ -154,7 +155,7 @@ def wrote_lines(lines: list[tuple[str, Path]], board: Any, inputs: dict[str, str
 
 
 def files_there(lines: list[tuple[str, Path]]) -> Broken:
-    """Find a file a line names that isn't there, or can't be read."""
+    """Find any file a line mentions that doesn't exist or can't be read."""
     found: Broken = []
     for _, path in lines:
         held = checks.read(path) if path.suffix == ".json" else checks.text_of(path)
@@ -163,8 +164,8 @@ def files_there(lines: list[tuple[str, Path]]) -> Broken:
     return found
 
 
-def board_form(board: Any, path: Path) -> Broken:  # ruff: ignore[any-type]: whatever JSON the file holds
-    """Find what is wrong with board.json: its form, and an `id` or a `name` given twice."""
+def board_form(board: Any, path: Path) -> Broken:  # ruff: ignore[any-type]: whatever JSON the file contains
+    """Check board.json against its schema, and look for an `id` or a `name` used twice."""
     if not checks.fits(BOARD, board):
         return [("board-form", path)]
     for key in ("id", "name"):
@@ -175,7 +176,7 @@ def board_form(board: Any, path: Path) -> Broken:  # ruff: ignore[any-type]: wha
 
 
 def screen_files(design: Path, board: dict[str, Any]) -> Broken:
-    """Find a screen's file that is missing or too long, and a file in `screens/` that is no screen's."""
+    """Find screen files that are missing or too long, and files in `screens/` that don't belong to any screen."""
     found: Broken = []
     paths = screen_paths(design, board)
     for path in paths:
@@ -189,15 +190,16 @@ def screen_files(design: Path, board: dict[str, Any]) -> Broken:
 
 
 def screens_offline(design: Path, board: dict[str, Any]) -> Broken:
-    """Find a screen's file that loads something from outside itself: another file or an address."""
+    """Find screen files that load something from outside themselves, such as another file or a web address."""
     return [("screens-offline", path.name) for path in screen_paths(design, board) if loads(checks.text_of(path) or "")]
 
 
 def whiteboard_fresh(design: Path, board: dict[str, Any], words: Path | None) -> Broken:
-    """Find a whiteboard that isn't there, or made before the last change to the design.
+    """Find a whiteboard that is missing, or that was made before the last change to the design.
 
-    With `words`, it is stamped as make-whiteboard stamps the design now; a screen's file that can't be read is the
-    screen rule's, so then the stamp isn't compared. Without, as in a hook, board.json and the screens are no newer.
+    With `words`, its stamp has to match the one make-whiteboard would give the design now. If a screen file can't be
+    read, the screen rule already reports it, so the stamps aren't compared. Without `words`, as in the hook,
+    board.json and the screens mustn't be newer than the whiteboard.
     """
     path = design / "whiteboard.json"
     if not path.is_file():
@@ -212,20 +214,20 @@ def whiteboard_fresh(design: Path, board: dict[str, Any], words: Path | None) ->
     held = checks.read(path)
     try:
         now = checks.load(TOOL).stamp(design, words)
-    except OSError, TypeError, ValueError:  # make-whiteboard can't make it, so no whiteboard.json is fresh
+    except OSError, TypeError, ValueError:  # make-whiteboard can't build a stamp, so no whiteboard.json counts as fresh
         now = None
     fresh = now is not None and isinstance(held, dict) and held.get("made-from") == now
     return [] if fresh else [("whiteboard-fresh", path)]
 
 
 def from_asked(design: Path, board: dict[str, Any]) -> Broken:
-    """Find a `question` in a `from` that open-board.json doesn't hold."""
+    """Find a `question` in a screen's `from` that isn't in open-board.json."""
     named = [each for screen in board["screens"] for each in screen["from"]]
     return checks.questions_rested(named, design / "open-board.json", OPEN)
 
 
 def good_pairs(board: dict[str, Any], held: list[dict[str, str]], wants: dict[str, Any]) -> Broken:
-    """Find a `from` pair that no want or comment about this design backs, or that wants.json lists as replaced."""
+    """Find a quote in a screen's `from` that no want or comment on this design backs, or that's listed as replaced."""
     stands = {(each["word"], each["quote"]) for each in wants["wants"]}
     replaced = {(each["word"], each["quote"]) for each in wants["replaced"]}
     comments = {each["id"]: each["words"] for each in held if checks.about(each, STEP)}
@@ -242,7 +244,7 @@ def good_pairs(board: dict[str, Any], held: list[dict[str, str]], wants: dict[st
 
 
 def ruled_out(design: Path, board: dict[str, Any], wants: dict[str, Any]) -> Broken:
-    """Find a screen whose name, `shows` or visible text holds a term that wants.json rules out."""
+    """Find a screen whose name, `shows` or visible text contains a term that wants.json rules out."""
     terms = [term for each in wants["ruled_out"] for term in each["terms"]]
     found: Broken = []
     for screen in board["screens"]:
@@ -259,7 +261,7 @@ def drawing(
     wants: dict[str, Any] | None,
     words: Path | None,
 ) -> Broken:
-    """Find what is wrong with the screens, as far as the inputs given let it be seen; `words` when it can be read."""
+    """Check the screens as far as the given inputs allow. `words` is passed only when it can be read."""
     found = screen_files(design, board) + screens_offline(design, board) + whiteboard_fresh(design, board, words)
     found += from_asked(design, board)
     if held is not None and wants is not None:
@@ -270,7 +272,7 @@ def drawing(
 
 
 def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken:
-    """Find each rule the reply breaks: its id, and where."""
+    """Find every rule the reply breaks, with the rule's id and where it's broken."""
     given = checks.Given(inputs, STEP)
     found = reply_form(output, asks) + checks.inputs_ready(asks, given)
     held, wants = given.words, given.wants

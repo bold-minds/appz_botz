@@ -1,14 +1,14 @@
-# `task validate` before a pull request; CI runs the same. Needs Task and uv: uv fetches the pinned Python, ruff and
-# coverage. Each step runs alone too: task lint, unit, coverage.
+# Run `task validate` before opening a pull request; CI runs the same thing. It needs Task and uv, and uv fetches the
+# pinned versions of Python, ruff and coverage. You can also run each step on its own: task lint, unit or coverage.
 version: "3"
 
 vars:
-  PYTHON: "3.14"            # ruff.toml's target-version
-  RUFF_VERSION: 0.17.7      # ruff.toml's required-version
+  PYTHON: "3.14"            # keep in step with target-version in ruff.toml
+  RUFF_VERSION: 0.17.7      # keep in step with required-version in ruff.toml
   COVERAGE_VERSION: 7.16.2
-  COVERAGE_MIN: 80          # override on the command line: task validate COVERAGE_MIN=90
-  # the packages the scripts pin in their own headers, for their tests: skill_check as skillz 2.0.0 has it, and what
-  # it needs
+  COVERAGE_MIN: 80          # you can override it on the command line: task validate COVERAGE_MIN=90
+  # The packages the scripts pin in their own headers, so their tests can run: skill_check as it is in skillz 2.0.0,
+  # plus the packages it depends on.
   TOOLS_WITH: >-
     --with pyyaml==6.0.3 --with jsonschema==4.26.0 --with defusedxml==0.7.1 --with openapi-spec-validator==0.9.0
     --with "skill-check @ git+https://github.com/bold-minds/skillz_botz@0c926ec54ec7a42676c9a7aed18299c0e35198a2#subdirectory=skill_check"
@@ -16,20 +16,20 @@ vars:
 
 tasks:
   validate:
-    desc: "Every check in order: lint, unit, coverage"
+    desc: "Run every check in order: lint, unit, coverage"
     cmds:
       - task: lint
       - task: unit
       - task: coverage
 
   lint:
-    desc: "Lint and format check: ruff with every rule on"
+    desc: "Check lint and formatting with ruff, every rule on"
     cmds:
       - uvx ruff@{{.RUFF_VERSION}} check .
       - uvx ruff@{{.RUFF_VERSION}} format --check .
 
   unit:
-    desc: "The unit tests of the tools, then each skill: the cases of its check, tests/check_<output>.json, or tests/test_*.py; a check script with neither fails"
+    desc: "Run the tools' unit tests, then each skill's tests: the cases for its check in tests/check_<output>.json, or its tests/test_*.py. A check script that has neither fails"
     cmds:
       - |
         ran=0
@@ -56,7 +56,7 @@ tasks:
         [ "$ran" = 1 ] || echo "unit: nothing to test"
 
   coverage:
-    desc: "Line and branch coverage of the tools and the skills' scripts by their unit tests, at least COVERAGE_MIN percent"
+    desc: "Measure line and branch coverage of the tools and the skills' scripts by their unit tests; it must be at least COVERAGE_MIN percent"
     cmds:
       - |
         rm -f .coverage
@@ -71,7 +71,7 @@ tasks:
         for tests in $(ls skills/*/tests/test_*.py 2>/dev/null | xargs -r -n1 dirname | sort -u); do
           cover --source "${tests%/tests}/scripts" -m unittest discover -s "$tests" -q || exit 1
         done
-        # coverage's own report fails when nothing was measured
+        # coverage's report fails when nothing was measured, so skip the report in that case
         if [ ! -f .coverage ]; then echo "coverage: nothing to measure"; exit 0; fi
         uv run --no-project --python {{.PYTHON}} --with coverage=={{.COVERAGE_VERSION}} \
           python -m coverage report --show-missing --fail-under {{.COVERAGE_MIN}}

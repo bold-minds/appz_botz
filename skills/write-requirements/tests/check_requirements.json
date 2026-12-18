@@ -8,7 +8,7 @@
     "design/screens/today-phone.html": "<html></html>"
   },
   "succeeds": {
-    "a list written with every input, and a default taken": {
+    "a list written with every input and one default taken": {
       "reply": "Wrote: <root>/requirements/requirements.json\nTook: Yes. Why: People would expect it.",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "out": "<root>/requirements"}
     },
@@ -16,7 +16,7 @@
       "reply": "Nothing to change: <root>/requirements/requirements.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "out": "<root>/requirements"}
     },
-    "a list written with a question open": {
+    "a list written while a question is open": {
       "reply": "Wrote: <root>/requirements/requirements.json\nQ1: Can a chore marked done by mistake be put back? Pick: Yes",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "out": "<root>/requirements"},
       "files": {
@@ -28,7 +28,7 @@
       "reply": "Nothing to change: <root>/requirements/requirements.json\nTook: A1. Why: It already says everyone sees the chores for today.",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "out": "<root>/requirements"}
     },
-    "only questions, with their file": {
+    "a reply of only questions, with open-requirements.json written": {
       "reply": "Q1: Can a chore marked done by mistake be put back? Pick: No. Yes takes you back to the screens.\nQ2: Who can add a chore? Pick: Either parent",
       "inputs": {"out": "<root>/requirements"},
       "files": {"requirements/open-requirements.json": {"title": "Chores: the requirements", "questions": [{"id": "Q1", "question": "Can a chore marked done by mistake be put back?", "pick": "No. Yes takes you back to the screens.", "why": "Screens show no undo"}, {"id": "Q2", "question": "Who can add a chore?", "pick": "Either parent", "why": "It is simplest"}]}}
@@ -36,12 +36,12 @@
     "two missing inputs": {
       "reply": "Missing: design: the owner's approval of the screens\nMissing: words: words.json"
     },
-    "missing wants when the sorting stops short": {
+    "wants reported missing when sorting stops short": {
       "reply": "Missing: wants: the words sorted through W4; it stops at W2",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json"},
       "files": {"sorted.json": {"through": "W2", "asked": []}}
     },
-    "missing design when open-board.json is there, with questions open from before: out isn't held to the reply": {
+    "design reported missing because open-board.json exists; old questions in the requirements folder aren't checked against the reply": {
       "reply": "Missing: design: an answer to Q1, Can a chore repeat?",
       "inputs": {"design": "<root>/design", "out": "<root>/requirements"},
       "files": {
@@ -49,17 +49,17 @@
         "requirements/open-requirements.json": {"title": "Chores: the requirements", "questions": [{"id": "Q1", "question": "Can a chore marked done by mistake be put back?", "pick": "Yes", "why": "People would be surprised not to be able to undo it"}]}
       }
     },
-    "missing words when words.json can't be read": {
+    "words reported missing when words.json can't be read": {
       "reply": "Missing: words: words.json",
       "inputs": {"words": "<root>/words.json"},
       "files": {"words.json": "\udcff"}
     },
-    "missing wants when wants.json can't be read": {
+    "wants reported missing when wants.json can't be read": {
       "reply": "Missing: wants: wants.json",
       "inputs": {"wants": "<root>/wants.json"},
       "files": {"wants.json": "\udcff"}
     },
-    "sorted through a later answer about the requirements": {
+    "sorting that runs through a later answer about the requirements": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "out": "<root>/requirements"},
       "files": {"sorted.json": {"through": "W5", "asked": []}}
@@ -69,7 +69,7 @@
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "out": "<root>/requirements"},
       "files": {"requirements/requirements.json": {"app": "Chores", "last_id": 3, "requirements": [{"id": "A1", "area": "Today", "text": "Everyone sees the chores for today.", "from": [{"word": "W1", "quote": "a list of today's chores"}, {"word": "W5", "quote": "Yes"}], "screens": ["today"]}, {"id": "A2", "area": "Texts", "text": "Whoever has not finished gets a text at 7 in the evening.", "from": [{"word": "W2", "quote": "text people at 7 in the evening"}], "screens": []}, {"id": "A3", "area": "People", "text": "Everyone has a name.", "from": [], "screens": ["people"]}], "set_aside": [{"word": "W3", "quote": "it runs at home only", "for": "system"}, {"word": "W4", "quote": "maybe points for the kids later", "for": "later"}]}}
     },
-    "a want whose quote sits inside a replaced quote of its word": {
+    "a want whose quote is part of a replaced quote from the same entry": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/requirements"},
       "files": {
@@ -89,40 +89,40 @@
       "inputs": {"wants": "<root>/wants.json", "out": "<root>/requirements"},
       "files": {"wants.json": {"wants": [{"word": "W1", "quote": "a list of today's chores"}, {"word": "W2", "quote": "text people at 7 in the evening"}, {"word": "W3", "quote": "it runs at home only"}, {"word": "W4", "quote": "maybe points for the kids later"}], "replaced": [], "ruled_out": [{"terms": ["chore"]}]}}
     },
-    "a ruled-out term only in a quote, the owner's words as they are": {
+    "a ruled-out term that appears only in a quote of the owner's own words": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"wants": "<root>/wants.json", "out": "<root>/requirements"},
       "files": {"wants.json": {"wants": [{"word": "W1", "quote": "a list of today's chores"}, {"word": "W2", "quote": "text people at 7 in the evening"}, {"word": "W3", "quote": "it runs at home only"}, {"word": "W4", "quote": "maybe points for the kids later"}], "replaced": [], "ruled_out": [{"terms": ["list"]}]}}
     }
   },
   "fails": {
-    "a line of prose beside the wrote line": {"reply": "Wrote: <root>/requirements/requirements.json\nDone.", "breaks": [["reply-form", "reply"]]},
-    "a wrote line beside a missing line": {
+    "a line of prose next to the Wrote line": {"reply": "Wrote: <root>/requirements/requirements.json\nDone.", "breaks": [["reply-form", "reply"]]},
+    "a Wrote line together with a Missing line": {
       "reply": "Wrote: <root>/requirements/requirements.json\nMissing: design: the screens",
       "breaks": [["reply-form", "reply"]]
     },
-    "missing and question lines mixed": {
+    "Missing lines mixed with questions": {
       "reply": "Missing: design: the screens\nQ1: Can a chore marked done by mistake be put back? Pick: Yes",
       "breaks": [["reply-form", "reply"]]
     },
-    "a wrote line naming another file": {
+    "a Wrote line pointing to another file": {
       "reply": "Wrote: <root>/requirements/list.json",
       "inputs": {"out": "<root>/requirements"},
       "breaks": [["wrote-line", "Wrote: <root>/requirements/list.json"]]
     },
-    "a wrote line naming a folder other than out": {
+    "a Wrote line pointing to a folder other than out": {
       "reply": "Wrote: <root>/other/requirements.json",
       "inputs": {"out": "<root>/requirements"},
       "files": {"other/requirements.json": {"app": "Chores", "last_id": 3, "requirements": [{"id": "A1", "area": "Today", "text": "Everyone sees the chores for today.", "from": [{"word": "W1", "quote": "a list of today's chores"}], "screens": ["today"]}, {"id": "A2", "area": "Texts", "text": "Whoever has not finished gets a text at 7 in the evening.", "from": [{"word": "W2", "quote": "text people at 7 in the evening"}], "screens": []}, {"id": "A3", "area": "People", "text": "Everyone has a name.", "from": [], "screens": ["people"]}], "set_aside": [{"word": "W3", "quote": "it runs at home only", "for": "system"}, {"word": "W4", "quote": "maybe points for the kids later", "for": "later"}]}},
       "breaks": [["wrote-line", "Wrote: <root>/other/requirements.json"]]
     },
-    "requirements.json is not there": {
+    "requirements.json doesn't exist": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"out": "<root>/requirements"},
       "files": {"requirements/requirements.json": null},
       "breaks": [["files-there", "<root>/requirements/requirements.json"]]
     },
-    "requirements.json is not text": {
+    "requirements.json isn't readable text": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"out": "<root>/requirements"},
       "files": {"requirements/requirements.json": "\udcff"},
@@ -134,19 +134,19 @@
       "files": {"requirements/requirements.json": {"app": "Chores", "last_id": 3, "requirements": [{"id": "A1", "area": "Today", "text": "Everyone sees the chores for today.", "from": [{"word": "W1", "quote": "a list of today's chores"}], "screens": ["today"]}, {"id": "A2", "area": "Texts", "text": "Whoever has not finished gets a text at 7 in the evening.", "from": [{"word": "W2", "quote": "text people at 7 in the evening"}], "screens": []}, {"id": "A3", "area": "People", "text": "Everyone has a name.", "from": [], "screens": []}], "set_aside": [{"word": "W3", "quote": "it runs at home only", "for": "system"}, {"word": "W4", "quote": "maybe points for the kids later", "for": "later"}]}},
       "breaks": [["requirements-form", "<root>/requirements/requirements.json"]]
     },
-    "an id that is not A and a number": {
+    "an id that isn't A followed by a number": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"out": "<root>/requirements"},
       "files": {"requirements/requirements.json": {"app": "Chores", "last_id": 3, "requirements": [{"id": "A1", "area": "Today", "text": "Everyone sees the chores for today.", "from": [{"word": "W1", "quote": "a list of today's chores"}], "screens": ["today"]}, {"id": "A2", "area": "Texts", "text": "Whoever has not finished gets a text at 7 in the evening.", "from": [{"word": "W2", "quote": "text people at 7 in the evening"}], "screens": []}, {"id": "B3", "area": "People", "text": "Everyone has a name.", "from": [], "screens": ["people"]}], "set_aside": [{"word": "W3", "quote": "it runs at home only", "for": "system"}, {"word": "W4", "quote": "maybe points for the kids later", "for": "later"}]}},
       "breaks": [["requirements-form", "<root>/requirements/requirements.json"]]
     },
-    "a set_aside for neither system nor later": {
+    "a set-aside want that is for neither system nor later": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"out": "<root>/requirements"},
       "files": {"requirements/requirements.json": {"app": "Chores", "last_id": 3, "requirements": [{"id": "A1", "area": "Today", "text": "Everyone sees the chores for today.", "from": [{"word": "W1", "quote": "a list of today's chores"}], "screens": ["today"]}, {"id": "A2", "area": "Texts", "text": "Whoever has not finished gets a text at 7 in the evening.", "from": [{"word": "W2", "quote": "text people at 7 in the evening"}], "screens": []}, {"id": "A3", "area": "People", "text": "Everyone has a name.", "from": [], "screens": ["people"]}], "set_aside": [{"word": "W3", "quote": "it runs at home only", "for": "system"}, {"word": "W4", "quote": "maybe points for the kids later", "for": "maybe"}]}},
       "breaks": [["requirements-form", "<root>/requirements/requirements.json"]]
     },
-    "a from with a word and no quote": {
+    "a from entry with a word id but no quote": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"out": "<root>/requirements"},
       "files": {"requirements/requirements.json": {"app": "Chores", "last_id": 3, "requirements": [{"id": "A1", "area": "Today", "text": "Everyone sees the chores for today.", "from": [{"word": "W1"}], "screens": ["today"]}, {"id": "A2", "area": "Texts", "text": "Whoever has not finished gets a text at 7 in the evening.", "from": [{"word": "W2", "quote": "text people at 7 in the evening"}], "screens": []}, {"id": "A3", "area": "People", "text": "Everyone has a name.", "from": [], "screens": ["people"]}], "set_aside": [{"word": "W3", "quote": "it runs at home only", "for": "system"}, {"word": "W4", "quote": "maybe points for the kids later", "for": "later"}]}},
@@ -164,7 +164,7 @@
       "files": {"requirements/requirements.json": {"app": "Chores", "last_id": 2, "requirements": [{"id": "A1", "area": "Today", "text": "Everyone sees the chores for today.", "from": [{"word": "W1", "quote": "a list of today's chores"}], "screens": ["today"]}, {"id": "A2", "area": "Texts", "text": "Whoever has not finished gets a text at 7 in the evening.", "from": [{"word": "W2", "quote": "text people at 7 in the evening"}], "screens": []}, {"id": "A3", "area": "People", "text": "Everyone has a name.", "from": [], "screens": ["people"]}], "set_aside": [{"word": "W3", "quote": "it runs at home only", "for": "system"}, {"word": "W4", "quote": "maybe points for the kids later", "for": "later"}]}},
       "breaks": [["ids", "A3"]]
     },
-    "a question with no open-requirements.json, beside the wrote line and a line of prose": {
+    "a question with no open-requirements.json, next to the Wrote line and a line of prose": {
       "reply": "Wrote: <root>/requirements/requirements.json\nDone.\nQ1: Can a chore marked done by mistake be put back? Pick: Yes",
       "breaks": [["reply-form", "reply"], ["open-form", "<root>/requirements/open-requirements.json"]]
     },
@@ -173,19 +173,19 @@
       "inputs": {"out": "<root>/requirements"},
       "breaks": [["open-form", "<root>/requirements/open-requirements.json"]]
     },
-    "a file whose pick is not the line's": {
+    "an open-requirements.json whose pick doesn't match the reply's": {
       "reply": "Q1: Can a chore marked done by mistake be put back? Pick: Yes",
       "inputs": {"out": "<root>/requirements"},
       "files": {"requirements/open-requirements.json": {"title": "Chores: the requirements", "questions": [{"id": "Q1", "question": "Can a chore marked done by mistake be put back?", "pick": "No", "why": "People would be surprised not to be able to undo it"}]}},
       "breaks": [["open-form", "<root>/requirements/open-requirements.json"]]
     },
-    "a file whose question has no why": {
+    "an open-requirements.json question with no why": {
       "reply": "Q1: Can a chore marked done by mistake be put back? Pick: Yes",
       "inputs": {"out": "<root>/requirements"},
       "files": {"requirements/open-requirements.json": {"title": "Chores: the requirements", "questions": [{"id": "Q1", "question": "Can a chore marked done by mistake be put back?", "pick": "Yes"}]}},
       "breaks": [["open-form", "<root>/requirements/open-requirements.json"]]
     },
-    "a file with a question the reply doesn't ask": {
+    "an open-requirements.json with a question the reply doesn't ask": {
       "reply": "Q1: Can a chore marked done by mistake be put back? Pick: Yes",
       "inputs": {"out": "<root>/requirements"},
       "files": {"requirements/open-requirements.json": {"title": "Chores: the requirements", "questions": [{"id": "Q1", "question": "Can a chore marked done by mistake be put back?", "pick": "Yes", "why": "People would be surprised not to be able to undo it"}, {"id": "Q2", "question": "Can a person be removed?", "pick": "No", "why": "Screens show no removal"}]}},
@@ -197,7 +197,7 @@
       "files": {"requirements/open-requirements.json": {"title": "Chores: the requirements", "questions": [{"id": "Q1", "question": "Can a chore marked done by mistake be put back?", "pick": "Yes", "why": "People would be surprised not to be able to undo it"}]}},
       "breaks": [["open-form", "<root>/requirements/open-requirements.json"]]
     },
-    "a from naming a question that isn't open": {
+    "a from pointing to a question that isn't open": {
       "reply": "Wrote: <root>/requirements/requirements.json\nQ1: Can a chore marked done by mistake be put back? Pick: Yes",
       "inputs": {"out": "<root>/requirements"},
       "files": {
@@ -230,31 +230,31 @@
       "files": {"design/board.json": {"app": "Chores", "screens": [{"name": "Today"}]}},
       "breaks": [["inputs-ready", "design"]]
     },
-    "a screen no requirement names": {
+    "a screen that no requirement lists": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"design": "<root>/design", "out": "<root>/requirements"},
       "files": {"design/board.json": {"app": "Chores", "screens": [{"id": "today"}, {"id": "people"}, {"id": "settings"}]}},
       "breaks": [["screens-named", "settings"]]
     },
-    "a name that is no screen": {
+    "a requirement listing a screen that isn't on the board": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"design": "<root>/design", "out": "<root>/requirements"},
       "files": {"design/board.json": {"app": "Chores", "screens": [{"id": "today"}]}},
       "breaks": [["screens-named", "people"]]
     },
-    "words.json is not text": {
+    "words.json isn't readable text": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"words": "<root>/words.json", "out": "<root>/requirements"},
       "files": {"words.json": "\udcff"},
       "breaks": [["inputs-ready", "words"]]
     },
-    "a word with no kind": {
+    "a words.json entry with no kind": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"words": "<root>/words.json", "out": "<root>/requirements"},
       "files": {"words.json": [{"id": "W1", "words": "I want a list of today's chores"}]},
       "breaks": [["inputs-ready", "words"]]
     },
-    "wants.json is not text": {
+    "wants.json isn't readable text": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"wants": "<root>/wants.json", "out": "<root>/requirements"},
       "files": {"wants.json": "\udcff"},
@@ -266,55 +266,55 @@
       "files": {"wants.json": {"wants": [], "ruled_out": []}},
       "breaks": [["inputs-ready", "wants"]]
     },
-    "a ruled-out entry whose terms are not texts": {
+    "a ruled-out entry whose terms aren't strings": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"wants": "<root>/wants.json", "out": "<root>/requirements"},
       "files": {"wants.json": {"wants": [], "replaced": [], "ruled_out": [{"terms": [5]}]}},
       "breaks": [["inputs-ready", "wants"]]
     },
-    "sorted.json with no through": {
+    "sorted.json with no through field": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"wants": "<root>/wants.json", "out": "<root>/requirements"},
       "files": {"sorted.json": {"asked": []}},
       "breaks": [["inputs-ready", "wants"]]
     },
-    "sorted.json whose asked is not a list": {
+    "sorted.json whose asked field isn't a list": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"wants": "<root>/wants.json", "out": "<root>/requirements"},
       "files": {"sorted.json": {"through": "W4", "asked": "Q1"}},
       "breaks": [["inputs-ready", "wants"]]
     },
-    "the sorting stops before the last word": {
+    "sorting stops before the owner's last entry": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/requirements"},
       "files": {"sorted.json": {"through": "W2", "asked": []}},
       "breaks": [["inputs-ready", "wants"]]
     },
-    "the sorting has a question asked": {
+    "sorting is waiting on an answer": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/requirements"},
       "files": {"sorted.json": {"through": "W4", "asked": ["Q1"]}},
       "breaks": [["inputs-ready", "wants"]]
     },
-    "the sorting stops at a word that isn't there": {
+    "sorting stops at an entry that doesn't exist": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/requirements"},
       "files": {"sorted.json": {"through": "W9", "asked": []}},
       "breaks": [["inputs-ready", "wants"]]
     },
-    "the sorting stops before a comment about another step": {
+    "sorting stops before a comment about another step": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/requirements"},
       "files": {"words.json": [{"id": "W1", "kind": "said", "words": "I want a list of today's chores"}, {"id": "W2", "kind": "said", "words": "Also text people at 7 in the evening"}, {"id": "W3", "kind": "said", "words": "it runs at home only"}, {"id": "W4", "kind": "said", "words": "maybe points for the kids later"}, {"id": "W5", "kind": "comment", "step": "design-app", "words": "Make it blue"}]},
       "breaks": [["inputs-ready", "wants"]]
     },
-    "a quote that isn't the want's words": {
+    "a quote that doesn't match the want's words": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/requirements"},
       "files": {"requirements/requirements.json": {"app": "Chores", "last_id": 3, "requirements": [{"id": "A1", "area": "Today", "text": "Everyone sees the chores for today.", "from": [{"word": "W1", "quote": "a list of sheep"}], "screens": ["today"]}, {"id": "A2", "area": "Texts", "text": "Whoever has not finished gets a text at 7 in the evening.", "from": [{"word": "W2", "quote": "text people at 7 in the evening"}], "screens": []}, {"id": "A3", "area": "People", "text": "Everyone has a name.", "from": [], "screens": ["people"]}], "set_aside": [{"word": "W3", "quote": "it runs at home only", "for": "system"}, {"word": "W4", "quote": "maybe points for the kids later", "for": "later"}]}},
       "breaks": [["pairs-good", "A1: W1"], ["wants-covered", "W1"]]
     },
-    "a pair naming a word that isn't there": {
+    "a quote from an entry that doesn't exist": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/requirements"},
       "files": {"requirements/requirements.json": {"app": "Chores", "last_id": 3, "requirements": [{"id": "A1", "area": "Today", "text": "Everyone sees the chores for today.", "from": [{"word": "W1", "quote": "a list of today's chores"}, {"word": "W9", "quote": "a list of today's chores"}], "screens": ["today"]}, {"id": "A2", "area": "Texts", "text": "Whoever has not finished gets a text at 7 in the evening.", "from": [{"word": "W2", "quote": "text people at 7 in the evening"}], "screens": []}, {"id": "A3", "area": "People", "text": "Everyone has a name.", "from": [], "screens": ["people"]}], "set_aside": [{"word": "W3", "quote": "it runs at home only", "for": "system"}, {"word": "W4", "quote": "maybe points for the kids later", "for": "later"}]}},
@@ -326,13 +326,13 @@
       "files": {"requirements/requirements.json": {"app": "Chores", "last_id": 3, "requirements": [{"id": "A1", "area": "Today", "text": "Everyone sees the chores for today.", "from": [{"word": "W1", "quote": "a list of today's chores"}, {"word": "W1", "quote": " "}], "screens": ["today"]}, {"id": "A2", "area": "Texts", "text": "Whoever has not finished gets a text at 7 in the evening.", "from": [{"word": "W2", "quote": "text people at 7 in the evening"}], "screens": []}, {"id": "A3", "area": "People", "text": "Everyone has a name.", "from": [], "screens": ["people"]}], "set_aside": [{"word": "W3", "quote": "it runs at home only", "for": "system"}, {"word": "W4", "quote": "maybe points for the kids later", "for": "later"}]}},
       "breaks": [["pairs-good", "A1: W1"]]
     },
-    "a set_aside quote that isn't the want's words": {
+    "a set_aside quote that doesn't match the want's words": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/requirements"},
       "files": {"requirements/requirements.json": {"app": "Chores", "last_id": 3, "requirements": [{"id": "A1", "area": "Today", "text": "Everyone sees the chores for today.", "from": [{"word": "W1", "quote": "a list of today's chores"}], "screens": ["today"]}, {"id": "A2", "area": "Texts", "text": "Whoever has not finished gets a text at 7 in the evening.", "from": [{"word": "W2", "quote": "text people at 7 in the evening"}], "screens": []}, {"id": "A3", "area": "People", "text": "Everyone has a name.", "from": [], "screens": ["people"]}], "set_aside": [{"word": "W3", "quote": "it runs at home only", "for": "system"}, {"word": "W3", "quote": "it runs at work only", "for": "system"}, {"word": "W4", "quote": "maybe points for the kids later", "for": "later"}]}},
       "breaks": [["pairs-good", "set_aside: W3"]]
     },
-    "a quote whose case isn't the want's": {
+    "a quote whose capitals differ from the want's": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/requirements"},
       "files": {"requirements/requirements.json": {"app": "Chores", "last_id": 3, "requirements": [{"id": "A1", "area": "Today", "text": "Everyone sees the chores for today.", "from": [{"word": "W1", "quote": "a list of today's chores"}, {"word": "W1", "quote": "a List of today's chores"}], "screens": ["today"]}, {"id": "A2", "area": "Texts", "text": "Whoever has not finished gets a text at 7 in the evening.", "from": [{"word": "W2", "quote": "text people at 7 in the evening"}], "screens": []}, {"id": "A3", "area": "People", "text": "Everyone has a name.", "from": [], "screens": ["people"]}], "set_aside": [{"word": "W3", "quote": "it runs at home only", "for": "system"}, {"word": "W4", "quote": "maybe points for the kids later", "for": "later"}]}},
@@ -344,19 +344,19 @@
       "files": {"requirements/requirements.json": {"app": "Chores", "last_id": 3, "requirements": [{"id": "A1", "area": "Today", "text": "Everyone sees the chores for today.", "from": [{"word": "W1", "quote": "a list of today's chores"}, {"word": "W1", "quote": "a list of today’s chores"}], "screens": ["today"]}, {"id": "A2", "area": "Texts", "text": "Whoever has not finished gets a text at 7 in the evening.", "from": [{"word": "W2", "quote": "text people at 7 in the evening"}], "screens": []}, {"id": "A3", "area": "People", "text": "Everyone has a name.", "from": [], "screens": ["people"]}], "set_aside": [{"word": "W3", "quote": "it runs at home only", "for": "system"}, {"word": "W4", "quote": "maybe points for the kids later", "for": "later"}]}},
       "breaks": [["pairs-good", "A1: W1"]]
     },
-    "a quote ending in a stop the want doesn't have": {
+    "a quote ending in a full stop the want doesn't have": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/requirements"},
       "files": {"requirements/requirements.json": {"app": "Chores", "last_id": 3, "requirements": [{"id": "A1", "area": "Today", "text": "Everyone sees the chores for today.", "from": [{"word": "W1", "quote": "a list of today's chores"}, {"word": "W1", "quote": "a list of today's chores."}], "screens": ["today"]}, {"id": "A2", "area": "Texts", "text": "Whoever has not finished gets a text at 7 in the evening.", "from": [{"word": "W2", "quote": "text people at 7 in the evening"}], "screens": []}, {"id": "A3", "area": "People", "text": "Everyone has a name.", "from": [], "screens": ["people"]}], "set_aside": [{"word": "W3", "quote": "it runs at home only", "for": "system"}, {"word": "W4", "quote": "maybe points for the kids later", "for": "later"}]}},
       "breaks": [["pairs-good", "A1: W1"]]
     },
-    "a pair that is no want": {
+    "a quote that isn't a want": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/requirements"},
       "files": {"wants.json": {"wants": [{"word": "W2", "quote": "text people at 7 in the evening"}, {"word": "W3", "quote": "it runs at home only"}, {"word": "W4", "quote": "maybe points for the kids later"}], "replaced": [], "ruled_out": []}},
       "breaks": [["pairs-good","A1: W1"]]
     },
-    "a set_aside pair that is no want": {
+    "a set_aside quote that isn't a want": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/requirements"},
       "files": {"wants.json": {"wants": [{"word": "W1", "quote": "a list of today's chores"}, {"word": "W2", "quote": "text people at 7 in the evening"}, {"word": "W4", "quote": "maybe points for the kids later"}], "replaced": [], "ruled_out": []}},
@@ -383,17 +383,17 @@
       },
       "breaks": [["pairs-good","A1: W5"]]
     },
-    "a want in no from and no set_aside": {
+    "a want that's in neither a from nor set_aside": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"wants": "<root>/wants.json", "out": "<root>/requirements"},
       "files": {"wants.json": {"wants": [{"word": "W1", "quote": "a list of today's chores"}, {"word": "W2", "quote": "text people at 7 in the evening"}, {"word": "W3", "quote": "it runs at home only"}, {"word": "W4", "quote": "maybe points for the kids later"}, {"word": "W2", "quote": "Also text people"}], "replaced": [], "ruled_out": []}},
       "breaks": [["wants-covered", "W2"]]
     },
-    "a ruled-out term in a text": {
+    "a ruled-out term in a requirement's sentence": {
       "reply": "Wrote: <root>/requirements/requirements.json",
       "inputs": {"wants": "<root>/wants.json", "out": "<root>/requirements"},
-      "files": {"wants.json": {"wants": [{"word": "W1", "quote": "a list of today's chores"}, {"word": "W2", "quote": "text people at 7 in the evening"}, {"word": "W3", "quote": "it runs at home only"}, {"word": "W4", "quote": "maybe points for the kids later"}], "replaced": [], "ruled_out": [{"terms": ["Chores"]}]}},
-      "breaks": [["no-ruled-out", "A1: Chores"]]
+      "files": {"wants.json": {"wants": [{"word": "W1", "quote": "a list of today's chores"}, {"word": "W2", "quote": "text people at 7 in the evening"}, {"word": "W3", "quote": "it runs at home only"}, {"word": "W4", "quote": "maybe points for the kids later"}], "replaced": [], "ruled_out": [{"terms": ["chores"]}]}},
+      "breaks": [["no-ruled-out", "A1: chores"]]
     },
     "a ruled-out term in an area": {
       "reply": "Wrote: <root>/requirements/requirements.json",

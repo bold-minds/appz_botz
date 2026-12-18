@@ -4,7 +4,7 @@
 # requires-python = "==3.14.*"
 # dependencies = ["jsonschema==4.26.0", "skill-check @ git+https://github.com/bold-minds/skillz_botz@0c926ec54ec7a42676c9a7aed18299c0e35198a2#subdirectory=skill_check"]
 # ///
-"""Check the reply of plan-milestones and the files it writes, as the skill's `## Out` says it."""
+"""Check plan-milestones' reply and the files it writes against the skill's `## Out` section."""
 
 import importlib.util
 import re
@@ -18,17 +18,17 @@ type Broken = list[tuple[str, object]]
 
 HERE = Path(__file__).resolve().parents[1]
 SHARED = importlib.util.spec_from_file_location("checks", HERE.parents[1] / "tools" / "checks.py")
-checks = importlib.util.module_from_spec(SHARED)  # what the plugin's checks share, loaded by its path in the plugin
+checks = importlib.util.module_from_spec(SHARED)  # the code the plugin's checks share, loaded by its path
 SHARED.loader.exec_module(checks)
 PLAN, OPEN = HERE / "milestones.schema.json", HERE / "open-milestones.schema.json"
-STEP = "plan-milestones"  # the step whose comments and answers are about the plan
+STEP = "plan-milestones"  # comments and answers about the plan are filed under this step
 LINE = checks.LINE
 listed = checks.listed
 NUMBER = re.compile(r"M([0-9]+)")
 
 
 def reply_form(output: list[str], asks: list[str]) -> Broken:
-    """Find what is wrong with which of the three replies this is."""
+    """Report the reply if it isn't exactly one of the three allowed forms."""
     missing = [line for line in asks if line.startswith("Missing:")]
     if not output:
         right = bool(asks) and len(missing) in {0, len(asks)}
@@ -41,8 +41,8 @@ def reply_form(output: list[str], asks: list[str]) -> Broken:
 
 
 def wrote_lines(output: list[str], inputs: dict[str, str]) -> Broken:
-    """Find a plan that isn't `milestones.json` in `out`, and a page that isn't `milestones.html` beside it."""
-    plan, page = Path(LINE.fullmatch(output[0])[2]), LINE.fullmatch(output[-1])  # reply_form holds both to LINE
+    """Report a plan that isn't `milestones.json` in `out`, and a page that isn't `milestones.html` next to it."""
+    plan, page = Path(LINE.fullmatch(output[0])[2]), LINE.fullmatch(output[-1])  # reply_form makes both match LINE
     found: Broken = []
     if plan.name != "milestones.json":
         found.append(("wrote-lines", output[0]))
@@ -54,7 +54,7 @@ def wrote_lines(output: list[str], inputs: dict[str, str]) -> Broken:
 
 
 def rule_requirements(system: dict[str, Any]) -> set[str]:
-    """Give the ids of the requirements the parts of the design decide, by their rules or what they keep."""
+    """Return the ids of the requirements some part of the design decides, through its rules or the data it keeps."""
     parts = [part for box in listed(system, "boxes") for part in listed(box, "parts")]
     kept = listed(system, "kept")
     named = [each for part in parts for rule in listed(part, "rules") for each in rule.get("requirements", [])]
@@ -62,27 +62,30 @@ def rule_requirements(system: dict[str, Any]) -> set[str]:
 
 
 class Given(checks.Given):
-    """The inputs the check was given, read: `system` is the design's folder, and every requirement has a home there."""
+    """The inputs the check was given, read in. `system` is the design's folder, and each requirement needs a home."""
 
     @staticmethod
     def system_at(path: Path) -> dict[str, Any] | None:
-        """Read the folder's system.json; none unless it is whole, with no open question, its APIs and drawings."""
+        """Read the folder's system.json, or return None if the design isn't complete.
+
+        Complete means it has no open questions, an API for every service called over HTTP, and all its drawings.
+        """
         return checks.system_folder(path, drawings=True)
 
     def unready(self) -> list[str]:
-        """Name each input given that can't be used as `## In` says, and the design when a requirement has no home."""
+        """List each given input that can't be used as `## In` says, plus the design when a requirement has no home."""
         found = super().unready()
         return [*found, "system"] if "system" not in found and self.homeless() else found
 
     def homeless(self) -> bool:
-        """Tell whether a requirement has no part of the design that decides it."""
+        """Return True when some requirement has no part of the design that decides it."""
         if self.requirements is None or self.system is None:
             return False
         return any(each["id"] not in rule_requirements(self.system) for each in self.requirements["requirements"])
 
 
 def merged_in(out: Path, doc: dict[str, Any]) -> set[str]:
-    """Give the ids of the milestones merged: `m<N>/pull.json`, beside the plan's folder, says `merged`."""
+    """Return the ids of the merged milestones: those whose `m<N>/pull.json`, beside the plan folder, says `merged`."""
     found = set()
     for each in listed(doc, "milestones"):
         number = NUMBER.fullmatch(str(each.get("id")))
@@ -93,15 +96,15 @@ def merged_in(out: Path, doc: dict[str, Any]) -> set[str]:
 
 
 class Cut:
-    """A plan's milestones as the rules read them: where each requirement, box, part and arrow is added."""
+    """A plan's milestones, indexed for the rules: which milestones add each requirement, box, part and arrow."""
 
     def __init__(self, doc: dict[str, Any], merged: set[str]) -> None:
-        """Index what each milestone adds, and what waits."""
+        """Index what each milestone adds and what is waiting."""
         self.doc = doc
         self.merged = merged
         self.list = listed(doc, "milestones")
         self.waiting = doc["waiting"]
-        self.at: dict[str, list[int]] = {}  # a box's or part's name, to the places of the milestones that add it
+        self.at: dict[str, list[int]] = {}  # a box or part name, mapped to the positions of the milestones that add it
         self.arrow_at: dict[str, list[int]] = {}
         self.req_at: dict[str, list[int]] = {}
         for place, each in enumerate(self.list):
@@ -116,12 +119,12 @@ class Cut:
         self.reqs_wait = {each["id"] for each in self.waiting["requirements"]}
 
     def kept(self, places: list[int]) -> bool:
-        """Tell whether every milestone of these places is merged, or there is none."""
+        """Return True when every milestone at these positions is merged, or there are no positions."""
         return all(self.list[place]["id"] in self.merged for place in places)
 
 
 def ids_in_order(doc: dict[str, Any]) -> Broken:
-    """Find ids that don't run M1, M2, … after an M0, and a flow named twice."""
+    """Report milestone ids that don't run M1, M2, … (after M0 if there is one), and any flow name used twice."""
     ids = [each["id"] for each in listed(doc, "milestones")]
     start = 1 if ids[:1] == ["M0"] else 0
     found: Broken = [("ids-in-order", name) for place, name in enumerate(ids[start:], 1) if name != f"M{place}"]
@@ -130,7 +133,7 @@ def ids_in_order(doc: dict[str, Any]) -> Broken:
 
 
 def start_milestone(doc: dict[str, Any], system: dict[str, Any]) -> Broken:
-    """Find an M0 that is there without a `start`, or not there with one, or adds more or less than `start` names."""
+    """Report M0 if it exists with no `start`, is missing when there is one, or adds more or less than `start` lists."""
     start = system.get("start")
     start = start if isinstance(start, dict) else {}
     zero = [each for each in listed(doc, "milestones") if each["id"] == "M0"]
@@ -144,7 +147,7 @@ def start_milestone(doc: dict[str, Any], system: dict[str, Any]) -> Broken:
 
 
 def requirements_placed(cut: Cut, requirements: dict[str, Any]) -> Broken:
-    """Find a requirement in no milestone or in two, and an id named that is no requirement."""
+    """Report a requirement that isn't in exactly one milestone or waiting, and any id used that isn't a requirement."""
     ids = {each["id"] for each in requirements["requirements"]}
     held = [name for each in cut.list for name in each["requirements"]] + sorted(cut.reqs_wait)
     found: Broken = [("requirements-placed", name) for name in sorted(ids) if held.count(name) != 1]
@@ -155,7 +158,7 @@ def requirements_placed(cut: Cut, requirements: dict[str, Any]) -> Broken:
 
 
 def design_names(system: dict[str, Any]) -> tuple[set[str], set[str]]:
-    """Give the names of the boxes and parts of the design, and the ids of its arrows."""
+    """Return the names of the design's boxes and parts, and the ids of its arrows."""
     boxes = listed(system, "boxes")
     names = {str(each.get("name")) for each in boxes}
     names |= {str(part.get("name")) for box in boxes for part in listed(box, "parts")}
@@ -164,7 +167,7 @@ def design_names(system: dict[str, Any]) -> tuple[set[str], set[str]]:
 
 
 def design_placed(cut: Cut, system: dict[str, Any]) -> Broken:
-    """Find a box, part or arrow added by no milestone and not waiting, or twice, and a name the design lacks."""
+    """Report a box, part or arrow that isn't added exactly once or waiting, and any name the design doesn't have."""
     names, ids = design_names(system)
     heard = [name for each in cut.list for name in each["adds"]] + sorted(cut.waits)
     arrows = [name for each in cut.list for name in each["arrows"]] + sorted(cut.arrows_wait)
@@ -183,12 +186,12 @@ def design_placed(cut: Cut, system: dict[str, Any]) -> Broken:
 
 
 def first(places: list[int] | None) -> int | None:
-    """Give the earliest place, none when there is none."""
+    """Return the earliest position, or None when there isn't one."""
     return min(places) if places else None
 
 
 def late(cut: Cut, thing: str, places: list[int] | None, ends: list[str]) -> Broken:
-    """Find a thing built before something it needs is built, or while that waits."""
+    """Report a thing that's built before something it needs, or while that need is still waiting."""
     here = first(places)
     if here is None or cut.kept(places or []):
         return []
@@ -196,7 +199,7 @@ def late(cut: Cut, thing: str, places: list[int] | None, ends: list[str]) -> Bro
 
 
 def sent_by(cut: Cut, arrow: dict[str, Any], here: int) -> Broken:
-    """Find a connection between boxes built before every part at one end that sends or receives it."""
+    """Report a connection between boxes built before any of the parts at one end that send or receive it."""
     found: Broken = []
     for end, parts in ((arrow.get("from"), arrow.get("from_parts")), (arrow.get("to"), arrow.get("to_parts"))):
         places = [place for part in parts or [] for place in cut.at.get(part, [])]
@@ -206,12 +209,12 @@ def sent_by(cut: Cut, arrow: dict[str, Any], here: int) -> Broken:
 
 
 def ends_of(arrow: dict[str, Any]) -> list[str]:
-    """Give the names of the two things a connection connects."""
+    """Return the names of the two things a connection joins."""
     return [str(arrow.get("from")), str(arrow.get("to"))]
 
 
 def decided_late(cut: Cut, part: dict[str, Any]) -> Broken:
-    """Find a requirement in a milestone before the part that decides it is built, or while that part waits."""
+    """Report a requirement placed before the part that decides it is built, or while that part is waiting."""
     name = str(part.get("name"))
     places = cut.at.get(name)
     found: Broken = []
@@ -226,9 +229,9 @@ def decided_late(cut: Cut, part: dict[str, Any]) -> Broken:
 
 
 def built_before_used(cut: Cut, system: dict[str, Any]) -> Broken:
-    """Find what is used before the milestone that builds it.
+    """Report anything used before the milestone that builds it.
 
-    A part needs its service. A connection needs both things it connects, and the part that sends or receives it. A
+    A part needs its service, a connection needs both things it connects and the part that sends or receives it, and a
     requirement needs the part that decides it.
     """
     found: Broken = []
@@ -250,15 +253,15 @@ def built_before_used(cut: Cut, system: dict[str, Any]) -> Broken:
 
 
 def no_ruled_out(texts: list[str], wants: dict[str, Any]) -> Broken:
-    """Find a term `wants` rules out in the texts."""
+    """Report each term that `wants` rules out and that appears in the texts."""
     terms = [term for each in wants["ruled_out"] for term in each["terms"]]
     return [("no-ruled-out", term) for term in terms if any(checks.holds(text, term) for text in texts)]
 
 
 def page_fresh(out: Path, inputs: dict[str, str]) -> Broken:
-    """Find a file the page is made from that is newer than it: the plan, and the requirements and design given.
+    """Report any file the page is built from that's newer than it: the plan, and the requirements and design if given.
 
-    open-milestones.json is none of them: the page doesn't show the questions.
+    open-milestones.json isn't one of them, because the page doesn't show the questions.
     """
     page = out / "milestones.html"
     if not page.is_file():
@@ -272,7 +275,7 @@ def page_fresh(out: Path, inputs: dict[str, str]) -> Broken:
 
 
 def against_files(cut: Cut, given: Given) -> Broken:
-    """Find what is wrong with a plan that is sound, as far as the inputs given let it be seen."""
+    """Check a plan that matches its schema against whichever inputs were given, and report what's wrong."""
     found: Broken = []
     if given.requirements is not None:
         found += requirements_placed(cut, given.requirements)
@@ -283,7 +286,7 @@ def against_files(cut: Cut, given: Given) -> Broken:
 
 
 def written(output: list[str], inputs: dict[str, str], given: Given) -> Broken:
-    """Find what is wrong with the files the reply names."""
+    """Report what's wrong with the files the reply mentions."""
     plan = checks.written_by(output)
     if plan is None:
         return []
@@ -302,7 +305,7 @@ def written(output: list[str], inputs: dict[str, str], given: Given) -> Broken:
 
 
 def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken:
-    """Find each rule the reply breaks: its id, and where."""
+    """Return each rule the reply breaks, as its id and where it breaks."""
     found = reply_form(output, asks)
     given = Given(inputs, STEP)
     found += checks.inputs_ready(asks, given)

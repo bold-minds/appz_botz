@@ -1,9 +1,10 @@
 # Copyright 2026 Bold Minds
-"""Unit tests for tools/checks.py, what the skills' checks share: each case of checks_cases.json.
+"""Unit tests for tools/checks.py, the code the skills' checks share. The tests run the cases in checks_cases.json.
 
-`answers` are what a function gives for its arguments, compared as JSON. `reads` and `refuses` are what a reader gives
-for a file `in` in a fresh folder: the file itself as JSON or text, or none. A file is written as it is when it is a
-text, a lone surrogate standing for a byte that isn't UTF-8, and as JSON when it is anything else.
+Each `answers` case gives a function's arguments and what it should return, compared as JSON. The `reads` and `refuses`
+cases put a file named `in` in a fresh folder and run a reader on it: a `reads` case expects the file's own content
+back, as JSON or text, and a `refuses` case expects None. A file given as a string is written as is, with a lone
+surrogate standing for a byte that isn't UTF-8; anything else is written as JSON.
 """
 
 import json
@@ -18,7 +19,7 @@ CASES = json.loads(Path(__file__).with_name("checks_cases.json").read_text(encod
 
 
 def put(root: Path, files: dict[str, Any]) -> None:
-    """Write each file in the folder, and the folders it is in: a text as it is, none not at all, else as JSON."""
+    """Write each file into the folder, creating its folders: a string as is, None not at all, anything else as JSON."""
     for name, held in files.items():
         if held is None:
             continue
@@ -28,33 +29,33 @@ def put(root: Path, files: dict[str, Any]) -> None:
 
 
 def plain(found: object) -> Any:  # ruff: ignore[any-type]: a path, or what can be sorted
-    """Give what JSON can't hold as it can: a path as its text, a set or a generator sorted."""
+    """Convert what JSON can't store: a path becomes its string, and a set or generator becomes a sorted list."""
     return found.as_posix() if isinstance(found, Path) else sorted(found)
 
 
 def as_json(found: object) -> Any:  # ruff: ignore[any-type]: whatever JSON a function's answer is
-    """Give an answer as JSON gives it back: a tuple as the list a case writes, a path as its text, a set sorted."""
+    """Round-trip an answer through JSON as a case writes it: tuples as lists, paths as strings, sets sorted."""
     return json.loads(json.dumps(found, default=plain))
 
 
 def shown(found: list[tuple[str, object]], root: Path) -> list[list[str]]:
-    """Give what a rule finds as a case writes it: each rule and where, with the folder as `<root>`."""
+    """Format what the rules found the way a case writes it: each rule and where, with the folder shown as `<root>`."""
     return [[rule, str(where).replace(str(root), "<root>")] for rule, where in found]
 
 
 class TestChecks(unittest.TestCase):
-    """Each shared function gives what its cases say, and none or nothing found for what it can't read."""
+    """Each shared function returns what its cases expect, and None or an empty result for what it can't read."""
 
     maxDiff = None
 
     def fresh(self, files: dict[str, Any]) -> Path:
-        """Make a fresh folder that holds these files."""
+        """Make a fresh folder containing these files."""
         root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         put(root, files)
         return root
 
     def test_answers_succeed(self) -> None:
-        """A function of no file gives what the case says for its arguments."""
+        """A function that doesn't read a file returns what the case expects for its arguments."""
         for name, cases in CASES["answers"].items():
             for case in cases:
                 with self.subTest(f"{name}: {case['name']}"):
@@ -68,7 +69,7 @@ class TestChecks(unittest.TestCase):
                     self.assertEqual(as_json(found), case["gives"])
 
     def test_reading_succeeds(self) -> None:
-        """A reader gives what the file holds: its JSON, or its text."""
+        """A reader returns the file's content, as JSON or as text."""
         for name, cases in CASES["reads"].items():
             for case in cases:
                 with self.subTest(f"{name}: {case['name']}"):
@@ -82,7 +83,7 @@ class TestChecks(unittest.TestCase):
                     self.assertEqual(found, case["file"])
 
     def test_reading_fails(self) -> None:
-        """A reader gives none for a file that isn't there, can't be read, or isn't what it reads."""
+        """A reader returns None for a file that's missing, can't be read, or isn't in the form it expects."""
         for name, cases in CASES["refuses"].items():
             for case in cases:
                 with self.subTest(f"{name}: {case['name']}"):
@@ -96,7 +97,7 @@ class TestChecks(unittest.TestCase):
                     self.assertIsNone(found)
 
     def test_design_ready_succeeds(self) -> None:
-        """A design folder is ready with a board.json that lists screens, and no open-board.json beside it."""
+        """A design folder is ready when it has a board.json that lists screens, and no open-board.json next to it."""
         for case in CASES["design_ready"]:
             with self.subTest(case["name"]):
                 # Arrange
@@ -109,7 +110,7 @@ class TestChecks(unittest.TestCase):
                 self.assertEqual(found, case["gives"])
 
     def test_system_folder_succeeds(self) -> None:
-        """A technical design's folder gives its system when whole, with its APIs, and its drawings when needed."""
+        """A complete design folder returns its system: it has the APIs, and the drawings when they're needed."""
         for case in CASES["system_folder"]["reads"]:
             with self.subTest(case["name"]):
                 # Arrange
@@ -122,7 +123,7 @@ class TestChecks(unittest.TestCase):
                 self.assertEqual(found, CASES["system_folder_system"])
 
     def test_system_folder_fails(self) -> None:
-        """A technical design's folder gives none when it isn't whole, lacks an API or a drawing, or asks something."""
+        """A design folder returns None if its system is incomplete, it lacks an API or drawing, or it has questions."""
         for case in CASES["system_folder"]["refuses"]:
             with self.subTest(case["name"]):
                 # Arrange
@@ -135,7 +136,7 @@ class TestChecks(unittest.TestCase):
                 self.assertIsNone(found)
 
     def test_fits_succeeds(self) -> None:
-        """JSON fits a schema given by its file, or doesn't."""
+        """fits() says whether JSON matches the schema in a file."""
         for case in CASES["fits"]:
             with self.subTest(case["name"]):
                 # Arrange
@@ -148,7 +149,7 @@ class TestChecks(unittest.TestCase):
                 self.assertEqual(found, case["gives"])
 
     def test_open_form_succeeds(self) -> None:
-        """The file of open questions holds exactly the reply's questions, in its form, or breaks open-form."""
+        """open-form is broken unless the open questions file matches its schema and has just the reply's questions."""
         for case in CASES["open_form"]:
             with self.subTest(case["name"]):
                 # Arrange
@@ -161,7 +162,7 @@ class TestChecks(unittest.TestCase):
                 self.assertEqual(shown(found, root), case["gives"])
 
     def test_questions_rested_succeeds(self) -> None:
-        """Every question a `rests` names is in the file of open questions, which may hold more, or breaks open-form."""
+        """open-form is broken for each question in `rests` that the file of open questions doesn't have."""
         for case in CASES["questions_rested"]:
             with self.subTest(case["name"]):
                 # Arrange
@@ -174,7 +175,7 @@ class TestChecks(unittest.TestCase):
                 self.assertEqual(shown(found, root), case["gives"])
 
     def test_inputs_ready_succeeds(self) -> None:
-        """Each input given that can't be used as `## In` says is named, unless a `Missing:` line names it."""
+        """A given input that can't be used as `## In` says is reported, unless the reply has a `Missing:` line."""
         for case in CASES["inputs_ready"]:
             with self.subTest(case["name"]):
                 # Arrange
@@ -189,7 +190,7 @@ class TestChecks(unittest.TestCase):
                 self.assertEqual(as_json(found), case["gives"])
 
     def test_load_succeeds(self) -> None:
-        """A module of the plugin is loaded by its path, once."""
+        """A plugin module is loaded from its path, and only once."""
         # Arrange
         root = self.fresh({"shared.py": "VALUE = 3\n"})
 

@@ -15,9 +15,10 @@
 {% macro count(n, word) %}{{ n }} {{ word }}{{ "" if n == 1 else "s" }}{% endmacro %}
 
 {#
-  parts.html has eight colours, each a group's place. The milestones take them in turn, the ninth the first's again: a
-  drawing's group of each place holds what the milestones of that colour add there, named by those that add something,
-  and a card's place is its milestone's colour. Every drawing gets the same places, so a milestone keeps its colour.
+  parts.html has eight colours, one for each group slot. The milestones take the colours in turn, and the ninth
+  milestone wraps back to the first colour. In each drawing, a slot's group contains what the milestones of that colour
+  add to the drawing, and it's labelled with the milestones that add something. Each card uses its milestone's colour.
+  Every drawing uses the same slots, so a milestone keeps the same colour throughout.
 #}
 {% macro grouped(groups, plan, here) %}
 {% for place in range([plan | length, 8] | min) %}
@@ -36,7 +37,7 @@
 .tag { color: var(--faint); font-size: 14px; font-weight: 600; margin: 0 0 6px }
 </style>
 
-<p class="lede">{{ count(milestones | length, "milestone") }} · {{ count(placed | length, "requirement") }} placed{% if waits %} · {{ waits }} not yet{% endif %}</p>
+<p class="lede">{{ count(milestones | length, "milestone") }} · {{ count(placed | length, "requirement") }} placed{% if waits %} · {{ waits }} waiting{% endif %}</p>
 
 {% set level_1 = system.boxes | map(attribute="name") | list %}
 {% set services = system.boxes | selectattr("kind", "equalto", "service") | list %}
@@ -60,11 +61,11 @@
 <p class="tag">Milestone {{ place }}{% if m.id != "M0" %} · {{ count(m.requirements | length, "requirement") }}{% endif %}</p>
 <p>{{ m.after }}</p>
 {% if m.id == "M0" %}
-{# the start has no requirement, flow or arrow; it starts from the starter, and adds what the repo lacks #}
+{# M0 has no requirements, flows or arrows. It starts from the starter repo and adds what the repo is missing. #}
 {% set start = system.get("start", {}) %}
-{% set rows = [["Why here", m.why_here], ["Starts from", "bold-minds/starter at " ~ start.get("starter", "")]] %}
+{% set rows = [["Why it comes here", m.why_here], ["Starts from", "bold-minds/starter at " ~ start.get("starter", "")]] %}
 {% if m.adds %}{% set _ = rows.append(["Services it adds", m.adds | join(", ")]) %}{% endif %}
-{% if start.get("lacks") %}{% set _ = rows.append(["What it adds that the repo lacks", start.lacks | join("; ")]) %}{% endif %}
+{% if start.get("lacks") %}{% set _ = rows.append(["What it adds that the repo is missing", start.lacks | join("; ")]) %}{% endif %}
 {{ facts(rows) }}
 {% else %}
 {% set wants = [] %}
@@ -73,19 +74,19 @@
 {% for flow in m.flows %}{% set _ = flows.append(flow.what.rstrip(".")) %}{% endfor %}
 {% set arrows = [] %}
 {% for id in m.arrows %}{% set _ = arrows.append(id ~ " (" ~ arrow_of.get(id, id) ~ ")") %}{% endfor %}
-{{ facts([["Why here", m.why_here], ["What people do", flows | join(". ") ~ "."], ["Requirements", wants | join(" ")], ["Parts it adds", m.adds | join(", ") or "None"], ["Arrows it adds", arrows | join("; ") or "None"]]) }}
+{{ facts([["Why it comes here", m.why_here], ["What people do", flows | join(". ") ~ "."], ["Requirements", wants | join(" ")], ["Parts it adds", m.adds | join(", ") or "None"], ["Arrows it adds", arrows | join("; ") or "None"]]) }}
 {% endif %}
 {% endcall %}
 {% endfor %}
 
 {% if waits %}
 <h2>Not in any milestone yet</h2>
-<p class="sub">What the owner put off, and what only that needs.</p>
+<p class="sub">What the owner put off, and anything that only those things need.</p>
 {% set rows = [] %}
 {% for each in waiting.requirements %}{% set _ = rows.append(["Requirement " ~ each.id, needed.get(each.id, each.id), each.why]) %}{% endfor %}
 {% for each in waiting.parts %}{% set _ = rows.append(["Part", each.name, each.why]) %}{% endfor %}
 {% for each in waiting.arrows %}{% set _ = rows.append(["Arrow " ~ each.id, arrow_of.get(each.id, each.id), each.why]) %}{% endfor %}
-{% if rows %}{{ table(["What", "Which", "Why it waits"], rows) }}{% endif %}
+{% if rows %}{{ table(["Kind", "What it is", "Why it's waiting"], rows) }}{% endif %}
 {% for each in later %}{{ quote(each.quote, each.word) }}{% endfor %}
 {% endif %}
 {% endblock %}

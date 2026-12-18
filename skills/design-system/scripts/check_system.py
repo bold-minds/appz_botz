@@ -4,7 +4,7 @@
 # requires-python = "==3.14.*"
 # dependencies = ["defusedxml==0.7.1", "jsonschema==4.26.0", "skill-check @ git+https://github.com/bold-minds/skillz_botz@0c926ec54ec7a42676c9a7aed18299c0e35198a2#subdirectory=skill_check"]
 # ///
-"""Check the reply of design-system and the files it writes, as the skill's `## Out` says it."""
+"""Check design-system's reply, and the files it writes, against what the skill's `## Out` says."""
 
 import importlib.util
 import re
@@ -22,14 +22,14 @@ type Broken = list[tuple[str, object]]
 
 HERE = Path(__file__).resolve().parents[1]
 SHARED = importlib.util.spec_from_file_location("checks", HERE.parents[1] / "tools" / "checks.py")
-checks = importlib.util.module_from_spec(SHARED)  # what the plugin's checks share, loaded by its path in the plugin
+checks = importlib.util.module_from_spec(SHARED)  # the code all the plugin's checks share, loaded from its path
 SHARED.loader.exec_module(checks)
 SYSTEM, OPEN = HERE / "system.schema.json", HERE / "open-system.schema.json"
 STEP = "design-system"  # the step whose comments and answers are about this design
 LINE = checks.LINE
 SHAPES = {"rect", "circle", "ellipse", "polygon", "path", "polyline"}
 LINES = {"line", "path", "polyline"}
-COLOURS = {"fill", "stroke", "style", "class", "color"}  # a look of a part's own; the page colours the parts
+COLOURS = {"fill", "stroke", "style", "class", "color"}  # attributes that would colour a part; the page does that
 
 
 def services(system: dict[str, Any]) -> list[dict[str, Any]]:
@@ -43,7 +43,7 @@ def part_names(box: dict[str, Any]) -> list[str]:
 
 
 def reply_form(output: list[str], asks: list[str]) -> Broken:
-    """Find what is wrong with which of the three replies this is."""
+    """Find out whether the reply takes one of the three allowed forms."""
     missing = [line for line in asks if line.startswith("Missing:")]
     if not output:
         right = bool(asks) and len(missing) in {0, len(asks)}
@@ -57,7 +57,7 @@ def reply_form(output: list[str], asks: list[str]) -> Broken:
 
 
 def levels(system: dict[str, Any]) -> dict[str, tuple[list[str], list[str]]]:
-    """Give each drawing's file name and what it must draw: its box and part names, and its arrow ids."""
+    """Map each drawing's file name to what it must show: the names of its boxes and parts, and its arrow ids."""
     drawn = {"level-1.svg": ([box["name"] for box in system["boxes"]], [arrow["id"] for arrow in system["arrows"]])}
     for box in services(system):
         touching = [arrow for arrow in system["arrows"] if box["name"] in {arrow["from"], arrow["to"]}]
@@ -69,8 +69,8 @@ def levels(system: dict[str, Any]) -> dict[str, tuple[list[str], list[str]]]:
 
 
 def wrote_lines(output: list[str], inputs: dict[str, str], system: dict[str, Any] | None) -> Broken:
-    """Find a line that names a file other than the system, a drawing of its levels or the page, or one off `out`."""
-    first = LINE.fullmatch(output[0])  # broken() holds the first line to LINE before it asks
+    """Find any line listing a file outside `out`, or a file other than system.json, a level's drawing or the page."""
+    first = LINE.fullmatch(output[0])  # broken() has already checked that the first line matches LINE
     out = Path(first[2]).parent
     found: Broken = []
     if Path(first[2]).name != "system.json":
@@ -94,12 +94,12 @@ def wrote_lines(output: list[str], inputs: dict[str, str], system: dict[str, Any
 
 
 def rests_of(system: dict[str, Any]) -> list[dict[str, str]]:
-    """List every entry of every `rests` in the system."""
+    """List every entry in every `rests` list in the system."""
     return [rest for each in [*system["built_with"], *system["runs"]] for rest in each["rests"]]
 
 
 def names_once(system: dict[str, Any]) -> Broken:
-    """Find a name that is there twice among the boxes and parts, or an id among the arrows or the failures."""
+    """Find any name used twice among the boxes and parts, and any id used twice among the arrows or the failures."""
     boxes = system["boxes"]
     names = [box["name"] for box in boxes] + [name for box in boxes for name in part_names(box)]
     arrows = [arrow["id"] for arrow in system["arrows"]] + [
@@ -115,7 +115,7 @@ def names_once(system: dict[str, Any]) -> Broken:
 
 
 def ends_join(system: dict[str, Any]) -> Broken:
-    """Find an end of a numbered arrow that is no box, has parts not its service's, or has parts but no service."""
+    """Find each end of a numbered arrow that isn't a box, or lists the wrong parts for the kind of box it is."""
     boxes = {box["name"]: box for box in system["boxes"]}
     found: Broken = []
     for arrow in system["arrows"]:
@@ -134,7 +134,7 @@ def ends_join(system: dict[str, Any]) -> Broken:
 
 
 def inner_join(system: dict[str, Any]) -> Broken:
-    """Find a lettered arrow whose ends aren't parts of its service, and a thing kept in no part."""
+    """Find any lettered arrow whose ends aren't parts of its service, and any data kept by a part that isn't there."""
     found: Broken = [
         ("arrows-join", f"{arrow['id']}: {box['name']}")
         for box in services(system)
@@ -146,7 +146,7 @@ def inner_join(system: dict[str, Any]) -> Broken:
 
 
 def failures_named(system: dict[str, Any]) -> Broken:
-    """Find an arrow that names a failure that isn't there, and a failure no arrow names."""
+    """Find any failure an arrow lists that isn't in the failures list, and any failure in that list no arrow uses."""
     listed = {each["id"] for each in system["failures"]}
     arrows = [*system["arrows"], *(arrow for box in services(system) for arrow in box["arrows"])]
     named = {name for arrow in arrows for name in arrow["failures"]}
@@ -154,7 +154,7 @@ def failures_named(system: dict[str, Any]) -> Broken:
 
 
 def start_names(system: dict[str, Any]) -> Broken:
-    """Find a program or site of `start` that is no service's folder name, the name its drawing has."""
+    """Find any program or site in `start` that isn't a service's folder name, which is also its drawing's name."""
     start = system["start"]
     folders = {checks.slug(box["name"]) for box in services(system)}
     named = [*start.get("programs", []), *([start["site"]] if "site" in start else [])]
@@ -162,7 +162,7 @@ def start_names(system: dict[str, Any]) -> Broken:
 
 
 def part_rules(system: dict[str, Any]) -> list[tuple[str, str]]:
-    """List each requirement a part's rule names, with the part's name."""
+    """List each requirement that a part's rule mentions, paired with the part's name."""
     return [
         (requirement, part["name"])
         for box in services(system)
@@ -173,7 +173,7 @@ def part_rules(system: dict[str, Any]) -> list[tuple[str, str]]:
 
 
 def one_part_per_rule(system: dict[str, Any]) -> Broken:
-    """Find a requirement that is in the rules of two parts."""
+    """Find any requirement that appears in the rules of two parts."""
     named = part_rules(system)
     return [
         ("one-part-per-rule", each)
@@ -183,7 +183,7 @@ def one_part_per_rule(system: dict[str, Any]) -> Broken:
 
 
 def requirements_home(system: dict[str, Any], requirements: dict[str, Any]) -> Broken:
-    """Find a requirement no rule or way it runs names, and an id named anywhere that is no requirement."""
+    """Find any requirement no rule or way the app runs lists, and any id mentioned that isn't a requirement."""
     known = {each["id"] for each in requirements["requirements"]}
     homes = {requirement for requirement, _ in part_rules(system)}
     homes |= {rest["requirement"] for each in system["runs"] for rest in each["rests"] if "requirement" in rest}
@@ -193,7 +193,7 @@ def requirements_home(system: dict[str, Any], requirements: dict[str, Any]) -> B
 
 
 def wants_rested(system: dict[str, Any], requirements: dict[str, Any]) -> Broken:
-    """Find a want set aside for `system` that no `rests` has by its word and quote."""
+    """Find anything the owner wants, set aside for `system`, that no `rests` entry gives with the same id and quote."""
     held = {(rest["word"], rest["quote"]) for rest in rests_of(system) if "word" in rest}
     return [
         ("wants-rested", each.get("word"))
@@ -203,12 +203,12 @@ def wants_rested(system: dict[str, Any], requirements: dict[str, Any]) -> Broken
 
 
 def rest_pairs(system: dict[str, Any]) -> list[dict[str, str]]:
-    """List each pair of a word and a quote in the system's `rests`."""
+    """List each `rests` entry in the system that gives a word id and a quote."""
     return [rest for rest in rests_of(system) if "word" in rest]
 
 
 def rests_exact(system: dict[str, Any], held: list[dict[str, str]]) -> Broken:
-    """Find a quote that is empty or isn't in the words of the entry its `word` names, exactly as they are."""
+    """Find any quote that is empty, or isn't found word for word in the entry its `word` points to."""
     said = {each["id"]: each["words"] for each in held}
     return [
         ("rests-good", f"{each['word']}: {each['quote']}")
@@ -218,7 +218,7 @@ def rests_exact(system: dict[str, Any], held: list[dict[str, str]]) -> Broken:
 
 
 def rests_good(system: dict[str, Any], held: list[dict[str, str]], wants: dict[str, Any]) -> Broken:
-    """Find a pair no want or comment about the design backs, or that wants.json lists as replaced."""
+    """Find any quote that isn't from wants.json or a comment or answer on the design, or that was replaced."""
     stands = {(each["word"], each["quote"]) for each in wants["wants"]}
     replaced = {(each["word"], each["quote"]) for each in wants["replaced"]}
     comments = {each["id"]: each["words"] for each in held if checks.about(each, STEP)}
@@ -233,7 +233,7 @@ def rests_good(system: dict[str, Any], held: list[dict[str, str]], wants: dict[s
 
 
 def parse(path: Path) -> Element | None:
-    """Read a drawing as SVG; none when it isn't well-formed, or doesn't start at an `svg` element."""
+    """Read a drawing as SVG, or return None when it isn't well-formed or its root isn't an `svg` element."""
     text = checks.text_of(path)
     if text is None:
         return None
@@ -241,25 +241,25 @@ def parse(path: Path) -> Element | None:
         root = ElementTree.fromstring(text)
     except ElementTree.ParseError, ValueError:
         return None
-    for element in root.iter():  # in a drawing the names have no namespace
+    for element in root.iter():  # drop the namespace, so tags are matched by their plain names
         element.tag = element.tag.rpartition("}")[2]
     return root if root.tag == "svg" else None
 
 
 def shown(element: Element) -> str:
-    """Give the text an element shows, its words joined by single spaces."""
+    """Return the text an element shows, with its words joined by single spaces."""
     return " ".join(word for text in element.iter("text") for word in " ".join(text.itertext()).split())
 
 
 def ruled_out(system: dict[str, Any], drawings: list[Element], wants: dict[str, Any]) -> Broken:
-    """Find a term that wants.json rules out in the system's text or a drawing's text."""
+    """Find any term that wants.json rules out and that appears in the system's text or a drawing's text."""
     terms = [term for each in wants["ruled_out"] for term in each["terms"]]
     texts = [*checks.strings(system), *(shown(root) for root in drawings)]
     return [("no-ruled-out", term) for term in terms if any(checks.holds(text, term) for text in texts)]
 
 
 def drawing_files(out: Path, system: dict[str, Any]) -> tuple[Broken, dict[str, Element]]:
-    """Find a level with no drawing it can be read from, and a drawing no level has; give the drawings read."""
+    """Find any level without a readable drawing and any drawing of no level, and return the drawings that were read."""
     drawn = levels(system)
     roots = {name: root for name in drawn if (root := parse(out / name)) is not None}
     found: Broken = [("drawings", out / name) for name in drawn if name not in roots]
@@ -268,12 +268,12 @@ def drawing_files(out: Path, system: dict[str, Any]) -> tuple[Broken, dict[str, 
 
 
 def coloured(group: Element) -> bool:
-    """Tell whether anything in a part's group has a look of its own."""
+    """Tell whether anything in a part's group gives it a colour or style of its own."""
     return any(COLOURS & set(element.attrib) for element in group.iter())
 
 
 def part_marks(root: Element, wanted: list[str]) -> list[str]:
-    """Name what is wrong with a drawing's `data-part` groups: the names, and each group's shape, text and look."""
+    """List what's wrong with a drawing's parts: wrong names, or a part with no shape or name, or its own colour."""
     groups = [group for group in root.iter("g") if "data-part" in group.attrib]
     found = [] if sorted(group.attrib["data-part"] for group in groups) == sorted(wanted) else ["its parts"]
     for group in groups:
@@ -285,7 +285,7 @@ def part_marks(root: Element, wanted: list[str]) -> list[str]:
 
 
 def arrow_marks(root: Element, wanted: list[str]) -> list[str]:
-    """Name what is wrong with a drawing's `data-arrow` groups: the ids, and each group's line, circle and id."""
+    """List what's wrong with a drawing's arrows: the wrong set of ids, or an arrow with no line, circle or id shown."""
     groups = [group for group in root.iter("g") if "data-arrow" in group.attrib]
     found = [] if sorted(group.attrib["data-arrow"] for group in groups) == sorted(wanted) else ["its arrows"]
     for group in groups:
@@ -296,7 +296,7 @@ def arrow_marks(root: Element, wanted: list[str]) -> list[str]:
 
 
 def drawing_marks(system: dict[str, Any], roots: dict[str, Element]) -> Broken:
-    """Find what a drawing marks that its level doesn't name, or lacks."""
+    """Find anything a drawing shows that its level doesn't have, and anything of its level it leaves out."""
     found: Broken = []
     for name, (parts, arrows) in levels(system).items():
         if name in roots:
@@ -306,7 +306,7 @@ def drawing_marks(system: dict[str, Any], roots: dict[str, Element]) -> Broken:
 
 
 def page_fresh(out: Path, system: dict[str, Any], inputs: dict[str, str]) -> Broken:
-    """Find a file the page is made from that is newer than it, and an API of a service no HTTP arrow comes into."""
+    """Find any file the page is made from that is newer than it, and any API of a service no HTTP arrow reaches."""
     page = out / "system.html"
     if not page.is_file():
         return []
@@ -321,7 +321,7 @@ def page_fresh(out: Path, system: dict[str, Any], inputs: dict[str, str]) -> Bro
 
 
 def structure(system: dict[str, Any]) -> Broken:
-    """Find what is wrong with the system that no input is needed to see."""
+    """Find what is wrong with the system that can be seen without any of the inputs."""
     return (
         names_once(system)
         + ends_join(system)
@@ -337,7 +337,7 @@ def against_inputs(
     drawings: list[Element],
     given: tuple[list[dict[str, str]] | None, dict[str, Any] | None, dict[str, Any] | None],
 ) -> Broken:
-    """Find what is wrong with the system as far as the inputs given let it be seen."""
+    """Find what is wrong with the system, as far as the inputs given make it possible to tell."""
     held, wants, requirements = given
     found: Broken = []
     if requirements is not None:
@@ -356,7 +356,7 @@ def written(
     inputs: dict[str, str],
     given: tuple[list[dict[str, str]] | None, dict[str, Any] | None, dict[str, Any] | None],
 ) -> Broken:
-    """Find what is wrong with the files the reply names."""
+    """Find what is wrong with the files the reply lists."""
     system = checks.read(out / "system.json")
     if system is None:
         return [("files-there", out / "system.json")]
@@ -370,7 +370,7 @@ def written(
 
 
 def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken:
-    """Find each rule the reply breaks: its id, and where."""
+    """Find each rule the reply breaks, with the rule's id and where it breaks."""
     found = reply_form(output, asks)
     given = checks.Given(inputs, STEP)
     found += checks.inputs_ready(asks, given)
