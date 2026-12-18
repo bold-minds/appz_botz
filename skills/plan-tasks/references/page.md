@@ -1,7 +1,7 @@
 # The tasks page
 
 ## Making it
-- Make the page from `page.html` with `make-page`, as: `make-page ${CLAUDE_SKILL_DIR}/page.html <out>/tasks.json <out>/tasks.html stories=<stories> milestones=<milestones> system=<system>/system.json words=<words>`
+- Make the page from `page.html` with `make-page`, as: `make-page ${CLAUDE_SKILL_DIR}/page.html <out>/tasks.json <out>/tasks.html stories=<stories> milestones=<milestones> system=<system>/system.json words=<words>`. For milestone 0, which has no stories, leave out `stories=`.
 - The page is one self-contained file: inline CSS, no script, no drawing, nothing fetched.
 - The page is light and dark, and one column on a phone.
 - `tasks.html` was made after the last change to the files it shows. The hook checks only the ones in the same folder.

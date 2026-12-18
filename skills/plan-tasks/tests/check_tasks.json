@@ -56,12 +56,12 @@
         "m1/tasks.json": {"app": "Chores", "milestone": "M1", "tasks": [{"id": "T1", "kind": "scenarios", "name": "Add a chore", "builds": "What the name says", "scenarios": ["A new chore shows on its day", "A chore with no words is turned down"], "own": [], "journeys": [], "chaos": [], "parts": ["Chore list"], "fakes": [], "lines": 400, "waits": []}, {"id": "T2", "kind": "scenarios", "name": "Mark a chore done", "builds": "What the name says", "scenarios": ["A chore is marked done"], "own": [], "journeys": [], "chaos": [], "parts": ["Chore list", "People"], "fakes": [], "lines": 120, "waits": ["T1"]}, {"id": "T3", "kind": "journeys", "name": "Journeys through the first milestone", "builds": "What the name says", "scenarios": [], "own": [], "journeys": [{"name": "Someone forgets to say what the chore is, then adds it", "flow": "add-and-finish", "scenarios": ["A chore with no words is turned down", "A new chore shows on its day"]}, {"name": "Someone adds a chore and marks it done", "flow": "add-and-finish", "scenarios": ["A new chore shows on its day", "A chore is marked done"]}], "chaos": [{"name": "The page says so while the program is down", "failure": "X1"}], "parts": [], "fakes": [], "lines": 0, "waits": ["T1", "T2"]}]}
       }
     },
-    "a milestone 0 with one foundation": {
+    "milestone 0's foundation, with no stories": {
       "reply": "Wrote: <root>/m0/tasks.json\nPage: <root>/m0/tasks.html\n",
-      "inputs": {"system": "<root>/system", "milestones": "<root>/plan/milestones.json", "milestone": "M0", "out": "<root>/m0"},
+      "inputs": {"words": "<root>/words.json", "system": "<root>/system", "milestones": "<root>/plan/milestones.json", "milestone": "M0", "stories": "", "out": "<root>/m0"},
       "files": {
-        "m0/tasks.json": {"app": "Chores", "milestone": "M0", "tasks": [{"id": "T1", "kind": "foundation", "name": "The app starts", "builds": "What the name says", "scenarios": [], "own": [{"name": "The app opens at its address", "given": ["The app is running"], "when": ["Someone opens it"], "then": ["It answers"]}], "journeys": [], "chaos": [], "parts": ["Chores program"], "fakes": [], "lines": 200, "waits": []}]},
-        "m0/tasks.html": "<html></html>",
+        "m0/tasks.json": {"app": "Chores", "milestone": "M0", "tasks": [{"id": "T1", "kind": "foundation", "name": "The foundation", "builds": "Copies the starter and adds the `Chores program`, there and empty", "scenarios": [], "own": [{"name": "The app opens at its address", "given": ["The program is running"], "when": ["Someone opens its address"], "then": ["It answers"]}], "journeys": [], "chaos": [], "parts": ["Chores program"], "fakes": [], "lines": 200, "waits": []}]},
+        "m0/tasks.html": "<html><head><title>The tasks for Chores</title></head><body><h1>The tasks for Chores</h1><p class=\"lede\">The start</p><h2>The tasks, in order</h2><ol><li><a href=\"#t1\">The foundation · 1 scenario · about 200 lines</a></li></ol></body></html>",
         "m1/tasks.json": null,
         "m1/tasks.html": null
       }

@@ -11,9 +11,11 @@
 
 {% macro count(n, word) %}{{ n }} {{ word }}{{ "" if n == 1 else "s" }}{% endmacro %}
 
-{# a scenario by its name, as a story or the task itself words it #}
+{# Each scenario in the stories, by its name. Milestone 0 has no stories, so its page is made without them. #}
 {% set said = {} %}
+{% if stories is defined %}
 {% for story in stories.stories %}{% for scene in story.scenarios %}{% set _ = said.update({scene.name: scene}) %}{% endfor %}{% endfor %}
+{% endif %}
 {% set ids = {} %}
 {% for task in tasks %}{% set _ = ids.update({task.id: task.name}) %}{% endfor %}
 {% set failures = {} %}

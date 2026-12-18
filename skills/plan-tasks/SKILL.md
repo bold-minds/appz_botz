@@ -22,7 +22,7 @@ hooks:
 | `system` | The technical design's folder: `system.json` and each `api-<service>.json`, with no `open-*.json`. The owner approved it as it is now |
 | `milestones` | `milestones.json`. The owner approved it as it is now |
 | `milestone` | Its id, such as `M1` |
-| `stories` | The milestone's `stories.json`, with no `open-stories.json` beside it |
+| `stories` | The milestone's `stories.json`, with no `open-stories.json` beside it. Milestone 0 has no stories, so it isn't given there |
 | `notes` | The owner's comments and answers on the tasks page, from `words notes <words> --step plan-tasks-m1`, where `m1` is the milestone's id in lower case. None the first time |
 | `needs` | `Missing: tasks:` lines a later step gave, in a file. Usually none |
 | `out` | The milestone's folder, such as `m1/`. A `tasks.json` there is the last version |
@@ -72,7 +72,7 @@ For example, part of Chores' first milestone: "Add a chore" builds the Add a cho
 
 ## Act
 
-1. Check each input against `## In`. The first step checks both approvals: run `words approved <words> --step design-system <system>`, then `words approved <words> --step plan-milestones <milestones>`. Each input must be ready as `## In` says: the milestones have the milestone, the stories have at least one scenario, the technical design passes `design-system`'s own check, and nothing is open in the stories or the design. If an input is missing or short, write nothing and reply a `Missing:` line for every problem. This holds when revising too.
+1. Check each input against `## In`. The first step checks both approvals: run `words approved <words> --step design-system <system>`, then `words approved <words> --step plan-milestones <milestones>`. Each input must be ready as `## In` says: the milestones have the milestone, the stories have at least one scenario (milestone 0 has no stories, so they aren't given there), the technical design passes `design-system`'s own check, and nothing is open in the stories or the design. If an input is missing or short, write nothing and reply a `Missing:` line for every problem. This holds when revising too.
 2. When something is missing or changes, reply as this table says. Reply every line that applies.
 
 | What happens | What the skill replies |
@@ -113,5 +113,5 @@ What it returns:
 
 16. Write `<out>/tasks.json`. While something is asked, write `<out>/open-tasks.json` too.
 17. Run `cat ${CLAUDE_SKILL_DIR}/references/page.md` and follow every rule it prints. Make the page as it says, and name it in the line `Page: <out>/tasks.html`.
-18. The owner comments on the page or approves it when the workflow shows it. The approval is for the step `plan-tasks-m1`, where `m1` is the milestone's id in lower case, and covers `<stories>` and then `<out>/tasks.json`, because the page shows both.
+18. The owner comments on the page or approves it when the workflow shows it. The approval is for the step `plan-tasks-m1`, where `m1` is the milestone's id in lower case, and covers `<stories>`, when there are any, and then `<out>/tasks.json`, because the page shows both.
 19. Write the reply to a new file from `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_tasks.py <the file> <input>=<value> ...` as it stands, never through `python`: its first line starts it. Quote each value so the shell takes it as written, with its apostrophes, backticks and `$`. Fix what it prints until it prints `FAILS: 0`. Then reply with what the file holds, word for word, with no code fence around it and nothing else.
