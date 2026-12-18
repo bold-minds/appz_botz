@@ -1,0 +1,82 @@
+[
+  {
+    "id": "reply-form",
+    "rule": "the reply is one of three kinds, never mixed. It is only `Missing:` lines. Or it is only `Q<n>:` lines. Or it is the one line `Wrote: <out>/stories.json` or `Nothing to change: <out>/stories.json`, then any `Q<n>:` lines",
+    "fix": "reply in one of the three ways `## Out` gives, and take out every other line"
+  },
+  {
+    "id": "inputs-ready",
+    "rule": "each input given is ready as `## In` says, or the reply has a `Missing:` line for it. words.json is a list of entries. wants.json is sorted up to the last word it must reach, and asks nothing. The design's folder has a board.json and its screens, and no open question. requirements.json is whole, with no open question beside it. The technical design's folder has a whole system.json, an API for each service called over HTTP, and no open question. milestones.json fits its schema, with no open question beside it, and has the milestone. `earlier` holds one stories.json that fits its schema for each milestone before this one that has requirements",
+    "fix": "reply `Missing: <input>: <what it must hold>` for that input, and write nothing"
+  },
+  {
+    "id": "wrote-lines",
+    "rule": "the line names stories.json in the `out` folder",
+    "fix": "name `<out>/stories.json` in the line"
+  },
+  {
+    "id": "files-there",
+    "rule": "the file the reply names is there and can be read as JSON",
+    "fix": "write the file, or take its line out"
+  },
+  {
+    "id": "open-form",
+    "rule": "open-stories.json holds the reply's questions and no others, in the form its schema gives, each with its why. Each question a `rests` names is in it. When the reply asks nothing, the file isn't there",
+    "fix": "write each of the reply's questions in open-stories.json with its `id`, `question`, `pick` and `why`, and each question a `rests` names, or delete the file when there are none"
+  },
+  {
+    "id": "stories-form",
+    "rule": "stories.json fits its schema: the app's name, the milestone's id, and the milestone's stories, each story an action with at least one scenario, each scenario with a name, a screen, at least one requirement, its failures as `<operationId>.<code>`, its `rests`, and at least one Given, When and Then. The app is the requirements' app, and the milestone is the one given",
+    "fix": "write stories.json in the form `${CLAUDE_SKILL_DIR}/stories.schema.json` gives, with the app of requirements.json and the milestone given"
+  },
+  {
+    "id": "steps-form",
+    "rule": "no step holds its keyword: a step in `given`, `when` or `then` doesn't start with Given, When, Then, And or But",
+    "fix": "take the keyword out of the step; whoever says the steps puts the keyword on the first of each kind and `And` on the rest"
+  },
+  {
+    "id": "unique-names",
+    "rule": "no two stories have the same action, and no two scenarios have the same name, here or in an earlier milestone",
+    "fix": "give the story or scenario a name of its own, or join the stories; a scenario of an earlier milestone keeps its name"
+  },
+  {
+    "id": "names-plain",
+    "rule": "a scenario's name never holds an id or numbers the scenario: not `A4`, `M1`, `T3`, `01-3`, `part 2 of 3` or `scenario 5`",
+    "fix": "write the name as what the scenario proves, in plain words, with no id or number that counts scenarios"
+  },
+  {
+    "id": "requirements-known",
+    "rule": "each requirement a scenario names is a requirement of requirements.json",
+    "fix": "name the requirement the scenario shows, by an id the requirements have"
+  },
+  {
+    "id": "requirements-shown",
+    "rule": "every requirement of this milestone is shown by a scenario, and a scenario names only requirements of this milestone",
+    "fix": "write the scenario a requirement of the milestone lacks, and take another milestone's requirement out of the scenarios that name it"
+  },
+  {
+    "id": "failures-shown",
+    "rule": "a scenario shows each failure code of each built endpoint, here or in an earlier milestone. An endpoint is built once all its requirements are in this milestone or earlier ones. A code with an `x-failure` is left out: a part broke, and a later task tests it. Every code a scenario names is in an API",
+    "fix": "write the scenario that shows the failure, naming it `<operationId>.<code>` in `failures`; take a code out of `failures` when no API has it or its example has an `x-failure`"
+  },
+  {
+    "id": "screens-good",
+    "rule": "every `screen` is a screen of board.json. It is empty only when none of the scenario's requirements has a screen",
+    "fix": "set `screen` to the id of the screen the scenario happens on, or to nothing for what the app does by itself"
+  },
+  {
+    "id": "moments-differ",
+    "rule": "no two scenarios have the same Given and When, here or in an earlier milestone; case and punctuation don't count",
+    "fix": "join the two scenarios into one moment, the Then holding both, or give one of them its own Given or When"
+  },
+  {
+    "id": "rests-good",
+    "rule": "every quote in a `rests` is one of wants.json's wants, or comes from a comment or answer on these stories, is exact in the word it names, and is never one wants.json lists as replaced",
+    "fix": "quote the owner's words exactly, from a want or from a comment or answer on these stories, or rest the scenario on a default, with why, or on a question"
+  },
+  {
+    "id": "no-ruled-out",
+    "rule": "no story uses a term wants.json rules out, not even to say it is left out",
+    "fix": "say it without the term"
+  }
+]
