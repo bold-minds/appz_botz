@@ -6,47 +6,23 @@
 # ///
 """Check the reply of write-requirements and the files it writes, as the skill's `## Out` says it."""
 
-import json
+import importlib.util
 import re
 import sys
 from pathlib import Path
 from typing import Any
 
-import jsonschema
 import skill_check
 
 type Broken = list[tuple[str, object]]
 
 HERE = Path(__file__).resolve().parents[1]
+SHARED = importlib.util.spec_from_file_location("checks", HERE.parents[1] / "tools" / "checks.py")
+checks = importlib.util.module_from_spec(SHARED)  # what the plugin's checks share, loaded by its path in the plugin
+SHARED.loader.exec_module(checks)
+REQUIREMENTS, OPEN = HERE / "requirements.schema.json", HERE / "open-requirements.schema.json"
 STEP = "write-requirements"  # the step whose comments and answers are about these requirements
-KINDS = {"said", "comment", "answer"}  # the kinds of words.json's entries that are sorted
 LINE = re.compile(r"(Wrote|Nothing to change): (\S.*)")
-QUESTION = re.compile(r"Q(\d+): (.+) Pick: (\S.*)")
-ONE_THING = re.compile(r"\w+://\S*|`[^`]*`")  # an address, or a path in backticks: each names one thing
-TWO = re.compile(r"\bor\b|[^\W\d_]\s*/\s*[^\W\d_]", re.IGNORECASE)  # `or`, or a `/` between words, not in 12/17
-
-
-def read(path: Path) -> Any:  # ruff: ignore[any-type]: whatever JSON the file holds
-    """Read a JSON file; none when it can't be read."""
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except OSError, ValueError:
-        return None
-
-
-def fits(name: str, held: Any) -> bool:  # ruff: ignore[any-type]: whatever JSON the file holds
-    """Tell whether JSON fits the schema `<name>.schema.json`."""
-    try:
-        jsonschema.validate(held, read(HERE / f"{name}.schema.json"))
-    except jsonschema.ValidationError:
-        return False
-    return True
-
-
-def holds(text: str, term: str) -> bool:
-    """Tell whether a text holds a term, as a whole word or phrase, whatever its case."""
-    words = r"\s+".join(re.escape(word) for word in term.split())
-    return bool(words) and bool(re.search(rf"(?<!\w){words}(?!\w)", text, re.IGNORECASE))
 
 
 def reply_form(output: list[str], asks: list[str]) -> Broken:
@@ -75,29 +51,10 @@ def wrote_line(output: list[str], inputs: dict[str, str]) -> Broken:
     return [] if right else [("wrote-line", output[0])]
 
 
-def open_form(asks: list[str], out: Path) -> Broken:
-    """Find what is wrong with open-requirements.json: that it holds exactly the reply's questions, and no more."""
-    path = out / "open-requirements.json"
-    questions = [match.groups() for line in asks if (match := QUESTION.fullmatch(line))]
-    if not questions:
-        return [("open-form", path)] if path.exists() else []
-    held = read(path)
-    right = fits("open-requirements", held) and [(f"Q{n}", text, pick) for n, text, pick in questions] == [
-        (each["id"], each["question"], each["pick"]) for each in held["questions"]
-    ]
-    return [] if right else [("open-form", path)]
-
-
-def pick_one(asks: list[str]) -> Broken:
-    """Find a question whose pick offers two answers."""
-    picks = [(match[1], match[3]) for line in asks if (match := QUESTION.fullmatch(line))]
-    return [("pick-one", f"Q{n}") for n, pick in picks if TWO.search(ONE_THING.sub("", pick))]
-
-
 def from_asked(out: Path, requirements: dict[str, Any]) -> Broken:
     """Find a `question` in a `from` that open-requirements.json doesn't hold."""
-    held = read(out / "open-requirements.json")
-    open_ids = {each["id"] for each in held["questions"]} if fits("open-requirements", held) else set()
+    held = checks.read(out / "open-requirements.json")
+    open_ids = {each["id"] for each in held["questions"]} if checks.fits(OPEN, held) else set()
     return [
         ("from-asked", f"{each['id']}: {pair['question']}")
         for each in requirements["requirements"]
@@ -122,52 +79,14 @@ def pairs_of(requirements: dict[str, Any]) -> list[tuple[str, dict[str, str]]]:
 
 def screens_named(design: Path, requirements: dict[str, Any]) -> Broken:
     """Find a screen of board.json no requirement names, and a name that is no screen; design_ready() read it first."""
-    drawn = {each["id"] for each in read(design / "board.json")["screens"]}
+    drawn = {each["id"] for each in checks.read(design / "board.json")["screens"]}
     named = {name for each in requirements["requirements"] for name in each["screens"]}
     return [("screens-named", name) for name in sorted(drawn ^ named)]
 
 
-def entries(path: Path) -> list[dict[str, str]] | None:
-    """Read words.json; none when it isn't a list of entries, each with an id, a kind and words, all of them text."""
-    held = read(path)
-    keys = ("id", "kind", "words")
-    ok = isinstance(held, list) and all(
-        isinstance(each, dict) and all(isinstance(each.get(key), str) for key in keys) for each in held
-    )
-    return held if ok else None
-
-
-def pair(each: object) -> bool:
-    """Tell whether an entry of wants.json's `wants` or `replaced` has a `word` and a `quote`, both texts."""
-    return isinstance(each, dict) and isinstance(each.get("word"), str) and isinstance(each.get("quote"), str)
-
-
-def ruling(each: object) -> bool:
-    """Tell whether an entry of wants.json's `ruled_out` has `terms`, a list of texts."""
-    terms = each.get("terms") if isinstance(each, dict) else None
-    return isinstance(terms, list) and all(isinstance(term, str) for term in terms)
-
-
-def wants_of(path: Path) -> dict[str, Any] | None:
-    """Read wants.json; none when its `wants`, `replaced` and `ruled_out` aren't lists of the entries read here."""
-    held = read(path)
-    lists = {"wants": pair, "replaced": pair, "ruled_out": ruling}
-    ok = isinstance(held, dict) and all(
-        isinstance(held.get(name), list) and all(map(right, held[name])) for name, right in lists.items()
-    )
-    return held if ok else None
-
-
-def sorting_of(path: Path) -> dict[str, Any] | None:
-    """Read sorted.json; none when it lacks a `through` text or an `asked` list."""
-    held = read(path)
-    ok = isinstance(held, dict) and isinstance(held.get("through"), str) and isinstance(held.get("asked"), list)
-    return held if ok else None
-
-
 def design_ready(path: Path) -> bool:
     """Tell whether a design folder holds a board.json with screens, a screens folder, and no open-board.json."""
-    board = read(path / "board.json")
+    board = checks.read(path / "board.json")
     screens = board.get("screens") if isinstance(board, dict) else None
     listed = isinstance(screens, list) and all(
         isinstance(each, dict) and isinstance(each.get("id"), str) for each in screens
@@ -175,34 +94,19 @@ def design_ready(path: Path) -> bool:
     return listed and (path / "screens").is_dir() and not (path / "open-board.json").exists()
 
 
-def about_requirements(entry: dict[str, str]) -> bool:
-    """Tell whether a word is a comment or an answer about the requirements."""
-    return entry["kind"] in {"comment", "answer"} and entry.get("step") == STEP
-
-
-def behind(held: list[dict[str, str]], sorting: dict[str, Any]) -> bool:
-    """Tell whether the sorting asks something, or stops before the last word that it must reach.
-
-    That is the last word, by its place in words.json, that is no comment or answer about the requirements; through a
-    later one is ahead, not behind.
-    """
-    sortable = [place for place, each in enumerate(held) if each["kind"] in KINDS and not about_requirements(each)]
-    reached = [place for place, each in enumerate(held) if each["id"] == sorting["through"]]
-    return bool(sorting["asked"]) or max(reached, default=-1) < max(sortable, default=-1)
-
-
 def reading(asks: list[str], inputs: dict[str, str]) -> tuple[Broken, list[dict[str, str]] | None, Any]:
     """Read the inputs; give what is wrong with them, the words and the wants, none for any that can't be read."""
     said = {line.split(":")[1].strip() for line in asks if line.startswith("Missing:")}
     found: Broken = []
-    held = entries(Path(inputs["words"])) if "words" in inputs else None
-    wants = wants_of(Path(inputs["wants"])) if "wants" in inputs else None
-    sorting = sorting_of(Path(inputs["wants"]).parent / "sorted.json") if "wants" in inputs else None
+    held = checks.entries(Path(inputs["words"])) if "words" in inputs else None
+    wants = checks.wants_of(Path(inputs["wants"])) if "wants" in inputs else None
+    sorting = checks.sorting_of(Path(inputs["wants"]).parent / "sorted.json") if "wants" in inputs else None
     if "words" in inputs and held is None and "words" not in said:
         found.append(("words-read", inputs["words"]))
     if "wants" in inputs and (wants is None or sorting is None) and "wants" not in said:
         found.append(("wants-read", inputs["wants"]))
-    if held is not None and wants is not None and sorting is not None and behind(held, sorting) and "wants" not in said:
+    read_all = held is not None and wants is not None and sorting is not None
+    if read_all and checks.behind(held, sorting, STEP) and "wants" not in said:
         found.append(("sorted-through", inputs["wants"]))
     if "design" in inputs and "design" not in said and not design_ready(Path(inputs["design"])):
         found.append(("design-read", inputs["design"]))
@@ -223,7 +127,7 @@ def good_pairs(requirements: dict[str, Any], held: list[dict[str, str]], wants: 
     """Find a pair no want or comment about the requirements backs, or that wants.json lists as replaced."""
     stands = {(each["word"], each["quote"]) for each in wants["wants"]}
     replaced = {(each["word"], each["quote"]) for each in wants["replaced"]}
-    comments = {each["id"]: each["words"] for each in held if about_requirements(each)}
+    comments = {each["id"]: each["words"] for each in held if checks.about(each, STEP)}
     found: Broken = []
     for where, each in pairs_of(requirements):
         pair = (each["word"], each["quote"])
@@ -245,7 +149,7 @@ def ruled_out(requirements: dict[str, Any], wants: dict[str, Any]) -> Broken:
     found: Broken = []
     for each in requirements["requirements"]:
         shown = f"{each['text']} {each['area']}"
-        found.extend(("no-ruled-out", f"{each['id']}: {term}") for term in terms if holds(shown, term))
+        found.extend(("no-ruled-out", f"{each['id']}: {term}") for term in terms if checks.holds(shown, term))
     return found
 
 
@@ -269,10 +173,10 @@ def written(
 ) -> Broken:
     """Find what is wrong with requirements.json."""
     path = out / "requirements.json"
-    requirements = read(path)
+    requirements = checks.read(path)
     if requirements is None:
         return [("files-there", path)]
-    if not fits("requirements", requirements):
+    if not checks.fits(REQUIREMENTS, requirements):
         return [("requirements-form", path)]
     found = ids(requirements) + from_asked(out, requirements) + listed(requirements, held, wants)
     if "design" in inputs and design_ready(Path(inputs["design"])):
@@ -282,13 +186,13 @@ def written(
 
 def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken:
     """Find each rule the reply breaks: its id, and where."""
-    found = reply_form(output, asks) + pick_one(asks)
+    found = reply_form(output, asks) + checks.pick_one(asks)
     read_found, held, wants = reading(asks, inputs)
     found += read_found
     out = out_of(output, inputs)
     if out is None or any(line.startswith("Missing:") for line in asks):
         return found
-    found += open_form(asks, out)
+    found += checks.open_form(asks, out / "open-requirements.json", OPEN)
     if len(output) != 1 or not LINE.fullmatch(output[0]):
         return found
     return found + wrote_line(output, inputs) + written(out, inputs, held, wants)

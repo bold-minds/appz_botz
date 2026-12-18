@@ -1,0 +1,204 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "system.json",
+  "type": "object",
+  "required": ["app", "boxes", "arrows", "failures", "built_with", "kept", "runs", "start"],
+  "additionalProperties": false,
+  "$defs": {
+    "text": {"type": "string", "minLength": 1},
+    "texts": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "failure_ids": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^X[0-9]+$"}},
+    "requirement_ids": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^A[0-9]+$"}},
+    "rests": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["word", "quote"],
+            "additionalProperties": false,
+            "properties": {
+              "word": {"type": "string", "pattern": "^W[0-9]+$"},
+              "quote": {"type": "string", "minLength": 1}
+            }
+          },
+          {
+            "type": "object",
+            "required": ["requirement"],
+            "additionalProperties": false,
+            "properties": {"requirement": {"type": "string", "pattern": "^A[0-9]+$"}}
+          },
+          {
+            "type": "object",
+            "required": ["stack"],
+            "additionalProperties": false,
+            "properties": {"stack": {"const": true}}
+          },
+          {
+            "type": "object",
+            "required": ["default"],
+            "additionalProperties": false,
+            "properties": {"default": {"type": "string", "minLength": 1}}
+          },
+          {
+            "type": "object",
+            "required": ["question"],
+            "additionalProperties": false,
+            "properties": {"question": {"type": "string", "pattern": "^Q[0-9]+$"}}
+          }
+        ]
+      }
+    },
+    "part": {
+      "type": "object",
+      "required": ["name", "job", "offers", "rules"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"$ref": "#/$defs/text"},
+        "job": {"$ref": "#/$defs/text"},
+        "offers": {"$ref": "#/$defs/text"},
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["rule", "requirements"],
+            "additionalProperties": false,
+            "properties": {
+              "rule": {"$ref": "#/$defs/text"},
+              "requirements": {"$ref": "#/$defs/requirement_ids"}
+            }
+          }
+        }
+      }
+    },
+    "inner_arrow": {
+      "type": "object",
+      "required": ["id", "from", "to", "how", "what", "failures"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z]{1,2}$"},
+        "from": {"$ref": "#/$defs/text"},
+        "to": {"$ref": "#/$defs/text"},
+        "how": {"enum": ["call", "event"]},
+        "what": {"$ref": "#/$defs/text"},
+        "failures": {"$ref": "#/$defs/failure_ids"}
+      }
+    },
+    "box": {
+      "type": "object",
+      "required": ["name", "kind", "what"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"$ref": "#/$defs/text"},
+        "kind": {"enum": ["service", "infrastructure", "outside"]},
+        "what": {"$ref": "#/$defs/text"},
+        "parts": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/part"}},
+        "arrows": {"type": "array", "items": {"$ref": "#/$defs/inner_arrow"}}
+      },
+      "if": {"properties": {"kind": {"const": "service"}}},
+      "then": {"required": ["parts", "arrows"]},
+      "else": {"not": {"anyOf": [{"required": ["parts"]}, {"required": ["arrows"]}]}}
+    }
+  },
+  "properties": {
+    "app": {"$ref": "#/$defs/text"},
+    "boxes": {
+      "type": "array",
+      "minItems": 1,
+      "contains": {"type": "object", "required": ["kind"], "properties": {"kind": {"const": "service"}}},
+      "items": {"$ref": "#/$defs/box"}
+    },
+    "arrows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "from", "from_parts", "to", "to_parts", "how", "what", "failures"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^[0-9]+$"},
+          "from": {"$ref": "#/$defs/text"},
+          "from_parts": {"$ref": "#/$defs/texts"},
+          "to": {"$ref": "#/$defs/text"},
+          "to_parts": {"$ref": "#/$defs/texts"},
+          "how": {"$ref": "#/$defs/text"},
+          "what": {"$ref": "#/$defs/text"},
+          "failures": {"$ref": "#/$defs/failure_ids"}
+        }
+      }
+    },
+    "failures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "when", "then"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^X[0-9]+$"},
+          "when": {"$ref": "#/$defs/text"},
+          "then": {"$ref": "#/$defs/text"}
+        }
+      }
+    },
+    "built_with": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["job", "service", "library", "choice", "rests"],
+        "additionalProperties": false,
+        "properties": {
+          "job": {"$ref": "#/$defs/text"},
+          "service": {"$ref": "#/$defs/text"},
+          "library": {"anyOf": [{"$ref": "#/$defs/text"}, {"type": "null"}]},
+          "choice": {"$ref": "#/$defs/text"},
+          "rests": {"$ref": "#/$defs/rests"}
+        },
+        "if": {"properties": {"library": {"type": "null"}}},
+        "then": {"properties": {"rests": {"contains": {"not": {"required": ["default"]}}}}}
+      }
+    },
+    "kept": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["what", "fields", "part", "requirements"],
+        "additionalProperties": false,
+        "properties": {
+          "what": {"$ref": "#/$defs/text"},
+          "fields": {"allOf": [{"$ref": "#/$defs/texts"}, {"minItems": 1}]},
+          "part": {"$ref": "#/$defs/text"},
+          "requirements": {"$ref": "#/$defs/requirement_ids"}
+        }
+      }
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["what", "how", "rests"],
+        "additionalProperties": false,
+        "properties": {
+          "what": {"$ref": "#/$defs/text"},
+          "how": {"$ref": "#/$defs/text"},
+          "rests": {"$ref": "#/$defs/rests"}
+        }
+      }
+    },
+    "start": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "starter": {"$ref": "#/$defs/text"},
+        "repo": {"enum": ["new", "existing"]},
+        "programs": {"$ref": "#/$defs/texts"},
+        "site": {"type": "string"},
+        "lacks": {"$ref": "#/$defs/texts"}
+      },
+      "anyOf": [
+        {"maxProperties": 0},
+        {"required": ["starter", "repo", "programs", "site", "lacks"]}
+      ]
+    }
+  }
+}

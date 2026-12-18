@@ -1,0 +1,85 @@
+{
+  "answers": {
+    "holds": [
+      {"name": "a word", "args": ["Open the calendar", "calendar"], "gives": true},
+      {"name": "whatever its case", "args": ["Open the CALENDAR", "calendar"], "gives": true},
+      {"name": "a phrase across two spaces", "args": ["Please log  in now", "log in"], "gives": true},
+      {"name": "only inside a longer word", "args": ["Calendars of nothing", "calendar"], "gives": false},
+      {"name": "no term at all", "args": ["Open, close", " "], "gives": false}
+    ],
+    "pair": [
+      {"name": "a word and a quote", "args": [{"word": "W1", "quote": "a list"}], "gives": true},
+      {"name": "a quote that isn't text", "args": [{"word": "W1", "quote": ["a list"]}], "gives": false},
+      {"name": "no object", "args": ["W1"], "gives": false}
+    ],
+    "ruling": [
+      {"name": "terms, a list of texts", "args": [{"terms": ["calendar"]}], "gives": true},
+      {"name": "terms that are a text", "args": [{"terms": "calendar"}], "gives": false},
+      {"name": "a term that isn't text", "args": [{"terms": [5]}], "gives": false},
+      {"name": "no object", "args": [5], "gives": false}
+    ],
+    "about": [
+      {"name": "a comment of the step", "args": [{"id": "W1", "kind": "comment", "step": "design-app", "words": "x"}, "design-app"], "gives": true},
+      {"name": "an answer of another step", "args": [{"id": "W1", "kind": "answer", "step": "sort-words", "words": "x"}, "design-app"], "gives": false},
+      {"name": "a said of the step", "args": [{"id": "W1", "kind": "said", "step": "design-app", "words": "x"}, "design-app"], "gives": false}
+    ],
+    "behind": [
+      {"name": "through the last word it must reach", "args": [[{"id": "W1", "kind": "said", "words": "x"}, {"id": "W2", "kind": "comment", "step": "s", "words": "y"}], {"through": "W1", "asked": []}, "s"], "gives": false},
+      {"name": "through a later word of the step, ahead", "args": [[{"id": "W1", "kind": "said", "words": "x"}, {"id": "W2", "kind": "comment", "step": "s", "words": "y"}], {"through": "W2", "asked": []}, "s"], "gives": false},
+      {"name": "through the last word, an approval after it", "args": [[{"id": "W1", "kind": "said", "words": "x"}, {"id": "W2", "kind": "approval", "step": "t", "words": "y"}], {"through": "W1", "asked": []}, "s"], "gives": false},
+      {"name": "no word it must reach", "args": [[{"id": "W1", "kind": "comment", "step": "s", "words": "y"}], {"through": "W9", "asked": []}, "s"], "gives": false},
+      {"name": "stopped before a later word", "args": [[{"id": "W1", "kind": "said", "words": "x"}, {"id": "W2", "kind": "comment", "step": "t", "words": "y"}], {"through": "W1", "asked": []}, "s"], "gives": true},
+      {"name": "through a word words.json hasn't", "args": [[{"id": "W1", "kind": "said", "words": "x"}], {"through": "W9", "asked": []}, "s"], "gives": true},
+      {"name": "something asked", "args": [[{"id": "W1", "kind": "said", "words": "x"}], {"through": "W1", "asked": ["W1"]}, "s"], "gives": true}
+    ],
+    "pick_one": [
+      {"name": "one named answer each: a sentence, a date, an address, a path alone or in backticks, an either", "args": [["Q1: Undo? Pick: No. Yes takes you back to the screens.", "Q2: From when? Pick: From 12/17", "Q3: Where? Pick: https://example.com/a/b", "Q4: Where? Pick: /items", "Q5: Where? Pick: Under `items/today`", "Q6: Who adds? Pick: Either parent", "Missing: words: words.json"]], "gives": []},
+      {"name": "two joined by or", "args": [["Q1: Undo? Pick: Yes or no"]], "gives": [["pick-one", "Q1"]]},
+      {"name": "two with a slash between words", "args": [["Q1: Undo? Pick: Yes / No", "Q2: How? Pick: Text /call"]], "gives": [["pick-one", "Q1"], ["pick-one", "Q2"]]}
+    ]
+  },
+  "reads": {
+    "read": [{"name": "JSON", "file": {"a": [1, "b"]}}],
+    "text_of": [{"name": "a text", "file": "<p>Today</p>"}],
+    "entries": [{"name": "entries", "file": [{"id": "W1", "kind": "said", "words": "a list"}]}],
+    "wants_of": [{"name": "wants", "file": {"wants": [{"word": "W1", "quote": "a list"}], "replaced": [], "ruled_out": [{"terms": ["calendar"]}]}}],
+    "sorting_of": [{"name": "a sorting", "file": {"through": "W1", "asked": []}}]
+  },
+  "refuses": {
+    "read": [
+      {"name": "no file", "files": {}},
+      {"name": "not JSON", "files": {"in": "not json"}},
+      {"name": "JSON in bytes that aren't UTF-8", "files": {"in": "\"\udcff\""}}
+    ],
+    "text_of": [
+      {"name": "no file", "files": {}},
+      {"name": "not UTF-8", "files": {"in": "\udcff"}}
+    ],
+    "entries": [
+      {"name": "no list", "files": {"in": {"no": "list"}}},
+      {"name": "an entry with no words", "files": {"in": [{"id": "W1", "kind": "said"}]}}
+    ],
+    "wants_of": [
+      {"name": "no replaced list", "files": {"in": {"wants": [], "ruled_out": []}}},
+      {"name": "a quote that isn't text", "files": {"in": {"wants": [{"word": "W1", "quote": 5}], "replaced": [], "ruled_out": []}}},
+      {"name": "terms that aren't a list", "files": {"in": {"wants": [], "replaced": [], "ruled_out": [{"terms": "calendar"}]}}}
+    ],
+    "sorting_of": [
+      {"name": "a through that isn't text", "files": {"in": {"through": 4, "asked": []}}},
+      {"name": "an asked that isn't a list", "files": {"in": {"through": "W1", "asked": "Q1"}}}
+    ]
+  },
+  "schema": {"type": "object", "required": ["title", "questions"], "properties": {"questions": {"type": "array", "items": {"type": "object", "required": ["id", "question", "pick", "why"]}}}},
+  "fits": [
+    {"name": "fits", "held": {"title": "x", "questions": []}, "gives": true},
+    {"name": "lacks what is required", "held": {"questions": []}, "gives": false}
+  ],
+  "open_form": [
+    {"name": "the reply's questions, as they are", "asks": ["Q1: Undo? Pick: Yes"], "files": {"open.json": {"title": "x", "questions": [{"id": "Q1", "question": "Undo?", "pick": "Yes", "why": "y"}]}}, "gives": []},
+    {"name": "no question and no file", "asks": ["Missing: words: words.json"], "files": {}, "gives": []},
+    {"name": "a file kept with no question", "asks": [], "files": {"open.json": {"title": "x", "questions": []}}, "gives": [["open-form", "<root>/open.json"]]},
+    {"name": "a question with no file", "asks": ["Q1: Undo? Pick: Yes"], "files": {}, "gives": [["open-form", "<root>/open.json"]]},
+    {"name": "another pick", "asks": ["Q1: Undo? Pick: Yes"], "files": {"open.json": {"title": "x", "questions": [{"id": "Q1", "question": "Undo?", "pick": "No", "why": "y"}]}}, "gives": [["open-form", "<root>/open.json"]]},
+    {"name": "a file not in its form", "asks": ["Q1: Undo? Pick: Yes"], "files": {"open.json": {"title": "x", "questions": [{"id": "Q1", "question": "Undo?", "pick": "Yes"}]}}, "gives": [["open-form", "<root>/open.json"]]}
+  ]
+}

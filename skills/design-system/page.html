@@ -1,0 +1,99 @@
+{% extends "skillz.html" %}
+{% from "parts.html" import card, facts, table, code, quote, drawing %}
+{% block title %}{{ app }}: how it is built{% endblock %}
+{% block body %}
+{% set services = boxes | selectattr("kind", "equalto", "service") | list %}
+{% set words = {"service": "Service we build", "infrastructure": "Infrastructure", "outside": "Outside"} %}
+{% set failed = {} %}
+{% for failure in failures %}{% set _ = failed.update({failure.id: failure}) %}{% endfor %}
+{% set needed = {} %}
+{% for requirement in requirements.requirements %}{% set _ = needed.update({requirement.id: requirement.text}) %}{% endfor %}
+{% set asked = {} %}
+{% if questions is defined %}{% for question in questions.questions %}{% set _ = asked.update({question.id: question}) %}{% endfor %}{% endif %}
+{% set colours = {} %}
+{% for service in services %}{% set _ = colours.update({service.name: [service.name]}) %}{% endfor %}
+
+{% macro because(rests) %}
+{% for rest in rests %}
+{% if rest.word is defined %}{{ quote(rest.quote, rest.word) }}
+{% elif rest.requirement is defined %}<p>Requirement {{ rest.requirement }}: {{ needed[rest.requirement] }}</p>
+{% elif rest.stack is defined %}<p>Every app's stack.</p>
+{% elif rest.default is defined %}<p>Nobody said, and it is easy to change: {{ rest.default }}</p>
+{% else %}<p>Waiting on your answer to {{ rest.question }}: {{ asked[rest.question].question }} The pick: {{ asked[rest.question].pick }}</p>
+{% endif %}
+{% endfor %}
+{% endmacro %}
+
+{% macro crossing(arrows) %}
+{% set rows = [] %}
+{% for arrow in arrows %}
+{% set fails = [] %}
+{% for id in arrow.failures %}{% set _ = fails.append(failed[id].when ~ ": " ~ failed[id].then) %}{% endfor %}
+{% set _ = rows.append([arrow.id, arrow.from, arrow.to, arrow.how, arrow.what, fails | join("; ")]) %}
+{% endfor %}
+{{ table(["Arrow", "From", "To", "How it crosses", "What crosses", "When it fails"], rows) }}
+{% endmacro %}
+
+<h2>Level 1: what runs where, and what crosses between</h2>
+{{ drawing(drawings[0], app ~ ", level 1", colours, "Service") }}
+{% call card("What crosses", "arrows") %}
+{{ crossing(arrows) }}
+{% endcall %}
+{% call card("The boxes", "boxes") %}
+{% set rows = [] %}
+{% for box in boxes %}{% set _ = rows.append([box.name, words[box.kind], box.what]) %}{% endfor %}
+{{ table(["Box", "Kind", "What it is"], rows) }}
+{% endcall %}
+
+{% for service in services %}
+<h2>{{ service.name }}</h2>
+{% set inside = {} %}
+{% for other in services %}{% set _ = inside.update({other.name: (service.parts | map(attribute="name") | list) if other.name == service.name else []}) %}{% endfor %}
+{{ drawing(drawings[loop.index], service.name, inside, "Service") }}
+{% call card("What crosses", "arrows-" ~ loop.index) %}
+{{ crossing(service.arrows + (arrows | selectattr("from", "equalto", service.name) | list) + (arrows | selectattr("to", "equalto", service.name) | list)) }}
+{% endcall %}
+{% for part in service.parts %}
+{% call card(part.name, "part-" ~ loop.index ~ "-" ~ service.name | lower | replace(" ", "-"), 1) %}
+{% set rules = [] %}
+{% for rule in part.rules %}
+{% set names = [] %}
+{% for id in rule.requirements %}{% set _ = names.append(needed[id]) %}{% endfor %}
+{% set _ = rules.append([rule.rule, names | join("; ")]) %}
+{% endfor %}
+{% set keeps = [] %}
+{% for thing in kept if thing.part == part.name %}{% set _ = keeps.append(thing.what ~ " (" ~ thing.fields | join(", ") ~ ")") %}{% endfor %}
+{{ facts([["Its job", part.job], ["What it offers", part.offers], ["What it keeps", keeps | join("; ") or "Nothing"]]) }}
+{{ table(["Its rules", "What each is for"], rules) }}
+{% endcall %}
+{% endfor %}
+{% endfor %}
+
+<h2>What it is built with</h2>
+{% for choice in built_with %}
+{% call card(choice.job, "built-" ~ loop.index) %}
+{{ facts([["In", choice.service], ["Library", choice.library or "Our own code"], ["The choice", choice.choice]]) }}
+{{ because(choice.rests) }}
+{% endcall %}
+{% endfor %}
+
+<h2>What is kept where, and how it is started, opened and updated</h2>
+{% set rows = [] %}
+{% for thing in kept %}{% set _ = rows.append([thing.what, thing.fields | join(", "), thing.part]) %}{% endfor %}
+{% call card("What is kept where", "kept") %}
+{{ table(["Kept", "Its fields", "Kept by"], rows) }}
+{% endcall %}
+{% for way in runs %}
+{% call card(way.what, "runs-" ~ loop.index) %}
+<p>{{ way.how }}</p>
+{{ because(way.rests) }}
+{% endcall %}
+{% endfor %}
+{% call card("What the app starts from", "start") %}
+{% if start %}
+{{ facts([["Starter", start.starter], ["Repo", start.repo], ["Programs", start.programs | join(", ")], ["Site", start.site], ["Missing from the start", start.lacks | join(", ")]]) }}
+{% else %}
+<p>The repo has all of it.</p>
+{% endif %}
+{% endcall %}
+{% endblock %}
