@@ -401,14 +401,21 @@
       "files": {
         "m1/tasks.json": {"app": "Chores", "milestone": "M1", "tasks": [{"id": "T1", "kind": "scenarios", "name": "Add a chore, part 2 of 3", "builds": "What the name says", "scenarios": ["A new chore shows on its day", "A chore with no words is turned down"], "own": [], "journeys": [], "chaos": [], "parts": ["Chore list"], "fakes": [], "lines": 250, "waits": []}, {"id": "T2", "kind": "scenarios", "name": "Mark a chore done", "builds": "What the name says", "scenarios": ["A chore is marked done"], "own": [], "journeys": [], "chaos": [], "parts": ["Chore list", "People"], "fakes": [], "lines": 120, "waits": ["T1"]}, {"id": "T3", "kind": "journeys", "name": "Journeys through the first milestone", "builds": "What the name says", "scenarios": [], "own": [], "journeys": [{"name": "Someone forgets to say what the chore is, then adds it", "flow": "add-and-finish", "scenarios": ["A chore with no words is turned down", "A new chore shows on its day"]}, {"name": "Someone adds a chore and marks it done", "flow": "add-and-finish", "scenarios": ["A new chore shows on its day", "A chore is marked done"]}], "chaos": [{"name": "The page says so while the program is down", "failure": "X1"}], "parts": [], "fakes": [], "lines": 0, "waits": ["T1", "T2"]}]}
       },
-      "breaks": [["plain-names", "Add a chore, part 2 of 3"]]
+      "breaks": [["names-plain", "Add a chore, part 2 of 3"]]
     },
     "a chaos test named with an id": {
       "reply": "Wrote: <root>/m1/tasks.json\nPage: <root>/m1/tasks.html\n",
       "files": {
         "m1/tasks.json": {"app": "Chores", "milestone": "M1", "tasks": [{"id": "T1", "kind": "scenarios", "name": "Add a chore", "builds": "What the name says", "scenarios": ["A new chore shows on its day", "A chore with no words is turned down"], "own": [], "journeys": [], "chaos": [], "parts": ["Chore list"], "fakes": [], "lines": 250, "waits": []}, {"id": "T2", "kind": "scenarios", "name": "Mark a chore done", "builds": "What the name says", "scenarios": ["A chore is marked done"], "own": [], "journeys": [], "chaos": [], "parts": ["Chore list", "People"], "fakes": [], "lines": 120, "waits": ["T1"]}, {"id": "T3", "kind": "journeys", "name": "Journeys through the first milestone", "builds": "What the name says", "scenarios": [], "own": [], "journeys": [{"name": "Someone forgets to say what the chore is, then adds it", "flow": "add-and-finish", "scenarios": ["A chore with no words is turned down", "A new chore shows on its day"]}, {"name": "Someone adds a chore and marks it done", "flow": "add-and-finish", "scenarios": ["A new chore shows on its day", "A chore is marked done"]}], "chaos": [{"name": "The page says so when T1 is down", "failure": "X1"}], "parts": [], "fakes": [], "lines": 0, "waits": ["T1", "T2"]}]}
       },
-      "breaks": [["plain-names", "The page says so when T1 is down"]]
+      "breaks": [["names-plain", "The page says so when T1 is down"]]
+    },
+    "a journey named with a scenario number": {
+      "reply": "Wrote: <root>/m1/tasks.json\nPage: <root>/m1/tasks.html\n",
+      "files": {
+        "m1/tasks.json": {"app": "Chores", "milestone": "M1", "tasks": [{"id": "T1", "kind": "scenarios", "name": "Add a chore", "builds": "What the name says", "scenarios": ["A new chore shows on its day", "A chore with no words is turned down"], "own": [], "journeys": [], "chaos": [], "parts": ["Chore list"], "fakes": [], "lines": 250, "waits": []}, {"id": "T2", "kind": "scenarios", "name": "Mark a chore done", "builds": "What the name says", "scenarios": ["A chore is marked done"], "own": [], "journeys": [], "chaos": [], "parts": ["Chore list", "People"], "fakes": [], "lines": 120, "waits": ["T1"]}, {"id": "T3", "kind": "journeys", "name": "Journeys through the first milestone", "builds": "What the name says", "scenarios": [], "own": [], "journeys": [{"name": "Scenario 01-2, then scenario 01-1", "flow": "add-and-finish", "scenarios": ["A chore with no words is turned down", "A new chore shows on its day"]}, {"name": "Someone adds a chore and marks it done", "flow": "add-and-finish", "scenarios": ["A new chore shows on its day", "A chore is marked done"]}], "chaos": [{"name": "The page says so while the program is down", "failure": "X1"}], "parts": [], "fakes": [], "lines": 0, "waits": ["T1", "T2"]}]}
+      },
+      "breaks": [["names-plain", "Scenario 01-2, then scenario 01-1"]]
     },
     "a scenarios task with nothing to prove": {
       "reply": "Wrote: <root>/m1/tasks.json\nPage: <root>/m1/tasks.html\n",

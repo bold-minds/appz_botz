@@ -24,9 +24,6 @@ TASKS, OPEN = HERE / "tasks.schema.json", HERE / "open-tasks.schema.json"
 STEP = "plan-tasks"  # the step whose comments and answers are about the tasks
 LINE = checks.LINE
 listed = checks.listed
-NUMBERED = re.compile(
-    r"\b[A-Z][0-9]+\b|\b[0-9]+-[0-9]+\b|\b(?:part|scenario) [0-9]+\b|\b[0-9]+ of [0-9]+\b", re.IGNORECASE
-)
 TASK_NUMBER = re.compile(r"T([0-9]+)")
 MOST_LINES = 400
 SHORTEST_WALK = 2  # a journey walks two scenarios, unless the milestone has only one
@@ -85,12 +82,8 @@ class Given(checks.Given):
 
     @staticmethod
     def system_at(path: Path) -> dict[str, Any] | None:
-        """Read the folder's system.json; none unless it is whole, with no open question and its APIs."""
-        held = checks.system_of(path / "system.json")
-        if held is None or any(path.glob("open-*.json")):
-            return None
-        needed = [path / f"api-{name}.json" for name in checks.called_over_http(held)]
-        return held if all(each.is_file() for each in needed) else None
+        """Read the folder's system.json, or return None if it's incomplete, has an open question or lacks an API."""
+        return checks.system_folder(path, drawings=False)
 
     def milestones_at(self, path: Path) -> dict[str, Any] | None:
         """Read milestones.json, or return None if it's incomplete or doesn't have the milestone.
@@ -183,9 +176,9 @@ def unique_names(plan: Plan) -> Broken:
     return found + [("unique-names", name) for name in sorted({name for name in names if names.count(name) > 1})]
 
 
-def plain_names(plan: Plan) -> Broken:
-    """Find a name, of a task not merged, that holds an id or a number."""
-    return [("plain-names", name) for name in names_of(plan.live) if NUMBERED.search(name)]
+def names_plain(plan: Plan) -> Broken:
+    """Report each name in a task that isn't merged that contains an id or a count."""
+    return [("names-plain", name) for name in names_of(plan.live) if checks.numbered(name)]
 
 
 def scenarios_placed(plan: Plan, names: set[str]) -> Broken:
@@ -426,7 +419,7 @@ def against_files(plan: Plan, given: Given) -> Broken:
 
 def sound(plan: Plan) -> Broken:
     """Find what is wrong with the tasks as they are, with no input."""
-    found = unique_names(plan) + plain_names(plan) + task_tested(plan) + kinds_hold(plan) + size_limit(plan)
+    found = unique_names(plan) + names_plain(plan) + task_tested(plan) + kinds_hold(plan) + size_limit(plan)
     found += waits_before(plan) + foundation_only(plan) + mock_until(plan) + journeys_last(plan)
     return found
 

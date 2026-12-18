@@ -40,7 +40,7 @@
     "fix": "give each task an id of its own, and each task, journey, chaos test and own scenario a name of its own"
   },
   {
-    "id": "plain-names",
+    "id": "names-plain",
     "rule": "no name contains an id or a number, such as `A4`, `T3`, `part 2 of 3` or `scenario 5`",
     "fix": "name it by what it does, without an id or a count"
   },

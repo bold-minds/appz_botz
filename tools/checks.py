@@ -26,6 +26,9 @@ LINE = re.compile(r"(Wrote|Nothing to change|Page): (\S.*)")  # a reply line giv
 QUESTION = re.compile(r"Q(\d+): (.+) Pick: (\S.*)")
 HTTP = re.compile(r"\bHTTPS?\b", re.IGNORECASE)  # an arrow's `how` that mentions HTTP or HTTPS as a whole word
 METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace")  # the HTTP methods a path can have
+# An id or a count in a name, such as `A4`, `T3`, `01-3`, `part 2` or `scenario 5`. Scenarios and tasks are named in
+# plain words, because later steps and the tests refer to them by name.
+NUMBERED = re.compile(r"\b[A-Z][0-9]+\b|\b[0-9]+-[0-9]+\b|\b(?:part|scenario) [0-9]+\b", re.IGNORECASE)
 
 
 @cache
@@ -188,6 +191,11 @@ def holds(text: str, term: str) -> bool:
     words = r"\s+".join(re.escape(word) for word in term.split())
     flags = 0 if term != term.lower() else re.IGNORECASE
     return bool(words) and bool(re.search(rf"(?<!\w){words}(?!\w)", text, flags))
+
+
+def numbered(name: str) -> bool:
+    """Return whether a name contains an id or a count, such as `A4`, `T3`, `01-3`, `part 2` or `scenario 5`."""
+    return bool(NUMBERED.search(name))
 
 
 def entries(path: Path) -> list[dict[str, str]] | None:

@@ -27,6 +27,15 @@
       {"name": "only inside a longer word", "args": ["Calendars of nothing", "calendar"], "gives": false},
       {"name": "no term at all", "args": ["Open, close", " "], "gives": false}
     ],
+    "numbered": [
+      {"name": "a name in plain words", "args": ["A new chore shows on its day"], "gives": false},
+      {"name": "a number that counts something real", "args": ["Sam gets a text at 7"], "gives": false},
+      {"name": "a requirement's id", "args": ["Covers A4"], "gives": true},
+      {"name": "a task's id in lower case", "args": ["The page says so when t1 is down"], "gives": true},
+      {"name": "a scenario's number", "args": ["Scenario 01-3"], "gives": true},
+      {"name": "a part's number", "args": ["Add a chore, part 2 of 3"], "gives": true},
+      {"name": "a scenario's count", "args": ["A chore is turned down (scenario 5)"], "gives": true}
+    ],
     "pair": [
       {"name": "a word and a quote", "args": [{"word": "W1", "quote": "a list"}], "gives": true},
       {"name": "a quote that isn't a string", "args": [{"word": "W1", "quote": ["a list"]}], "gives": false},

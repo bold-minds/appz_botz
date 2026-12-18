@@ -25,7 +25,6 @@ PLAN = HERE.parent / "plan-milestones" / "milestones.schema.json"
 LINE = checks.LINE
 listed = checks.listed
 KEYWORD = re.compile(r"(given|when|then|and|but)\b", re.IGNORECASE)
-NUMBERED = re.compile(r"\b[A-Z][0-9]+\b|\b[0-9]+-[0-9]+\b|\b(?:part|scenario) [0-9]+\b", re.IGNORECASE)
 
 
 def reply_form(output: list[str], asks: list[str]) -> Broken:
@@ -193,7 +192,7 @@ def unique_names(doc: dict[str, Any], before: list[dict[str, Any]]) -> Broken:
 
 def names_plain(doc: dict[str, Any]) -> Broken:
     """Report each scenario name that contains an id or a scenario number."""
-    return [("names-plain", each["name"]) for _, each in scenarios_of(doc) if NUMBERED.search(each["name"])]
+    return [("names-plain", each["name"]) for _, each in scenarios_of(doc) if checks.numbered(each["name"])]
 
 
 def moments_differ(doc: dict[str, Any], before: list[dict[str, Any]]) -> Broken:
