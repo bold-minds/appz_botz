@@ -25,6 +25,10 @@ claude --plugin-dir <skillz> --plugin-dir <appz>
 
 `/appz:design-system words=words.json wants=wants.json design=design requirements=requirements/requirements.json notes= needs= repo=<the app's repo> out=system` designs how the app is built, once its requirements are ready: its services, the parts inside each, what passes between them and what the other side sees when that fails, each requirement given a home in one part. It writes `system/system.json`, a hand-drawn SVG for each level, and the page, `system/system.html`, made with skillz's `make-page`, and asks only what is hard to undo and nothing settles. Every app has the same stack, Go with Fiber, TypeScript with Astro and Svelte, Tailwind, unless the owner's words say otherwise. It replies; the workflow shows the page.
 
+## design-api
+
+`/appz:design-api words=words.json wants=wants.json design=design requirements=requirements/requirements.json system=system/system.json service=chores-program notes= needs= out=system` writes the API of one service that others call over HTTP, as OpenAPI 3.1 in `system/api-<service>.json`: what can be asked of it, each answer and each failure with what the person sees, every body with an example, from the technical design, the requirements and the screens. It makes the technical design's page again with every API on it, and never changes the design itself. It is run on its own, once for each service a numbered HTTP arrow ends at.
+
 The checks share `tools/checks.py`: reading the files they are given, and the rules every skill holds the same way. Each loads it by its path in the plugin.
 
 ## Checks
