@@ -1,57 +1,57 @@
 [
   {
     "id": "reply-form",
-    "rule": "The reply takes one of three forms and never mixes them. It is only `Missing:` lines. Or it is only questions. Or it is the `Wrote:` or `Nothing to change:` line, with any questions under it",
-    "fix": "Reply in one of the three forms `## Out` gives, and take out every other line"
+    "rule": "The reply takes one of three forms and never mixes them: only `Missing:` lines, only questions, or the `Wrote:` or `Nothing to change:` line with any questions below it",
+    "fix": "Use one of the three reply forms described in `## Out`, and remove every other line"
   },
   {
     "id": "inputs-ready",
-    "rule": "Every input is ready, or the reply says what is missing from it. Ready means: the owner's words are a list. Their wants are sorted, with nothing waiting on an answer. The design has a board whose screens each have an id, and a folder of screen files, with no open question",
-    "fix": "Reply `Missing: <input>: <what it must hold>` for that input, and write nothing"
+    "rule": "Every input is ready, or the reply says what it's missing. To be ready, the owner's words file has to be a list of entries, their wants have to be sorted with nothing waiting on an answer, and the design needs a board where every screen has an id, a folder of screen files, and no open questions",
+    "fix": "Reply `Missing: <input>: <what it must hold>` for that input, and don't write any files"
   },
   {
     "id": "wrote-line",
-    "rule": "The reply's first line names requirements.json in the requirements folder",
-    "fix": "Name `<out>/requirements.json` in the line"
+    "rule": "The reply's first line points to requirements.json in the requirements folder",
+    "fix": "Put `<out>/requirements.json` in that line"
   },
   {
     "id": "files-there",
-    "rule": "requirements.json is there, and it is JSON",
-    "fix": "Write the file, or reply without its line"
+    "rule": "requirements.json exists and is valid JSON",
+    "fix": "Write the file, or leave its line out of the reply"
   },
   {
     "id": "open-form",
-    "rule": "open-requirements.json holds the questions the reply asks, each with its id, the question, its pick and why, and no others. A requirement that waits on a question names one of them. When the reply asks nothing, the file isn't there",
-    "fix": "Write each question the reply asks into open-requirements.json with its pick and why, or delete the file when nothing is asked. A requirement waits only on a question that is still open"
+    "rule": "open-requirements.json contains exactly the questions the reply asks, each with its id, the question, its pick and the reason for the pick. A requirement waiting on a question points to one of them. When the reply asks nothing, the file doesn't exist",
+    "fix": "Write each question the reply asks into open-requirements.json with its pick and the reason for it, or delete the file if nothing is asked. A requirement can only wait on a question that is still open"
   },
   {
     "id": "requirements-form",
-    "rule": "requirements.json fits its schema. Every requirement names the owner's words it comes from, or the screens it is built in, or both",
-    "fix": "Write requirements.json as `${CLAUDE_SKILL_DIR}/requirements.schema.json` gives it, and give each requirement its words or its screens"
+    "rule": "requirements.json matches its schema, and every requirement lists the owner's words it is based on, the screens that implement it, or both",
+    "fix": "Write requirements.json to match `${CLAUDE_SKILL_DIR}/requirements.schema.json`, and give each requirement its words, its screens, or both"
   },
   {
     "id": "ids",
-    "rule": "No two requirements have the same id. No id is higher than the last id the file records",
-    "fix": "Give each requirement an id of its own, and raise `last_id` to the highest number ever used"
+    "rule": "No two requirements share an id, and no id is higher than the `last_id` the file records",
+    "fix": "Give each requirement its own id, and raise `last_id` to the highest number ever used"
   },
   {
     "id": "screens-named",
-    "rule": "Every screen on the board has a requirement. Every screen a requirement names is on the board",
-    "fix": "Give each screen a requirement that is built in it, and take out any name that is no screen"
+    "rule": "Every screen on the board belongs to a requirement, and every screen a requirement lists is on the board",
+    "fix": "Make sure each screen has a requirement that it implements, and remove any screen name that isn't on the board"
   },
   {
     "id": "pairs-good",
-    "rule": "Every quote a requirement comes from, and every want set aside, is one of the owner's wants, or a comment or answer on the requirements copied exactly. None is words the owner later replaced",
-    "fix": "Copy the want exactly as the owner's wants hold it, or copy the quote from the comment or answer. Take out words the owner replaced"
+    "rule": "Every quote a requirement is based on, and every want set aside, is either one of the owner's wants or copied exactly from their comment or answer about the requirements. None of them is words the owner later replaced",
+    "fix": "Copy the want exactly as it appears in the owner's wants, or copy the quote straight from the comment or answer. Remove any words the owner has since replaced"
   },
   {
     "id": "wants-covered",
-    "rule": "Every one of the owner's wants is in a requirement, or is set aside",
-    "fix": "Write a requirement for each want left out, or set it aside as `system` or `later`"
+    "rule": "Every one of the owner's wants is either in a requirement or set aside",
+    "fix": "Write a requirement for each want that's been left out, or set it aside as `system` or `later`"
   },
   {
     "id": "no-ruled-out",
-    "rule": "No requirement's sentence or area uses a word the owner ruled out, in capitals or not",
-    "fix": "Say it another way, even to say it is left out"
+    "rule": "No requirement's sentence or area uses a word the owner ruled out, whether it's capitalised or not",
+    "fix": "Word it another way, even when you're only saying the thing is left out"
   }
 ]

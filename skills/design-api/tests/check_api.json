@@ -13,11 +13,11 @@
     "system/system.html": "<html><body><h1>Chores program</h1></body></html>"
   },
   "succeeds": {
-    "a failure example given by $ref to the components' examples": {
+    "a failure example given as a $ref to the components' examples": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "files": {"system/api-chores-program.json": {"openapi": "3.1.0", "info": {"title": "Chores program", "version": "1"}, "x-choices": [{"choice": "Paths carry no version", "rests": [{"word": "W1", "quote": "a list of today's chores"}]}], "paths": {"/chores": {"get": {"operationId": "list_chores", "summary": "List today's chores", "x-part": "Chore list", "x-requirements": ["A1"], "responses": {"200": {"description": "Today's chores", "content": {"application/json": {"schema": {"type": "object", "required": ["chores"], "additionalProperties": false, "properties": {"chores": {"type": "array", "description": "Today's chores", "items": {"$ref": "#/components/schemas/Chore"}}}}, "example": {"chores": [{"id": "c1", "what": "Feed the cat", "done": false}]}}}}, "500": {"description": "The list couldn't be read", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_read": {"$ref": "#/components/examples/NotRead"}}}}}}}}, "/chores/{chore_id}": {"patch": {"operationId": "change_chore", "summary": "Mark a chore done, or not done", "x-part": "Chore list", "x-requirements": ["A1"], "parameters": [{"name": "chore_id", "in": "path", "required": true, "description": "The chore", "schema": {"type": "string"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "properties": {"done": {"type": "boolean", "description": "Whether it is done"}}}, "example": {"done": false}}}}, "responses": {"200": {"description": "The chore as it is now", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Chore"}, "example": {"id": "c1", "what": "Feed the cat", "done": false}}}}, "500": {"description": "The change couldn't be kept", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_saved": {"x-failure": "X1", "summary": "The page says nothing was saved", "value": {"error": {"code": "not_saved", "message": "The page says nothing was saved"}}}}}}}}}}}, "components": {"examples": {"NotRead": {"x-failure": "X2", "summary": "The page says the list can't be read", "value": {"error": {"code": "not_read", "message": "The page says the list can't be read"}}}}, "schemas": {"Chore": {"type": "object", "required": ["id", "what", "done"], "additionalProperties": false, "properties": {"id": {"type": "string", "description": "Names the chore"}, "what": {"type": "string", "description": "What to do"}, "done": {"type": "boolean", "description": "Whether it is done"}}}, "Error": {"type": "object", "required": ["error"], "additionalProperties": false, "properties": {"error": {"type": "object", "required": ["code", "message"], "additionalProperties": false, "properties": {"code": {"type": "string", "description": "Which failure it is"}, "message": {"type": "string", "description": "What happened, in plain words"}}}}}}}}}
     },
-    "a failure answer given by $ref to the components' responses": {
+    "a failure response given as a $ref to the components' responses": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "files": {"system/api-chores-program.json": {"openapi": "3.1.0", "info": {"title": "Chores program", "version": "1"}, "x-choices": [{"choice": "Paths carry no version", "rests": [{"word": "W1", "quote": "a list of today's chores"}]}], "paths": {"/chores": {"get": {"operationId": "list_chores", "summary": "List today's chores", "x-part": "Chore list", "x-requirements": ["A1"], "responses": {"200": {"description": "Today's chores", "content": {"application/json": {"schema": {"type": "object", "required": ["chores"], "additionalProperties": false, "properties": {"chores": {"type": "array", "description": "Today's chores", "items": {"$ref": "#/components/schemas/Chore"}}}}, "example": {"chores": [{"id": "c1", "what": "Feed the cat", "done": false}]}}}}, "500": {"$ref": "#/components/responses/NotRead"}}}}, "/chores/{chore_id}": {"patch": {"operationId": "change_chore", "summary": "Mark a chore done, or not done", "x-part": "Chore list", "x-requirements": ["A1"], "parameters": [{"name": "chore_id", "in": "path", "required": true, "description": "The chore", "schema": {"type": "string"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "properties": {"done": {"type": "boolean", "description": "Whether it is done"}}}, "example": {"done": false}}}}, "responses": {"200": {"description": "The chore as it is now", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Chore"}, "example": {"id": "c1", "what": "Feed the cat", "done": false}}}}, "500": {"description": "The change couldn't be kept", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_saved": {"x-failure": "X1", "summary": "The page says nothing was saved", "value": {"error": {"code": "not_saved", "message": "The page says nothing was saved"}}}}}}}}}}}, "components": {"responses": {"NotRead": {"description": "The list couldn't be read", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_read": {"x-failure": "X2", "summary": "The page says the list can't be read", "value": {"error": {"code": "not_read", "message": "The page says the list can't be read"}}}}}}}}, "schemas": {"Chore": {"type": "object", "required": ["id", "what", "done"], "additionalProperties": false, "properties": {"id": {"type": "string", "description": "Names the chore"}, "what": {"type": "string", "description": "What to do"}, "done": {"type": "boolean", "description": "Whether it is done"}}}, "Error": {"type": "object", "required": ["error"], "additionalProperties": false, "properties": {"error": {"type": "object", "required": ["code", "message"], "additionalProperties": false, "properties": {"code": {"type": "string", "description": "Which failure it is"}, "message": {"type": "string", "description": "What happened, in plain words"}}}}}}}}}
     },
@@ -29,12 +29,12 @@
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "files": {"system/api-chores-program.json": {"openapi": "3.1.0", "info": {"title": "Chores program", "version": "1"}, "x-choices": [{"choice": "Paths carry no version", "rests": [{"word": "W1", "quote": "a list of today's chores"}]}], "paths": {"/chores": {"get": {"operationId": "list_chores", "summary": "List today's chores", "x-part": "Chore list", "x-requirements": ["A1"], "parameters": [{"$ref": "#/components/parameters/Day"}], "responses": {"200": {"description": "Today's chores", "content": {"application/json": {"schema": {"type": "object", "required": ["chores"], "additionalProperties": false, "properties": {"chores": {"type": "array", "description": "Today's chores", "items": {"$ref": "#/components/schemas/Chore"}}}}, "example": {"chores": [{"id": "c1", "what": "Feed the cat", "done": false}]}}}}, "422": {"description": "The day isn't one", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"no_such_day": {"summary": "The page says there is no such day", "value": {"error": {"code": "no_such_day", "message": "There is no such day"}}}}}}}, "500": {"description": "The list couldn't be read", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_read": {"x-failure": "X2", "summary": "The page says the list can't be read", "value": {"error": {"code": "not_read", "message": "The page says the list can't be read"}}}}}}}}}}, "/chores/{chore_id}": {"patch": {"operationId": "change_chore", "summary": "Mark a chore done, or not done", "x-part": "Chore list", "x-requirements": ["A1"], "parameters": [{"name": "chore_id", "in": "path", "required": true, "description": "The chore", "schema": {"type": "string"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "properties": {"done": {"type": "boolean", "description": "Whether it is done"}}}, "example": {"done": false}}}}, "responses": {"200": {"description": "The chore as it is now", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Chore"}, "example": {"id": "c1", "what": "Feed the cat", "done": false}}}}, "500": {"description": "The change couldn't be kept", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_saved": {"x-failure": "X1", "summary": "The page says nothing was saved", "value": {"error": {"code": "not_saved", "message": "The page says nothing was saved"}}}}}}}}}}}, "components": {"parameters": {"Day": {"name": "day", "in": "query", "required": false, "description": "The day, today when not given", "schema": {"type": "string"}}}, "schemas": {"Chore": {"type": "object", "required": ["id", "what", "done"], "additionalProperties": false, "properties": {"id": {"type": "string", "description": "Names the chore"}, "what": {"type": "string", "description": "What to do"}, "done": {"type": "boolean", "description": "Whether it is done"}}}, "Error": {"type": "object", "required": ["error"], "additionalProperties": false, "properties": {"error": {"type": "object", "required": ["code", "message"], "additionalProperties": false, "properties": {"code": {"type": "string", "description": "Which failure it is"}, "message": {"type": "string", "description": "What happened, in plain words"}}}}}}}}}
     },
-    "a service an arrow calls with HTTP among other words": {
+    "a service whose arrow mentions HTTP among other words": {
       "reply": "Q1: Will anyone else's app use this? Pick: No",
       "inputs": {"system": "<root>/system/system.json", "service": "chores-program"},
       "files": {"system/system.json": {"app": "Chores", "boxes": [{"name": "Chores program", "kind": "service", "what": "The program the family uses", "parts": [{"name": "Chore list"}, {"name": "Reminders"}]}, {"name": "Phone", "kind": "outside", "what": "A family member's phone"}], "arrows": [{"id": "1", "from": "Phone", "from_parts": [], "to": "Chores program", "to_parts": ["Chore list"], "how": "Calls over HTTP, from the phone", "what": "The day's list and a tick for each chore", "failures": ["X1"]}], "failures": [{"id": "X1", "when": "The other side doesn't answer", "then": "The person sees the last list"}]}}
     },
-    "an API written with every input": {
+    "an API written when every input is given": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "requirements": "<root>/requirements/requirements.json", "system": "<root>/system/system.json", "service": "chores-program", "out": "<root>/system"}
     },
@@ -42,18 +42,18 @@
       "reply": "Nothing to change: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "requirements": "<root>/requirements/requirements.json", "system": "<root>/system/system.json", "service": "chores-program", "out": "<root>/system"}
     },
-    "a default taken beside the wrote lines": {
+    "a Took line for a default after the Wrote and Page lines": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html\nTook: Paths carry no version. Why: only the site calls it",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "requirements": "<root>/requirements/requirements.json", "system": "<root>/system/system.json", "service": "chores-program", "out": "<root>/system"}
     },
-    "a choice resting on a comment about the design": {
+    "a choice based on a comment about the technical design": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "requirements": "<root>/requirements/requirements.json", "system": "<root>/system/system.json", "service": "chores-program", "out": "<root>/system"},
       "files": {
         "system/api-chores-program.json": {"openapi": "3.1.0", "info": {"title": "Chores program", "version": "1"}, "x-choices": [{"choice": "Paths carry no version", "rests": [{"word": "W4", "quote": "fewer boxes"}]}], "paths": {"/chores": {"get": {"operationId": "list_chores", "summary": "List today's chores", "x-part": "Chore list", "x-requirements": ["A1"], "responses": {"200": {"description": "Today's chores", "content": {"application/json": {"schema": {"type": "object", "required": ["chores"], "additionalProperties": false, "properties": {"chores": {"type": "array", "description": "Today's chores", "items": {"$ref": "#/components/schemas/Chore"}}}}, "example": {"chores": [{"id": "c1", "what": "Feed the cat", "done": false}]}}}}, "500": {"description": "The list couldn't be read", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_read": {"x-failure": "X2", "summary": "The page says the list can't be read", "value": {"error": {"code": "not_read", "message": "The page says the list can't be read"}}}}}}}}}}, "/chores/{chore_id}": {"patch": {"operationId": "change_chore", "summary": "Mark a chore done, or not done", "x-part": "Chore list", "x-requirements": ["A1"], "parameters": [{"name": "chore_id", "in": "path", "required": true, "description": "The chore", "schema": {"type": "string"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "properties": {"done": {"type": "boolean", "description": "Whether it is done"}}}, "example": {"done": false}}}}, "responses": {"200": {"description": "The chore as it is now", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Chore"}, "example": {"id": "c1", "what": "Feed the cat", "done": false}}}}, "500": {"description": "The change couldn't be kept", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_saved": {"x-failure": "X1", "summary": "The page says nothing was saved", "value": {"error": {"code": "not_saved", "message": "The page says nothing was saved"}}}}}}}}}}}, "components": {"schemas": {"Chore": {"type": "object", "required": ["id", "what", "done"], "additionalProperties": false, "properties": {"id": {"type": "string", "description": "Names the chore"}, "what": {"type": "string", "description": "What to do"}, "done": {"type": "boolean", "description": "Whether it is done"}}}, "Error": {"type": "object", "required": ["error"], "additionalProperties": false, "properties": {"error": {"type": "object", "required": ["code", "message"], "additionalProperties": false, "properties": {"code": {"type": "string", "description": "Which failure it is"}, "message": {"type": "string", "description": "What happened, in plain words"}}}}}}}}
       }
     },
-    "an API written with a question beside it": {
+    "an API written with a question asked as well": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html\nQ1: Will anyone else's app use this? Pick: No",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "requirements": "<root>/requirements/requirements.json", "system": "<root>/system/system.json", "service": "chores-program", "out": "<root>/system"},
       "files": {
@@ -61,14 +61,14 @@
         "system/api-chores-program.json": {"openapi": "3.1.0", "info": {"title": "Chores program", "version": "1"}, "x-choices": [{"choice": "Paths carry no version", "rests": [{"question": "Q1"}]}], "paths": {"/chores": {"get": {"operationId": "list_chores", "summary": "List today's chores", "x-part": "Chore list", "x-requirements": ["A1"], "responses": {"200": {"description": "Today's chores", "content": {"application/json": {"schema": {"type": "object", "required": ["chores"], "additionalProperties": false, "properties": {"chores": {"type": "array", "description": "Today's chores", "items": {"$ref": "#/components/schemas/Chore"}}}}, "example": {"chores": [{"id": "c1", "what": "Feed the cat", "done": false}]}}}}, "500": {"description": "The list couldn't be read", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_read": {"x-failure": "X2", "summary": "The page says the list can't be read", "value": {"error": {"code": "not_read", "message": "The page says the list can't be read"}}}}}}}}}}, "/chores/{chore_id}": {"patch": {"operationId": "change_chore", "summary": "Mark a chore done, or not done", "x-part": "Chore list", "x-requirements": ["A1"], "parameters": [{"name": "chore_id", "in": "path", "required": true, "description": "The chore", "schema": {"type": "string"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "properties": {"done": {"type": "boolean", "description": "Whether it is done"}}}, "example": {"done": false}}}}, "responses": {"200": {"description": "The chore as it is now", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Chore"}, "example": {"id": "c1", "what": "Feed the cat", "done": false}}}}, "500": {"description": "The change couldn't be kept", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_saved": {"x-failure": "X1", "summary": "The page says nothing was saved", "value": {"error": {"code": "not_saved", "message": "The page says nothing was saved"}}}}}}}}}}}, "components": {"schemas": {"Chore": {"type": "object", "required": ["id", "what", "done"], "additionalProperties": false, "properties": {"id": {"type": "string", "description": "Names the chore"}, "what": {"type": "string", "description": "What to do"}, "done": {"type": "boolean", "description": "Whether it is done"}}}, "Error": {"type": "object", "required": ["error"], "additionalProperties": false, "properties": {"error": {"type": "object", "required": ["code", "message"], "additionalProperties": false, "properties": {"code": {"type": "string", "description": "Which failure it is"}, "message": {"type": "string", "description": "What happened, in plain words"}}}}}}}}
       }
     },
-    "only questions, with their file": {
+    "a reply of only questions, with the open questions file": {
       "reply": "Q1: Will anyone else's app use this? Pick: No",
       "inputs": {"out": "<root>/system", "service": "chores-program"},
       "files": {
         "system/open-api-chores-program.json": {"title": "Chores program: the API", "questions": [{"id": "Q1", "question": "Will anyone else's app use this?", "pick": "No", "why": "Only the site calls it"}]}
       }
     },
-    "wants sorted through a later comment on the design": {
+    "wants sorted up to a later comment on the technical design": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "requirements": "<root>/requirements/requirements.json", "system": "<root>/system/system.json", "service": "chores-program", "out": "<root>/system"},
       "files": {
@@ -82,64 +82,64 @@
         "system/api-chores-program.json": {"openapi": "3.1.0", "info": {"title": "Chores program", "version": "1"}, "x-choices": [{"choice": "Paths carry no version", "rests": [{"word": "W1", "quote": "a list of today's chores"}]}], "paths": {"/chores": {"get": {"operationId": "list_chores", "summary": "List the chores that calendared", "x-part": "Chore list", "x-requirements": ["A1"], "responses": {"200": {"description": "Today's chores", "content": {"application/json": {"schema": {"type": "object", "required": ["chores"], "additionalProperties": false, "properties": {"chores": {"type": "array", "description": "Today's chores", "items": {"$ref": "#/components/schemas/Chore"}}}}, "example": {"chores": [{"id": "c1", "what": "Feed the cat", "done": false}]}}}}, "500": {"description": "The list couldn't be read", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_read": {"x-failure": "X2", "summary": "The page says the list can't be read", "value": {"error": {"code": "not_read", "message": "The page says the list can't be read"}}}}}}}}}}, "/chores/{chore_id}": {"patch": {"operationId": "change_chore", "summary": "Mark a chore done, or not done", "x-part": "Chore list", "x-requirements": ["A1"], "parameters": [{"name": "chore_id", "in": "path", "required": true, "description": "The chore", "schema": {"type": "string"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "properties": {"done": {"type": "boolean", "description": "Whether it is done"}}}, "example": {"done": false}}}}, "responses": {"200": {"description": "The chore as it is now", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Chore"}, "example": {"id": "c1", "what": "Feed the cat", "done": false}}}}, "500": {"description": "The change couldn't be kept", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_saved": {"x-failure": "X1", "summary": "The page says nothing was saved", "value": {"error": {"code": "not_saved", "message": "The page says nothing was saved"}}}}}}}}}}}, "components": {"schemas": {"Chore": {"type": "object", "required": ["id", "what", "done"], "additionalProperties": false, "properties": {"id": {"type": "string", "description": "Names the chore"}, "what": {"type": "string", "description": "What to do"}, "done": {"type": "boolean", "description": "Whether it is done"}}}, "Error": {"type": "object", "required": ["error"], "additionalProperties": false, "properties": {"error": {"type": "object", "required": ["code", "message"], "additionalProperties": false, "properties": {"code": {"type": "string", "description": "Which failure it is"}, "message": {"type": "string", "description": "What happened, in plain words"}}}}}}}}
       }
     },
-    "every method and every status at its limit": {
+    "every method, with each status used where it is allowed": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "requirements": "<root>/requirements/requirements.json", "system": "<root>/system/system.json", "service": "chores-program", "out": "<root>/system"},
       "files": {
         "system/api-chores-program.json": {"openapi": "3.1.0", "info": {"title": "Chores program", "version": "1"}, "x-choices": [{"choice": "Paths carry no version", "rests": [{"word": "W1", "quote": "a list of today's chores"}]}], "paths": {"/chores": {"get": {"operationId": "list_chores", "summary": "List today's chores", "x-part": "Chore list", "x-requirements": ["A1"], "responses": {"200": {"description": "Today's chores", "content": {"application/json": {"schema": {"type": "object", "required": ["chores"], "additionalProperties": false, "properties": {"chores": {"type": "array", "description": "Today's chores", "items": {"$ref": "#/components/schemas/Chore"}}}}, "example": {"chores": [{"id": "c1", "what": "Feed the cat", "done": false}]}}}}, "500": {"description": "The list couldn't be read", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_read": {"x-failure": "X2", "summary": "The page says the list can't be read", "value": {"error": {"code": "not_read", "message": "The page says the list can't be read"}}}}}}}, "400": {"description": "The size is off", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"bad_size": {"summary": "The page says to ask for fewer", "value": {"error": {"code": "bad_size", "message": "The page says to ask for fewer"}}}}}}}, "422": {"description": "The query isn't right", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"bad_query": {"summary": "The page says what to fix", "value": {"error": {"code": "bad_query", "message": "The page says what to fix"}}}}}}}}, "parameters": [{"name": "page_size", "in": "query", "description": "How many at once", "schema": {"type": "integer"}}]}, "post": {"operationId": "make_chore", "summary": "Add a chore", "x-part": "Chore list", "x-requirements": ["A1"], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["what"], "additionalProperties": false, "properties": {"what": {"type": "string", "description": "What to do"}}}, "example": {"what": "Feed the cat"}}}}, "responses": {"201": {"description": "The new chore", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Chore"}, "example": {"id": "c1", "what": "Feed the cat", "done": false}}}}, "409": {"description": "The chore is on the list", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"chore_exists": {"summary": "The page says it is there already", "value": {"error": {"code": "chore_exists", "message": "The page says it is there already"}}}}}}}, "422": {"description": "The chore isn't right", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"bad_chore": {"summary": "The page says what to fix", "value": {"error": {"code": "bad_chore", "message": "The page says what to fix"}}}}}}}, "500": {"description": "The change couldn't be kept", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_saved": {"x-failure": "X1", "summary": "The page says nothing was saved", "value": {"error": {"code": "not_saved", "message": "The page says nothing was saved"}}}}}}}}}}, "/chores/{chore_id}": {"patch": {"operationId": "change_chore", "summary": "Mark a chore done, or not done", "x-part": "Chore list", "x-requirements": ["A1"], "parameters": [{"name": "chore_id", "in": "path", "required": true, "description": "The chore", "schema": {"type": "string"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "properties": {"done": {"type": "boolean", "description": "Whether it is done"}}}, "example": {"done": false}}}}, "responses": {"200": {"description": "The chore as it is now", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Chore"}, "example": {"id": "c1", "what": "Feed the cat", "done": false}}}}, "500": {"description": "The change couldn't be kept", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_saved": {"x-failure": "X1", "summary": "The page says nothing was saved", "value": {"error": {"code": "not_saved", "message": "The page says nothing was saved"}}}}}}}, "404": {"description": "There is no such chore", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"chore_not_found": {"summary": "The page says that chore is gone", "value": {"error": {"code": "chore_not_found", "message": "The page says that chore is gone"}}}}}}}, "409": {"description": "Someone changed it first", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"chore_changed": {"summary": "The page says to look again", "value": {"error": {"code": "chore_changed", "message": "The page says to look again"}}}}}}}, "422": {"description": "The change isn't right", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"bad_change": {"summary": "The page says what to fix", "value": {"error": {"code": "bad_change", "message": "The page says what to fix"}}}}}}}}}, "get": {"operationId": "get_chore", "summary": "Show a chore", "x-part": "Chore list", "x-requirements": ["A1"], "parameters": [{"name": "chore_id", "in": "path", "required": true, "description": "The chore", "schema": {"type": "string"}}], "responses": {"200": {"description": "The chore", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Chore"}, "example": {"id": "c1", "what": "Feed the cat", "done": false}}}}, "404": {"description": "There is no such chore", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"chore_not_found": {"summary": "The page says that chore is gone", "value": {"error": {"code": "chore_not_found", "message": "The page says that chore is gone"}}}}}}}, "500": {"description": "The list couldn't be read", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_read": {"x-failure": "X2", "summary": "The page says the list can't be read", "value": {"error": {"code": "not_read", "message": "The page says the list can't be read"}}}}}}}}}, "put": {"operationId": "replace_chore", "summary": "Replace a chore", "x-part": "Chore list", "x-requirements": ["A1"], "parameters": [{"name": "chore_id", "in": "path", "required": true, "description": "The chore", "schema": {"type": "string"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["what", "done"], "additionalProperties": false, "properties": {"what": {"type": "string", "description": "What to do"}, "done": {"type": "boolean", "description": "Whether it is done"}}}, "example": {"what": "Feed the cat", "done": false}}}}, "responses": {"200": {"description": "The chore as it is now", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Chore"}, "example": {"id": "c1", "what": "Feed the cat", "done": false}}}}, "404": {"description": "There is no such chore", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"chore_not_found": {"summary": "The page says that chore is gone", "value": {"error": {"code": "chore_not_found", "message": "The page says that chore is gone"}}}}}}}, "422": {"description": "The chore isn't right", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"bad_chore": {"summary": "The page says what to fix", "value": {"error": {"code": "bad_chore", "message": "The page says what to fix"}}}}}}}, "500": {"description": "The change couldn't be kept", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_saved": {"x-failure": "X1", "summary": "The page says nothing was saved", "value": {"error": {"code": "not_saved", "message": "The page says nothing was saved"}}}}}}}}}, "delete": {"operationId": "remove_chore", "summary": "Take a chore away", "x-part": "Chore list", "x-requirements": ["A2"], "parameters": [{"name": "chore_id", "in": "path", "required": true, "description": "The chore", "schema": {"type": "string"}}], "responses": {"204": {"description": "The chore is gone"}, "404": {"description": "There is no such chore", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"chore_not_found": {"summary": "The page says that chore is gone", "value": {"error": {"code": "chore_not_found", "message": "The page says that chore is gone"}}}}}}}, "500": {"description": "The change couldn't be kept", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_saved": {"x-failure": "X1", "summary": "The page says nothing was saved", "value": {"error": {"code": "not_saved", "message": "The page says nothing was saved"}}}}}}}}}}, "/people": {"get": {"operationId": "list_people", "summary": "List the family", "x-part": "Chore list", "x-requirements": ["A2"], "responses": {"200": {"description": "The family", "content": {"application/json": {"schema": {"type": "object", "required": ["people"], "additionalProperties": false, "properties": {"people": {"type": "array", "description": "Who is in the family", "items": {"type": "string"}}}}, "example": {"people": ["Ana"]}}}}, "500": {"description": "The list couldn't be read", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_read": {"x-failure": "X2", "summary": "The page says the list can't be read", "value": {"error": {"code": "not_read", "message": "The page says the list can't be read"}}}}}}}}}}}, "components": {"schemas": {"Chore": {"type": "object", "required": ["id", "what", "done"], "additionalProperties": false, "properties": {"id": {"type": "string", "description": "Names the chore"}, "what": {"type": "string", "description": "What to do"}, "done": {"type": "boolean", "description": "Whether it is done"}}}, "Error": {"type": "object", "required": ["error"], "additionalProperties": false, "properties": {"error": {"type": "object", "required": ["code", "message"], "additionalProperties": false, "properties": {"code": {"type": "string", "description": "Which failure it is"}, "message": {"type": "string", "description": "What happened, in plain words"}}}}}}}}
       }
     },
-    "a missing line for what the design lacks": {
+    "a Missing line for something the technical design doesn't have": {
       "reply": "Missing: system: a part that keeps who did each chore; the Today's chores screen shows it",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "requirements": "<root>/requirements/requirements.json", "system": "<root>/system/system.json", "service": "chores-program", "out": "<root>/system"}
     },
-    "a missing line for a words file that is no list": {
+    "a Missing line for a words file that isn't a list": {
       "reply": "Missing: words: words.json, a list of entries",
       "inputs": {"words": "<root>/words.json"},
       "files": {
         "words.json": {"nope": 1}
       }
     },
-    "a missing line for wants sorted with a question asked": {
+    "a Missing line for wants whose sorting still has a question open": {
       "reply": "Missing: wants: wants.json sorted, with nothing asked",
       "inputs": {"wants": "<root>/wants.json"},
       "files": {
         "sorted.json": {"through": "W3", "asked": ["Q1"]}
       }
     },
-    "a missing line for wants sorted short of the last word": {
+    "a Missing line for wants not sorted up to the owner's latest words": {
       "reply": "Missing: wants: wants.json sorted through W3",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json"},
       "files": {
         "sorted.json": {"through": "W1", "asked": []}
       }
     },
-    "a missing line for a design with a board still open": {
+    "a Missing line for a design whose board still has open questions": {
       "reply": "Missing: design: the owner's approval of it as it is now",
       "inputs": {"design": "<root>/design"},
       "files": {
         "design/open-board.json": {"title": "Chores: the board", "questions": []}
       }
     },
-    "a missing line for requirements with questions open": {
+    "a Missing line for requirements with open questions": {
       "reply": "Missing: requirements: requirements.json with no open-requirements.json",
       "inputs": {"requirements": "<root>/requirements/requirements.json"},
       "files": {
         "requirements/open-requirements.json": {"title": "Chores", "questions": []}
       }
     },
-    "a missing line for a system with questions open": {
+    "a Missing line for a technical design with open questions": {
       "reply": "Missing: system: an answer to Q1",
       "inputs": {"system": "<root>/system/system.json"},
       "files": {
         "system/open-system.json": {"title": "Chores: the design", "questions": []}
       }
     },
-    "a missing line for a service nothing calls": {
+    "a Missing line for a service that nothing calls": {
       "reply": "Missing: service: one that a numbered HTTP arrow ends at; chores-site has none",
       "inputs": {"system": "<root>/system/system.json", "service": "chores-site"}
     },
-    "two missing lines for two inputs that can't be used": {
+    "two Missing lines for two inputs that can't be used": {
       "reply": "Missing: words: words.json, a list of entries\nMissing: design: the owner's approval of it as it is now",
       "inputs": {"words": "<root>/words.json", "design": "<root>/design"},
       "files": {
@@ -154,7 +154,7 @@
       "inputs": {"service": "chores-site"},
       "breaks": [["wrote-lines", "Wrote: <root>/system/api-chores-program.json"]]
     },
-    "a rest on a comment's words that wants.json lists as replaced": {
+    "a choice based on a comment's words that wants.json lists as replaced": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json"},
       "files": {
@@ -163,7 +163,7 @@
       },
       "breaks": [["names-there", "W4: fewer boxes please"]]
     },
-    "a failure answered in a shape written out, not the Error": {
+    "a failure whose schema is written out instead of using Error": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "files": {"system/api-chores-program.json": {"openapi": "3.1.0", "info": {"title": "Chores program", "version": "1"}, "x-choices": [{"choice": "Paths carry no version", "rests": [{"word": "W1", "quote": "a list of today's chores"}]}], "paths": {"/chores": {"get": {"operationId": "list_chores", "summary": "List today's chores", "x-part": "Chore list", "x-requirements": ["A1"], "responses": {"200": {"description": "Today's chores", "content": {"application/json": {"schema": {"type": "object", "required": ["chores"], "additionalProperties": false, "properties": {"chores": {"type": "array", "description": "Today's chores", "items": {"$ref": "#/components/schemas/Chore"}}}}, "example": {"chores": [{"id": "c1", "what": "Feed the cat", "done": false}]}}}}, "500": {"description": "The list couldn't be read", "content": {"application/json": {"schema": {"type": "object", "required": ["error"], "additionalProperties": false, "properties": {"error": {"type": "object", "required": ["code", "message"], "additionalProperties": false, "properties": {"code": {"type": "string", "description": "Which failure it is"}, "message": {"type": "string", "description": "What happened, in plain words"}}}}}, "examples": {"not_read": {"x-failure": "X2", "summary": "The page says the list can't be read", "value": {"error": {"code": "not_read", "message": "The page says the list can't be read"}}}}}}}}}}, "/chores/{chore_id}": {"patch": {"operationId": "change_chore", "summary": "Mark a chore done, or not done", "x-part": "Chore list", "x-requirements": ["A1"], "parameters": [{"name": "chore_id", "in": "path", "required": true, "description": "The chore", "schema": {"type": "string"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "properties": {"done": {"type": "boolean", "description": "Whether it is done"}}}, "example": {"done": false}}}}, "responses": {"200": {"description": "The chore as it is now", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Chore"}, "example": {"id": "c1", "what": "Feed the cat", "done": false}}}}, "500": {"description": "The change couldn't be kept", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_saved": {"x-failure": "X1", "summary": "The page says nothing was saved", "value": {"error": {"code": "not_saved", "message": "The page says nothing was saved"}}}}}}}}}}}, "components": {"schemas": {"Chore": {"type": "object", "required": ["id", "what", "done"], "additionalProperties": false, "properties": {"id": {"type": "string", "description": "Names the chore"}, "what": {"type": "string", "description": "What to do"}, "done": {"type": "boolean", "description": "Whether it is done"}}}, "Error": {"type": "object", "required": ["error"], "additionalProperties": false, "properties": {"error": {"type": "object", "required": ["code", "message"], "additionalProperties": false, "properties": {"code": {"type": "string", "description": "Which failure it is"}, "message": {"type": "string", "description": "What happened, in plain words"}}}}}}}}},
       "breaks": [["error-shape", "GET /chores 500"]]
@@ -185,7 +185,7 @@
     },
     "a failure example whose error isn't an object": {"reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html", "files": {"system/api-chores-program.json": {"openapi": "3.1.0", "info": {"title": "Chores program", "version": "1"}, "x-choices": [{"choice": "Paths carry no version", "rests": [{"word": "W1", "quote": "a list of today's chores"}]}], "paths": {"/chores": {"get": {"operationId": "list_chores", "summary": "List today's chores", "x-part": "Chore list", "x-requirements": ["A1"], "responses": {"200": {"description": "Today's chores", "content": {"application/json": {"schema": {"type": "object", "required": ["chores"], "additionalProperties": false, "properties": {"chores": {"type": "array", "description": "Today's chores", "items": {"$ref": "#/components/schemas/Chore"}}}}, "example": {"chores": [{"id": "c1", "what": "Feed the cat", "done": false}]}}}}, "500": {"description": "The list couldn't be read", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_read": {"x-failure": "X2", "summary": "The page says the list can't be read", "value": {"error": "bad"}}}}}}}}}, "/chores/{chore_id}": {"patch": {"operationId": "change_chore", "summary": "Mark a chore done, or not done", "x-part": "Chore list", "x-requirements": ["A1"], "parameters": [{"name": "chore_id", "in": "path", "required": true, "description": "The chore", "schema": {"type": "string"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "properties": {"done": {"type": "boolean", "description": "Whether it is done"}}}, "example": {"done": false}}}}, "responses": {"200": {"description": "The chore as it is now", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Chore"}, "example": {"id": "c1", "what": "Feed the cat", "done": false}}}}, "500": {"description": "The change couldn't be kept", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_saved": {"x-failure": "X1", "summary": "The page says nothing was saved", "value": {"error": {"code": "not_saved", "message": "The page says nothing was saved"}}}}}}}}}}}, "components": {"schemas": {"Chore": {"type": "object", "required": ["id", "what", "done"], "additionalProperties": false, "properties": {"id": {"type": "string", "description": "Names the chore"}, "what": {"type": "string", "description": "What to do"}, "done": {"type": "boolean", "description": "Whether it is done"}}}, "Error": {"type": "object", "required": ["error"], "additionalProperties": false, "properties": {"error": {"type": "object", "required": ["code", "message"], "additionalProperties": false, "properties": {"code": {"type": "string", "description": "Which failure it is"}, "message": {"type": "string", "description": "What happened, in plain words"}}}}}}}}}, "breaks": [["error-shape", "GET /chores 500: not_read"], ["examples-fit", "GET /chores 500: not_read"]]},
     "a system.json failure whose id isn't text": {"reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html", "inputs": {"system": "<root>/system/system.json"}, "files": {"system/system.json": {"app": "Chores", "boxes": [{"name": "Chores program", "kind": "service", "what": "The program the family uses", "parts": [{"name": "Chore list"}, {"name": "Reminders"}]}, {"name": "Phone", "kind": "outside", "what": "A family member's phone"}], "arrows": [{"id": "1", "from": "Phone", "from_parts": [], "to": "Chores program", "to_parts": ["Chore list"], "how": "HTTP", "what": "The day's list and a tick for each chore", "failures": ["X1"]}], "failures": [{"id": ["X1"], "when": "The other side doesn't answer", "then": "The person sees the last list"}, {"id": "X2", "when": "The list can't be read", "then": "The page says so"}]}}, "breaks": [["names-there", "X1"]]},
-    "a system.json arrow whose parts aren't texts": {"reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html", "inputs": {"system": "<root>/system/system.json", "service": "chores-program"}, "files": {"system/system.json": {"app": "Chores", "boxes": [{"name": "Chores program", "kind": "service", "what": "The program the family uses", "parts": [{"name": "Chore list"}, {"name": "Reminders"}]}, {"name": "Phone", "kind": "outside", "what": "A family member's phone"}], "arrows": [{"id": "1", "from": "Phone", "from_parts": [], "to": "Chores program", "to_parts": [["Chore list"]], "how": "HTTP", "what": "The day's list and a tick for each chore", "failures": ["X1"]}], "failures": [{"id": "X1", "when": "The other side doesn't answer", "then": "The person sees the last list"}, {"id": "X2", "when": "The list can't be read", "then": "The page says so"}]}}, "breaks": [["inputs-ready", "system"]]},
+    "a system.json arrow whose parts aren't text": {"reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html", "inputs": {"system": "<root>/system/system.json", "service": "chores-program"}, "files": {"system/system.json": {"app": "Chores", "boxes": [{"name": "Chores program", "kind": "service", "what": "The program the family uses", "parts": [{"name": "Chore list"}, {"name": "Reminders"}]}, {"name": "Phone", "kind": "outside", "what": "A family member's phone"}], "arrows": [{"id": "1", "from": "Phone", "from_parts": [], "to": "Chores program", "to_parts": [["Chore list"]], "how": "HTTP", "what": "The day's list and a tick for each chore", "failures": ["X1"]}], "failures": [{"id": "X1", "when": "The other side doesn't answer", "then": "The person sees the last list"}, {"id": "X2", "when": "The list can't be read", "then": "The page says so"}]}}, "breaks": [["inputs-ready", "system"]]},
     "a PATCH field that is required, in a body given by $ref": {"reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html", "files": {"system/api-chores-program.json": {"openapi": "3.1.0", "info": {"title": "Chores program", "version": "1"}, "x-choices": [{"choice": "Paths carry no version", "rests": [{"word": "W1", "quote": "a list of today's chores"}]}], "paths": {"/chores": {"get": {"operationId": "list_chores", "summary": "List today's chores", "x-part": "Chore list", "x-requirements": ["A1"], "responses": {"200": {"description": "Today's chores", "content": {"application/json": {"schema": {"type": "object", "required": ["chores"], "additionalProperties": false, "properties": {"chores": {"type": "array", "description": "Today's chores", "items": {"$ref": "#/components/schemas/Chore"}}}}, "example": {"chores": [{"id": "c1", "what": "Feed the cat", "done": false}]}}}}, "500": {"description": "The list couldn't be read", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_read": {"x-failure": "X2", "summary": "The page says the list can't be read", "value": {"error": {"code": "not_read", "message": "The page says the list can't be read"}}}}}}}}}}, "/chores/{chore_id}": {"patch": {"operationId": "change_chore", "summary": "Mark a chore done, or not done", "x-part": "Chore list", "x-requirements": ["A1"], "parameters": [{"name": "chore_id", "in": "path", "required": true, "description": "The chore", "schema": {"type": "string"}}], "requestBody": {"$ref": "#/components/requestBodies/ChoreChange"}, "responses": {"200": {"description": "The chore as it is now", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Chore"}, "example": {"id": "c1", "what": "Feed the cat", "done": false}}}}, "500": {"description": "The change couldn't be kept", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_saved": {"x-failure": "X1", "summary": "The page says nothing was saved", "value": {"error": {"code": "not_saved", "message": "The page says nothing was saved"}}}}}}}}}}}, "components": {"schemas": {"Chore": {"type": "object", "required": ["id", "what", "done"], "additionalProperties": false, "properties": {"id": {"type": "string", "description": "Names the chore"}, "what": {"type": "string", "description": "What to do"}, "done": {"type": "boolean", "description": "Whether it is done"}}}, "Error": {"type": "object", "required": ["error"], "additionalProperties": false, "properties": {"error": {"type": "object", "required": ["code", "message"], "additionalProperties": false, "properties": {"code": {"type": "string", "description": "Which failure it is"}, "message": {"type": "string", "description": "What happened, in plain words"}}}}}}, "requestBodies": {"ChoreChange": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "properties": {"done": {"type": "boolean", "description": "Whether it is done"}}, "required": ["done"]}, "example": {"done": false}}}}}}}}, "breaks": [["methods-fit", "PATCH /chores/{chore_id}: required ['done']"]]},
     "a system.json box that isn't an object": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
@@ -199,33 +199,33 @@
       "files": {"system/system.json": {"app": "Chores", "boxes": [{"name": "Chores program", "kind": "service", "what": "The program the family uses", "parts": [{"name": "Chore list"}, {"name": "Reminders"}]}, {"name": "Phone", "kind": "outside", "what": "A family member's phone"}], "arrows": [{"id": "1", "from": "Phone", "from_parts": [], "to": "Chores program", "to_parts": ["Chore list"], "how": "HTTP", "what": "The day's list and a tick for each chore", "failures": ["X1"]}], "failures": [{"id": "X1", "when": "The other side doesn't answer", "then": "The person sees the last list"}, "X2"]}},
       "breaks": [["inputs-ready", "system"]]
     },
-    "a service reached only by web pages, not over HTTP": {
+    "a service reached only through web pages, not over HTTP": {
       "reply": "Q1: Will anyone else's app use this? Pick: No",
       "inputs": {"system": "<root>/system/system.json", "service": "chores-program"},
       "files": {"system/system.json": {"app": "Chores", "boxes": [{"name": "Chores program", "kind": "service", "what": "The program the family uses", "parts": [{"name": "Chore list"}, {"name": "Reminders"}]}, {"name": "Phone", "kind": "outside", "what": "A family member's phone"}], "arrows": [{"id": "1", "from": "Phone", "from_parts": [], "to": "Chores program", "to_parts": ["Chore list"], "how": "web pages over the home wifi", "what": "The day's list and a tick for each chore", "failures": ["X1"]}], "failures": [{"id": "X1", "when": "The other side doesn't answer", "then": "The person sees the last list"}]}},
       "breaks": [["inputs-ready", "service"]]
     },
-    "a missing line beside a question": {
+    "a Missing line together with a question": {
       "reply": "Missing: system: an answer to Q1\nQ1: Will anyone else's app use this? Pick: No",
       "breaks": [["reply-form", "reply"]]
     },
-    "a missing line beside the wrote lines": {
+    "a Missing line together with the Wrote and Page lines": {
       "reply": "Missing: system: an answer to Q1\nWrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "breaks": [["reply-form", "reply"]]
     },
-    "a line that is none of the three": {
+    "a line that fits none of the three reply forms": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nHere it is.\nPage: <root>/system/system.html",
       "breaks": [["reply-form", "reply"]]
     },
-    "the page line before the wrote line": {
+    "the Page line before the Wrote line": {
       "reply": "Page: <root>/system/system.html\nWrote: <root>/system/api-chores-program.json",
       "breaks": [["reply-form", "reply"]]
     },
-    "a reply that says nothing": {
+    "an empty reply": {
       "reply": "",
       "breaks": [["reply-form", "reply"]]
     },
-    "a words file that is no list": {
+    "a words file that isn't a list": {
       "reply": "Q1: Will anyone else's app use this? Pick: No",
       "inputs": {"words": "<root>/words.json"},
       "files": {
@@ -233,7 +233,7 @@
       },
       "breaks": [["inputs-ready", "words"]]
     },
-    "wants sorted with a question asked": {
+    "wants whose sorting still has a question open": {
       "reply": "Q1: Will anyone else's app use this? Pick: No",
       "inputs": {"wants": "<root>/wants.json"},
       "files": {
@@ -241,7 +241,7 @@
       },
       "breaks": [["inputs-ready", "wants"]]
     },
-    "wants sorted short of the last word": {
+    "wants not sorted up to the owner's latest words": {
       "reply": "Q1: Will anyone else's app use this? Pick: No",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json"},
       "files": {
@@ -249,7 +249,7 @@
       },
       "breaks": [["inputs-ready", "wants"]]
     },
-    "a design with a board still open": {
+    "a design whose board still has open questions": {
       "reply": "Q1: Will anyone else's app use this? Pick: No",
       "inputs": {"design": "<root>/design"},
       "files": {
@@ -265,7 +265,7 @@
       },
       "breaks": [["inputs-ready", "design"]]
     },
-    "requirements with questions open": {
+    "requirements with open questions": {
       "reply": "Q1: Will anyone else's app use this? Pick: No",
       "inputs": {"requirements": "<root>/requirements/requirements.json"},
       "files": {
@@ -273,7 +273,7 @@
       },
       "breaks": [["inputs-ready", "requirements"]]
     },
-    "a system with questions open": {
+    "a technical design with open questions": {
       "reply": "Q1: Will anyone else's app use this? Pick: No",
       "inputs": {"system": "<root>/system/system.json"},
       "files": {
@@ -281,17 +281,17 @@
       },
       "breaks": [["inputs-ready", "system"]]
     },
-    "a service that is no folder name": {
+    "a service that isn't a folder name": {
       "reply": "Q1: Will anyone else's app use this? Pick: No",
       "inputs": {"service": "Chores_Program"},
       "breaks": [["inputs-ready", "service"]]
     },
-    "a service no numbered HTTP arrow ends at": {
+    "a service that no numbered HTTP arrow points to": {
       "reply": "Q1: Will anyone else's app use this? Pick: No",
       "inputs": {"system": "<root>/system/system.json", "service": "chores-site"},
       "breaks": [["inputs-ready", "service"]]
     },
-    "a missing line for one input while another can't be used": {
+    "a Missing line for one input while another input can't be used either": {
       "reply": "Missing: design: the owner's approval of it as it is now",
       "inputs": {"words": "<root>/words.json", "design": "<root>/design"},
       "files": {
@@ -348,7 +348,7 @@
       },
       "breaks": [["files-there", "<root>/system/system.html"]]
     },
-    "an API that is no object": {
+    "an API that isn't a JSON object": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "files": {
         "system/api-chores-program.json": []
@@ -362,7 +362,7 @@
       },
       "breaks": [["api-form", "api-chores-program.json: not 3.1"]]
     },
-    "an API the validator turns down": {
+    "an API the validator rejects": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "files": {
         "system/api-chores-program.json": {"openapi": "3.1.0", "info": {"title": "Chores program", "version": "1"}, "x-choices": [{"choice": "Paths carry no version", "rests": [{"word": "W1", "quote": "a list of today's chores"}]}], "paths": {"/chores": {"get": {"operationId": "list_chores", "summary": "List today's chores", "x-part": "Chore list", "x-requirements": ["A1"], "responses": {"200": {"content": {"application/json": {"schema": {"type": "object", "required": ["chores"], "additionalProperties": false, "properties": {"chores": {"type": "array", "description": "Today's chores", "items": {"$ref": "#/components/schemas/Chore"}}}}, "example": {"chores": [{"id": "c1", "what": "Feed the cat", "done": false}]}}}}, "500": {"description": "The list couldn't be read", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_read": {"x-failure": "X2", "summary": "The page says the list can't be read", "value": {"error": {"code": "not_read", "message": "The page says the list can't be read"}}}}}}}}}}, "/chores/{chore_id}": {"patch": {"operationId": "change_chore", "summary": "Mark a chore done, or not done", "x-part": "Chore list", "x-requirements": ["A1"], "parameters": [{"name": "chore_id", "in": "path", "required": true, "description": "The chore", "schema": {"type": "string"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "properties": {"done": {"type": "boolean", "description": "Whether it is done"}}}, "example": {"done": false}}}}, "responses": {"200": {"description": "The chore as it is now", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Chore"}, "example": {"id": "c1", "what": "Feed the cat", "done": false}}}}, "500": {"description": "The change couldn't be kept", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_saved": {"x-failure": "X1", "summary": "The page says nothing was saved", "value": {"error": {"code": "not_saved", "message": "The page says nothing was saved"}}}}}}}}}}}, "components": {"schemas": {"Chore": {"type": "object", "required": ["id", "what", "done"], "additionalProperties": false, "properties": {"id": {"type": "string", "description": "Names the chore"}, "what": {"type": "string", "description": "What to do"}, "done": {"type": "boolean", "description": "Whether it is done"}}}, "Error": {"type": "object", "required": ["error"], "additionalProperties": false, "properties": {"error": {"type": "object", "required": ["code", "message"], "additionalProperties": false, "properties": {"code": {"type": "string", "description": "Which failure it is"}, "message": {"type": "string", "description": "What happened, in plain words"}}}}}}}}
@@ -383,14 +383,14 @@
       },
       "breaks": [["api-form", "api-chores-program.json: does not fit api.schema.json"]]
     },
-    "an operation for no requirement": {
+    "an operation with no requirement": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "files": {
         "system/api-chores-program.json": {"openapi": "3.1.0", "info": {"title": "Chores program", "version": "1"}, "x-choices": [{"choice": "Paths carry no version", "rests": [{"word": "W1", "quote": "a list of today's chores"}]}], "paths": {"/chores": {"get": {"operationId": "list_chores", "summary": "List today's chores", "x-part": "Chore list", "x-requirements": [], "responses": {"200": {"description": "Today's chores", "content": {"application/json": {"schema": {"type": "object", "required": ["chores"], "additionalProperties": false, "properties": {"chores": {"type": "array", "description": "Today's chores", "items": {"$ref": "#/components/schemas/Chore"}}}}, "example": {"chores": [{"id": "c1", "what": "Feed the cat", "done": false}]}}}}, "500": {"description": "The list couldn't be read", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_read": {"x-failure": "X2", "summary": "The page says the list can't be read", "value": {"error": {"code": "not_read", "message": "The page says the list can't be read"}}}}}}}}}}, "/chores/{chore_id}": {"patch": {"operationId": "change_chore", "summary": "Mark a chore done, or not done", "x-part": "Chore list", "x-requirements": ["A1"], "parameters": [{"name": "chore_id", "in": "path", "required": true, "description": "The chore", "schema": {"type": "string"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "properties": {"done": {"type": "boolean", "description": "Whether it is done"}}}, "example": {"done": false}}}}, "responses": {"200": {"description": "The chore as it is now", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Chore"}, "example": {"id": "c1", "what": "Feed the cat", "done": false}}}}, "500": {"description": "The change couldn't be kept", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_saved": {"x-failure": "X1", "summary": "The page says nothing was saved", "value": {"error": {"code": "not_saved", "message": "The page says nothing was saved"}}}}}}}}}}}, "components": {"schemas": {"Chore": {"type": "object", "required": ["id", "what", "done"], "additionalProperties": false, "properties": {"id": {"type": "string", "description": "Names the chore"}, "what": {"type": "string", "description": "What to do"}, "done": {"type": "boolean", "description": "Whether it is done"}}}, "Error": {"type": "object", "required": ["error"], "additionalProperties": false, "properties": {"error": {"type": "object", "required": ["code", "message"], "additionalProperties": false, "properties": {"code": {"type": "string", "description": "Which failure it is"}, "message": {"type": "string", "description": "What happened, in plain words"}}}}}}}}
       },
       "breaks": [["api-form", "api-chores-program.json: does not fit api.schema.json"]]
     },
-    "a choice with no rests": {
+    "a choice that doesn't say what it is based on": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "files": {
         "system/api-chores-program.json": {"openapi": "3.1.0", "info": {"title": "Chores program", "version": "1"}, "x-choices": [{"choice": "Paths carry no version"}], "paths": {"/chores": {"get": {"operationId": "list_chores", "summary": "List today's chores", "x-part": "Chore list", "x-requirements": ["A1"], "responses": {"200": {"description": "Today's chores", "content": {"application/json": {"schema": {"type": "object", "required": ["chores"], "additionalProperties": false, "properties": {"chores": {"type": "array", "description": "Today's chores", "items": {"$ref": "#/components/schemas/Chore"}}}}, "example": {"chores": [{"id": "c1", "what": "Feed the cat", "done": false}]}}}}, "500": {"description": "The list couldn't be read", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_read": {"x-failure": "X2", "summary": "The page says the list can't be read", "value": {"error": {"code": "not_read", "message": "The page says the list can't be read"}}}}}}}}}}, "/chores/{chore_id}": {"patch": {"operationId": "change_chore", "summary": "Mark a chore done, or not done", "x-part": "Chore list", "x-requirements": ["A1"], "parameters": [{"name": "chore_id", "in": "path", "required": true, "description": "The chore", "schema": {"type": "string"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "properties": {"done": {"type": "boolean", "description": "Whether it is done"}}}, "example": {"done": false}}}}, "responses": {"200": {"description": "The chore as it is now", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Chore"}, "example": {"id": "c1", "what": "Feed the cat", "done": false}}}}, "500": {"description": "The change couldn't be kept", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_saved": {"x-failure": "X1", "summary": "The page says nothing was saved", "value": {"error": {"code": "not_saved", "message": "The page says nothing was saved"}}}}}}}}}}}, "components": {"schemas": {"Chore": {"type": "object", "required": ["id", "what", "done"], "additionalProperties": false, "properties": {"id": {"type": "string", "description": "Names the chore"}, "what": {"type": "string", "description": "What to do"}, "done": {"type": "boolean", "description": "Whether it is done"}}}, "Error": {"type": "object", "required": ["error"], "additionalProperties": false, "properties": {"error": {"type": "object", "required": ["code", "message"], "additionalProperties": false, "properties": {"code": {"type": "string", "description": "Which failure it is"}, "message": {"type": "string", "description": "What happened, in plain words"}}}}}}}}
@@ -404,7 +404,7 @@
       },
       "breaks": [["api-form", "api-chores-program.json: Operation ID 'list_chores' for 'patch' in '/chores/{chore_id}' is not unique"]]
     },
-    "a key an object holds twice": {
+    "an object with the same key twice": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "files": {
         "system/api-chores-program.json": "{\"openapi\": \"3.1.0\", \"info\": {\"title\": \"Chores program\", \"version\": \"1\"}, \"x-choices\": [{\"choice\": \"Paths carry no version\", \"rests\": [{\"word\": \"W1\", \"quote\": \"a list of today's chores\"}]}], \"paths\": {\"/chores\": {\"get\": {\"operationId\": \"list_chores\", \"summary\": \"List today's chores\", \"summary\": \"List\", \"x-part\": \"Chore list\", \"x-requirements\": [\"A1\"], \"responses\": {\"200\": {\"description\": \"Today's chores\", \"content\": {\"application/json\": {\"schema\": {\"type\": \"object\", \"required\": [\"chores\"], \"additionalProperties\": false, \"properties\": {\"chores\": {\"type\": \"array\", \"description\": \"Today's chores\", \"items\": {\"$ref\": \"#/components/schemas/Chore\"}}}}, \"example\": {\"chores\": [{\"id\": \"c1\", \"what\": \"Feed the cat\", \"done\": false}]}}}}, \"500\": {\"description\": \"The list couldn't be read\", \"content\": {\"application/json\": {\"schema\": {\"$ref\": \"#/components/schemas/Error\"}, \"examples\": {\"not_read\": {\"x-failure\": \"X2\", \"summary\": \"The page says the list can't be read\", \"value\": {\"error\": {\"code\": \"not_read\", \"message\": \"The page says the list can't be read\"}}}}}}}}}}, \"/chores/{chore_id}\": {\"patch\": {\"operationId\": \"change_chore\", \"summary\": \"Mark a chore done, or not done\", \"x-part\": \"Chore list\", \"x-requirements\": [\"A1\"], \"parameters\": [{\"name\": \"chore_id\", \"in\": \"path\", \"required\": true, \"description\": \"The chore\", \"schema\": {\"type\": \"string\"}}], \"requestBody\": {\"required\": true, \"content\": {\"application/json\": {\"schema\": {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"done\": {\"type\": \"boolean\", \"description\": \"Whether it is done\"}}}, \"example\": {\"done\": false}}}}, \"responses\": {\"200\": {\"description\": \"The chore as it is now\", \"content\": {\"application/json\": {\"schema\": {\"$ref\": \"#/components/schemas/Chore\"}, \"example\": {\"id\": \"c1\", \"what\": \"Feed the cat\", \"done\": false}}}}, \"500\": {\"description\": \"The change couldn't be kept\", \"content\": {\"application/json\": {\"schema\": {\"$ref\": \"#/components/schemas/Error\"}, \"examples\": {\"not_saved\": {\"x-failure\": \"X1\", \"summary\": \"The page says nothing was saved\", \"value\": {\"error\": {\"code\": \"not_saved\", \"message\": \"The page says nothing was saved\"}}}}}}}}}}}, \"components\": {\"schemas\": {\"Chore\": {\"type\": \"object\", \"required\": [\"id\", \"what\", \"done\"], \"additionalProperties\": false, \"properties\": {\"id\": {\"type\": \"string\", \"description\": \"Names the chore\"}, \"what\": {\"type\": \"string\", \"description\": \"What to do\"}, \"done\": {\"type\": \"boolean\", \"description\": \"Whether it is done\"}}}, \"Error\": {\"type\": \"object\", \"required\": [\"error\"], \"additionalProperties\": false, \"properties\": {\"error\": {\"type\": \"object\", \"required\": [\"code\", \"message\"], \"additionalProperties\": false, \"properties\": {\"code\": {\"type\": \"string\", \"description\": \"Which failure it is\"}, \"message\": {\"type\": \"string\", \"description\": \"What happened, in plain words\"}}}}}}}}"
@@ -426,7 +426,7 @@
       },
       "breaks": [["service-parts", "title: chores-program"]]
     },
-    "a part no HTTP arrow comes into": {
+    "a part that no HTTP arrow points to": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "inputs": {"system": "<root>/system/system.json"},
       "files": {
@@ -434,7 +434,7 @@
       },
       "breaks": [["service-parts", "x-part: Reminders"]]
     },
-    "a part with an arrow and no operation": {
+    "a part an arrow points to that has no operation": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "inputs": {"system": "<root>/system/system.json"},
       "files": {
@@ -442,7 +442,7 @@
       },
       "breaks": [["service-parts", "no operation: Reminders"]]
     },
-    "an operation for a requirement that isn't there": {
+    "an operation for a requirement that doesn't exist": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "inputs": {"requirements": "<root>/requirements/requirements.json"},
       "files": {
@@ -450,7 +450,7 @@
       },
       "breaks": [["names-there", "A9"]]
     },
-    "a choice resting on a requirement that isn't there": {
+    "a choice based on a requirement that doesn't exist": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "inputs": {"requirements": "<root>/requirements/requirements.json"},
       "files": {
@@ -458,7 +458,7 @@
       },
       "breaks": [["names-there", "A9"]]
     },
-    "a failure the design doesn't have": {
+    "a failure the technical design doesn't have": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "inputs": {"system": "<root>/system/system.json"},
       "files": {
@@ -466,7 +466,7 @@
       },
       "breaks": [["names-there", "X9"]]
     },
-    "a quote not in the words": {
+    "a quote that isn't in the owner's words": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json"},
       "files": {
@@ -474,7 +474,7 @@
       },
       "breaks": [["names-there", "W1: a list of tomorrow's chores"]]
     },
-    "a quote that is neither a want nor about the design": {
+    "a quote that is neither a want nor from a comment on the technical design": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json"},
       "files": {
@@ -482,7 +482,7 @@
       },
       "breaks": [["names-there", "W1: I want a list"]]
     },
-    "a pair listed as replaced": {
+    "a quote that wants.json lists as replaced": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json"},
       "files": {
@@ -490,7 +490,7 @@
       },
       "breaks": [["names-there", "W2: texts at 7 in the evening"]]
     },
-    "a word that isn't there": {
+    "a word id that doesn't exist": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json"},
       "files": {
@@ -498,14 +498,14 @@
       },
       "breaks": [["names-there", "W9: a list of today's chores"]]
     },
-    "a path ending in what is done": {
+    "a path ending in an action": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "files": {
         "system/api-chores-program.json": {"openapi": "3.1.0", "info": {"title": "Chores program", "version": "1"}, "x-choices": [{"choice": "Paths carry no version", "rests": [{"word": "W1", "quote": "a list of today's chores"}]}], "paths": {"/chores/{chore_id}": {"patch": {"operationId": "change_chore", "summary": "Mark a chore done, or not done", "x-part": "Chore list", "x-requirements": ["A1"], "parameters": [{"name": "chore_id", "in": "path", "required": true, "description": "The chore", "schema": {"type": "string"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "properties": {"done": {"type": "boolean", "description": "Whether it is done"}}}, "example": {"done": false}}}}, "responses": {"200": {"description": "The chore as it is now", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Chore"}, "example": {"id": "c1", "what": "Feed the cat", "done": false}}}}, "500": {"description": "The change couldn't be kept", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_saved": {"x-failure": "X1", "summary": "The page says nothing was saved", "value": {"error": {"code": "not_saved", "message": "The page says nothing was saved"}}}}}}}}}}, "/chores/search": {"get": {"operationId": "list_chores", "summary": "List today's chores", "x-part": "Chore list", "x-requirements": ["A1"], "responses": {"200": {"description": "Today's chores", "content": {"application/json": {"schema": {"type": "object", "required": ["chores"], "additionalProperties": false, "properties": {"chores": {"type": "array", "description": "Today's chores", "items": {"$ref": "#/components/schemas/Chore"}}}}, "example": {"chores": [{"id": "c1", "what": "Feed the cat", "done": false}]}}}}, "500": {"description": "The list couldn't be read", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_read": {"x-failure": "X2", "summary": "The page says the list can't be read", "value": {"error": {"code": "not_read", "message": "The page says the list can't be read"}}}}}}}}}}}, "components": {"schemas": {"Chore": {"type": "object", "required": ["id", "what", "done"], "additionalProperties": false, "properties": {"id": {"type": "string", "description": "Names the chore"}, "what": {"type": "string", "description": "What to do"}, "done": {"type": "boolean", "description": "Whether it is done"}}}, "Error": {"type": "object", "required": ["error"], "additionalProperties": false, "properties": {"error": {"type": "object", "required": ["code", "message"], "additionalProperties": false, "properties": {"code": {"type": "string", "description": "Which failure it is"}, "message": {"type": "string", "description": "What happened, in plain words"}}}}}}}}
       },
       "breaks": [["path-names", "/chores/search: search"]]
     },
-    "a path starting with what is done": {
+    "a path starting with an action": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "files": {
         "system/api-chores-program.json": {"openapi": "3.1.0", "info": {"title": "Chores program", "version": "1"}, "x-choices": [{"choice": "Paths carry no version", "rests": [{"word": "W1", "quote": "a list of today's chores"}]}], "paths": {"/chores/{chore_id}": {"patch": {"operationId": "change_chore", "summary": "Mark a chore done, or not done", "x-part": "Chore list", "x-requirements": ["A1"], "parameters": [{"name": "chore_id", "in": "path", "required": true, "description": "The chore", "schema": {"type": "string"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "properties": {"done": {"type": "boolean", "description": "Whether it is done"}}}, "example": {"done": false}}}}, "responses": {"200": {"description": "The chore as it is now", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Chore"}, "example": {"id": "c1", "what": "Feed the cat", "done": false}}}}, "500": {"description": "The change couldn't be kept", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_saved": {"x-failure": "X1", "summary": "The page says nothing was saved", "value": {"error": {"code": "not_saved", "message": "The page says nothing was saved"}}}}}}}}}}, "/list-chore": {"get": {"operationId": "list_chores", "summary": "List today's chores", "x-part": "Chore list", "x-requirements": ["A1"], "responses": {"200": {"description": "Today's chores", "content": {"application/json": {"schema": {"type": "object", "required": ["chores"], "additionalProperties": false, "properties": {"chores": {"type": "array", "description": "Today's chores", "items": {"$ref": "#/components/schemas/Chore"}}}}, "example": {"chores": [{"id": "c1", "what": "Feed the cat", "done": false}]}}}}, "500": {"description": "The list couldn't be read", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_read": {"x-failure": "X2", "summary": "The page says the list can't be read", "value": {"error": {"code": "not_read", "message": "The page says the list can't be read"}}}}}}}}}}}, "components": {"schemas": {"Chore": {"type": "object", "required": ["id", "what", "done"], "additionalProperties": false, "properties": {"id": {"type": "string", "description": "Names the chore"}, "what": {"type": "string", "description": "What to do"}, "done": {"type": "boolean", "description": "Whether it is done"}}}, "Error": {"type": "object", "required": ["error"], "additionalProperties": false, "properties": {"error": {"type": "object", "required": ["code", "message"], "additionalProperties": false, "properties": {"code": {"type": "string", "description": "Which failure it is"}, "message": {"type": "string", "description": "What happened, in plain words"}}}}}}}}
@@ -603,7 +603,7 @@
       },
       "breaks": [["error-shape", "GET /chores 500"]]
     },
-    "a failure with an example and no examples": {
+    "a failure with a single example instead of examples": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "files": {
         "system/api-chores-program.json": {"openapi": "3.1.0", "info": {"title": "Chores program", "version": "1"}, "x-choices": [{"choice": "Paths carry no version", "rests": [{"word": "W1", "quote": "a list of today's chores"}]}], "paths": {"/chores": {"get": {"operationId": "list_chores", "summary": "List today's chores", "x-part": "Chore list", "x-requirements": ["A1"], "responses": {"200": {"description": "Today's chores", "content": {"application/json": {"schema": {"type": "object", "required": ["chores"], "additionalProperties": false, "properties": {"chores": {"type": "array", "description": "Today's chores", "items": {"$ref": "#/components/schemas/Chore"}}}}, "example": {"chores": [{"id": "c1", "what": "Feed the cat", "done": false}]}}}}, "500": {"description": "It broke", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"error": {"code": "not_read", "message": "It broke"}}}}}}}}, "/chores/{chore_id}": {"patch": {"operationId": "change_chore", "summary": "Mark a chore done, or not done", "x-part": "Chore list", "x-requirements": ["A1"], "parameters": [{"name": "chore_id", "in": "path", "required": true, "description": "The chore", "schema": {"type": "string"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "properties": {"done": {"type": "boolean", "description": "Whether it is done"}}}, "example": {"done": false}}}}, "responses": {"200": {"description": "The chore as it is now", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Chore"}, "example": {"id": "c1", "what": "Feed the cat", "done": false}}}}, "500": {"description": "The change couldn't be kept", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_saved": {"x-failure": "X1", "summary": "The page says nothing was saved", "value": {"error": {"code": "not_saved", "message": "The page says nothing was saved"}}}}}}}}}}}, "components": {"schemas": {"Chore": {"type": "object", "required": ["id", "what", "done"], "additionalProperties": false, "properties": {"id": {"type": "string", "description": "Names the chore"}, "what": {"type": "string", "description": "What to do"}, "done": {"type": "boolean", "description": "Whether it is done"}}}, "Error": {"type": "object", "required": ["error"], "additionalProperties": false, "properties": {"error": {"type": "object", "required": ["code", "message"], "additionalProperties": false, "properties": {"code": {"type": "string", "description": "Which failure it is"}, "message": {"type": "string", "description": "What happened, in plain words"}}}}}}}}
@@ -652,7 +652,7 @@
       },
       "breaks": [["examples-fit", "GET /chores 200: no example"]]
     },
-    "an example off its schema": {
+    "an example that doesn't match its schema": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "files": {
         "system/api-chores-program.json": {"openapi": "3.1.0", "info": {"title": "Chores program", "version": "1"}, "x-choices": [{"choice": "Paths carry no version", "rests": [{"word": "W1", "quote": "a list of today's chores"}]}], "paths": {"/chores": {"get": {"operationId": "list_chores", "summary": "List today's chores", "x-part": "Chore list", "x-requirements": ["A1"], "responses": {"200": {"description": "Today's chores", "content": {"application/json": {"schema": {"type": "object", "required": ["chores"], "additionalProperties": false, "properties": {"chores": {"type": "array", "description": "Today's chores", "items": {"$ref": "#/components/schemas/Chore"}}}}, "example": {"chores": "none"}}}}, "500": {"description": "The list couldn't be read", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_read": {"x-failure": "X2", "summary": "The page says the list can't be read", "value": {"error": {"code": "not_read", "message": "The page says the list can't be read"}}}}}}}}}}, "/chores/{chore_id}": {"patch": {"operationId": "change_chore", "summary": "Mark a chore done, or not done", "x-part": "Chore list", "x-requirements": ["A1"], "parameters": [{"name": "chore_id", "in": "path", "required": true, "description": "The chore", "schema": {"type": "string"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "properties": {"done": {"type": "boolean", "description": "Whether it is done"}}}, "example": {"done": false}}}}, "responses": {"200": {"description": "The chore as it is now", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Chore"}, "example": {"id": "c1", "what": "Feed the cat", "done": false}}}}, "500": {"description": "The change couldn't be kept", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "examples": {"not_saved": {"x-failure": "X1", "summary": "The page says nothing was saved", "value": {"error": {"code": "not_saved", "message": "The page says nothing was saved"}}}}}}}}}}}, "components": {"schemas": {"Chore": {"type": "object", "required": ["id", "what", "done"], "additionalProperties": false, "properties": {"id": {"type": "string", "description": "Names the chore"}, "what": {"type": "string", "description": "What to do"}, "done": {"type": "boolean", "description": "Whether it is done"}}}, "Error": {"type": "object", "required": ["error"], "additionalProperties": false, "properties": {"error": {"type": "object", "required": ["code", "message"], "additionalProperties": false, "properties": {"code": {"type": "string", "description": "Which failure it is"}, "message": {"type": "string", "description": "What happened, in plain words"}}}}}}}}
@@ -724,19 +724,19 @@
       },
       "breaks": [["page-fresh", "<root>/system/level-1.svg"]]
     },
-    "an open file with no question in the reply": {
+    "an open questions file when the reply asks nothing": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "files": {
         "system/open-api-chores-program.json": {"title": "Chores program: the API", "questions": [{"id": "Q1", "question": "Will anyone else's app use this?", "pick": "No", "why": "Only the site calls it"}]}
       },
       "breaks": [["open-form", "<root>/system/open-api-chores-program.json"]]
     },
-    "a question and no open file": {
+    "a question with no open questions file": {
       "reply": "Q1: Will anyone else's app use this? Pick: No",
       "inputs": {"out": "<root>/system", "service": "chores-program"},
       "breaks": [["open-form", "<root>/system/open-api-chores-program.json"]]
     },
-    "an open file with a question the reply lacks": {
+    "an open questions file with a question the reply doesn't ask": {
       "reply": "Q1: Will anyone else's app use this? Pick: No",
       "inputs": {"out": "<root>/system", "service": "chores-program"},
       "files": {
@@ -744,7 +744,7 @@
       },
       "breaks": [["open-form", "<root>/system/open-api-chores-program.json"]]
     },
-    "a choice resting on a question the open file lacks": {
+    "a choice based on a question missing from the open questions file": {
       "reply": "Wrote: <root>/system/api-chores-program.json\nPage: <root>/system/system.html\nQ1: Will anyone else's app use this? Pick: No",
       "files": {
         "system/open-api-chores-program.json": {"title": "Chores program: the API", "questions": [{"id": "Q1", "question": "Will anyone else's app use this?", "pick": "No", "why": "Only the site calls it"}]},

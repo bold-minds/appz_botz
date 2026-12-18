@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "api-<service>.json: only the fields of our own, those that start with x-",
+  "title": "api-<service>.json: only our own fields, the ones that start with x-",
   "type": "object",
   "required": ["x-choices", "paths"],
   "properties": {

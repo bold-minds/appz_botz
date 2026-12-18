@@ -1,82 +1,82 @@
 [
   {
     "id": "reply-form",
-    "rule": "The reply takes one of three forms and never mixes them. It is only `Missing:` lines. Or it is only questions. Or it is the `Wrote:` or `Nothing to change:` line, then the `Page:` line, with any questions under it",
-    "fix": "Reply in one of the three forms `## Out` gives, and take out every other line"
+    "rule": "The reply takes one of three forms and never mixes them: only `Missing:` lines, only questions, or the `Wrote:` or `Nothing to change:` line followed by the `Page:` line, with any questions after it",
+    "fix": "Reply in one of the three forms that `## Out` describes, and remove every other line"
   },
   {
     "id": "inputs-ready",
-    "rule": "Every input is ready, or the reply says what is missing from it. Ready means: the owner's words are a list. Their wants are sorted, with nothing waiting on an answer. The screens are there, with no open question. The requirements and the technical design have no open question. The service is given by its folder name, and a numbered arrow over HTTP ends at it",
-    "fix": "Reply `Missing: <input>: <what it must hold>` for that input, and write nothing"
+    "rule": "Every input is ready, or the reply says what is missing from it. To be ready, the owner's words file has to be a list of entries, and their wants have to be sorted with nothing waiting on an answer. The screens have to exist with no open question, and the requirements and the technical design can't have open questions either. The service has to be given by its folder name, and a numbered arrow over HTTP has to point to it",
+    "fix": "Reply `Missing: <input>: <what it must hold>` for that input, and don't write anything"
   },
   {
     "id": "wrote-lines",
-    "rule": "The first line names api-<service>.json in the technical design's folder. The `Page:` line names system.html beside it",
-    "fix": "Name `<out>/api-<service>.json` first, and `<out>/system.html` in the `Page:` line"
+    "rule": "The first line gives the path of api-<service>.json in the technical design's folder, and the `Page:` line gives the path of system.html in the same folder",
+    "fix": "Put `<out>/api-<service>.json` on the first line and `<out>/system.html` on the `Page:` line"
   },
   {
     "id": "files-there",
-    "rule": "Every file the reply names is there and can be read. The API is JSON and the page is text",
-    "fix": "Write the file, or take its line out"
+    "rule": "Every file the reply mentions exists and can be read. The API has to be JSON and the page has to be text",
+    "fix": "Write the file, or remove the line that mentions it"
   },
   {
     "id": "api-form",
-    "rule": "The API is valid OpenAPI 3.1, as `openapi-spec-validator` decides. The fields of our own, those that start with `x-`, fit their schema. Every endpoint has an id, a summary, the part that answers it, and at least one requirement. Every choice says what it rests on. No key is written twice in one object, since all but one would be lost",
-    "fix": "Write the API as `## Out` gives it, and mend what the validator prints"
+    "rule": "The API is valid OpenAPI 3.1, as `openapi-spec-validator` judges it, and our own fields, the ones that start with `x-`, match their schema. Every endpoint has an id, a summary, the part that handles it, and at least one requirement. Every choice says what it is based on. No object has the same key twice, because only one of the values would be kept",
+    "fix": "Write the API the way `## Out` describes it, and fix whatever the validator reports"
   },
   {
     "id": "service-parts",
-    "rule": "The API's title is the service's name, as its box in the technical design has it. Every endpoint is answered by a part that a numbered arrow over HTTP comes into. Every such part answers an endpoint",
-    "fix": "Title the API with the service's name. Give each endpoint a part that a numbered arrow over HTTP comes into, and give each such part an endpoint"
+    "rule": "The API's title is the service's name, exactly as it is on the service's box in the technical design. Every endpoint is handled by a part that a numbered arrow over HTTP points to, and every part like that handles at least one endpoint",
+    "fix": "Use the service's name as the API's title. Give each endpoint a part that a numbered arrow over HTTP points to, and give each of those parts an endpoint"
   },
   {
     "id": "names-there",
-    "rule": "Everything the API names is there. Every requirement it names is a real one. Every failure it names is one of the technical design's failures. Every quote is the owner's exact words. It is one of their wants, or from a comment or answer on the technical design. It is never words the owner later replaced",
-    "fix": "Name only requirements and failures that are there. Rest on a want, or on a comment or answer on the technical design, quoted exactly"
+    "rule": "Everything the API refers to exists. Every requirement it mentions is a real one, and every failure it mentions is one of the technical design's failures. Every quote is the owner's exact words, taken from one of their wants or from a comment or answer on the technical design, and never words the owner later replaced",
+    "fix": "Only mention requirements and failures that exist. Base each choice on a want, or on a comment or answer on the technical design, quoted exactly"
   },
   {
     "id": "path-names",
-    "rule": "A path names a thing, never what is done to it. A collection's name is plural",
-    "fix": "Name the thing the call is about, in the plural for a collection. Leave what is done to the method"
+    "rule": "A path names a thing, never an action on it, and a collection's name is plural",
+    "fix": "Name the thing the call is about, using the plural for a collection, and let the method say what is done to it"
   },
   {
     "id": "methods-fit",
-    "rule": "GET sends no body. POST goes to a collection. PUT, PATCH and DELETE go to one thing. Every field of a PATCH body is optional. Every field of a PUT body is required",
-    "fix": "Put what a GET needs in its path or query. POST to the collection. PUT, PATCH or DELETE one thing. Make each PATCH field optional and each PUT field required"
+    "rule": "A GET has no request body. A POST goes to a collection, and PUT, PATCH and DELETE go to a single thing. Every field of a PATCH body is optional, and every field of a PUT body is required",
+    "fix": "Put what a GET needs in its path or query. POST to the collection, and PUT, PATCH or DELETE a single thing. Make each PATCH field optional and each PUT field required"
   },
   {
     "id": "statuses-fit",
-    "rule": "GET, PUT and PATCH answer 200. POST answers 201. DELETE answers 204, with no body. Each failure has its own status number, 400 or more, never `default` or a range like `4XX`. 404 is only where the path names something by its id. 409 is only where something would change. 422 is only where something is sent",
-    "fix": "Answer with the status the method takes, and give a 204 no body. Give each failure its own number, and keep 404, 409 and 422 to where they apply"
+    "rule": "GET, PUT and PATCH return 200, POST returns 201, and DELETE returns 204 with no body. Each failure has its own specific status of 400 or above, never `default` or a range like `4XX`. A 404 is only used when the path identifies something by its id, a 409 only on a call that changes something, and a 422 only when the call sends something",
+    "fix": "Return the status that goes with the method, and give a 204 no body. Give each failure its own status, and only use 404, 409 and 422 where they apply"
   },
   {
     "id": "error-shape",
-    "rule": "Every failure answers in the `Error` shape, with its examples under `examples`. Each example is keyed by its code, and its summary says what the person sees. One code always has the same status. An example names the technical design's failure when its status is 500 or more, and only then",
-    "fix": "Answer each failure in the `Error` shape, with an example keyed by its code and a summary. Name the technical design's failure as the `x-failure` of each example of 500 or more"
+    "rule": "Every failure responds with the `Error` schema and has its examples under `examples`. Each example's key is its code, and its summary says what the person sees. An error code always goes with the same status. An example gives the technical design's failure when its status is 500 or above, and only then",
+    "fix": "Make each failure respond with the `Error` schema, with an example whose key is its code and which has a summary. Add the technical design's failure as the `x-failure` of each example with a status of 500 or above"
   },
   {
     "id": "examples-fit",
-    "rule": "Every body has an example, and every example fits its schema. Every object schema has `additionalProperties` false, so it allows no field it doesn't list",
-    "fix": "Give each body an example made from its fields. Close each object with `additionalProperties` false"
+    "rule": "Every body has an example, and every example matches its schema. Every object schema sets `additionalProperties` to false, so it rejects any field it doesn't list",
+    "fix": "Give each body an example built from its fields, and set `additionalProperties` to false on each object"
   },
   {
     "id": "snake-case",
-    "rule": "Every field, parameter, code and endpoint id is snake_case: lower case letters and digits, with words joined by one `_`",
-    "fix": "Write the name in lower case, with its words joined by one `_`"
+    "rule": "Every field, parameter, code and endpoint id is snake_case: lower-case letters and digits, with words joined by a single `_`",
+    "fix": "Write the name in lower case, with its words joined by a single `_`"
   },
   {
     "id": "no-ruled-out",
-    "rule": "The API never uses a word the owner ruled out, in capitals or not",
+    "rule": "The API never uses a word the owner ruled out, whatever its capitals",
     "fix": "Say it another way"
   },
   {
     "id": "page-fresh",
-    "rule": "The page was made after the last change to what it shows: the files beside it, and the requirements",
-    "fix": "Make the page again with `make-page`"
+    "rule": "The page was rebuilt after the last change to anything it shows: the files in its folder and the requirements",
+    "fix": "Rebuild the page with `make-page`"
   },
   {
     "id": "open-form",
-    "rule": "open-api-<service>.json holds the questions the reply asks, each with its id, the question, its pick and why, and no others. A choice that rests on a question names one of them. When the reply asks nothing, the file isn't there",
-    "fix": "Write each question the reply asks into open-api-<service>.json with its pick and why, or delete the file when nothing is asked. A choice rests only on a question the reply asks"
+    "rule": "open-api-<service>.json contains exactly the questions the reply asks, each with its id, the question, its pick and the reason for the pick. A choice based on a question refers to one of those. When the reply doesn't ask anything, the file doesn't exist",
+    "fix": "Write each question the reply asks into open-api-<service>.json with its pick and the reason, or delete the file when nothing is asked. Only base a choice on a question the reply asks"
   }
 ]

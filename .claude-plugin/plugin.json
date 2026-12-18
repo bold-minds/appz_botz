@@ -1,7 +1,7 @@
 {
   "name": "appz",
   "version": "1.0.0",
-  "description": "Take an app from the owner's words to merged code: its screens, requirements, technical design, plan, stories, tasks and code, each checked by script. Needs skillz 2.",
+  "description": "Take an app from the owner's words all the way to merged code: the screens, requirements, technical design, plan, stories, tasks and code, with a script checking each one. Needs skillz 2.",
   "author": {
     "name": "Bold Minds"
   },

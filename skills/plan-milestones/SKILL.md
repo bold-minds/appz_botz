@@ -1,6 +1,6 @@
 ---
 name: plan-milestones
-description: Cut an app into milestones in order, each leaving an app that installs, starts and does more than before, from its requirements and technical design. Use when an app's technical design is ready and it has no plan, or when a comment or a changed design bears on the plan.
+description: Split an app into milestones in order, based on its requirements and technical design. After each milestone the app installs, starts and does more than it did before. Use when an app's technical design is ready and there's no plan yet, or when a comment or a design change affects the plan.
 arguments: [words, wants, requirements, system, notes, needs, out]
 model: sonnet
 effort: high
@@ -18,100 +18,100 @@ hooks:
 
 | Input | What it must hold |
 | --- | --- |
-| `words` | `words.json` |
-| `wants` | `wants.json`. The `sorted.json` beside it shows every word of the owner's is sorted, except comments and answers on the plan itself, and nothing is waiting on an answer |
-| `requirements` | `requirements.json`, with no `open-requirements.json` beside it |
-| `system` | The technical design's folder. It holds `system.json`, its drawings, and an `api-<service>.json` for each service a numbered HTTP arrow ends at. It has no `open-*.json`. The owner approved it as it is now |
-| `notes` | The owner's comments and answers on the plan, from `words notes <words.json> --step plan-milestones`. None the first time |
-| `needs` | `Missing: milestones:` lines a later step gave, in a file. Usually none |
-| `out` | `plan/`. Whatever is there is the last version |
+| `words` | `words.json`, the list of everything the owner has said |
+| `wants` | `wants.json`. The `sorted.json` next to it must show that all of the owner's words have been sorted, apart from comments and answers about the plan itself, and that nothing is still waiting for an answer |
+| `requirements` | `requirements.json`, with no `open-requirements.json` next to it |
+| `system` | The technical design's folder. It contains `system.json`, the drawings, and an `api-<service>.json` for each service that a numbered HTTP arrow points to. It has no `open-*.json` files, and the owner has approved the design as it is now |
+| `notes` | The owner's comments and answers about the plan, from `words notes <words.json> --step plan-milestones`. There are none on the first run |
+| `needs` | A file of `Missing: milestones:` lines that a later step sent back. Usually there are none |
+| `out` | `plan/`. Anything already in it is the previous version |
 
-Typed: `/appz:plan-milestones words=words.json wants=wants.json requirements=requirements/requirements.json system=system notes= needs= out=plan`
+Example call: `/appz:plan-milestones words=words.json wants=wants.json requirements=requirements/requirements.json system=system notes= needs= out=plan`
 
 ## Out
 
-The skill replies in one of these ways, and with nothing else:
+The reply takes one of these forms and contains nothing else:
 
-- `Wrote: <out>/milestones.json`, then `Page: <out>/milestones.html`. Then a `Took: <what it chose>. Why: <why>` line for each default it took, and for each thing it moved because the design changed.
-- `Nothing to change: <out>/milestones.json`, then the `Page:` line, when nothing has to change. The page is still made again, and the plan is checked as always.
-- `Missing: <input>: <what it must hold>`, one line each. Nothing is written.
-- `Q<n>: <question> Pick: <pick>`, one line each. They come alone, or under the `Page:` line.
+- `Wrote: <out>/milestones.json`, followed by `Page: <out>/milestones.html`. After those, a `Took: <what it chose>. Why: <why>` line for each default the skill took and for each thing it moved because the design changed.
+- `Nothing to change: <out>/milestones.json` followed by the `Page:` line, when the plan doesn't need to change. The page is still rebuilt, and the plan is still checked as usual.
+- `Missing: <input>: <what it must hold>`, one line per problem. No files are written.
+- `Q<n>: <question> Pick: <pick>`, one line per question. The questions can be the whole reply, or come after the `Page:` line.
 
-The same questions go in `<out>/open-milestones.json`, each with why it was picked. The file fits `${CLAUDE_SKILL_DIR}/open-milestones.schema.json`. It holds the reply's questions and no others. Delete it once all are answered. When nothing is asked, it isn't there.
+The same questions also go in `<out>/open-milestones.json`, each with the reason for its pick. The file must match `${CLAUDE_SKILL_DIR}/open-milestones.schema.json` and contain exactly the questions in the reply. Delete it once every question is answered. When the skill asks nothing, the file shouldn't exist.
 
-`<out>/milestones.json` fits `${CLAUDE_SKILL_DIR}/milestones.schema.json`. It holds the app's name, its milestones in order, and what waits. Each milestone has an id, a name, what people can do after it, why it comes where it does, its requirements by id, its flows, and what it adds.
+`<out>/milestones.json` must match `${CLAUDE_SKILL_DIR}/milestones.schema.json`. It contains the app's name, the milestones in order, and everything that is waiting, meaning it isn't in any milestone yet. Each milestone has an id, a name, what people can do once it's done, why it comes at that point, the ids of its requirements, its flows, and what it adds.
 
-- `id`: `M1`, `M2` and so on, in order. `M0`, the start, comes first when there is one.
-- There is an `M0` when `system.json`'s `start` holds something, and only then. It adds the services `start` names, and nothing else: no requirement, no flow, no arrow.
-- `flows`: what people do from start to end in this milestone. At least one. Each flow has its own name.
-- `adds`: the boxes and parts first built here, named as `system.json` names them.
-- `arrows`: the arrows first built here, by id. A number for one between boxes, a letter for one inside a service.
-- A milestone may add nothing new, when what is already there is enough.
-- `waiting`: what is in no milestone, each with why.
-- A requirement waits only when the owner put it off in a comment on the plan.
-- A part or an arrow waits only when no milestone needs it.
-- Every requirement is in one milestone, or waits. None is in two. Every id named is a real requirement.
-- Every box, part and arrow of the technical design is added by one milestone, or waits. None is added twice. Nothing is named that the design doesn't have.
-- Nothing is used before the milestone that builds it. A part needs its service. A connection needs both things it connects, and the part that sends or receives it. A requirement needs the part that decides it.
-- The plan never uses a term `wants.json` rules out, not even to say it is left out.
-- A milestone is merged when the `m<N>/pull.json` beside `<out>` says `merged`.
-- A merged milestone stays as it was. The checks don't fail on it, even when a requirement or part in it is gone.
-- A new requirement goes in a milestone that isn't merged, or in a new one at the end.
-- `<out>/milestones.html` is made after the last change to the files it shows.
+- `id` is `M1`, `M2` and so on, in order. When there's a starting milestone, `M0`, it comes first.
+- There's an `M0` only when the `start` field in `system.json` isn't empty. `M0` adds the services listed in `start` and nothing else: no requirements, flows or arrows.
+- `flows` lists what people do from start to finish in this milestone. There's at least one, and no two flows share a name.
+- `adds` lists the boxes and parts first built in this milestone, using the names `system.json` gives them.
+- `arrows` lists the ids of the arrows first built in this milestone: a number for an arrow between boxes, a letter for an arrow inside a service.
+- A milestone can add nothing new when what's already built is enough.
+- `waiting` lists everything that isn't in any milestone, each with the reason.
+- A requirement only waits if the owner put it off in a comment on the plan.
+- A part or an arrow only waits if no milestone needs it.
+- Every requirement is either in exactly one milestone or waiting, and every requirement id in the plan is a real requirement.
+- Every box, part and arrow in the technical design is either added by exactly one milestone or waiting. The plan doesn't mention anything the design doesn't have.
+- Nothing is used before the milestone that builds it. A part needs its service, a connection needs both things it connects and the part that sends or receives it, and a requirement needs the part that decides it.
+- The plan never uses a term that `wants.json` rules out, not even to say that thing is left out.
+- A milestone counts as merged when `m<N>/pull.json`, next to `<out>`, says `merged`.
+- A merged milestone stays as it is. The checks don't fail on it, even if a requirement or part in it no longer exists.
+- A new requirement goes into a milestone that hasn't been merged, or into a new milestone at the end.
+- `<out>/milestones.html` is built after the last change to any file it shows.
 
 ## Think
 
-- Which parts of the technical design does this milestone need? Which arrows carry what people do in it?
-- Is this answer, note or comment a choice, or a question back?
+- Which parts of the technical design does this milestone need? Which arrows do the things people do in it travel along?
+- Is this answer, note or comment making a choice, or asking a question back?
 
 ## Act
 
-1. Check each input against `## In`. First run `words approved <words> --step design-system <system>`. If an input is missing or not ready, or the design isn't approved as it is now, write nothing. Reply a `Missing:` line for every problem. This holds when revising too.
-2. When something is missing or changes, reply as this table says. Reply every line that applies.
+1. Check each input against `## In`, running `words approved <words> --step design-system <system>` first. If an input is missing or not ready, or the owner hasn't approved the design as it is now, don't write anything. Reply with a `Missing:` line for every problem. This applies when revising too.
+2. When something is missing or has changed, do what the table below says, and reply with every line that applies.
 
-   | What happens | What the skill replies |
+   | What happens | What the skill does |
    | --- | --- |
-   | An API isn't written yet | `Missing: system: the API of chores-program, from /appz:design-api` |
-   | The owner hasn't approved the technical design as it is now | `Missing: system: the owner's approval of the technical design`. When it changed since, add `as it is now; changed since W10: system/system.json` |
-   | A question is still open in the design, an API or the requirements | `Missing: system: an answer to Q1, in open-system.json` |
-   | No part decides a requirement | `Missing: system: a home for A5` |
-   | A comment on the order | Change the order as they say, when the parts allow it. When they don't: `Q1: Texts need chores to be late with. Put both in milestone 1? Pick: Yes` |
-   | A comment could mean two things | `Q1: "split this" on M1: by screen, or the adding apart from the list? Pick: The adding apart` |
-   | The design changed after the plan was approved | Make the plan fit, with a `Took: <what moved, and where to>. Why: <why>` line for each thing moved. If `milestones.json` changed, the old approval is gone: the owner sees the page and approves again. If it didn't change, the approval stands |
-   | A comment that changes what the app does | `Missing: requirements: <what they asked for>, W21`. The plan stays as it was |
-   | A later step can't build a milestone as it is cut | That step's lines come in as `needs`. Cut again what they ask for, and what that forces. If `milestones.json` changed, the owner approves it again |
-   | `needs` says a requirement is gone: `Missing: milestones: the plan without A3, which is gone` | Take it out of its milestone, unless that milestone is merged |
+   | An API hasn't been written yet | `Missing: system: the API of chores-program, from /appz:design-api` |
+   | The owner hasn't approved the technical design as it is now | `Missing: system: the owner's approval of the technical design`. If the design changed after they approved it, add `as it is now; changed since W10: system/system.json` |
+   | The design, an API or the requirements still has an open question | `Missing: system: an answer to Q1, in open-system.json` |
+   | No part of the design decides a requirement | `Missing: system: a home for A5` |
+   | A comment about the order | Change the order as asked, if the parts allow it. If they don't, ask: `Q1: Texts need chores to be late with. Put both in milestone 1? Pick: Yes` |
+   | A comment could mean two different things | `Q1: "split this" on M1: by screen, or the adding apart from the list? Pick: The adding apart` |
+   | The design changed after the plan was approved | Update the plan to fit, with a `Took: <what moved, and where to>. Why: <why>` line for each thing that moved. If `milestones.json` changed, the old approval no longer counts, so the owner looks at the page and approves it again. If it didn't change, the approval still stands |
+   | A comment that changes what the app does | `Missing: requirements: <what they asked for>, W21`. The plan stays as it is |
+   | A later step can't build a milestone the way it's split | That step's lines arrive as `needs`. Re-split what they ask for, plus anything that change forces. If `milestones.json` changed, the owner has to approve it again |
+   | `needs` says a requirement no longer exists: `Missing: milestones: the plan without A3, which is gone` | Remove it from its milestone, unless that milestone is already merged |
    | A `needs` line the plan already meets | `Nothing to change: <out>/milestones.json`, `Page: <out>/milestones.html` and `Took: <the milestone that meets it>. Why: <how it meets it>` |
-   | The run was cut off partway | When typed again, read the answers to `open-milestones.json` from `words.json`, and go on |
+   | The run was interrupted partway | When the skill is called again, read the answers to the questions in `open-milestones.json` from `words.json`, and carry on |
 
-3. Cut the requirements into milestones.
-4. After each milestone, the app installs, starts and can be used, with only the milestones up to it. People can do something they couldn't before.
-5. Put first what everything else is built on or reached through.
-6. Build a part in a milestone that uses it by its end. Never build one that nothing reaches yet.
-7. What a requirement's own sentence needs comes in the same milestone or earlier. "A chore, with who does it" needs people.
-8. A requirement that covers the whole app, like working on a phone, goes in the earliest milestone it can be true in. Later milestones keep it true.
-9. Add nothing out of habit. No fixed checklist, and nothing this app doesn't have.
-10. Name each milestone, and say what people can do after it, in everyday words.
-11. Never ask the order or where to cut. Pick them, and say why in each milestone. Never ask what the technical design settled.
-12. Ask only what the plan can't be written without, and nothing else settles.
-13. The owner talks the plan through in the session until they approve it. A change here touches much else, so each is talked through first. What they agree to comes back in `notes` as an `answer`. Its `about` says everything it changes.
-14. Before asking anything, settle each question with `/skillz:settle-question`. Start them all at once. Give each one a line for each of these:
-    - `question=`: what must be chosen, and what the work can't do until it is.
-    - `work=`: the paths of `wants`, `requirements` and `system`, and of `<out>/milestones.json` when it is there.
+3. Split the requirements into milestones.
+4. After each milestone, with only that milestone and the ones before it built, the app installs, starts and can be used, and people can do something they couldn't do before.
+5. Put first whatever everything else is built on or reached through.
+6. Build each part in a milestone that uses it by the time that milestone ends. Don't build a part that nothing can reach yet.
+7. Anything a requirement's own wording depends on comes in the same milestone or earlier. For example, "A chore, with who does it" needs people.
+8. A requirement that covers the whole app, like working on a phone, goes in the earliest milestone where it can be true, and later milestones keep it true.
+9. Don't add anything out of habit. Don't follow a fixed checklist, and don't add anything this app doesn't have.
+10. Give each milestone a name, and say what people can do once it's done, in everyday words.
+11. Don't ask the owner about the order or where to split. Choose them yourself and explain why in each milestone. Don't ask about anything the technical design already settled.
+12. Only ask questions the plan can't be written without and that nothing else answers.
+13. The owner talks the plan through in the session until they approve it. A change to the plan affects a lot of other things, so each change is talked through first. Whatever they agree to comes back in `notes` as an `answer`, and its `about` field lists everything it changes.
+14. Before asking anything, try to settle each question with `/skillz:settle-question`, starting them all at once. Give each one these lines:
+    - `question=`: what has to be chosen, and what the work can't do until it is.
+    - `work=`: the paths to `wants`, `requirements` and `system`, plus `<out>/milestones.json` if it exists.
     - `words=`.
 
-    What it returns:
-    - `settled`: write the answer into the plan where its question blocked.
-    - `default`: use it, and reply `Took: <the answer>. Why: <the why>`.
-    - `question`: ask it, with the pick it gives.
-    - `returned`: add what its `Lacks:` line names, and run it once more. If it gives a `New question:` the plan depends on, settle that once too. Don't settle the new questions that one gives.
-    - If it can't run, or hands the question back twice, ask the question with your own pick.
-15. When revising, change only what a comment or a changed design touches. Every other milestone keeps its number, name, requirements and flows, because later steps point to them.
-16. Write `<out>/milestones.json`. While something is asked, write `<out>/open-milestones.json` too.
-17. Make the page, and name it in the line `Page: <out>/milestones.html`. Give the drawings Level 1 first, then one per service in `system.json`'s order:
+    Then act on what it returns:
+    - `settled`: write the answer into the plan at the point the question was holding up.
+    - `default`: use the answer, and reply `Took: <the answer>. Why: <the why>`.
+    - `question`: ask the question, with the pick it suggests.
+    - `returned`: add whatever its `Lacks:` line asks for, and run it one more time. If it comes back with a `New question:` the plan depends on, settle that one once too. Don't settle any new questions that one raises.
+    - If it can't run, or hands the question back twice, ask the question yourself with your own pick.
+15. When revising, change only what a comment or a design change affects. Every other milestone keeps its number, name, requirements and flows, because later steps refer to them.
+16. Write `<out>/milestones.json`. If there are open questions, write `<out>/open-milestones.json` as well.
+17. Build the page and put its path in the `Page: <out>/milestones.html` line. Pass the drawings with Level 1 first, then one per service in the order `system.json` lists them:
 
     ```
     make-page ${CLAUDE_SKILL_DIR}/page.html <out>/milestones.json <out>/milestones.html requirements=<requirements> system=<system>/system.json drawings[]=<system>/level-1.svg drawings[]=<system>/level-2-<service>.svg
     ```
 
-18. Write the reply to a new file from `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_milestones.py <the file> <input>=<value> ...` as it is, never through `python`: its first line starts it. Quote each value so the shell keeps it as written, with its apostrophes, backticks and `$`. Fix what it prints until it prints `FAILS: 0`. Then reply with what the file holds, word for word, with no code fence and nothing else.
+18. Write the reply to a new file made with `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_milestones.py <the file> <input>=<value> ...` directly, not through `python`, because its first line tells the shell how to run it. Quote each value so the shell passes it through unchanged, including apostrophes, backticks and `$`. Fix whatever it reports until it prints `FAILS: 0`. Then reply with the file's contents, word for word, with no code fence and nothing else.

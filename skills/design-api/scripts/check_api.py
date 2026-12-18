@@ -4,7 +4,7 @@
 # requires-python = "==3.14.*"
 # dependencies = ["jsonschema==4.26.0", "openapi-spec-validator==0.9.0", "skill-check @ git+https://github.com/bold-minds/skillz_botz@0c926ec54ec7a42676c9a7aed18299c0e35198a2#subdirectory=skill_check"]
 # ///
-"""Check the reply of design-api and the files it writes, as the skill's `## Out` says it."""
+"""Check design-api's reply and the files it writes against the skill's `## Out` section."""
 
 import importlib.util
 import json
@@ -26,7 +26,7 @@ type Operation = tuple[str, str, dict[str, Any]]  # the path, the method in lowe
 
 HERE = Path(__file__).resolve().parents[1]
 SHARED = importlib.util.spec_from_file_location("checks", HERE.parents[1] / "tools" / "checks.py")
-checks = importlib.util.module_from_spec(SHARED)  # what the plugin's checks share, loaded by its path in the plugin
+checks = importlib.util.module_from_spec(SHARED)  # the plugin's shared check helpers, loaded by path
 SHARED.loader.exec_module(checks)
 API, OPEN = HERE / "api.schema.json", HERE / "open-api.schema.json"
 STEP = "design-system"  # the step whose comments and answers are about the technical design and its APIs
@@ -38,13 +38,13 @@ METHODS = ("get", "put", "post", "delete", "patch")
 SUCCESS = {"get": "200", "put": "200", "patch": "200", "post": "201", "delete": "204"}
 ONE_THING = ("put", "patch", "delete")
 WORDS = json.loads((HERE / "scripts" / "path_words.json").read_text(encoding="utf-8"))
-ACTIONS = frozenset(WORDS["actions"])  # a word for what is done, never the last word of a path's segment
-PLURALS = frozenset(WORDS["plurals"])  # a plural that doesn't end in s
-NO_S = ("ss", "us", "is")  # a word that ends in s and is no plural
+ACTIONS = frozenset(WORDS["actions"])  # action words, which a path segment must never end with
+PLURALS = frozenset(WORDS["plurals"])  # plurals that don't end in s
+NO_S = ("ss", "us", "is")  # endings of words that end in s but aren't plural
 
 
 def load(path: Path) -> tuple[Any, list[str]]:
-    """Read a JSON file, and the keys an object of it holds twice; none when it can't be read."""
+    """Read a JSON file and list any key that appears twice in one object; None when the file can't be read."""
     twice: list[str] = []
 
     def pairs(items: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -60,7 +60,7 @@ def load(path: Path) -> tuple[Any, list[str]]:
 
 
 def resolve(doc: dict[str, Any], node: Any) -> dict[str, Any]:  # ruff: ignore[any-type]: a node of the document
-    """Follow the local `$ref`s of a node to what they name; an empty object when one leads nowhere."""
+    """Follow a node's local `$ref`s to their target; return an empty object when one leads nowhere."""
     for _ in range(10):
         if not (isinstance(node, dict) and "$ref" in node):
             break
@@ -72,10 +72,10 @@ def resolve(doc: dict[str, Any], node: Any) -> dict[str, Any]:  # ruff: ignore[a
 
 
 def subschemas(schema: Any) -> Iterator[dict[str, Any]]:  # ruff: ignore[any-type]: a node of the document
-    """Give a schema and every schema inside it, without following a `$ref`.
+    """Yield a schema and every schema nested inside it, without following any `$ref`.
 
     Yields:
-        Each schema, the one given first.
+        Each schema, starting with the one given.
 
     """
     if not isinstance(schema, dict):
@@ -91,27 +91,27 @@ def subschemas(schema: Any) -> Iterator[dict[str, Any]]:  # ruff: ignore[any-typ
 
 
 def operations(doc: dict[str, Any]) -> list[Operation]:
-    """List every operation of the document, with its path and method."""
+    """List every operation in the document, with its path and method."""
     return [(path, method, item[method]) for path, item in doc["paths"].items() for method in METHODS if method in item]
 
 
 def parameters(doc: dict[str, Any], path: str, op: dict[str, Any]) -> list[dict[str, Any]]:
-    """List the parameters of an operation, those of its path included."""
+    """List an operation's parameters, including the ones declared on its path."""
     return [resolve(doc, each) for each in [*doc["paths"][path].get("parameters", []), *op.get("parameters", [])]]
 
 
 def responses(doc: dict[str, Any], op: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Give an operation's responses by status, each a `$ref` to `#/components/responses/...` followed."""
+    """Return an operation's responses by status, following any `$ref` to `#/components/responses/...`."""
     return {status: resolve(doc, each) for status, each in op.get("responses", {}).items()}
 
 
 def request_body(doc: dict[str, Any], op: dict[str, Any]) -> dict[str, Any]:
-    """Give an operation's request body, a `$ref` to `#/components/requestBodies/...` followed; empty with none."""
+    """Return an operation's request body, following a `$ref` to `#/components/requestBodies/...`; empty if none."""
     return resolve(doc, op.get("requestBody"))
 
 
 def bodies(doc: dict[str, Any], op: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
-    """List each body an operation takes or answers with: where it is, and its media type object."""
+    """List each body an operation receives or responds with: where it is, and its media type object."""
     found = [("request", media) for media in request_body(doc, op).get("content", {}).values()]
     for status, response in responses(doc, op).items():
         found += [(status, media) for media in response.get("content", {}).values()]
@@ -119,18 +119,18 @@ def bodies(doc: dict[str, Any], op: dict[str, Any]) -> list[tuple[str, dict[str,
 
 
 def named_examples(doc: dict[str, Any], media: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Give a media type object's named examples, each a `$ref` to `#/components/examples/...` followed."""
+    """Return a media type object's named examples, following any `$ref` to `#/components/examples/...`."""
     return {name: resolve(doc, each) for name, each in media.get("examples", {}).items()}
 
 
 def examples_of(doc: dict[str, Any], media: dict[str, Any]) -> list[tuple[str, Any]]:
-    """List the examples of a media type object: the name of each, and its value."""
+    """List a media type object's examples, each with its name and value."""
     found: list[tuple[str, Any]] = [("example", media["example"])] if "example" in media else []
     return found + [(name, each.get("value")) for name, each in named_examples(doc, media).items()]
 
 
 def all_schemas(doc: dict[str, Any]) -> list[dict[str, Any]]:
-    """List every schema the document declares, in the components, the parameters and the bodies."""
+    """List every schema the document declares, in its components, parameters and bodies."""
     roots = list(doc.get("components", {}).get("schemas", {}).values())
     for path, _, op in operations(doc):
         roots += [each.get("schema") for each in parameters(doc, path, op)]
@@ -139,17 +139,17 @@ def all_schemas(doc: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def success_of(op: dict[str, Any]) -> list[str]:
-    """List the statuses an operation answers with when it works."""
+    """List the statuses an operation returns when it succeeds."""
     return [status for status in op.get("responses", {}) if status.startswith("2")]
 
 
 def failures_of(doc: dict[str, Any], op: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
-    """List each answer of an operation that isn't a success: its status and its response."""
+    """List each of an operation's responses that isn't a success, with its status."""
     return [(status, each) for status, each in responses(doc, op).items() if not status.startswith("2")]
 
 
 def reply_form(output: list[str], asks: list[str]) -> Broken:
-    """Find what is wrong with which of the three replies this is."""
+    """Check that the reply takes one of the three allowed forms."""
     missing = [line for line in asks if line.startswith("Missing:")]
     if not output:
         right = bool(asks) and len(missing) in {0, len(asks)}
@@ -162,15 +162,15 @@ def reply_form(output: list[str], asks: list[str]) -> Broken:
 
 
 def service_of(output: list[str], inputs: dict[str, str]) -> str | None:
-    """Give the service, as the reply's API file names it, or else as `service` does."""
+    """Return the service from the name of the reply's API file, or else from the `service` input."""
     path = checks.written_by(output)
     named = FILE.fullmatch(path.name) if path else None
     return named[1] if named else inputs.get("service")
 
 
 def wrote_lines(output: list[str], inputs: dict[str, str]) -> Broken:
-    """Find an API file that isn't `api-<service>.json` in `out`, and a page that isn't `system.html` beside it."""
-    api, page = Path(LINE.fullmatch(output[0])[2]), LINE.fullmatch(output[-1])  # reply_form holds both to LINE
+    """Find an API file other than `api-<service>.json` in `out`, and a page other than `system.html` next to it."""
+    api, page = Path(LINE.fullmatch(output[0])[2]), LINE.fullmatch(output[-1])  # reply_form checked both
     found: Broken = []
     if not FILE.fullmatch(api.name) or ("service" in inputs and api.name != f"api-{inputs['service']}.json"):
         found.append(("wrote-lines", output[0]))
@@ -182,7 +182,7 @@ def wrote_lines(output: list[str], inputs: dict[str, str]) -> Broken:
 
 
 def numbered_into(system: dict[str, Any], service: str) -> tuple[str, set[str]] | None:
-    """Give the name of the service's box and the parts a numbered HTTP arrow comes into; none with no such arrow."""
+    """Return the service's box name and the parts numbered HTTP arrows point to; None if there is no such arrow."""
     boxes = [
         box
         for box in system.get("boxes", [])
@@ -196,22 +196,22 @@ def numbered_into(system: dict[str, Any], service: str) -> tuple[str, set[str]] 
 
 
 class Given(checks.Given):
-    """The inputs the check was given, read: and the service, which a numbered HTTP arrow ends at."""
+    """The inputs given to the check, read in, plus the service, which a numbered HTTP arrow must point to."""
 
     def unready(self) -> list[str]:
-        """Name each input given that can't be used as `## In` says."""
+        """List each given input that can't be used the way `## In` describes."""
         found = super().unready()
         return [*found, "service"] if "service" in self.inputs and not self.called(self.inputs["service"]) else found
 
     def called(self, service: str) -> bool:
-        """Tell whether the service is named as a folder is and, with `system`, a numbered HTTP arrow ends at it."""
+        """Tell whether the service is a folder name and, when `system` is given, a numbered HTTP arrow points to it."""
         if not SERVICE.fullmatch(service):
             return False
         return self.system is None or numbered_into(self.system, service) is not None
 
 
 def api_problems(doc: Any, twice: list[str]) -> list[str]:  # ruff: ignore[any-type]: whatever JSON the file holds
-    """Name what is wrong with the document that the validator, the schema or a repeated key finds."""
+    """List the problems that the validator, the schema or a repeated key reveals in the document."""
     if not isinstance(doc, dict):
         return ["not an object"]
     found = [f"key twice: {key}" for key in twice]
@@ -227,12 +227,12 @@ def api_problems(doc: Any, twice: list[str]) -> list[str]:  # ruff: ignore[any-t
 
 
 def api_form(doc: Any, twice: list[str], path: Path) -> Broken:  # ruff: ignore[any-type]: whatever JSON the file holds
-    """Find what is wrong with the document's form; the validator finds an operationId used twice."""
+    """Find problems with the document's form; the validator catches an operationId used twice."""
     return [("api-form", f"{path.name}: {each}") for each in api_problems(doc, twice)]
 
 
 def service_parts(doc: dict[str, Any], service: str, system: dict[str, Any] | None) -> Broken:
-    """Find a title that isn't the service, an `x-part` no HTTP arrow comes into, or a part with no operation."""
+    """Find a title that isn't the service's name, an `x-part` no HTTP arrow points to, or a part with no operation."""
     title = doc["info"]["title"]
     found: Broken = []
     into = numbered_into(system, service) if system is not None else None
@@ -262,7 +262,7 @@ def failure_ids(doc: dict[str, Any]) -> list[str]:
 
 
 def ids_there(doc: dict[str, Any], given: Given) -> Broken:
-    """Find a requirement the requirements lack, and an `x-failure` that the system's failures lack."""
+    """Find requirement ids missing from the requirements, and `x-failure` ids missing from the system's failures."""
     found: Broken = []
     if given.requirements is not None:
         known = {each["id"] for each in given.requirements["requirements"]}
@@ -276,7 +276,7 @@ def ids_there(doc: dict[str, Any], given: Given) -> Broken:
 
 
 def rests_good(doc: dict[str, Any], given: Given) -> Broken:
-    """Find a pair of a word and a quote that isn't exact, no want or comment about the design backs, or is replaced."""
+    """Find a quote that isn't exact, isn't a want or from a comment on the design, or has been replaced."""
     if given.words is None or given.wants is None:
         return []
     said = {each["id"]: each["words"] for each in given.words}
@@ -293,17 +293,17 @@ def rests_good(doc: dict[str, Any], given: Given) -> Broken:
 
 
 def last_word(segment: str) -> str:
-    """Give the last word of a path segment, in lower case."""
+    """Return the last word of a path segment, in lower case."""
     return re.split(r"[-_]", segment.lower())[-1]
 
 
 def plural(word: str) -> bool:
-    """Tell whether a word is plural: an irregular one, or over two letters and ends in s but not ss, us or is."""
+    """Tell whether a word is plural: an irregular plural, or over two letters and ending in s but not ss, us or is."""
     return word in PLURALS or (len(word) > 2 and word.endswith("s") and not word.endswith(NO_S))  # ruff: ignore[magic-value-comparison]
 
 
 def is_id(segment: str) -> bool:
-    """Tell whether a path segment is a `{<name>}`."""
+    """Tell whether a path segment is a parameter such as `{<name>}`."""
     return segment.startswith("{") and segment.endswith("}")
 
 
@@ -313,7 +313,7 @@ def segments(path: str) -> list[str]:
 
 
 def collections(ops: list[Operation]) -> set[str]:
-    """Give the paths that are collections: another route continues them with an id, or a POST makes in them."""
+    """Return the paths that are collections: ones another path extends with an id, and ones a POST creates in."""
     found = set()
     for path, _, _ in ops:
         parts = segments(path)
@@ -323,7 +323,7 @@ def collections(ops: list[Operation]) -> set[str]:
 
 
 def path_names(doc: dict[str, Any]) -> Broken:
-    """Find a path segment named for what is done, and the last segment of a collection that isn't plural."""
+    """Find path segments named for an action, and collections whose last segment isn't plural."""
     ops = operations(doc)
     found: Broken = []
     for path in sorted({path for path, _, _ in ops}):
@@ -339,19 +339,19 @@ def path_names(doc: dict[str, Any]) -> Broken:
 
 
 def body_schema(doc: dict[str, Any], op: dict[str, Any]) -> dict[str, Any]:
-    """Give the schema of an operation's request body, an empty object when it has none."""
+    """Return the schema of an operation's request body, or an empty object when it has none."""
     media = next(iter(request_body(doc, op).get("content", {}).values()), {})
     return resolve(doc, media.get("schema"))
 
 
 def method_of_one(path: str, method: str, collection: set[str]) -> bool:
-    """Tell whether a method that acts on one thing is on one: the path ends in an id or isn't a collection."""
+    """Tell whether a method meant for a single thing is used on one: the path ends in an id or isn't a collection."""
     parts = segments(path)
     return bool(parts) and (is_id(parts[-1]) or path not in collection) if method in ONE_THING else True
 
 
 def methods_fit(doc: dict[str, Any]) -> Broken:
-    """Find a body on a GET, a POST on one thing, a PUT, PATCH or DELETE on a collection, or a field the wrong way."""
+    """Find a GET with a body, a POST on one thing, a PUT, PATCH or DELETE on a collection, or a wrong `required`."""
     ops = operations(doc)
     collection = collections(ops)
     found: Broken = []
@@ -372,7 +372,7 @@ def methods_fit(doc: dict[str, Any]) -> Broken:
 
 
 def failure_status(doc: dict[str, Any], path: str, method: str, op: dict[str, Any], status: str) -> bool:
-    """Tell whether a failure's status is a number of 400 or more, and 404, 409 and 422 are only where they apply."""
+    """Tell whether a failure's status is a number of 400 or above, with 404, 409 and 422 only where they apply."""
     if not (status.isdigit() and len(status) == 3 and int(status) >= 400):  # ruff: ignore[magic-value-comparison]
         return False
     sent = bool(op.get("requestBody")) or any(each.get("in") == "query" for each in parameters(doc, path, op))
@@ -384,7 +384,7 @@ def failure_status(doc: dict[str, Any], path: str, method: str, op: dict[str, An
 
 
 def statuses_fit(doc: dict[str, Any]) -> Broken:
-    """Find a status the method doesn't take, a 204 with a body, or a failure's status out of place."""
+    """Find a success status that doesn't fit the method, a 204 with a body, or a failure status in the wrong place."""
     found: Broken = []
     for path, method, op in operations(doc):
         label = f"{method.upper()} {path}"
@@ -401,14 +401,14 @@ def statuses_fit(doc: dict[str, Any]) -> Broken:
 
 
 def code_of(each: dict[str, Any]) -> object:
-    """Give the `code` of a failure's example, none when its value isn't in the Error shape."""
+    """Return the `code` of a failure's example, or None when its value doesn't follow the Error schema."""
     value = each.get("value")
     error = value.get("error") if isinstance(value, dict) else None
     return error.get("code") if isinstance(error, dict) else None
 
 
 def error_example(label: str, status: str, name: str, each: dict[str, Any]) -> Broken:
-    """Find what is wrong with one example of a failure: its code and key, its summary, and its `x-failure`."""
+    """Check one example of a failure: that its code matches its key, that it has a summary, and its `x-failure`."""
     found: Broken = []
     if code_of(each) != name:
         found.append(("error-shape", f"{label} {status}: {name}"))
@@ -420,7 +420,7 @@ def error_example(label: str, status: str, name: str, each: dict[str, Any]) -> B
 
 
 def error_shape(doc: dict[str, Any]) -> Broken:
-    """Find a failure that doesn't answer in the Error shape, an example off its key, and a code with two statuses."""
+    """Find a failure not using the Error schema, an example whose code isn't its key, or a code with two statuses."""
     found: Broken = []
     statuses: dict[str, set[str]] = {}
     for path, method, op in operations(doc):
@@ -439,7 +439,7 @@ def error_shape(doc: dict[str, Any]) -> Broken:
 
 
 def fits_schema(doc: dict[str, Any], schema: dict[str, Any], value: Any) -> bool:  # ruff: ignore[any-type]: an example
-    """Tell whether an example fits its schema, with the document's components for the `$ref`s."""
+    """Tell whether an example matches its schema, using the document's components to resolve `$ref`s."""
     try:
         return jsonschema.Draft202012Validator({**schema, "components": doc.get("components", {})}).is_valid(value)
     except Exception:  # ruff: ignore[catch-exception-or-base-exception]: a schema that can't be used is one no example fits
@@ -447,7 +447,7 @@ def fits_schema(doc: dict[str, Any], schema: dict[str, Any], value: Any) -> bool
 
 
 def examples_fit(doc: dict[str, Any]) -> Broken:
-    """Find a body with no example, an example off its schema, and an object that allows a field it doesn't list."""
+    """Find a body with no example, an example that doesn't match its schema, or an object allowing unlisted fields."""
     found: Broken = [
         ("examples-fit", f"schema: {each.get('type')}")
         for each in all_schemas(doc)
@@ -481,14 +481,14 @@ def snake_case(doc: dict[str, Any]) -> Broken:
 
 
 def ruled_out(doc: dict[str, Any], wants: dict[str, Any]) -> Broken:
-    """Find a term that wants.json rules out in the document's text."""
+    """Find any term in the document's text that wants.json rules out."""
     terms = [term for each in wants["ruled_out"] for term in each["terms"]]
     texts = list(checks.strings(doc))
     return [("no-ruled-out", term) for term in terms if any(checks.holds(text, term) for text in texts)]
 
 
 def page_fresh(out: Path, inputs: dict[str, str]) -> Broken:
-    """Find a file the page is made from that is newer than it."""
+    """Find any file the page is built from that is newer than the page."""
     page = out / "system.html"
     if not page.is_file():
         return []
@@ -499,7 +499,7 @@ def page_fresh(out: Path, inputs: dict[str, str]) -> Broken:
 
 
 def against_doc(doc: dict[str, Any], service: str, given: Given) -> Broken:
-    """Find what is wrong with a document that is sound, as far as the inputs given let it be seen."""
+    """Find problems in a well-formed document, as far as the given inputs make it possible to tell."""
     found = path_names(doc) + methods_fit(doc) + statuses_fit(doc) + error_shape(doc) + examples_fit(doc)
     found += (
         snake_case(doc) + service_parts(doc, service, given.system) + ids_there(doc, given) + rests_good(doc, given)
@@ -508,7 +508,7 @@ def against_doc(doc: dict[str, Any], service: str, given: Given) -> Broken:
 
 
 def written(output: list[str], inputs: dict[str, str], given: Given) -> Broken:
-    """Find what is wrong with the files the reply names."""
+    """Find problems with the files the reply mentions."""
     api = checks.written_by(output)
     if api is None:
         return []
@@ -529,7 +529,7 @@ def written(output: list[str], inputs: dict[str, str], given: Given) -> Broken:
 
 
 def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken:
-    """Find each rule the reply breaks: its id, and where."""
+    """Find each rule the reply breaks, with the rule's id and where it breaks."""
     found = reply_form(output, asks)
     given = Given(inputs, STEP)
     found += checks.inputs_ready(asks, given)

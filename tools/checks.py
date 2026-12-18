@@ -1,8 +1,9 @@
 # Copyright 2026 Bold Minds
-"""What the skills' checks share: reading the files they are given, and the rules every skill holds the same way.
+"""Code the skills' checks share: reading the files a check is given, and the rules that work the same in every skill.
 
-A check loads this file by its path in the plugin, `tools/checks.py` beside the skills, as `checks`, so the plugin needs
-no package of its own. Every function gives none, or nothing found, for what it can't read, and never raises.
+A check loads this file by its path in the plugin (`tools/checks.py`, next to the skills) as the module `checks`, so the
+plugin doesn't need a package of its own. When a function can't read something, it returns None or an empty result
+instead of raising an error.
 """
 
 import importlib.util
@@ -20,23 +21,23 @@ if TYPE_CHECKING:
 
 type Broken = list[tuple[str, object]]
 
-KINDS = {"said", "comment", "answer"}  # the kinds of words.json's entries that are sorted
-LINE = re.compile(r"(Wrote|Nothing to change|Page): (\S.*)")  # a reply's line that names a file it wrote, or its page
+KINDS = {"said", "comment", "answer"}  # the kinds of entry in words.json that get sorted
+LINE = re.compile(r"(Wrote|Nothing to change|Page): (\S.*)")  # a reply line giving a file the skill wrote, or its page
 QUESTION = re.compile(r"Q(\d+): (.+) Pick: (\S.*)")
-HTTP = re.compile(r"\bHTTPS?\b", re.IGNORECASE)  # an arrow's `how` that names HTTP or HTTPS as a word
+HTTP = re.compile(r"\bHTTPS?\b", re.IGNORECASE)  # an arrow's `how` that mentions HTTP or HTTPS as a whole word
 
 
 @cache
 def load(path: Path) -> ModuleType:
-    """Load a module of the plugin by its path, once."""
+    """Load one of the plugin's modules from its path, and only once."""
     spec = importlib.util.spec_from_file_location(path.stem, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-def read(path: Path) -> Any:  # ruff: ignore[any-type]: whatever JSON the file holds
-    """Read a JSON file; none when it can't be read."""
+def read(path: Path) -> Any:  # ruff: ignore[any-type]: whatever JSON the file contains
+    """Read a JSON file, or return None if it can't be read."""
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except OSError, ValueError:
@@ -44,15 +45,15 @@ def read(path: Path) -> Any:  # ruff: ignore[any-type]: whatever JSON the file h
 
 
 def text_of(path: Path) -> str | None:
-    """Read a text file; none when it can't be read."""
+    """Read a text file, or return None if it can't be read."""
     try:
         return path.read_text(encoding="utf-8")
     except OSError, ValueError:
         return None
 
 
-def fits(schema: Path, held: Any) -> bool:  # ruff: ignore[any-type]: whatever JSON the file holds
-    """Tell whether JSON fits a JSON schema, given by its file."""
+def fits(schema: Path, held: Any) -> bool:  # ruff: ignore[any-type]: whatever JSON the file contains
+    """Return whether a JSON value matches the JSON schema in the given file."""
     try:
         jsonschema.validate(held, read(schema))
     except jsonschema.ValidationError:
@@ -61,15 +62,18 @@ def fits(schema: Path, held: Any) -> bool:  # ruff: ignore[any-type]: whatever J
 
 
 def slug(name: str) -> str:
-    """Name a service as its folder and its drawing do: lower case, each run of other characters one hyphen."""
+    """Turn a service's name into the form its folder and drawing use: lower case, with hyphens between words.
+
+    Each run of characters other than a-z and 0-9 becomes a single hyphen.
+    """
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
-def strings(held: Any) -> Iterator[str]:  # ruff: ignore[any-type]: whatever JSON the file holds
-    """Give every text a JSON value holds, keys left out.
+def strings(held: Any) -> Iterator[str]:  # ruff: ignore[any-type]: whatever JSON the file contains
+    """Go through every string inside a JSON value, leaving out object keys.
 
     Yields:
-        Each text, in the order the value holds them.
+        Each string, in the order it appears in the value.
 
     """
     if isinstance(held, str):
@@ -83,33 +87,33 @@ def strings(held: Any) -> Iterator[str]:  # ruff: ignore[any-type]: whatever JSO
 
 
 def over_http(arrow: object) -> bool:
-    """Tell whether an arrow carries calls over HTTP: its `how` names HTTP or HTTPS as a word."""
+    """Return whether an arrow's calls go over HTTP, meaning its `how` mentions HTTP or HTTPS as a whole word."""
     return isinstance(arrow, dict) and bool(HTTP.search(str(arrow.get("how", ""))))
 
 
 def called_over_http(system: dict[str, Any]) -> set[str]:
-    """Give the folder names of the services a numbered arrow over HTTP ends at: those that have an API."""
+    """Return the folder names of the services that a numbered HTTP arrow points to, which are the ones with an API."""
     boxes = [box for box in system.get("boxes", []) if isinstance(box, dict) and box.get("kind") == "service"]
     names = {box.get("name") for box in boxes}
     return {slug(arrow["to"]) for arrow in system.get("arrows", []) if over_http(arrow) and arrow.get("to") in names}
 
 
 def texts(held: object) -> bool:
-    """Tell whether a JSON value is a list of texts."""
+    """Return whether a JSON value is a list of strings."""
     return isinstance(held, list) and all(isinstance(each, str) for each in held)
 
 
 def listed(held: object, key: str) -> list[dict[str, Any]]:
-    """Give the objects a JSON object holds in a list under a key; empty when it holds anything else there."""
+    """Return the objects in the list under a key of a JSON object, or an empty list if there's no list there."""
     each = held.get(key) if isinstance(held, dict) else None
     return [one for one in each if isinstance(one, dict)] if isinstance(each, list) else []
 
 
 def requirements_ready(path: Path) -> dict[str, Any] | None:
-    """Read requirements.json; none when its lists aren't entries, or an open-requirements.json is beside it.
+    """Read requirements.json; return None if a list has a malformed entry or open-requirements.json is next to it.
 
-    A requirement is an entry when it has an id, a text, and its screens, a list of texts. A want set aside is one when
-    its word, quote and what it is for are texts.
+    A requirement is well formed when its id is a string and its screens are a list of strings. A set-aside want is well
+    formed when its word, its quote and what it's set aside for are all strings.
     """
     held = read(path)
     lists = (
@@ -129,9 +133,9 @@ def requirements_ready(path: Path) -> dict[str, Any] | None:
 
 
 def design_ready(path: Path) -> bool:
-    """Tell whether a design folder is ready: what every skill after design-app reads of it is there.
+    """Return whether a design folder is ready, meaning it has everything the skills after design-app read from it.
 
-    That is a board.json whose screens each have a text id, a screens folder, and no open-board.json beside them.
+    That's a board.json in which every screen has a string id, a screens folder, and no open-board.json next to them.
     """
     board = read(path / "board.json")
     screens = board.get("screens") if isinstance(board, dict) else None
@@ -142,13 +146,13 @@ def design_ready(path: Path) -> bool:
 
 
 def holds(text: str, term: str) -> bool:
-    """Tell whether a text holds a term, as a whole word or phrase, whatever its case."""
+    """Return whether a text contains a term as a whole word or phrase, ignoring case."""
     words = r"\s+".join(re.escape(word) for word in term.split())
     return bool(words) and bool(re.search(rf"(?<!\w){words}(?!\w)", text, re.IGNORECASE))
 
 
 def entries(path: Path) -> list[dict[str, str]] | None:
-    """Read words.json; none when it isn't a list of entries, each with an id, a kind and words, all of them text."""
+    """Read words.json, or return None unless it's a list of entries that each have a string id, kind and words."""
     held = read(path)
     keys = ("id", "kind", "words")
     ok = isinstance(held, list) and all(
@@ -158,18 +162,21 @@ def entries(path: Path) -> list[dict[str, str]] | None:
 
 
 def pair(each: object) -> bool:
-    """Tell whether an entry of wants.json's `wants` or `replaced` has a `word` and a `quote`, both texts."""
+    """Return whether an entry in the `wants` or `replaced` list of wants.json has a string `word` and `quote`."""
     return isinstance(each, dict) and isinstance(each.get("word"), str) and isinstance(each.get("quote"), str)
 
 
 def ruling(each: object) -> bool:
-    """Tell whether an entry of wants.json's `ruled_out` has `terms`, a list of texts."""
+    """Return whether an entry in the `ruled_out` list of wants.json has `terms` that are a list of strings."""
     terms = each.get("terms") if isinstance(each, dict) else None
     return isinstance(terms, list) and all(isinstance(term, str) for term in terms)
 
 
 def wants_of(path: Path) -> dict[str, Any] | None:
-    """Read wants.json; none when its `wants`, `replaced` and `ruled_out` aren't lists of the entries read here."""
+    """Read wants.json, or return None if `wants`, `replaced` or `ruled_out` isn't a list of well-formed entries.
+
+    The entries of `wants` and `replaced` must pass pair(), and those of `ruled_out` must pass ruling().
+    """
     held = read(path)
     lists = {"wants": pair, "replaced": pair, "ruled_out": ruling}
     ok = isinstance(held, dict) and all(
@@ -179,22 +186,22 @@ def wants_of(path: Path) -> dict[str, Any] | None:
 
 
 def sorting_of(path: Path) -> dict[str, Any] | None:
-    """Read sorted.json; none when it lacks a `through` text or an `asked` list."""
+    """Read sorted.json, or return None if it doesn't have a string `through` and an `asked` list."""
     held = read(path)
     ok = isinstance(held, dict) and isinstance(held.get("through"), str) and isinstance(held.get("asked"), list)
     return held if ok else None
 
 
 def about(entry: dict[str, str], step: str) -> bool:
-    """Tell whether a word is a comment or an answer about the step's own work."""
+    """Return whether an entry in words.json is a comment or an answer about this step's own work."""
     return entry["kind"] in {"comment", "answer"} and entry.get("step") == step
 
 
 def behind(held: list[dict[str, str]], sorting: dict[str, Any], step: str) -> bool:
-    """Tell whether the sorting asks something, or stops before the last word that it must reach.
+    """Return whether the sorting has asked the owner something, or stops before the last entry it has to reach.
 
-    That is the last word, by its place in words.json, that is no comment or answer about the step's own work; through a
-    later one is ahead, not behind.
+    That entry is the last one in words.json of a kind that gets sorted, leaving out comments and answers about this
+    step's own work. A sorting that reaches a later entry than that is ahead, not behind.
     """
     sortable = [place for place, each in enumerate(held) if each["kind"] in KINDS and not about(each, step)]
     reached = [place for place, each in enumerate(held) if each["id"] == sorting["through"]]
@@ -202,7 +209,7 @@ def behind(held: list[dict[str, str]], sorting: dict[str, Any], step: str) -> bo
 
 
 def questions_rested(rests: list[dict[str, str]], path: Path, schema: Path) -> Broken:
-    """Find a question a `rests` names that the file of open questions lacks; it may hold others."""
+    """Find each question listed in `rests` that's missing from the file of open questions; the file may have others."""
     held = read(path)
     asked = {each["id"] for each in held["questions"]} if fits(schema, held) else set()
     named = {rest["question"] for rest in rests if "question" in rest}
@@ -210,7 +217,7 @@ def questions_rested(rests: list[dict[str, str]], path: Path, schema: Path) -> B
 
 
 def open_form(asks: list[str], path: Path, schema: Path) -> Broken:
-    """Find what is wrong with a file of open questions: that it holds exactly the reply's questions, and no more."""
+    """Check that the file of open questions contains exactly the reply's questions and no others; flag it if not."""
     questions = [match.groups() for line in asks if (match := QUESTION.fullmatch(line))]
     if not questions:
         return [("open-form", path)] if path.exists() else []
@@ -222,13 +229,13 @@ def open_form(asks: list[str], path: Path, schema: Path) -> Broken:
 
 
 def written_by(output: list[str]) -> Path | None:
-    """Give the file the reply's first line names, none when the reply names none."""
+    """Return the file named on the reply's first line (`Wrote:` or `Nothing to change:`), or None if there's none."""
     match = LINE.fullmatch(output[0]) if output else None
     return Path(match[2]) if match and match[1] != "Page" else None
 
 
 def out_of(output: list[str], inputs: dict[str, str]) -> Path | None:
-    """Give the folder the reply's first line names, or `out` when it has none."""
+    """Return the folder of the file named on the reply's first line, or else the `out` input, or None if neither."""
     path = written_by(output)
     if path:
         return path.parent
@@ -236,10 +243,10 @@ def out_of(output: list[str], inputs: dict[str, str]) -> Path | None:
 
 
 def names_whole(system: dict[str, Any]) -> bool:
-    """Tell whether the names a system.json holds, as the checks read them, are texts.
+    """Return whether every name the checks read from a system.json is a string.
 
-    Those are each box's name, the two ends of an arrow between boxes, and the lists: `start`'s programs, each rule's
-    and each kept thing's requirements, and the parts at the ends of an arrow between boxes.
+    Those names are each box's name and the two ends of each arrow between boxes, plus these lists of names: the
+    programs in `start`, the requirements of each rule and each kept thing, and the parts at each end of an arrow.
     """
     boxes, arrows = listed(system, "boxes"), listed(system, "arrows")
     rules = [rule for box in boxes for part in listed(box, "parts") for rule in listed(part, "rules")]
@@ -252,9 +259,10 @@ def names_whole(system: dict[str, Any]) -> bool:
 
 
 def system_of(path: Path) -> dict[str, Any] | None:
-    """Read system.json; none when it isn't whole, or open-system.json is by.
+    """Read system.json, or return None if it's incomplete or there's an open-system.json next to it.
 
-    It is whole when its boxes, arrows, failures and kept things are lists of objects, and its lists of names are texts.
+    It's complete when it has lists of boxes and arrows, its boxes, arrows, failures and kept things are lists of
+    objects, and all its names are strings.
     """
     held = read(path)
     ok = isinstance(held, dict) and all(
@@ -266,10 +274,10 @@ def system_of(path: Path) -> dict[str, Any] | None:
 
 
 class Given:
-    """The inputs a check was given, read: each is none when it wasn't given or can't be used as `## In` says."""
+    """The inputs a check was given, already read. Each is None if it wasn't given or can't be used as `## In` says."""
 
     def __init__(self, inputs: dict[str, str], step: str) -> None:
-        """Read each input given, for the step whose comments and answers are about the work."""
+        """Read each input that was given; `step` is the step whose own comments and answers are about the work."""
         self.inputs = inputs
         self.step = step
         self.words = entries(Path(inputs["words"])) if "words" in inputs else None
@@ -280,11 +288,11 @@ class Given:
 
     @staticmethod
     def system_at(path: Path) -> dict[str, Any] | None:
-        """Read the technical design `system` names: its system.json. A check given a folder reads it its own way."""
+        """Read the system.json the `system` input points to. A check given a folder there reads it its own way."""
         return system_of(path)
 
     def unready(self) -> list[str]:
-        """Name each input given that can't be used as `## In` says."""
+        """List each input that was given but can't be used the way `## In` says."""
         found = []
         if "words" in self.inputs and self.words is None:
             found.append("words")
@@ -299,13 +307,13 @@ class Given:
         return found
 
     def wants_behind(self) -> bool:
-        """Tell whether wants.json can't be used, or its sorting asks something or stops short of the last word."""
+        """Return whether wants.json can't be used, or its sorting asked something or stops short of the last entry."""
         if self.wants is None or self.sorting is None or self.sorting["asked"]:
             return True
         return self.words is not None and behind(self.words, self.sorting, self.step)
 
 
 def inputs_ready(asks: list[str], given: Given) -> Broken:
-    """Find an input given that can't be used as `## In` says, with no `Missing:` line for it."""
+    """Find each input that was given but can't be used as `## In` says, and has no `Missing:` line in the reply."""
     said = {line.split(":")[1].strip() for line in asks if line.startswith("Missing:")}
     return [("inputs-ready", name) for name in given.unready() if name not in said]
