@@ -117,11 +117,11 @@ The skill replies in one of these ways, and with nothing else:
    | A requirement has no part that decides it | `Missing: system: a home for A5` |
    | A comment on the order | The order changes as they say, when the parts allow it. When they don't: `Q1: Texts need chores to be late with. Put both in milestone 1? Pick: Yes` |
    | A comment could mean two things | `Q1: "split this" on M1: by screen, or the adding apart from the list? Pick: The adding apart` |
-   | The design changed after the plan was approved | The plan is made to fit, a `Took:` line for each thing moved, saying what moved and why. When `milestones.json` changed, the approval no longer holds: the page is shown and the owner approves it again. When it didn't, it still holds |
+   | The design changed after the plan was approved | The plan is made to fit, with a `Took: <what moved, and where to>. Why: <why>` line for each thing moved. When `milestones.json` changed, the approval no longer holds: the page is shown and the owner approves it again. When it didn't, it still holds |
    | A comment that changes what the app does | `Missing: requirements: <what they asked for>, W21`. The plan stays as it was |
    | A later step can't build a milestone as it is cut | It is run with that step's lines as `needs`, and cuts again what they ask for and what that forces. When `milestones.json` changed, an approval no longer holds, and the owner approves again |
    | A requirement is gone: `Missing: milestones: the plan without A3, which is gone` in `needs` | It is taken out of its milestone, unless that one is merged |
-   | A `needs` line the plan already meets | `Took:` says which milestone, and nothing changes |
+   | A `needs` line the plan already meets | `Took: <the milestone that meets it>. Why: <how it meets it>`, and nothing changes |
    | Cut off partway | Typed again, it reads the answers to `open-milestones.json` from `words.json` and goes on |
 
 3. Build only from `wants.json`'s `wants`, the requirements and the technical design.
