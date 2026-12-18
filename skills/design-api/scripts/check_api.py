@@ -336,9 +336,13 @@ def numbered_into(system: dict[str, Any], service: str) -> tuple[str, set[str]] 
 
 
 def system_of(path: Path) -> dict[str, Any] | None:
-    """Read system.json; none when it isn't an object with boxes and arrows, or an open-system.json is beside it."""
+    """Read system.json; none when its boxes, arrows and failures aren't lists of objects, or open-system.json is by."""
     held = checks.read(path)
-    ok = isinstance(held, dict) and isinstance(held.get("boxes"), list) and isinstance(held.get("arrows"), list)
+    ok = isinstance(held, dict) and all(
+        isinstance(held.get(name, []), list) and all(isinstance(each, dict) for each in held.get(name, []))
+        for name in ("boxes", "arrows", "failures")
+    )
+    ok = ok and isinstance(held.get("boxes"), list) and isinstance(held.get("arrows"), list)
     return held if ok and not (path.parent / "open-system.json").exists() else None
 
 
@@ -598,7 +602,7 @@ def error_example(label: str, status: str, name: str, each: dict[str, Any]) -> B
         found.append(("error-shape", f"{label} {status}: {name}"))
     if not str(each.get("summary", "")).strip():
         found.append(("error-shape", f"{label} {status} {name}: summary"))
-    if ("x-failure" in each) != (int(status) >= 500):  # ruff: ignore[magic-value-comparison]
+    if ("x-failure" in each) != status.startswith("5"):  # 500 and above, and a range such as 5XX; never `default`
         found.append(("error-shape", f"{label} {status} {name}: x-failure"))
     return found
 
