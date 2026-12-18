@@ -130,7 +130,7 @@ def named_examples(doc: Any, media: Any) -> dict[str, dict[str, Any]]:  # ruff: 
 
 
 def requirements_ready(path: Path) -> dict[str, Any] | None:
-    """Read requirements.json; none when its lists aren't entries, or an open-requirements.json is beside it.
+    """Read requirements.json; none when its app isn't a text, its lists aren't entries, or open-requirements.json is by.
 
     A requirement is an entry when it has an id, a text, and its screens, a list of texts. A want set aside is one when
     its word, quote and what it is for are texts.
@@ -138,6 +138,7 @@ def requirements_ready(path: Path) -> dict[str, Any] | None:
     held = read(path)
     lists = (
         isinstance(held, dict)
+        and isinstance(held.get("app"), str)
         and isinstance(held.get("requirements"), list)
         and isinstance(held.get("set_aside"), list)
     )

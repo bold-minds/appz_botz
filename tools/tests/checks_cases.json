@@ -89,7 +89,7 @@
     "entries": [{"name": "entries", "file": [{"id": "W1", "kind": "said", "words": "a list"}]}],
     "wants_of": [{"name": "wants", "file": {"wants": [{"word": "W1", "quote": "a list"}], "replaced": [], "ruled_out": [{"terms": ["calendar"]}]}}],
     "sorting_of": [{"name": "a sorting", "file": {"through": "W1", "asked": []}}],
-    "requirements_ready": [{"name": "requirements, and nothing open beside them", "file": {"requirements": [{"id": "A1", "screens": ["Today"]}], "set_aside": [{"word": "W1", "quote": "at home", "for": "system"}]}}],
+    "requirements_ready": [{"name": "requirements, and nothing open beside them", "file": {"app": "Chores", "requirements":[{"id": "A1", "screens": ["Today"]}], "set_aside": [{"word": "W1", "quote": "at home", "for": "system"}]}}],
     "system_of": [{"name": "a whole system, and nothing open beside it", "file": {"boxes": [{"name": "Chores program", "parts": [{"name": "Chore list", "rules": [{"requirements": ["A1"]}]}]}], "arrows": [{"id": "1", "from": "Phone", "from_parts": [], "to": "Chores program", "to_parts": ["Chore list"]}], "failures": [], "kept": [{"requirements": ["A2"]}], "start": {"programs": ["chores-program"]}}}]
   },
   "refuses": {
@@ -116,13 +116,15 @@
       {"name": "an asked that isn't a list", "files": {"in": {"through": "W1", "asked": "Q1"}}}
     ],
     "requirements_ready": [
-      {"name": "no set_aside list", "files": {"in": {"requirements": []}}},
-      {"name": "a requirement with no id", "files": {"in": {"requirements": [{"text": "x", "screens": []}], "set_aside": []}}},
-      {"name": "a requirement whose screens aren't a list", "files": {"in": {"requirements": [{"id": "A1", "screens": null}], "set_aside": []}}},
-      {"name": "a set_aside entry that isn't an object", "files": {"in": {"requirements": [], "set_aside": ["W1"]}}},
-      {"name": "a set_aside entry whose quote isn't text", "files": {"in": {"requirements": [], "set_aside": [{"word": "W1", "quote": ["x"], "for": "system"}]}}},
-      {"name": "a set_aside entry with no for", "files": {"in": {"requirements": [], "set_aside": [{"word": "W1", "quote": "x"}]}}},
-      {"name": "an open-requirements.json beside it", "files": {"in": {"requirements": [], "set_aside": []}, "open-requirements.json": {"title": "x", "questions": []}}}
+      {"name": "no app", "files": {"in": {"requirements": [], "set_aside": []}}},
+      {"name": "an app that isn't text", "files": {"in": {"app": ["Chores"], "requirements": [], "set_aside": []}}},
+      {"name": "no set_aside list", "files": {"in": {"app": "Chores", "requirements": []}}},
+      {"name": "a requirement with no id", "files": {"in": {"app": "Chores", "requirements": [{"text": "x", "screens": []}], "set_aside": []}}},
+      {"name": "a requirement whose screens aren't a list", "files": {"in": {"app": "Chores", "requirements": [{"id": "A1", "screens": null}], "set_aside": []}}},
+      {"name": "a set_aside entry that isn't an object", "files": {"in": {"app": "Chores", "requirements": [], "set_aside": ["W1"]}}},
+      {"name": "a set_aside entry whose quote isn't text", "files": {"in": {"app": "Chores", "requirements": [], "set_aside": [{"word": "W1", "quote": ["x"], "for": "system"}]}}},
+      {"name": "a set_aside entry with no for", "files": {"in": {"app": "Chores", "requirements": [], "set_aside": [{"word": "W1", "quote": "x"}]}}},
+      {"name": "an open-requirements.json beside it", "files": {"in": {"app": "Chores", "requirements": [], "set_aside": []}, "open-requirements.json": {"title": "x", "questions": []}}}
     ],
     "system_of": [
       {"name": "no boxes list", "files": {"in": {"arrows": []}}},
@@ -156,7 +158,7 @@
     "wants/sorted.json": {"through": "W2", "asked": []},
     "design/board.json": {"screens": [{"id": "today"}]},
     "design/screens/today-phone.html": "<p>Today</p>",
-    "requirements/requirements.json": {"requirements": [{"id": "A1", "screens": ["Today"]}], "set_aside": []},
+    "requirements/requirements.json": {"app": "Chores", "requirements": [{"id": "A1", "screens": ["Today"]}], "set_aside": []},
     "system/system.json": {"boxes": [], "arrows": []}
   },
   "ready_inputs": {"words": "words.json", "wants": "wants/wants.json", "design": "design", "requirements": "requirements/requirements.json", "system": "system/system.json"},
@@ -168,7 +170,8 @@
     {"name": "wants sorted with something asked", "asks": [], "files": {"wants/sorted.json": {"through": "W2", "asked": ["W2"]}}, "gives": [["inputs-ready", "wants"]]},
     {"name": "wants sorted short of the last word", "asks": [], "files": {"wants/sorted.json": {"through": "W1", "asked": []}}, "gives": [["inputs-ready", "wants"]]},
     {"name": "a design with no board", "asks": [], "files": {"design/board.json": null}, "gives": [["inputs-ready", "design"]]},
-    {"name": "requirements with a question open beside them", "asks": [], "files": {"requirements/open-requirements.json": {"title": "x", "questions": []}}, "gives": [["inputs-ready", "requirements"]]},
+    {"name": "requirements with no app", "asks": [], "files": {"requirements/requirements.json": {"requirements": [{"id": "A1", "screens": ["Today"]}], "set_aside": []}}, "gives": [["inputs-ready", "requirements"]]},
+    {"name": "requirements with a question open beside them","asks": [], "files": {"requirements/open-requirements.json": {"title": "x", "questions": []}}, "gives": [["inputs-ready", "requirements"]]},
     {"name": "a system with a question open beside it", "asks": [], "files": {"system/open-system.json": {"title": "x", "questions": []}}, "gives": [["inputs-ready", "system"]]},
     {"name": "an input that isn't ready, with a Missing line for it", "asks": ["Missing: words: words.json, a list of entries"], "files": {"words.json": {"no": "list"}}, "gives": []}
   ],
