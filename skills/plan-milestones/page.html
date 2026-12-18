@@ -12,8 +12,8 @@
 {% set placed = [] %}
 {% for m in milestones %}{% for id in m.requirements %}{% set _ = placed.append(id) %}{% endfor %}{% endfor %}
 
-{# A line: text in backticks as a name chip, the first letter a capital unless the line starts with a name as code #}
-{% macro line(text) %}{% for piece in text.split("`") %}{% if loop.index0 is odd %}<code class="chip">{{ piece }}</code>{% elif loop.first %}{{ piece[:1] | upper }}{{ piece[1:] }}{% else %}{{ piece }}{% endif %}{% endfor %}{% endmacro %}
+{# A line as it is written: text in backticks as a name chip #}
+{% macro line(text) %}{% for piece in text.split("`") %}{% if loop.index0 is odd %}<code class="chip">{{ piece }}</code>{% else %}{{ piece }}{% endif %}{% endfor %}{% endmacro %}
 
 {# Label and value lines, each value a line #}
 {% macro facts_of(pairs) %}
