@@ -102,8 +102,8 @@
 {% set rows = [] %}
 {% for arrow in arrows %}
 {% set fails = [] %}
-{% for id in arrow.failures %}{% set _ = fails.append(failed[id].when ~ ": " ~ failed[id].then) %}{% endfor %}
-{% set _ = rows.append([arrow.id, arrow.from, arrow.to, arrow.how, arrow.what, fails | join("; ")]) %}
+{% for id in arrow.failures %}{% set _ = fails.append(failed[id].when ~ ": " ~ failed[id].then.rstrip(".")) %}{% endfor %}
+{% set _ = rows.append([arrow.id, arrow.from, arrow.to, arrow.how, arrow.what, (fails | join(". ") ~ ".") if fails else ""]) %}
 {% endfor %}
 {{ table(["Arrow", "From", "To", "How it crosses", "What crosses", "When it fails"], rows) }}
 {% endmacro %}
