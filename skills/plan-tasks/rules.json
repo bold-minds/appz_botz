@@ -6,7 +6,7 @@
   },
   {
     "id": "inputs-ready",
-    "rule": "Every input is ready, or the reply says what it's missing. The owner's words file has to be a list of entries. The technical design's folder needs a complete system.json, an API for every service called over HTTP, and no open questions. The plan has to be complete and include the milestone. The stories have to be complete and be this milestone's, with no open questions. Milestone 0 has no stories, so they aren't given for it",
+    "rule": "Every input is ready, or the reply says what it's missing. The owner's words file has to be a list of entries. The technical design's folder needs a complete system.json, an API for every service called over HTTP, and no open questions. The plan has to match its schema, have no open questions and include the milestone. The stories have to match their schema and be this milestone's, with no open questions. Milestone 0 has no stories, so they aren't given for it",
     "fix": "Reply `Missing: <input>: <what it must hold>` for that input, and don't write any files"
   },
   {

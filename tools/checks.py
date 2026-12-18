@@ -29,6 +29,8 @@ METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace") 
 # An id or a count in a name, such as `A4`, `T3`, `01-3`, `part 2` or `scenario 5`. Scenarios and tasks are named in
 # plain words, because later steps and the tests refer to them by name.
 NUMBERED = re.compile(r"\b[A-Z][0-9]+\b|\b[0-9]+-[0-9]+\b|\b(?:part|scenario) [0-9]+\b", re.IGNORECASE)
+# The schema of the plan that plan-milestones writes, which the skills after it read
+PLAN = Path(__file__).resolve().parents[1] / "skills" / "plan-milestones" / "milestones.schema.json"
 
 
 @cache
@@ -307,6 +309,13 @@ def names_whole(system: dict[str, Any]) -> bool:
     named.append([arrow.get(end) for arrow in arrows for end in ("from", "to")])
     start = system.get("start", {})
     return isinstance(start, dict) and texts(start.get("programs", [])) and all(map(texts, named))
+
+
+def plan_at(path: Path) -> dict[str, Any] | None:
+    """Read milestones.json, or return None if it doesn't fit its schema or has an open-milestones.json next to it."""
+    held = read(path)
+    ok = fits(PLAN, held) and not (path.parent / "open-milestones.json").exists()
+    return held if ok else None
 
 
 def system_of(path: Path) -> dict[str, Any] | None:

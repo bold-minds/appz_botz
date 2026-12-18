@@ -21,7 +21,6 @@ SHARED = importlib.util.spec_from_file_location("checks", HERE.parents[1] / "too
 checks = importlib.util.module_from_spec(SHARED)  # the plugin's shared check code, loaded by its path inside the plugin
 SHARED.loader.exec_module(checks)
 STORIES, OPEN = HERE / "stories.schema.json", HERE / "open-stories.schema.json"
-PLAN = HERE.parent / "plan-milestones" / "milestones.schema.json"
 LINE = checks.LINE
 listed = checks.listed
 KEYWORD = re.compile(r"(given|when|then|and|but)\b", re.IGNORECASE)
@@ -65,13 +64,6 @@ def first_of(plan: dict[str, Any], milestone: str) -> list[dict[str, Any]]:
             break
         found += [each] if each["requirements"] else []
     return found
-
-
-def plan_at(path: Path) -> dict[str, Any] | None:
-    """Read milestones.json, or return None if it doesn't fit its schema or has an open-milestones.json next to it."""
-    held = checks.read(path)
-    ok = checks.fits(PLAN, held) and not (path.parent / "open-milestones.json").exists()
-    return held if ok else None
 
 
 def objects(held: object) -> bool:
@@ -125,7 +117,7 @@ class Given(checks.Given):
     def __init__(self, inputs: dict[str, str], step: str) -> None:
         """Read everything the base class reads, plus `milestones` and `earlier`."""
         super().__init__(inputs, step)
-        self.plan = plan_at(Path(inputs["milestones"])) if "milestones" in inputs else None
+        self.plan = checks.plan_at(Path(inputs["milestones"])) if "milestones" in inputs else None
         self.earlier = [checks.read(Path(each)) for each in inputs.get("earlier", "").split()]
 
     @staticmethod

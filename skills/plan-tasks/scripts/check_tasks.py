@@ -21,6 +21,7 @@ SHARED = importlib.util.spec_from_file_location("checks", HERE.parents[1] / "too
 checks = importlib.util.module_from_spec(SHARED)  # the code the plugin's checks share, loaded by its path
 SHARED.loader.exec_module(checks)
 TASKS, OPEN = HERE / "tasks.schema.json", HERE / "open-tasks.schema.json"
+STORIES = HERE.parent / "write-stories" / "stories.schema.json"
 LINE = checks.LINE
 listed = checks.listed
 TASK_NUMBER = re.compile(r"T([0-9]+)")
@@ -85,36 +86,25 @@ class Given(checks.Given):
         return checks.system_folder(path, drawings=False)
 
     def milestones_at(self, path: Path) -> dict[str, Any] | None:
-        """Read milestones.json, or return None if it's incomplete or doesn't have the milestone.
+        """Read milestones.json the way write-stories' check does, or return None if it can't be used.
 
-        It's complete when it has a list of milestones, each an object with a string id, `adds` and `arrows` that are
-        lists of strings, and flows whose names are strings.
+        It can't be used when it doesn't fit its schema, there's an open-milestones.json next to it, or it doesn't have
+        the milestone.
         """
-        held = checks.read(path)
-        each = listed(held, "milestones")
-        whole = isinstance(held, dict) and isinstance(held.get("milestones"), list)
-        whole = whole and len(each) == len(held["milestones"]) > 0
-        whole = whole and all(
-            isinstance(one.get("id"), str)
-            and checks.texts(one.get("adds"))
-            and checks.texts(one.get("arrows"))
-            and all(isinstance(flow.get("name"), str) for flow in listed(one, "flows"))
-            for one in each
-        )
-        has = whole and (self.milestone is None or any(one["id"] == self.milestone for one in each))
-        return held if has else None
+        held = checks.plan_at(path)
+        ids = [one["id"] for one in held["milestones"]] if held is not None else []
+        return held if held is not None and (self.milestone is None or self.milestone in ids) else None
 
     def stories_at(self, path: Path) -> dict[str, Any] | None:
         """Read stories.json, or return None if it can't be used.
 
-        It can't be used when it has no scenario, a scenario has no name, the stories are another milestone's, or
-        there's an open-stories.json next to it.
+        It can't be used when it doesn't fit write-stories' schema, the stories are another milestone's, or there's an
+        open-stories.json next to it.
         """
         held = checks.read(path)
-        each = [scene for story in listed(held, "stories") for scene in listed(story, "scenarios")]
-        whole = bool(each) and all(isinstance(scene.get("name"), str) for scene in each)
         mine = self.milestone is None or (isinstance(held, dict) and held.get("milestone") == self.milestone)
-        return held if whole and mine and not (path.parent / "open-stories.json").exists() else None
+        whole = checks.fits(STORIES, held) and mine
+        return held if whole and not (path.parent / "open-stories.json").exists() else None
 
     def unready(self) -> list[str]:
         """List each input that was given but can't be used the way `## In` says."""

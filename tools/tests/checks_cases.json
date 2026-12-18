@@ -107,6 +107,7 @@
     "wants_of": [{"name": "wants", "file": {"wants": [{"word": "W1", "quote": "a list"}], "replaced": [], "ruled_out": [{"terms": ["calendar"]}]}}],
     "sorting_of": [{"name": "a sorting", "file": {"through": "W1", "asked": []}}],
     "requirements_ready": [{"name": "requirements with no open file next to them", "file": {"app": "Chores", "requirements": [{"id": "A1", "screens": ["Today"]}], "set_aside": [{"word": "W1", "quote": "at home", "for": "system"}]}}],
+    "plan_at": [{"name": "a plan that fits its schema, with no open file next to it", "file": {"app": "Chores", "milestones": [{"id": "M1", "name": "Today's chores", "after": "People add today's chores", "why_here": "The list is what the app is for", "requirements": ["A1"], "flows": [{"name": "add-a-chore", "what": "Someone adds a chore"}], "adds": ["Chore list"], "arrows": ["1"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}}}],
     "system_of": [{"name": "a complete system with no open file next to it", "file": {"boxes": [{"name": "Chores program", "parts": [{"name": "Chore list", "rules": [{"requirements": ["A1"]}]}]}], "arrows": [{"id": "1", "from": "Phone", "from_parts": [], "to": "Chores program", "to_parts": ["Chore list"]}], "failures": [], "kept": [{"requirements": ["A2"]}], "start": {"programs": ["chores-program"]}}}]
   },
   "refuses": {
@@ -142,6 +143,12 @@
       {"name": "a set_aside entry whose quote isn't a string", "files": {"in": {"app": "Chores", "requirements": [], "set_aside": [{"word": "W1", "quote": ["x"], "for": "system"}]}}},
       {"name": "a set_aside entry with no for", "files": {"in": {"app": "Chores", "requirements": [], "set_aside": [{"word": "W1", "quote": "x"}]}}},
       {"name": "an open-requirements.json next to it", "files": {"in": {"app": "Chores", "requirements": [], "set_aside": []}, "open-requirements.json": {"title": "x", "questions": []}}}
+    ],
+    "plan_at": [
+      {"name": "no file", "files": {}},
+      {"name": "a milestone that doesn't say what people can do after it", "files": {"in": {"app": "Chores", "milestones": [{"id": "M1", "name": "Today's chores", "why_here": "The list is what the app is for", "requirements": ["A1"], "flows": [{"name": "add-a-chore", "what": "Someone adds a chore"}], "adds": ["Chore list"], "arrows": ["1"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}}}},
+      {"name": "flows that are a string", "files": {"in": {"app": "Chores", "milestones": [{"id": "M1", "name": "Today's chores", "after": "People add today's chores", "why_here": "The list is what the app is for", "requirements": ["A1"], "flows": "add-a-chore", "adds": ["Chore list"], "arrows": ["1"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}}}},
+      {"name": "an open-milestones.json next to it", "files": {"in": {"app": "Chores", "milestones": [{"id": "M1", "name": "Today's chores", "after": "People add today's chores", "why_here": "The list is what the app is for", "requirements": ["A1"], "flows": [{"name": "add-a-chore", "what": "Someone adds a chore"}], "adds": ["Chore list"], "arrows": ["1"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}}, "open-milestones.json": {"title": "x", "questions": []}}}
     ],
     "system_of": [
       {"name": "no boxes list", "files": {"in": {"arrows": []}}},
