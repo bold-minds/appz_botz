@@ -19,7 +19,7 @@ hooks:
 | Input | What it must hold |
 | --- | --- |
 | `words` | `words.json` |
-| `wants` | `wants.json`. The `sorted.json` beside it is sorted up to the last word that isn't a comment or answer on the plan. Its `asked` is empty |
+| `wants` | `wants.json`. The `sorted.json` beside it shows every word of the owner's is sorted, except comments and answers on the plan itself, and nothing is waiting on an answer |
 | `requirements` | `requirements.json`, with no `open-requirements.json` beside it |
 | `system` | The technical design's folder. It holds `system.json`, its drawings, and an `api-<service>.json` for each service a numbered HTTP arrow ends at. It has no `open-*.json`. The owner approved it as it is now |
 | `notes` | The owner's comments and answers on the plan, from `words notes <words.json> --step plan-milestones`. None the first time |
@@ -88,15 +88,14 @@ The same questions go in `<out>/open-milestones.json`, each with why it was pick
 4. After each milestone, the app installs, starts and can be used, with only the milestones up to it. People can do something they couldn't before.
 5. Put first what everything else is built on or reached through.
 6. Build a part in a milestone that uses it by its end. Never build one that nothing reaches yet.
-7. What a requirement's own sentence needs comes in the same milestone or earlier. "A chore, with who does it" needs people, so people come in the same milestone or an earlier one.
-8. Put a requirement in the milestone that makes it true everywhere it applies.
-9. Put a rule that holds everywhere where it first applies.
-10. Add nothing out of habit. No fixed checklist, and nothing this app doesn't have.
-11. Name each milestone, and say what people can do after it, in everyday words.
-12. Never ask the order or where to cut. Pick them, and say why in each milestone. Never ask what the technical design settled.
-13. Ask only what the plan can't be written without, and nothing else settles.
-14. The owner talks the plan through in the session until they approve it. A change here touches much else, so each is talked through first. What they agree to comes back in `notes` as an `answer`. Its `about` says everything it changes.
-15. Before asking anything, settle each question with `/skillz:settle-question`. Start them all at once. Give each one a line for each of these:
+7. What a requirement's own sentence needs comes in the same milestone or earlier. "A chore, with who does it" needs people.
+8. A requirement that covers the whole app, like working on a phone, goes in the earliest milestone it can be true in. Later milestones keep it true.
+9. Add nothing out of habit. No fixed checklist, and nothing this app doesn't have.
+10. Name each milestone, and say what people can do after it, in everyday words.
+11. Never ask the order or where to cut. Pick them, and say why in each milestone. Never ask what the technical design settled.
+12. Ask only what the plan can't be written without, and nothing else settles.
+13. The owner talks the plan through in the session until they approve it. A change here touches much else, so each is talked through first. What they agree to comes back in `notes` as an `answer`. Its `about` says everything it changes.
+14. Before asking anything, settle each question with `/skillz:settle-question`. Start them all at once. Give each one a line for each of these:
     - `question=`: what must be chosen, and what the work can't do until it is.
     - `work=`: the paths of `wants`, `requirements` and `system`, and of `<out>/milestones.json` when it is there.
     - `words=`.
@@ -107,12 +106,12 @@ The same questions go in `<out>/open-milestones.json`, each with why it was pick
     - `question`: ask it, with the pick it gives.
     - `returned`: add what its `Lacks:` line names, and run it once more. If it gives a `New question:` the plan depends on, settle that once too. Don't settle the new questions that one gives.
     - If it can't run, or hands the question back twice, ask the question with your own pick.
-16. When revising, change only what a comment or a changed design touches. Every other milestone keeps its number, name, requirements and flows, because later steps point to them.
-17. Write `<out>/milestones.json`. While something is asked, write `<out>/open-milestones.json` too.
-18. Make the page, and name it in the line `Page: <out>/milestones.html`. Give the drawings Level 1 first, then one per service in `system.json`'s order:
+15. When revising, change only what a comment or a changed design touches. Every other milestone keeps its number, name, requirements and flows, because later steps point to them.
+16. Write `<out>/milestones.json`. While something is asked, write `<out>/open-milestones.json` too.
+17. Make the page, and name it in the line `Page: <out>/milestones.html`. Give the drawings Level 1 first, then one per service in `system.json`'s order:
 
     ```
     make-page ${CLAUDE_SKILL_DIR}/page.html <out>/milestones.json <out>/milestones.html requirements=<requirements> system=<system>/system.json drawings[]=<system>/level-1.svg drawings[]=<system>/level-2-<service>.svg
     ```
 
-19. Write the reply to a new file from `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_milestones.py <the file> <input>=<value> ...` as it is, never through `python`: its first line starts it. Quote each value so the shell keeps it as written, with its apostrophes, backticks and `$`. Fix what it prints until it prints `FAILS: 0`. Then reply with what the file holds, word for word, with no code fence and nothing else.
+18. Write the reply to a new file from `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_milestones.py <the file> <input>=<value> ...` as it is, never through `python`: its first line starts it. Quote each value so the shell keeps it as written, with its apostrophes, backticks and `$`. Fix what it prints until it prints `FAILS: 0`. Then reply with what the file holds, word for word, with no code fence and nothing else.
