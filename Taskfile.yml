@@ -10,7 +10,7 @@ vars:
   # the packages the scripts pin in their own headers, for their tests: skill_check as skillz 2.0.0 has it, and what
   # it needs
   TOOLS_WITH: >-
-    --with pyyaml==6.0.3 --with jsonschema==4.26.0 --with defusedxml==0.7.1
+    --with pyyaml==6.0.3 --with jsonschema==4.26.0 --with defusedxml==0.7.1 --with openapi-spec-validator==0.9.0
     --with "skill-check @ git+https://github.com/bold-minds/skillz_botz@0c926ec54ec7a42676c9a7aed18299c0e35198a2#subdirectory=skill_check"
   RUN: uv run --no-project --python {{.PYTHON}} {{.TOOLS_WITH}}
 

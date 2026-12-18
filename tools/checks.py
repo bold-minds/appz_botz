@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any
 import jsonschema
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from pathlib import Path
     from types import ModuleType
 
@@ -23,6 +24,7 @@ KINDS = {"said", "comment", "answer"}  # the kinds of words.json's entries that 
 QUESTION = re.compile(r"Q(\d+): (.+) Pick: (\S.*)")
 ONE_THING = re.compile(r"\w+://\S*|`[^`]*`")  # an address, or a path in backticks: each names one thing
 TWO = re.compile(r"\bor\b|[^\W\d_]\s*/\s*[^\W\d_]", re.IGNORECASE)  # `or`, or a `/` between words, not in 12/17
+HTTP = re.compile(r"\bHTTPS?\b", re.IGNORECASE)  # an arrow's `how` that names HTTP or HTTPS as a word
 
 
 @cache
@@ -57,6 +59,60 @@ def fits(schema: Path, held: Any) -> bool:  # ruff: ignore[any-type]: whatever J
     except jsonschema.ValidationError:
         return False
     return True
+
+
+def slug(name: str) -> str:
+    """Name a service as its folder and its drawing do: lower case, each run of other characters one hyphen."""
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+def strings(held: Any) -> Iterator[str]:  # ruff: ignore[any-type]: whatever JSON the file holds
+    """Give every text a JSON value holds, keys left out.
+
+    Yields:
+        Each text, in the order the value holds them.
+
+    """
+    if isinstance(held, str):
+        yield held
+    elif isinstance(held, list):
+        for each in held:
+            yield from strings(each)
+    elif isinstance(held, dict):
+        for each in held.values():
+            yield from strings(each)
+
+
+def over_http(arrow: object) -> bool:
+    """Tell whether an arrow carries calls over HTTP: its `how` names HTTP or HTTPS as a word."""
+    return isinstance(arrow, dict) and bool(HTTP.search(str(arrow.get("how", ""))))
+
+
+def called_over_http(system: dict[str, Any]) -> set[str]:
+    """Give the folder names of the services a numbered arrow over HTTP ends at: those that have an API."""
+    boxes = [box for box in system.get("boxes", []) if isinstance(box, dict) and box.get("kind") == "service"]
+    names = {box.get("name") for box in boxes}
+    return {slug(arrow["to"]) for arrow in system.get("arrows", []) if over_http(arrow) and arrow.get("to") in names}
+
+
+def requirements_ready(path: Path) -> dict[str, Any] | None:
+    """Read requirements.json; none when its lists aren't entries, or an open-requirements.json is beside it."""
+    held = read(path)
+    lists = (
+        isinstance(held, dict)
+        and isinstance(held.get("requirements"), list)
+        and isinstance(held.get("set_aside"), list)
+    )
+    ok = lists and all(isinstance(each, dict) and isinstance(each.get("id"), str) for each in held["requirements"])
+    ok = ok and all(isinstance(each, dict) for each in held["set_aside"])
+    return held if ok and not (path.parent / "open-requirements.json").exists() else None
+
+
+def design_ready(path: Path) -> bool:
+    """Tell whether a design folder holds a board.json with screens and no open-board.json."""
+    board = read(path / "board.json")
+    screens = board.get("screens") if isinstance(board, dict) else None
+    return isinstance(screens, list) and not (path / "open-board.json").exists()
 
 
 def holds(text: str, term: str) -> bool:
@@ -123,6 +179,14 @@ def pick_one(asks: list[str]) -> Broken:
     """Find a question whose pick offers two answers."""
     picks = [(match[1], match[3]) for line in asks if (match := QUESTION.fullmatch(line))]
     return [("pick-one", f"Q{n}") for n, pick in picks if TWO.search(ONE_THING.sub("", pick))]
+
+
+def questions_rested(rests: list[dict[str, str]], path: Path, schema: Path) -> Broken:
+    """Find a question a `rests` names that the file of open questions lacks; it may hold others."""
+    held = read(path)
+    asked = {each["id"] for each in held["questions"]} if fits(schema, held) else set()
+    named = {rest["question"] for rest in rests if "question" in rest}
+    return [("open-form", question) for question in sorted(named - asked)]
 
 
 def open_form(asks: list[str], path: Path, schema: Path) -> Broken:

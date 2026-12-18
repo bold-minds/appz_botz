@@ -1,0 +1,92 @@
+[
+  {
+    "id": "reply-form",
+    "rule": "the reply is one of three, never mixed: only `Missing:` lines; only `Q<n>:` lines; or `Wrote: <out>/api-<service>.json` then `Page: <out>/system.html`, or `Nothing to change: <out>/api-<service>.json` then `Page: <out>/system.html`, with the `Q<n>:` lines after",
+    "fix": "reply as `## Out` gives one of the three, and take out every other line"
+  },
+  {
+    "id": "pick-one",
+    "rule": "a question's pick is one named answer, never two joined by `or` or a `/` between words, but for a path or an address",
+    "fix": "name the one answer the pick gives"
+  },
+  {
+    "id": "inputs-ready",
+    "rule": "each input the reply was given is what `## In` says it holds, or the reply says `Missing:` for it: words.json a list of entries, wants.json sorted through the last of the words it must reach and with nothing in `asked`, the design folder with a board.json and no open-board.json, requirements.json with no open-requirements.json beside it, system.json with no open-system.json beside it, and `service` a name in lower case with hyphens that a numbered arrow of system.json over HTTP ends at, one whose `how` names HTTP or HTTPS as a word",
+    "fix": "reply `Missing: <input>: <what it must hold>` for the input, and write nothing"
+  },
+  {
+    "id": "wrote-lines",
+    "rule": "the first line names `<out>/api-<service>.json`, the `Page:` line last names `<out>/system.html`, and both are in `out`",
+    "fix": "name the API file of the service in the folder `out` names, and the page beside it in the `Page:` line"
+  },
+  {
+    "id": "files-there",
+    "rule": "each file the reply names is there and can be read: the API as JSON, the page as text",
+    "fix": "write the file, or take its line out"
+  },
+  {
+    "id": "api-form",
+    "rule": "the API is valid OpenAPI 3.1, as `openapi-spec-validator` decides, and fits api.schema.json: each operation has an `operationId` used once, a `summary`, an `x-part` and at least one `x-requirements`, and every choice of `x-choices` has a `rests`; no object repeats a key",
+    "fix": "write the API in the form `## Out` gives, and mend what the validator prints"
+  },
+  {
+    "id": "service-parts",
+    "rule": "`info.title` is the service, and with `system` its box's name; each `x-part` is one of its parts that a numbered HTTP arrow comes into, and each such part has an operation",
+    "fix": "title the API with the service, give each operation the `x-part` that a numbered HTTP arrow comes into, and give each such part an operation"
+  },
+  {
+    "id": "ids-there",
+    "rule": "with `requirements`, every requirement an `x-requirements` or a `rests` names is there; with `system`, every `x-failure` is a failure of its design",
+    "fix": "name only requirements and failures that are there"
+  },
+  {
+    "id": "rests-good",
+    "rule": "with `words` and `wants`, every pair of a word and a quote in a `rests` has the quote letter for letter in the words of the entry its `word` names, is one of `wants.json`'s `wants` or quotes a comment or answer about the technical design, and isn't listed as replaced",
+    "fix": "rest on a want or on a comment or answer about the technical design, quoted exactly, never on a replaced pair"
+  },
+  {
+    "id": "path-names",
+    "rule": "a path names a thing, not what is done to it: no segment's last word is an action word, and none that starts with one ends in a word that isn't plural; the last segment of a collection is plural",
+    "fix": "name the thing the call acts on, in the plural for a collection, and leave what is done to the method"
+  },
+  {
+    "id": "methods-fit",
+    "rule": "GET takes no body; POST is on a collection, not on one thing by its `{<id>}`; PUT, PATCH and DELETE are on one thing, by its id as the last segment or a single resource, never a collection; each field of a PATCH body is optional and each of a PUT body required",
+    "fix": "put what a GET needs in its path or query, POST to the collection, act with PUT, PATCH or DELETE on one thing, and make each PATCH field optional and each PUT field required"
+  },
+  {
+    "id": "statuses-fit",
+    "rule": "GET, PUT and PATCH answer 200, POST 201 and DELETE 204 with no body, and every other success has a body; a failure's status is 400 or above; 404 is only where the path names something by its id, 409 only where something would change, 422 only where something is sent in the query or the body",
+    "fix": "answer with the one status the method takes, give a 204 no body, and keep 404, 409 and 422 to where they apply"
+  },
+  {
+    "id": "error-shape",
+    "rule": "every failure answers in the `Error` shape, as `#/components/schemas/Error` with `examples`; each example's `code` is its key and it has a `summary`; one code has one status; an example has an `x-failure` exactly when its status is 500 or above",
+    "fix": "answer each failure with the `Error` shape and an example keyed by its code, with a summary of what the person sees, and name the design's failure in each example of 500 or above"
+  },
+  {
+    "id": "examples-fit",
+    "rule": "every request and response body has an example, every example fits its schema, and every object schema has `additionalProperties` false so it allows no field it doesn't list",
+    "fix": "give each body an example built from its declared fields, every required one in, and close each object with `additionalProperties` false"
+  },
+  {
+    "id": "snake-case",
+    "rule": "every field, parameter, code and `operationId`, each name in a path and each key of an example, is snake_case: lower case letters and digits, words joined by single `_`",
+    "fix": "write the name in lower case, its words joined by single `_`"
+  },
+  {
+    "id": "no-ruled-out",
+    "rule": "with `wants`, no term `wants.json` rules out is in the API's text, as a whole word or phrase in any case",
+    "fix": "take the term out and say it another way"
+  },
+  {
+    "id": "page-fresh",
+    "rule": "system.html is there and no older than the files it is made from: those beside it, and `requirements`",
+    "fix": "make the page again with `make-page` after the last change"
+  },
+  {
+    "id": "open-form",
+    "rule": "open-api-<service>.json holds exactly the reply's questions, in the form `## Out` gives, and is not there when the reply has none; every `question` in a `rests` is in it",
+    "fix": "write open-api-<service>.json with an `id`, `question`, `pick` and `why` for each question of the reply, or delete it when there is none, and rest a choice only on a question it holds"
+  }
+]

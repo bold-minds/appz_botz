@@ -7,3 +7,4 @@
 - `/write-requirements` writes the numbered list an app is held to, from the owner's words and the approved screens, and sets aside what is for the technical design or for later.
 - `/design-system` designs how an app is built, its services, their parts and what crosses between them, with a drawing for each level and a page, from its requirements and approved screens.
 - The checks share `tools/checks.py` instead of each keeping a copy.
+- `/design-api` writes the API of a service others call over HTTP, as OpenAPI 3.1, with every answer and failure and an example for each body, and puts it on the technical design's page.

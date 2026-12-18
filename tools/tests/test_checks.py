@@ -25,8 +25,13 @@ def put(root: Path, files: dict[str, Any]) -> None:
 
 
 def as_json(found: object) -> Any:  # ruff: ignore[any-type]: whatever JSON a function's answer is
-    """Give an answer as JSON gives it back, so a tuple compares as the list a case writes."""
-    return json.loads(json.dumps(found, default=str))
+    """Give an answer as JSON gives it back: a tuple as the list a case writes, a set or a generator sorted."""
+    return json.loads(json.dumps(found, default=sorted))
+
+
+def shown(found: list[tuple[str, object]], root: Path) -> list[list[str]]:
+    """Give what a rule finds as a case writes it: each rule and where, with the folder as `<root>`."""
+    return [[rule, str(where).replace(str(root), "<root>")] for rule, where in found]
 
 
 class TestChecks(unittest.TestCase):
@@ -82,6 +87,19 @@ class TestChecks(unittest.TestCase):
                     # Assert
                     self.assertIsNone(found)
 
+    def test_design_ready_succeeds(self) -> None:
+        """A design folder is ready with a board.json that lists screens, and no open-board.json beside it."""
+        for case in CASES["design_ready"]:
+            with self.subTest(case["name"]):
+                # Arrange
+                root = self.fresh(case["files"])
+
+                # Act
+                found = checks.design_ready(root)
+
+                # Assert
+                self.assertEqual(found, case["gives"])
+
     def test_fits_succeeds(self) -> None:
         """JSON fits a schema given by its file, or doesn't."""
         for case in CASES["fits"]:
@@ -106,7 +124,20 @@ class TestChecks(unittest.TestCase):
                 found = checks.open_form(case["asks"], root / "open.json", root / "schema.json")
 
                 # Assert
-                self.assertEqual(as_json(found), json.loads(json.dumps(case["gives"]).replace("<root>", str(root))))
+                self.assertEqual(shown(found, root), case["gives"])
+
+    def test_questions_rested_succeeds(self) -> None:
+        """Every question a `rests` names is in the file of open questions, which may hold more, or breaks open-form."""
+        for case in CASES["questions_rested"]:
+            with self.subTest(case["name"]):
+                # Arrange
+                root = self.fresh(case["files"] | {"schema.json": CASES["schema"]})
+
+                # Act
+                found = checks.questions_rested(case["rests"], root / "open.json", root / "schema.json")
+
+                # Assert
+                self.assertEqual(shown(found, root), case["gives"])
 
     def test_load_succeeds(self) -> None:
         """A module of the plugin is loaded by its path, once."""

@@ -12,16 +12,82 @@
 {% if questions is defined %}{% for question in questions.questions %}{% set _ = asked.update({question.id: question}) %}{% endfor %}{% endif %}
 {% set colours = {} %}
 {% for service in services %}{% set _ = colours.update({service.name: [service.name]}) %}{% endfor %}
+{% set api_list = apis if apis is defined else [] %}
+{% set api_asked = {} %}{# each service's open questions, from the open-api-<service>.json titled "<service>: the API" #}
+{% for file in (api_questions if api_questions is defined else []) %}
+{% set _ = api_asked.update({file.title[:-9]: {}}) %}
+{% for question in file.questions %}{% set _ = api_asked[file.title[:-9]].update({question.id: question}) %}{% endfor %}
+{% endfor %}
+{% set methods = ["get", "post", "put", "patch", "delete"] %}
 
-{% macro because(rests) %}
+{% macro because(rests, open) %}
 {% for rest in rests %}
 {% if rest.word is defined %}{{ quote(rest.quote, rest.word) }}
 {% elif rest.requirement is defined %}<p>Requirement {{ rest.requirement }}: {{ needed[rest.requirement] }}</p>
 {% elif rest.stack is defined %}<p>Every app's stack.</p>
 {% elif rest.default is defined %}<p>Nobody said, and it is easy to change: {{ rest.default }}</p>
-{% else %}<p>Waiting on your answer to {{ rest.question }}: {{ asked[rest.question].question }} The pick: {{ asked[rest.question].pick }}</p>
+{% else %}<p>Waiting on your answer to {{ rest.question }}: {{ open[rest.question].question }} The pick: {{ open[rest.question].pick }}</p>
 {% endif %}
 {% endfor %}
+{% endmacro %}
+
+{# The rows of a schema's fields, `#/components/schemas/X` followed, each object or list of them gone into #}
+{% macro collect(api, schema, prefix, rows) %}
+{% set schema = api.components.schemas[schema['$ref'].split('/')[-1]] if schema['$ref'] is defined else schema %}
+{% for name, field in (schema.properties | default({})).items() %}
+{% set field = api.components.schemas[field['$ref'].split('/')[-1]] if field['$ref'] is defined else field %}
+{% set inner = field['items'] if field['items'] is defined else {} %}
+{% set kind = "a list of " ~ (inner['$ref'].split('/')[-1] if inner['$ref'] is defined else inner.type | default("")) if field.type is defined and field.type == "array" else field.type | default("") %}
+{% set _ = rows.append([prefix ~ name, kind, field.description | default(""), "Yes" if name in schema.required | default([]) else "No"]) %}
+{% if field.type is defined and field.type == "object" %}{{ collect(api, field, prefix ~ name ~ ".", rows) }}{% endif %}
+{% if field.type is defined and field.type == "array" and inner %}{{ collect(api, inner, prefix ~ name ~ "[].", rows) }}{% endif %}
+{% endfor %}
+{% endmacro %}
+
+{# What is sent or comes back: its fields as a table, then its example #}
+{% macro body(api, media, rows) %}
+{% if media %}{{ collect(api, media.schema | default({}), "", rows) }}{% endif %}
+{% if rows %}{{ table(["Field", "Kind", "What it holds", "Always there"], rows) }}{% else %}<p class="none">Nothing.</p>{% endif %}
+{% if media %}
+{% set named = media.examples.values() | list if media.examples is defined else [] %}
+{% if media.example is defined %}{{ code(media.example | tojson(indent=2), "Example") }}
+{% elif named %}{% set first = api.components.examples[named[0]['$ref'].split('/')[-1]] if named[0]['$ref'] is defined else named[0] %}{{ code(first.value | tojson(indent=2), "Example") }}
+{% endif %}
+{% endif %}
+{% endmacro %}
+
+{# The card of one operation of a service's API #}
+{% macro operation(api, service, path, method, op) %}
+{% call card(service.name ~ " API: " ~ method | upper ~ " " ~ path, "api-" ~ op.operationId, 1) %}
+<p>{{ op.summary }}</p>
+{% set wants = [] %}{% for id in op['x-requirements'] %}{% set _ = wants.append(needed.get(id, id)) %}{% endfor %}
+{{ facts([["What it is for", wants | join("; ")]]) }}
+<h4>What is sent</h4>
+{% set params = [] %}
+{% for each in api.paths[path].parameters | default([]) + op.parameters | default([]) %}
+{% set each = api.components.parameters[each['$ref'].split('/')[-1]] if each['$ref'] is defined else each %}
+{% set _ = params.append([each.name, "in the " ~ each['in'], each.description | default(""), "Yes" if each.required | default(false) else "No"]) %}
+{% endfor %}
+{% set sent = (api.components.requestBodies[op.requestBody['$ref'].split('/')[-1]] if op.requestBody['$ref'] is defined else op.requestBody) if op.requestBody is defined else none %}
+{{ body(api, sent.content.values() | first if sent else none, params) }}
+{% set answers = {} %}
+{% for status, response in op.responses.items() %}{% set _ = answers.update({status: api.components.responses[response['$ref'].split('/')[-1]] if response['$ref'] is defined else response}) %}{% endfor %}
+{% for status, response in answers.items() if status.startswith("2") %}
+<h4>What comes back: {{ status }}</h4>
+{{ body(api, response.content.values() | first if response.content is defined else none, []) }}
+{% endfor %}
+<h4>When it fails</h4>
+{% set rows = [] %}
+{% for status, response in answers.items() if not status.startswith("2") %}
+{% set media = response.content.values() | first if response.content is defined else {} %}
+{% for code_name, example in (media.examples | default({})).items() %}
+{% set example = api.components.examples[example['$ref'].split('/')[-1]] if example['$ref'] is defined else example %}
+{% set cause = failed[example['x-failure']] if example['x-failure'] is defined and example['x-failure'] in failed else none %}
+{% set _ = rows.append([status, code_name, example.summary | default(""), (cause.when ~ ": " ~ cause.then) if cause else ""]) %}
+{% endfor %}
+{% endfor %}
+{{ table(["Status", "Code", "What the person sees", "What went wrong, and what the other side sees"], rows) }}
+{% endcall %}
 {% endmacro %}
 
 {% macro crossing(arrows) %}
@@ -33,6 +99,15 @@
 {% endfor %}
 {{ table(["Arrow", "From", "To", "How it crosses", "What crosses", "When it fails"], rows) }}
 {% endmacro %}
+
+{% if asked or api_asked %}
+{% call card("Open questions", "open") %}
+{% set rows = [] %}
+{% for id, question in asked.items() %}{% set _ = rows.append(["The design", id, question.question, question.pick]) %}{% endfor %}
+{% for service_name, open in api_asked.items() %}{% for id, question in open.items() %}{% set _ = rows.append([service_name ~ " API", id, question.question, question.pick]) %}{% endfor %}{% endfor %}
+{{ table(["For", "Question", "What is asked", "The pick"], rows) }}
+{% endcall %}
+{% endif %}
 
 <h2>Level 1: what runs where, and what crosses between</h2>
 {{ drawing(drawings[0], app ~ ", level 1", colours, "Service") }}
@@ -53,6 +128,19 @@
 {% call card("What crosses", "arrows-" ~ loop.index) %}
 {{ crossing(service.arrows + (arrows | selectattr("from", "equalto", service.name) | list) + (arrows | selectattr("to", "equalto", service.name) | list)) }}
 {% endcall %}
+{% set own_apis = api_list | selectattr("info.title", "equalto", service.name) | list %}
+{% for api in own_apis %}
+{% call card(service.name ~ " API: what every call shares", "api-shared-" ~ service.name | lower | replace(" ", "-")) %}
+{% for choice in api['x-choices'] | default([]) %}
+<p>{{ choice.choice }}</p>
+{{ because(choice.rests, api_asked.get(service.name, {})) }}
+{% endfor %}
+<h4>Every failure answers in this shape</h4>
+{% set rows = [] %}
+{{ collect(api, api.components.schemas.Error, "", rows) }}
+{{ table(["Field", "Kind", "What it holds", "Always there"], rows) }}
+{% endcall %}
+{% endfor %}
 {% for part in service.parts %}
 {% call card(part.name, "part-" ~ loop.index ~ "-" ~ service.name | lower | replace(" ", "-"), 1) %}
 {% set rules = [] %}
@@ -66,6 +154,13 @@
 {{ facts([["Its job", part.job], ["What it offers", part.offers], ["What it keeps", keeps | join("; ") or "Nothing"]]) }}
 {{ table(["Its rules", "What each is for"], rules) }}
 {% endcall %}
+{% for api in own_apis %}
+{% for path, item in api.paths.items() %}
+{% for method in methods if method in item and item[method]['x-part'] == part.name %}
+{{ operation(api, service, path, method, item[method]) }}
+{% endfor %}
+{% endfor %}
+{% endfor %}
 {% endfor %}
 {% endfor %}
 
@@ -73,7 +168,7 @@
 {% for choice in built_with %}
 {% call card(choice.job, "built-" ~ loop.index) %}
 {{ facts([["In", choice.service], ["Library", choice.library or "Our own code"], ["The choice", choice.choice]]) }}
-{{ because(choice.rests) }}
+{{ because(choice.rests, asked) }}
 {% endcall %}
 {% endfor %}
 
@@ -86,7 +181,7 @@
 {% for way in runs %}
 {% call card(way.what, "runs-" ~ loop.index) %}
 <p>{{ way.how }}</p>
-{{ because(way.rests) }}
+{{ because(way.rests, asked) }}
 {% endcall %}
 {% endfor %}
 {% call card("What the app starts from", "start") %}
