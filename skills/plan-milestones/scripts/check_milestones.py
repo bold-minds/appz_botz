@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import skill_check
+from skill_check.check import TOOK
 
 type Broken = list[tuple[str, object]]
 
@@ -262,6 +263,16 @@ def rule_by_requirement(cut: Cut, system: dict[str, Any]) -> Broken:
     return found
 
 
+def took_lines() -> list[str]:
+    """Give the reply's `Took:` lines, which skill_check keeps from `broken`, read again from the reply file.
+
+    The command line names the file. A hook names none, and gives no `wants` either, so it needs none.
+    """
+    named = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] != "--hook" else None
+    text = (checks.text_of(Path(named)) if named else None) or ""
+    return [line.rstrip() for line in text.splitlines() if TOOK.fullmatch(line.rstrip())]
+
+
 def no_ruled_out(texts: list[str], wants: dict[str, Any]) -> Broken:
     """Find a term `wants` rules out, and a word it lists as replaced, in the texts."""
     terms = [term for each in wants["ruled_out"] for term in each["terms"]]
@@ -343,7 +354,7 @@ def written(output: list[str], asks: list[str], inputs: dict[str, str], given: G
     cut = Cut(doc, merged_in(plan.parent, doc))
     found += ids_in_order(doc) + against_files(cut, given)
     if given.wants is not None:
-        found += no_ruled_out([*checks.strings(doc), *output, *asks], given.wants)
+        found += no_ruled_out([*checks.strings(doc), *output, *asks, *took_lines()], given.wants)
     if page is not None:
         found += page_form(page, doc, given.requirements)
     return found

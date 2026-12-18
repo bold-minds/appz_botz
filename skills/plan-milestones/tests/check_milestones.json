@@ -569,6 +569,11 @@
       },
       "breaks": [["no-ruled-out", "calendar"]]
     },
+    "a replaced word in a Took line": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\nTook: Reminder emails wait. Why: Nobody asked for them yet\n",
+      "inputs": {"wants": "<root>/wants/wants.json"},
+      "breaks": [["no-ruled-out", "reminder emails"]]
+    },
     "a replaced word in the plan": {
       "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
       "inputs": {"wants": "<root>/wants/wants.json"},

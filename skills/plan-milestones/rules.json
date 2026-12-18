@@ -71,7 +71,7 @@
   },
   {
     "id": "no-ruled-out",
-    "rule": "with `wants`, no term `wants.json` rules out is in the plan or the reply, as a whole word or phrase in any case, and none of the words its `replaced` lists",
+    "rule": "with `wants`, no term `wants.json` rules out is in the plan or the reply, its `Took:` lines too, as a whole word or phrase in any case, and none of the words its `replaced` lists",
     "fix": "take the term out and say it another way, even to say it is left out"
   },
   {
