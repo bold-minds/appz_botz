@@ -6,7 +6,7 @@
   },
   {
     "id": "inputs-ready",
-    "rule": "each input given is ready as `## In` says, or the reply has a `Missing:` line for it. words.json is a list of entries. wants.json is sorted up to the last word it must reach, and asks nothing. The design's folder has a board.json and its screens, and no open question. requirements.json is whole, with no open question beside it. The technical design's folder has a whole system.json, an API for each service called over HTTP, and no open question. milestones.json fits its schema, with no open question beside it, and has the milestone. `earlier` holds one stories.json that fits its schema for each milestone before this one that has requirements",
+    "rule": "each input given is ready as `## In` says, or the reply has a `Missing:` line for it. words.json is a list of entries. wants.json is sorted up to the last word it must reach, and asks nothing. The design's folder has a board.json and its screens, and no open question. requirements.json is whole, with no open question beside it. The technical design's folder has a whole system.json, an API for each service called over HTTP, and no open question. Each API there is whole: every operation has an operationId, its `x-requirements` are ids, and its responses, their content and their examples are objects. milestones.json fits its schema, with no open question beside it, and has the milestone. `earlier` holds one stories.json that fits its schema for each milestone before this one that has requirements",
     "fix": "reply `Missing: <input>: <what it must hold>` for that input, and write nothing"
   },
   {

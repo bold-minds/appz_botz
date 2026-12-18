@@ -24,6 +24,7 @@ STORIES, OPEN = HERE / "stories.schema.json", HERE / "open-stories.schema.json"
 PLAN = HERE.parent / "plan-milestones" / "milestones.schema.json"
 LINE = checks.LINE
 listed = checks.listed
+METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace")  # the operations a path item may hold
 KEYWORD = re.compile(r"(given|when|then|and|but)\b", re.IGNORECASE)
 NUMBERED = re.compile(
     r"\b[A-Z][0-9]+\b|\b[0-9]+-[0-9]+\b|\b[0-9]+ of [0-9]+\b|\b(?:part|scenario) [0-9]+\b", re.IGNORECASE
@@ -77,27 +78,52 @@ def plan_at(path: Path) -> dict[str, Any] | None:
     return held if ok else None
 
 
+def objects(held: object) -> bool:
+    """Tell whether a JSON value is an object whose values are objects."""
+    return isinstance(held, dict) and all(isinstance(each, dict) for each in held.values())
+
+
+def operations(api: dict[str, Any]) -> list[Any]:
+    """List the operations of an API whose paths are objects."""
+    return [item[method] for item in api["paths"].values() for method in METHODS if method in item]
+
+
+def operation_whole(api: dict[str, Any], operation: object) -> bool:
+    """Tell whether an operation is as failures_in reads it, each `$ref` followed.
+
+    It has an operationId, its requirements are texts, and its responses, their content and their examples are objects.
+    """
+    if not (isinstance(operation, dict) and isinstance(operation.get("operationId"), str)):
+        return False
+    if not (checks.texts(operation.get("x-requirements", [])) and objects(operation.get("responses", {}))):
+        return False
+    media = [each.get("content", {}) for each in checks.responses(api, operation).values()]
+    return all(map(objects, media)) and all(objects(one.get("examples", {})) for each in media for one in each.values())
+
+
+def api_whole(api: object) -> bool:
+    """Tell whether an API is as failures_in reads it: its paths are objects, and so is each of their operations."""
+    if not (isinstance(api, dict) and objects(api.get("paths"))):
+        return False
+    return all(operation_whole(api, each) for each in operations(api))
+
+
 def codes_of(api: dict[str, Any], response: dict[str, Any]) -> list[tuple[str, bool]]:
     """List each example of a response by its code, and whether a part breaking is behind it; `$ref`s are followed."""
-    content = response.get("content")
-    media = list(content.values()) if isinstance(content, dict) else []
+    media = response.get("content", {}).values()
     return [(name, "x-failure" in each) for one in media for name, each in checks.named_examples(api, one).items()]
 
 
-def failures_in(api: Any) -> list[tuple[str, set[str], bool]]:  # ruff: ignore[any-type]: whatever JSON the file holds
-    """List each failure of an API: `<operationId>.<code>`, the operation's requirements, and whether a part broke."""
-    paths = api.get("paths") if isinstance(api, dict) else None
+def failures_in(api: dict[str, Any]) -> list[tuple[str, set[str], bool]]:
+    """List each failure of a whole API: `<operationId>.<code>`, its operation's requirements, and if a part broke."""
     found = []
-    for item in paths.values() if isinstance(paths, dict) else []:
-        for operation in item.values() if isinstance(item, dict) else []:
-            if not (isinstance(operation, dict) and isinstance(operation.get("operationId"), str)):
-                continue
-            wanted = {each for each in operation.get("x-requirements", []) if isinstance(each, str)}
-            for status, response in checks.responses(api, operation).items():
-                if status[:1] in {"4", "5"}:
-                    found += [
-                        (f"{operation['operationId']}.{code}", wanted, broke) for code, broke in codes_of(api, response)
-                    ]
+    for operation in operations(api):
+        wanted = set(operation.get("x-requirements", []))
+        for status, response in checks.responses(api, operation).items():
+            if status[:1] in {"4", "5"}:
+                found += [
+                    (f"{operation['operationId']}.{code}", wanted, broke) for code, broke in codes_of(api, response)
+                ]
     return found
 
 
@@ -112,11 +138,12 @@ class Given(checks.Given):
 
     @staticmethod
     def system_at(path: Path) -> dict[str, Any] | None:
-        """Read the folder's system.json; none unless it is whole, has no open question, and each API is there."""
+        """Read the folder's system.json; none unless it is whole, with no open question, and each API whole."""
         held = checks.system_of(path / "system.json")
         if held is None or any(path.glob("open-*.json")):
             return None
-        return held if all(checks.read(path / f"api-{name}.json") for name in checks.called_over_http(held)) else None
+        apis = {*path.glob("api-*.json"), *(path / f"api-{name}.json" for name in checks.called_over_http(held))}
+        return held if all(api_whole(checks.read(each)) for each in apis) else None
 
     def unready(self) -> list[str]:
         """Name each input given that can't be used as `## In` says."""
