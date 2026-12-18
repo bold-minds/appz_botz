@@ -160,6 +160,10 @@
       "files": {"requirements/requirements.json": {"app": "Chores", "last_id": 2, "requirements": [{"id": "A1", "area": "Today", "text": "Everyone sees the chores for today.", "from": [{"word": "W1", "quote": "a list of today's chores"}], "screens": ["today"]}, {"id": "A2", "area": "Texts", "text": "Whoever has not finished gets a text at 7 in the evening.", "from": [{"word": "W2", "quote": "text people at 7 in the evening"}], "screens": []}, {"id": "A3", "area": "People", "text": "Everyone has a name.", "from": [], "screens": ["people"]}], "set_aside": [{"word": "W3", "quote": "it runs at home only", "for": "system"}, {"word": "W4", "quote": "maybe points for the kids later", "for": "later"}]}},
       "breaks": [["ids", "A3"]]
     },
+    "a question with no open-requirements.json, beside the wrote line and a line of prose": {
+      "reply": "Wrote: <root>/requirements/requirements.json\nDone.\nQ1: Can a chore marked done by mistake be put back? Pick: Yes",
+      "breaks": [["reply-form", "reply"], ["open-form", "<root>/requirements/open-requirements.json"]]
+    },
     "a question with no open-requirements.json": {
       "reply": "Q1: Can a chore marked done by mistake be put back? Pick: Yes",
       "inputs": {"out": "<root>/requirements"},

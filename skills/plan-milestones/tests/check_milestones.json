@@ -95,6 +95,13 @@
         "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed · 1 not yet</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section><h2>Not in any milestone yet</h2></body></html>"
       }
     },
+    "a part whose rule names a requirement that waits, waits too": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"requirements": "<root>/requirements/requirements.json", "system": "<root>/system"},
+      "files": {
+        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file"], "arrows": ["1", "a"]}], "waiting": {"requirements": [{"id": "A2", "why": "The owner put it off"}], "parts": [{"name": "Texts program", "why": "Only what waits needs it"}, {"name": "Reminders", "why": "Only what waits needs it"}, {"name": "Text service", "why": "Only what waits needs it"}], "arrows": [{"id": "2", "why": "Only what waits needs it"}]}}
+      }
+    },
     "a part and its arrows wait together": {
       "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
       "inputs": {"system": "<root>/system"},
