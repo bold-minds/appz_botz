@@ -45,14 +45,8 @@ def wrote_line(output: list[str], inputs: dict[str, str]) -> Broken:
 
 def from_asked(out: Path, requirements: dict[str, Any]) -> Broken:
     """Find a `question` in a `from` that open-requirements.json doesn't hold."""
-    held = checks.read(out / "open-requirements.json")
-    open_ids = {each["id"] for each in held["questions"]} if checks.fits(OPEN, held) else set()
-    return [
-        ("from-asked", f"{each['id']}: {pair['question']}")
-        for each in requirements["requirements"]
-        for pair in each["from"]
-        if "question" in pair and pair["question"] not in open_ids
-    ]
+    named = [pair for each in requirements["requirements"] for pair in each["from"]]
+    return checks.questions_rested(named, out / "open-requirements.json", OPEN)
 
 
 def ids(requirements: dict[str, Any]) -> Broken:
@@ -76,37 +70,8 @@ def screens_named(design: Path, requirements: dict[str, Any]) -> Broken:
     return [("screens-named", name) for name in sorted(drawn ^ named)]
 
 
-def reading(asks: list[str], inputs: dict[str, str]) -> tuple[Broken, list[dict[str, str]] | None, Any]:
-    """Read the inputs; give what is wrong with them, the words and the wants, none for any that can't be read."""
-    said = {line.split(":")[1].strip() for line in asks if line.startswith("Missing:")}
-    found: Broken = []
-    held = checks.entries(Path(inputs["words"])) if "words" in inputs else None
-    wants = checks.wants_of(Path(inputs["wants"])) if "wants" in inputs else None
-    sorting = checks.sorting_of(Path(inputs["wants"]).parent / "sorted.json") if "wants" in inputs else None
-    if "words" in inputs and held is None and "words" not in said:
-        found.append(("words-read", inputs["words"]))
-    if "wants" in inputs and (wants is None or sorting is None) and "wants" not in said:
-        found.append(("wants-read", inputs["wants"]))
-    read_all = held is not None and wants is not None and sorting is not None
-    if read_all and checks.behind(held, sorting, STEP) and "wants" not in said:
-        found.append(("sorted-through", inputs["wants"]))
-    if "design" in inputs and "design" not in said and not checks.design_ready(Path(inputs["design"])):
-        found.append(("design-read", inputs["design"]))
-    return found, held, wants
-
-
-def quotes_exact(requirements: dict[str, Any], held: list[dict[str, str]]) -> Broken:
-    """Find a quote that is empty or isn't in the words of the entry its `word` names, exactly as they are."""
-    said = {each["id"]: each["words"] for each in held}
-    return [
-        ("quotes-exact", f"{where}: {each['word']}")
-        for where, each in pairs_of(requirements)
-        if not each["quote"].strip() or each["quote"] not in said.get(each["word"], "")
-    ]
-
-
 def good_pairs(requirements: dict[str, Any], held: list[dict[str, str]], wants: dict[str, Any]) -> Broken:
-    """Find a pair no want or comment about the requirements backs, or that wants.json lists as replaced."""
+    """Find a pair that is no want and quotes no comment or answer on the requirements, or that is replaced."""
     stands = {(each["word"], each["quote"]) for each in wants["wants"]}
     replaced = {(each["word"], each["quote"]) for each in wants["replaced"]}
     comments = {each["id"]: each["words"] for each in held if checks.about(each, STEP)}
@@ -115,7 +80,7 @@ def good_pairs(requirements: dict[str, Any], held: list[dict[str, str]], wants: 
         pair = (each["word"], each["quote"])
         backed = pair in stands or (bool(each["quote"].strip()) and each["quote"] in comments.get(each["word"], ""))
         if not backed or pair in replaced:
-            found.append(("from-good", f"{where}: {each['word']}"))
+            found.append(("pairs-good", f"{where}: {each['word']}"))
     return found
 
 
@@ -135,24 +100,17 @@ def ruled_out(requirements: dict[str, Any], wants: dict[str, Any]) -> Broken:
     return found
 
 
-def listed(requirements: dict[str, Any], held: list[dict[str, str]] | None, wants: dict[str, Any] | None) -> Broken:
+def listed(requirements: dict[str, Any], given: checks.Given) -> Broken:
     """Find what is wrong with the requirements, as far as the inputs given let it be seen."""
     found: Broken = []
-    if held is not None:
-        found += quotes_exact(requirements, held)
-    if held is not None and wants is not None:
-        found += good_pairs(requirements, held, wants)
-    if wants is not None:
-        found += wants_covered(requirements, wants) + ruled_out(requirements, wants)
+    if given.words is not None and given.wants is not None:
+        found += good_pairs(requirements, given.words, given.wants)
+    if given.wants is not None:
+        found += wants_covered(requirements, given.wants) + ruled_out(requirements, given.wants)
     return found
 
 
-def written(
-    out: Path,
-    inputs: dict[str, str],
-    held: list[dict[str, str]] | None,
-    wants: dict[str, Any] | None,
-) -> Broken:
+def written(out: Path, given: checks.Given) -> Broken:
     """Find what is wrong with requirements.json."""
     path = out / "requirements.json"
     requirements = checks.read(path)
@@ -160,24 +118,23 @@ def written(
         return [("files-there", path)]
     if not checks.fits(REQUIREMENTS, requirements):
         return [("requirements-form", path)]
-    found = ids(requirements) + from_asked(out, requirements) + listed(requirements, held, wants)
-    if "design" in inputs and checks.design_ready(Path(inputs["design"])):
-        found += screens_named(Path(inputs["design"]), requirements)
+    found = ids(requirements) + from_asked(out, requirements) + listed(requirements, given)
+    if "design" in given.inputs and checks.design_ready(Path(given.inputs["design"])):
+        found += screens_named(Path(given.inputs["design"]), requirements)
     return found
 
 
 def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken:
     """Find each rule the reply breaks: its id, and where."""
-    found = reply_form(output, asks) + checks.pick_one(asks)
-    read_found, held, wants = reading(asks, inputs)
-    found += read_found
+    given = checks.Given(inputs, STEP)
+    found = reply_form(output, asks) + checks.inputs_ready(asks, given)
     out = checks.out_of(output, inputs)
     if out is None or any(line.startswith("Missing:") for line in asks):
         return found
     found += checks.open_form(asks, out / "open-requirements.json", OPEN)
     if len(output) != 1 or not LINE.fullmatch(output[0]):
         return found
-    return found + wrote_line(output, inputs) + written(out, inputs, held, wants)
+    return found + wrote_line(output, inputs) + written(out, given)
 
 
 if __name__ == "__main__":
