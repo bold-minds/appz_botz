@@ -53,5 +53,10 @@
     "id": "no-ruled-out",
     "rule": "No word the owner ruled out appears in a screen's name, its description, or anything on it that people can read. That includes placeholders, values, labels and alt text. A ruled-out word in lower case counts in any case; a name with capitals, like an app's, counts only as it's written",
     "fix": "Use different words"
+  },
+  {
+    "id": "no-phone-gestures",
+    "rule": "A computer screen is used with a mouse and keyboard, so nothing people can read on it says swipe, tap or pinch",
+    "fix": "Give the gesture a button or a key on the computer screen, and say click or name the key instead"
   }
 ]

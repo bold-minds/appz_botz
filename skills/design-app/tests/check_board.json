@@ -52,6 +52,14 @@
       "inputs": {"wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"design/screens/today-phone.html": "<html><head><style>.calendar{color:red}</style></head><body><p>Calendars of nothing</p></body></html>"}
     },
+    "a tap on a phone screen, and a computer screen whose gesture words are only in a style block or inside longer words": {
+      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "inputs": {"out": "<root>/design"},
+      "files": {
+        "design/screens/today-phone.html": "<html><body><p>Tap a chore to finish it</p></body></html>",
+        "design/screens/today-computer.html": "<html><head><style>.swipe{color:red}</style></head><body><p>Click a chore to finish it. Fix the tape on the tapestry.</p></body></html>"
+      }
+    },
     "a quote from a comment on this design that came after the last sorted word": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
@@ -386,6 +394,18 @@
       "inputs": {"wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"design/screens/today-phone.html": "<html><body><input placeholder=\"Pick from calendar\"></body></html>"},
       "breaks": [["no-ruled-out", "today: calendar"]]
+    },
+    "a swipe on a computer screen": {
+      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "inputs": {"out": "<root>/design"},
+      "files": {"design/screens/today-computer.html": "<html><body><p>Swipe left to finish a chore</p></body></html>"},
+      "breaks": [["no-phone-gestures", "today-computer.html: swipe"]]
+    },
+    "a tap and a pinch on a computer screen, in other forms and in alt text, each word once": {
+      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "inputs": {"out": "<root>/design"},
+      "files": {"design/screens/people-computer.html": "<html><body><p>Tapped twice? Pinching zooms in. Tapped again.</p><img alt=\"Tap to call\" src=\"data:image/png;base64,AAAA\"></body></html>"},
+      "breaks": [["no-phone-gestures", "people-computer.html: tapped"], ["no-phone-gestures", "people-computer.html: pinching"], ["no-phone-gestures", "people-computer.html: tap"]]
     }
   }
 }
