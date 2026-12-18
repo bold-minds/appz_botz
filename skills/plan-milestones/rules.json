@@ -76,7 +76,7 @@
   },
   {
     "id": "page-fresh",
-    "rule": "milestones.html is there and no older than the files it is made from: those beside it, and with inputs `requirements` and the files of `system`",
+    "rule": "milestones.html is there and no older than the files it is made from: milestones.json beside it, and with inputs `requirements` and the files of `system`",
     "fix": "make the page again with `make-page` after the last change"
   },
   {

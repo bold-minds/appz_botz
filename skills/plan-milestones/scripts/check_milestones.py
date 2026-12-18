@@ -281,11 +281,14 @@ def no_ruled_out(texts: list[str], wants: dict[str, Any]) -> Broken:
 
 
 def page_fresh(out: Path, inputs: dict[str, str]) -> Broken:
-    """Find a file the page is made from that is newer than it."""
+    """Find a file the page is made from that is newer than it: the plan, and the requirements and design given.
+
+    open-milestones.json is none of them: the page doesn't show the questions.
+    """
     page = out / "milestones.html"
     if not page.is_file():
         return []
-    sources = [out / "milestones.json", out / "open-milestones.json"]
+    sources = [out / "milestones.json"]
     sources += [Path(inputs["requirements"])] if "requirements" in inputs else []
     if "system" in inputs:
         folder = Path(inputs["system"])
