@@ -50,7 +50,7 @@ Every file it reads or writes is JSON, and nothing is read out of markdown. `<ou
 - `own`: scenarios that come from no story, each with a name and Given, When and Then steps like a story's scenario. The foundation has one, such as "The app opens at its address". A piece or a change has one for what it proves by itself.
 - `journeys`: each has a name, the flow of the plan it follows, and the scenarios it walks through, by name, in the order a person does them.
 - `chaos`: each chaos test has a name and the id of the failure in `system.json` it tests, such as `X1`. That failure says what to break and what people must then see.
-- `parts`: the parts of the technical design the task touches, in the design's words, named the way `system.json` names them, each in its service. Every part a task lists is in `system.json`, and is added in this milestone or an earlier one.
+- `parts`: the parts of the technical design the task touches, named the way `system.json` names them. Every part a task lists is in `system.json`, and is added in this milestone or an earlier one.
 - `fakes`: each part that a later task builds and that this task mocks until then, with the id of that later task. Usually there are none.
 - `lines`: the source lines the task will change, about 300 aimed at and never over 400. Tests, test data, lock files and the files every app starts with never count, and a task is never cut for the tests it needs, because the limit keeps too many features out of one review, not tests. A `journeys` task changes app code only for a bug a journey finds, so its `lines` is most often 0.
 - `waits`: the ids of the tasks it waits on: the tasks before it whose code it builds on, and a piece waits on the piece before it. A task waits only on tasks before it in the list, and every task but the first waits on at least one.
@@ -66,13 +66,11 @@ For example, part of Chores' first milestone: "Add a chore" builds the Add a cho
 
 - Is each scenario proved by a behaviour test that runs the real app, or real components together, and never by one component alone?
 - Do the parts it touches hold only what this task's scenarios need?
-- Can this task fit about 300 source lines, 400 at most, or must it be built in pieces, each with a behaviour test of its own and the whole in the last piece?
-- Does this task wait on every task whose code it builds on, and on nothing after it?
 - Where could the person be stuck, and which journey shows they are not?
 
 ## Act
 
-1. Check each input against `## In`. The first step checks both approvals: run `words approved <words> --step design-system <system>`, then `words approved <words> --step plan-milestones <milestones>`. Each input must be ready as `## In` says: the milestones have the milestone, the stories have at least one scenario (milestone 0 has no stories, so they aren't given there), the technical design passes `design-system`'s own check, and nothing is open in the stories or the design. If an input is missing or short, write nothing and reply a `Missing:` line for every problem. This holds when revising too.
+1. Check each input against `## In`. The first step checks both approvals: run `words approved <words> --step design-system <system>`, then `words approved <words> --step plan-milestones <milestones>`. Each input must be ready as `## In` says: the milestones have the milestone, the stories have at least one scenario (milestone 0 has no stories, so they aren't given there), and nothing is open in the stories or the design. If an input is missing or short, write nothing and reply a `Missing:` line for every problem. This holds when revising too.
 2. When something is missing or changes, reply as this table says. Reply every line that applies.
 
 | What happens | What the skill replies |
@@ -101,7 +99,7 @@ For example, part of Chores' first milestone: "Add a chore" builds the Add a cho
 9. Build what a task depends on first, so that each task's behaviour test reaches its code through the running program once the tasks before it are in. Only when no plain order works, because the running app could reach a part only through something built later, flip the two tasks and use a mock:
    - The task that builds the way in goes first and mocks the part, and its own behaviour tests run through the real program. It lists the mock in its `fakes`, with the id of the later task.
    - The part's task follows. It lists the part in its `parts`, puts the real part in, removes the mock and its setting, and waits on the task with the mock, directly or through other tasks.
-10. Content the app ships that depends on the owner's taste, such as the list of feeds an app ships with, is never made up in a task. A task that ships it builds from a list the owner approved first, which its `builds` names. When there is none, ask a question whose pick is a sourced proposal for the list, and the task waits on its answer.
+10. Content the app ships that depends on the owner's taste, such as the list of feeds an app ships with, is never made up in a task. A task that ships it builds from a list the owner approved first, which its `builds` names. When there is none, ask the owner for it.
 11. Plan the journeys last, in `journeys` tasks that come after every other task except a `change`, and wait on each of them, directly or through other tasks.
    - A journey is what one person does from start to end, across several scenarios. When something in its flow can go wrong, one of them is that thing going wrong.
    - Each journey follows a flow of the milestone and walks the milestone's scenarios in the order a person does them: two or more of them, or the only one there is.
