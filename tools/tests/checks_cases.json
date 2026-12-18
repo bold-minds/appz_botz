@@ -73,7 +73,7 @@
     "entries": [{"name": "entries", "file": [{"id": "W1", "kind": "said", "words": "a list"}]}],
     "wants_of": [{"name": "wants", "file": {"wants": [{"word": "W1", "quote": "a list"}], "replaced": [], "ruled_out": [{"terms": ["calendar"]}]}}],
     "sorting_of": [{"name": "a sorting", "file": {"through": "W1", "asked": []}}],
-    "requirements_ready": [{"name": "requirements, and nothing open beside them", "file": {"requirements": [{"id": "A1", "screens": ["Today"]}], "set_aside": [{"word": "W1"}]}}],
+    "requirements_ready": [{"name": "requirements, and nothing open beside them", "file": {"requirements": [{"id": "A1", "screens": ["Today"]}], "set_aside": [{"word": "W1", "quote": "at home", "for": "system"}]}}],
     "system_of": [{"name": "a whole system, and nothing open beside it", "file": {"boxes": [{"name": "Chores program", "parts": [{"name": "Chore list", "rules": [{"requirements": ["A1"]}]}]}], "arrows": [{"id": "1", "from": "Phone", "from_parts": [], "to": "Chores program", "to_parts": ["Chore list"]}], "failures": [], "kept": [{"requirements": ["A2"]}], "start": {"programs": ["chores-program"]}}}]
   },
   "refuses": {
@@ -104,6 +104,8 @@
       {"name": "a requirement with no id", "files": {"in": {"requirements": [{"text": "x", "screens": []}], "set_aside": []}}},
       {"name": "a requirement whose screens aren't a list", "files": {"in": {"requirements": [{"id": "A1", "screens": null}], "set_aside": []}}},
       {"name": "a set_aside entry that isn't an object", "files": {"in": {"requirements": [], "set_aside": ["W1"]}}},
+      {"name": "a set_aside entry whose quote isn't text", "files": {"in": {"requirements": [], "set_aside": [{"word": "W1", "quote": ["x"], "for": "system"}]}}},
+      {"name": "a set_aside entry with no for", "files": {"in": {"requirements": [], "set_aside": [{"word": "W1", "quote": "x"}]}}},
       {"name": "an open-requirements.json beside it", "files": {"in": {"requirements": [], "set_aside": []}, "open-requirements.json": {"title": "x", "questions": []}}}
     ],
     "system_of": [
@@ -127,7 +129,8 @@
     "words.json": [{"id": "W1", "kind": "said", "words": "A list"}, {"id": "W2", "kind": "said", "words": "Texts"}],
     "wants/wants.json": {"wants": [{"word": "W1", "quote": "A list"}], "replaced": [], "ruled_out": []},
     "wants/sorted.json": {"through": "W2", "asked": []},
-    "design/board.json": {"screens": []},
+    "design/board.json": {"screens": [{"id": "today"}]},
+    "design/screens/today-phone.html": "<p>Today</p>",
     "requirements/requirements.json": {"requirements": [{"id": "A1", "screens": ["Today"]}], "set_aside": []},
     "system/system.json": {"boxes": [], "arrows": []}
   },
@@ -145,10 +148,13 @@
     {"name": "an input that isn't ready, with a Missing line for it", "asks": ["Missing: words: words.json, a list of entries"], "files": {"words.json": {"no": "list"}}, "gives": []}
   ],
   "design_ready": [
-    {"name": "a board with screens", "files": {"board.json": {"screens": []}}, "gives": true},
-    {"name": "no board", "files": {}, "gives": false},
-    {"name": "a board with no screens list", "files": {"board.json": {"screens": "today"}}, "gives": false},
-    {"name": "an open-board.json beside it", "files": {"board.json": {"screens": []}, "open-board.json": {"title": "x", "questions": []}}, "gives": false}
+    {"name": "a board with screens, and their folder", "files": {"board.json": {"screens": [{"id": "today"}]}, "screens/today-phone.html": "<p>Today</p>"}, "gives": true},
+    {"name": "no board", "files": {"screens/today-phone.html": "<p>Today</p>"}, "gives": false},
+    {"name": "a board with no screens list", "files": {"board.json": {"screens": "today"}, "screens/today-phone.html": "<p>Today</p>"}, "gives": false},
+    {"name": "a screen whose id isn't text", "files": {"board.json": {"screens": [{"id": 3}]}, "screens/today-phone.html": "<p>Today</p>"}, "gives": false},
+    {"name": "a screen that isn't an object", "files": {"board.json": {"screens": ["today"]}, "screens/today-phone.html": "<p>Today</p>"}, "gives": false},
+    {"name": "no screens folder", "files": {"board.json": {"screens": [{"id": "today"}]}}, "gives": false},
+    {"name": "an open-board.json beside it", "files": {"board.json": {"screens": [{"id": "today"}]}, "screens/today-phone.html": "<p>Today</p>", "open-board.json": {"title": "x", "questions": []}}, "gives": false}
   ],
   "schema": {"type": "object", "required": ["title", "questions"], "properties": {"questions": {"type": "array", "items": {"type": "object", "required": ["id", "question", "pick", "why"]}}}},
   "fits": [

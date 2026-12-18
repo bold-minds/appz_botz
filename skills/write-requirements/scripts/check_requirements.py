@@ -70,20 +70,10 @@ def pairs_of(requirements: dict[str, Any]) -> list[tuple[str, dict[str, str]]]:
 
 
 def screens_named(design: Path, requirements: dict[str, Any]) -> Broken:
-    """Find a screen of board.json no requirement names, and a name that is no screen; design_ready() read it first."""
+    """Find a screen of board.json no requirement names, and a name that is no screen; the design is ready."""
     drawn = {each["id"] for each in checks.read(design / "board.json")["screens"]}
     named = {name for each in requirements["requirements"] for name in each["screens"]}
     return [("screens-named", name) for name in sorted(drawn ^ named)]
-
-
-def design_ready(path: Path) -> bool:
-    """Tell whether a design folder holds a board.json with screens, a screens folder, and no open-board.json."""
-    board = checks.read(path / "board.json")
-    screens = board.get("screens") if isinstance(board, dict) else None
-    listed = isinstance(screens, list) and all(
-        isinstance(each, dict) and isinstance(each.get("id"), str) for each in screens
-    )
-    return listed and (path / "screens").is_dir() and not (path / "open-board.json").exists()
 
 
 def reading(asks: list[str], inputs: dict[str, str]) -> tuple[Broken, list[dict[str, str]] | None, Any]:
@@ -100,7 +90,7 @@ def reading(asks: list[str], inputs: dict[str, str]) -> tuple[Broken, list[dict[
     read_all = held is not None and wants is not None and sorting is not None
     if read_all and checks.behind(held, sorting, STEP) and "wants" not in said:
         found.append(("sorted-through", inputs["wants"]))
-    if "design" in inputs and "design" not in said and not design_ready(Path(inputs["design"])):
+    if "design" in inputs and "design" not in said and not checks.design_ready(Path(inputs["design"])):
         found.append(("design-read", inputs["design"]))
     return found, held, wants
 
@@ -171,7 +161,7 @@ def written(
     if not checks.fits(REQUIREMENTS, requirements):
         return [("requirements-form", path)]
     found = ids(requirements) + from_asked(out, requirements) + listed(requirements, held, wants)
-    if "design" in inputs and design_ready(Path(inputs["design"])):
+    if "design" in inputs and checks.design_ready(Path(inputs["design"])):
         found += screens_named(Path(inputs["design"]), requirements)
     return found
 
