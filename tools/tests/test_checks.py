@@ -109,6 +109,19 @@ class TestChecks(unittest.TestCase):
                 # Assert
                 self.assertEqual(found, case["gives"])
 
+    def test_merged_in_succeeds(self) -> None:
+        """An item is merged when the pull.json in its subfolder of the folder says so, and its id has the letter."""
+        for case in CASES["merged_in"]:
+            with self.subTest(case["name"]):
+                # Arrange
+                root = self.fresh(case["files"])
+
+                # Act
+                found = checks.merged_in(root, case["items"], case["letter"])
+
+                # Assert
+                self.assertEqual(as_json(found), case["gives"])
+
     def test_system_folder_succeeds(self) -> None:
         """A complete design folder returns its system: it has the APIs, and the drawings when they're needed."""
         for case in CASES["system_folder"]["reads"]:
