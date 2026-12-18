@@ -1,6 +1,6 @@
 # Copyright 2026 Bold Minds
-"""appz's tools: what any of its skills may run.
+"""appz's tools, which any of its skills may run.
 
-checks.py holds what the skills' checks share: reading their inputs, and the rules every skill holds the same way.
-make_whiteboard.py lays out a design as the whiteboard the owner comments on.
+checks.py contains the code the skills' checks share: reading their inputs, and the rules that work the same way in
+every skill. make_whiteboard.py lays out a design as the whiteboard the owner comments on.
 """

@@ -4,7 +4,7 @@
 # requires-python = "==3.14.*"
 # dependencies = ["jsonschema==4.26.0", "skill-check @ git+https://github.com/bold-minds/skillz_botz@0c926ec54ec7a42676c9a7aed18299c0e35198a2#subdirectory=skill_check"]
 # ///
-"""Check the reply of write-requirements and the files it writes, as the skill's `## Out` says it."""
+"""Check write-requirements' reply and the files it writes against the skill's `## Out` section."""
 
 import importlib.util
 import re
@@ -18,15 +18,15 @@ type Broken = list[tuple[str, object]]
 
 HERE = Path(__file__).resolve().parents[1]
 SHARED = importlib.util.spec_from_file_location("checks", HERE.parents[1] / "tools" / "checks.py")
-checks = importlib.util.module_from_spec(SHARED)  # what the plugin's checks share, loaded by its path in the plugin
+checks = importlib.util.module_from_spec(SHARED)  # the plugin's shared check helpers, loaded by path
 SHARED.loader.exec_module(checks)
 REQUIREMENTS, OPEN = HERE / "requirements.schema.json", HERE / "open-requirements.schema.json"
-STEP = "write-requirements"  # the step whose comments and answers are about these requirements
+STEP = "write-requirements"  # the step name that marks the owner's comments and answers about these requirements
 LINE = re.compile(r"(Wrote|Nothing to change): (\S.*)")
 
 
 def reply_form(output: list[str], asks: list[str]) -> Broken:
-    """Find what is wrong with which of the three replies this is."""
+    """Report the reply when it isn't exactly one of the three allowed forms."""
     missing = [line for line in asks if line.startswith("Missing:")]
     if not output:
         right = bool(asks) and len(missing) in {0, len(asks)}
@@ -36,21 +36,21 @@ def reply_form(output: list[str], asks: list[str]) -> Broken:
 
 
 def wrote_line(output: list[str], inputs: dict[str, str]) -> Broken:
-    """Find a line that names a file other than requirements.json, or one outside `out`."""
-    path = Path(LINE.fullmatch(output[0])[2])  # broken() holds the line to LINE before it asks
+    """Report the line when it points to a file other than requirements.json, or to one outside `out`."""
+    path = Path(LINE.fullmatch(output[0])[2])  # broken() has already checked that the line matches LINE
     right = path.name == "requirements.json"
     right = right and ("out" not in inputs or Path(inputs["out"]).resolve() == path.parent.resolve())
     return [] if right else [("wrote-line", output[0])]
 
 
 def from_asked(out: Path, requirements: dict[str, Any]) -> Broken:
-    """Find a `question` in a `from` that open-requirements.json doesn't hold."""
+    """Find a `question` in a `from` that isn't in open-requirements.json."""
     named = [pair for each in requirements["requirements"] for pair in each["from"]]
     return checks.questions_rested(named, out / "open-requirements.json", OPEN)
 
 
 def ids(requirements: dict[str, Any]) -> Broken:
-    """Find an `id` that is there twice, or above `last_id`."""
+    """Find an `id` that is used twice or is higher than `last_id`."""
     numbers = [each["id"] for each in requirements["requirements"]]
     found: Broken = [("ids", each) for each in sorted(set(numbers)) if numbers.count(each) > 1]
     found += [("ids", each) for each in numbers if int(each[1:]) > requirements["last_id"]]
@@ -58,20 +58,20 @@ def ids(requirements: dict[str, Any]) -> Broken:
 
 
 def pairs_of(requirements: dict[str, Any]) -> list[tuple[str, dict[str, str]]]:
-    """List each pair of a `from` or of `set_aside`, with where it stands."""
+    """List each word-and-quote entry in a `from` or in `set_aside`, with the requirement id or `set_aside` it's in."""
     found = [(each["id"], pair) for each in requirements["requirements"] for pair in each["from"] if "word" in pair]
     return found + [("set_aside", pair) for pair in requirements["set_aside"]]
 
 
 def screens_named(design: Path, requirements: dict[str, Any]) -> Broken:
-    """Find a screen of board.json no requirement names, and a name that is no screen; the design is ready."""
+    """Find board screens that no requirement lists, and listed screens not on the board. The design is ready."""
     drawn = {each["id"] for each in checks.read(design / "board.json")["screens"]}
     named = {name for each in requirements["requirements"] for name in each["screens"]}
     return [("screens-named", name) for name in sorted(drawn ^ named)]
 
 
 def good_pairs(requirements: dict[str, Any], held: list[dict[str, str]], wants: dict[str, Any]) -> Broken:
-    """Find a pair that is no want and quotes no comment or answer on the requirements, or that is replaced."""
+    """Find a quote that is neither a want nor copied from a comment or answer on the requirements, or was replaced."""
     stands = {(each["word"], each["quote"]) for each in wants["wants"]}
     replaced = {(each["word"], each["quote"]) for each in wants["replaced"]}
     comments = {each["id"]: each["words"] for each in held if checks.about(each, STEP)}
@@ -85,13 +85,13 @@ def good_pairs(requirements: dict[str, Any], held: list[dict[str, str]], wants: 
 
 
 def wants_covered(requirements: dict[str, Any], wants: dict[str, Any]) -> Broken:
-    """Find a want of wants.json that no `from` and no `set_aside` holds."""
+    """Find a want in wants.json that isn't in any `from` or in `set_aside`."""
     held = {(each["word"], each["quote"]) for _, each in pairs_of(requirements)}
     return [("wants-covered", each["word"]) for each in wants["wants"] if (each["word"], each["quote"]) not in held]
 
 
 def ruled_out(requirements: dict[str, Any], wants: dict[str, Any]) -> Broken:
-    """Find a requirement whose `text` or `area` holds a term that wants.json rules out."""
+    """Find a requirement whose `text` or `area` contains a term that wants.json rules out."""
     terms = [term for each in wants["ruled_out"] for term in each["terms"]]
     found: Broken = []
     for each in requirements["requirements"]:
@@ -101,7 +101,7 @@ def ruled_out(requirements: dict[str, Any], wants: dict[str, Any]) -> Broken:
 
 
 def listed(requirements: dict[str, Any], given: checks.Given) -> Broken:
-    """Find what is wrong with the requirements, as far as the inputs given let it be seen."""
+    """Find what's wrong with the requirements, as far as the inputs given make it possible to tell."""
     found: Broken = []
     if given.words is not None and given.wants is not None:
         found += good_pairs(requirements, given.words, given.wants)
@@ -125,7 +125,7 @@ def written(out: Path, given: checks.Given) -> Broken:
 
 
 def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken:
-    """Find each rule the reply breaks: its id, and where."""
+    """Find each rule the reply breaks, with the rule's id and where it broke."""
     given = checks.Given(inputs, STEP)
     found = reply_form(output, asks) + checks.inputs_ready(asks, given)
     out = checks.out_of(output, inputs)

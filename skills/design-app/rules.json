@@ -1,57 +1,57 @@
 [
   {
     "id": "reply-form",
-    "rule": "the reply is one of three kinds, never mixed. It is only `Missing:` lines. Or it is only `Q<n>:` lines. Or it is `Wrote: <out>/board.json` and a `Wrote:` line for each screen file, or `Nothing to change: <out>/board.json`, then `Page: <out>/whiteboard.json`, then any `Q<n>:` lines",
-    "fix": "reply in one of the three ways `## Out` gives, and take out every other line"
+    "rule": "The reply takes one of three forms and never mixes them. It's either only `Missing:` lines, or only questions, or the board's `Wrote:` line followed by a `Wrote:` line for each screen file (or the `Nothing to change:` line instead), then the `Page:` line with any questions under it",
+    "fix": "Reply in one of the three forms that `## Out` describes, and remove every other line"
   },
   {
     "id": "inputs-ready",
-    "rule": "each input given is ready as `## In` says, or the reply has a `Missing:` line for it. words.json is a list of entries. wants.json is sorted up to the last word it must reach, and asks nothing",
-    "fix": "reply `Missing: <input>: <what it must hold>` for that input, and write nothing"
+    "rule": "Every input is ready, or the reply says what's missing from it. The owner's words file has to be a list of entries, and their wants have to be fully sorted with nothing waiting on an answer",
+    "fix": "Reply `Missing: <input>: <what it must hold>` for that input, and don't write anything"
   },
   {
     "id": "wrote-lines",
-    "rule": "the first line names board.json in the `out` folder. Each other `Wrote:` line names a screen file of that board. The `Page:` line names whiteboard.json beside it",
-    "fix": "name `<out>/board.json` first, then the screen files drawn, and `<out>/whiteboard.json` in the `Page:` line"
+    "rule": "The first line is for board.json in the design's folder, every other `Wrote:` line is for one of the board's screen files, and the `Page:` line is for whiteboard.json in the same folder as the board",
+    "fix": "List `<out>/board.json` first, then each screen file you drew, and put `<out>/whiteboard.json` on the `Page:` line"
   },
   {
     "id": "files-there",
-    "rule": "each file the reply names is there and can be read. The board and the whiteboard are JSON, and the screens are text",
-    "fix": "write the file, or take its line out"
+    "rule": "Every file the reply mentions exists and can be read: the board and the whiteboard as JSON, and the screens as text",
+    "fix": "Write the file, or remove its line"
   },
   {
     "id": "board-form",
-    "rule": "board.json fits board.schema.json. No two screens have the same id or the same name",
-    "fix": "write the board as the schema gives it, and give each screen its own id and name"
+    "rule": "board.json follows its schema, and no two screens share an id or a name",
+    "fix": "Write board.json as `${CLAUDE_SKILL_DIR}/board.schema.json` describes, and give each screen its own id and name"
   },
   {
     "id": "screen-files",
-    "rule": "every screen has its phone file and its computer file, each under 14,000 characters. `screens/` holds no other file",
-    "fix": "draw the missing file, shorten the long one, and move any other file out of `screens/`"
+    "rule": "Every screen has a phone file and a computer file, each under 14,000 characters, and the screens folder contains nothing else",
+    "fix": "Draw the missing file, shorten the one that's too long, and move anything else out of the screens folder"
   },
   {
     "id": "screens-offline",
-    "rule": "a screen loads nothing from outside its own file. Every `src`, `srcset`, link `href`, `@import` and `url()` is a `data:` address or a `#` link inside the page",
-    "fix": "draw what it loaded inside the screen's own file, or put it in as a `data:` address"
+    "rule": "A screen doesn't load anything from outside its own file. Every `src`, `srcset`, link `href`, `@import` and `url()` in it is either a `data:` address or a `#` link to somewhere on the same page",
+    "fix": "Draw what it loaded inside the screen's own file, or embed it as a `data:` address"
   },
   {
     "id": "whiteboard-fresh",
-    "rule": "whiteboard.json was made after the last change to the board, the screens and the owner's answers on the design",
-    "fix": "run `make-whiteboard <out> <words>` again"
+    "rule": "The whiteboard was built after the last change to the board, the screens and the owner's answers on the design",
+    "fix": "Run `make-whiteboard <out> <words>` again"
   },
   {
     "id": "open-form",
-    "rule": "open-board.json holds the reply's questions and no others, in the form its schema gives. When the reply asks nothing, the file isn't there. A question a screen's `from` names is in it",
-    "fix": "write each of the reply's questions in open-board.json with its `id`, `question`, `pick` and `why`, or delete the file when there are none. Name in a `from` only a question that is still open"
+    "rule": "open-board.json contains exactly the questions the reply asks, each with its id, the question, the pick and the reason for it. A screen that depends on a question points to one of those. When the reply asks nothing, the file doesn't exist",
+    "fix": "Write each question the reply asks into open-board.json with its pick and the reason for it, or delete the file when nothing is asked. A screen can only depend on a question that's still open"
   },
   {
     "id": "from-good",
-    "rule": "every quote in a `from` is one of wants.json's wants, or comes from a comment or answer on this design. None is one wants.json lists as replaced",
-    "fix": "rest the screen on a want that stands, or on a comment or answer on this design, and take out the replaced quote"
+    "rule": "Every quote a screen is based on is one of the owner's wants or comes from a comment or answer on this design, and none of them are words the owner later replaced",
+    "fix": "Base the screen on a want that still stands, or on a comment or answer on this design, and remove the replaced quote"
   },
   {
     "id": "no-ruled-out",
-    "rule": "no term wants.json rules out is in a screen's name, what it shows, or anything on it people can read, in capitals or not. That counts placeholders, values, labels and alt text",
-    "fix": "say it another way"
+    "rule": "No word the owner ruled out appears in a screen's name, its description, or anything on it that people can read. That includes placeholders, values, labels and alt text. A ruled-out word in lower case counts in any case; a name with capitals, like an app's, counts only as it's written",
+    "fix": "Use different words"
   }
 ]
