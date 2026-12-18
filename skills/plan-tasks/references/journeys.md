@@ -1,7 +1,7 @@
 # Journeys and chaos tests
 
 ## A journey
-- A journey is what one person does from start to end, across several scenarios, one of which is something going wrong.
+- A journey is what one person does from start to end, across several scenarios. When something in its flow can go wrong, one of them is that thing going wrong.
 - A journey follows a flow of the milestone and walks scenarios of its stories, in the order a person does them: two or more of them, or its only one.
 - Every flow of the milestone has a journey.
 - A journey's walk isn't part of another journey's.

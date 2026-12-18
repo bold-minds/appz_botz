@@ -11,6 +11,9 @@
 
 {% macro count(n, word) %}{{ n }} {{ word }}{{ "" if n == 1 else "s" }}{% endmacro %}
 
+{# A scenario's steps as sentences: each starts with a capital letter and ends with a full stop. #}
+{% macro sentences(steps) %}{% for step in steps %}{{ step[:1] | upper }}{{ step[1:] }}{{ "" if step.endswith((".", "!", "?")) else "." }}{{ " " if not loop.last }}{% endfor %}{% endmacro %}
+
 {# Each scenario in the stories, by its name. Milestone 0 has no stories, so its page is made without them. #}
 {% set said = {} %}
 {% if stories is defined %}
@@ -24,7 +27,7 @@
 {% macro scenario(scene, name) %}
 <h4>{{ name }}</h4>
 {% if scene %}
-{{ facts([["Given", scene.given | join(". ")], ["When", scene.when | join(". ")], ["Then", scene.then | join(". ")]]) }}
+{{ facts([["Given", sentences(scene.given)], ["When", sentences(scene.when)], ["Then", sentences(scene.then)]]) }}
 {% for rest in scene.get("rests", []) %}
 {% if rest.word is defined %}{{ quote(rest.quote, rest.word) }}
 {% elif rest.default is defined %}<p class="sub">A default: {{ rest.default }}. {{ rest.why }}</p>
@@ -45,8 +48,14 @@ h4 { margin: 18px 0 6px; font-size: 16px }
 <h2>The tasks, in order</h2>
 {% set items = [] %}
 {% for task in tasks %}
+{# Only what the task has: a journeys task shows its journeys and chaos tests, not "0 scenarios · about 0 lines". #}
 {% set n = task.scenarios | length + task.own | length %}
-{% set _ = items.append({"title": task.name ~ " · " ~ count(n, "scenario") ~ " · about " ~ task.lines ~ " lines", "id": task.id | lower}) %}
+{% set title = [task.name] %}
+{% if n %}{% set _ = title.append(count(n, "scenario")) %}{% endif %}
+{% if task.journeys %}{% set _ = title.append(count(task.journeys | length, "journey")) %}{% endif %}
+{% if task.chaos %}{% set _ = title.append(count(task.chaos | length, "chaos test")) %}{% endif %}
+{% if task.lines %}{% set _ = title.append("about " ~ task.lines ~ " lines") %}{% endif %}
+{% set _ = items.append({"title": title | join(" · "), "id": task.id | lower}) %}
 {% endfor %}
 {{ steps(items) }}
 

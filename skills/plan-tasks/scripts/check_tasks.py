@@ -21,7 +21,6 @@ SHARED = importlib.util.spec_from_file_location("checks", HERE.parents[1] / "too
 checks = importlib.util.module_from_spec(SHARED)  # what the plugin's checks share, loaded by its path in the plugin
 SHARED.loader.exec_module(checks)
 TASKS, OPEN = HERE / "tasks.schema.json", HERE / "open-tasks.schema.json"
-STEP = "plan-tasks"  # the step whose comments and answers are about the tasks
 LINE = checks.LINE
 listed = checks.listed
 TASK_NUMBER = re.compile(r"T([0-9]+)")
@@ -215,7 +214,7 @@ def untested(each: dict[str, Any]) -> bool:
 
 
 def task_tested(plan: Plan) -> Broken:
-    """Report each task that isn't merged and lacks the tests its kind calls for, or lists ones its kind doesn't have."""
+    """Report each task not yet merged that lacks the tests its kind calls for, or lists ones its kind doesn't have."""
     return [("task-tested", each["id"]) for each in plan.live if untested(each)]
 
 
@@ -438,7 +437,8 @@ def written(output: list[str], inputs: dict[str, str], given: Given) -> Broken:
 def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken:
     """Find each rule the reply breaks: its id, and where."""
     found = reply_form(output, asks)
-    given = Given(inputs, STEP)
+    step = f"plan-tasks-{inputs.get('milestone', '').lower()}"  # comments and answers on the tasks are filed under it
+    given = Given(inputs, step)
     found += checks.inputs_ready(asks, given)
     out = checks.out_of(output, inputs)
     if out is None or any(line.startswith("Missing:") for line in asks):
