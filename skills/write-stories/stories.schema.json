@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "stories.json",
+  "type": "object",
+  "required": ["app", "milestone", "stories"],
+  "additionalProperties": false,
+  "$defs": {
+    "text": {"type": "string", "minLength": 1},
+    "steps": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+  },
+  "properties": {
+    "app": {"$ref": "#/$defs/text"},
+    "milestone": {"type": "string", "pattern": "^M[0-9]+$"},
+    "stories": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["action", "scenarios"],
+        "additionalProperties": false,
+        "properties": {
+          "action": {"$ref": "#/$defs/text"},
+          "scenarios": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["name", "screen", "requirements", "failures", "rests", "given", "when", "then"],
+              "additionalProperties": false,
+              "properties": {
+                "name": {"$ref": "#/$defs/text"},
+                "screen": {"type": "string"},
+                "requirements": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {"type": "string", "pattern": "^A[0-9]+$"}
+                },
+                "failures": {
+                  "type": "array",
+                  "items": {"type": "string", "pattern": "^[a-z0-9]+(_[a-z0-9]+)*\\.[a-z0-9]+(_[a-z0-9]+)*$"}
+                },
+                "rests": {
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "required": ["word", "quote"],
+                        "additionalProperties": false,
+                        "properties": {"word": {"type": "string", "pattern": "^W[0-9]+$"}, "quote": {"$ref": "#/$defs/text"}}
+                      },
+                      {
+                        "type": "object",
+                        "required": ["default", "why"],
+                        "additionalProperties": false,
+                        "properties": {"default": {"$ref": "#/$defs/text"}, "why": {"$ref": "#/$defs/text"}}
+                      },
+                      {
+                        "type": "object",
+                        "required": ["question"],
+                        "additionalProperties": false,
+                        "properties": {"question": {"type": "string", "pattern": "^Q[0-9]+$"}}
+                      }
+                    ]
+                  }
+                },
+                "given": {"$ref": "#/$defs/steps"},
+                "when": {"$ref": "#/$defs/steps"},
+                "then": {"$ref": "#/$defs/steps"}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -9,3 +9,5 @@
 - `tools/checks.py` contains the code the skills' checks share: reading their inputs, and the rules that work the same way in every skill.
 - `/design-api` writes the API of a service that others call over HTTP, as OpenAPI 3.1, with every response and failure and an example for each body, and adds it to the technical design's page.
 - `/plan-milestones` splits an app into milestones in order, based on its requirements and technical design. Each milestone leaves an app that installs, starts and does more than before, and the page colours the design's drawings by milestone.
+- `/write-stories` writes the stories for one milestone, based on its requirements, screens, APIs and plan. They are Given, When, Then scenarios with plain names that become the milestone's tests, and they cover every requirement in the milestone and each failure a person can cause.
+- `tools/checks.py` now follows an API's `$ref`s for design-api and write-stories, and reads the technical design's folder for plan-milestones and write-stories.

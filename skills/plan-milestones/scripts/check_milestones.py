@@ -70,13 +70,7 @@ class Given(checks.Given):
 
         Complete means it has no open questions, an API for every service called over HTTP, and all its drawings.
         """
-        held = checks.system_of(path / "system.json")
-        if held is None or any(path.glob("open-*.json")):
-            return None
-        services = [checks.slug(box["name"]) for box in listed(held, "boxes") if box.get("kind") == "service"]
-        needed = [path / f"api-{name}.json" for name in checks.called_over_http(held)]
-        needed += [path / "level-1.svg", *(path / f"level-2-{name}.svg" for name in services)]
-        return held if all(each.is_file() for each in needed) else None
+        return checks.system_folder(path, drawings=True)
 
     def unready(self) -> list[str]:
         """List each given input that can't be used as `## In` says, plus the design when a requirement has no home."""

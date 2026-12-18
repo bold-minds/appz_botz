@@ -34,6 +34,10 @@ claude --plugin-dir <skillz> --plugin-dir <appz>
 
 `/appz:plan-milestones words=words.json wants=wants.json requirements=requirements/requirements.json system=system notes= needs= out=plan` splits the app into milestones in order, once its technical design is approved. Each milestone leaves an app that installs, starts and does more than it did before. It writes `plan/milestones.json`, which lists each milestone's requirements, what people can do in it, and the boxes, parts and arrows of the technical design it adds. When the technical design lists things the repo needs before any feature can be built (its `start`), milestone 0 covers them. It also makes the page `plan/milestones.html` with skillz's `make-page`, showing the technical design's drawings coloured by milestone and a card for each milestone. The skill picks the order and where to split on its own and doesn't ask about them; the owner talks the plan through in the session until they approve it.
 
+## write-stories
+
+`/appz:write-stories words=words.json wants=wants.json design=design requirements=requirements/requirements.json system=system milestones=plan/milestones.json milestone=M1 earlier= notes= needs= out=m1` writes the stories for one milestone, once its plan is approved. The stories describe what people do in the milestone as Given, When, Then scenarios with plain names, and those scenarios become its tests. It writes `m1/stories.json`. Every requirement in the milestone gets a scenario, and so does each failure a person can cause on an endpoint the milestone builds. A part of the app breaking, such as a service being down, is left to a later task. It only asks about a gap that changes what people get, and takes a default for anything that's easy to change later. It doesn't make a page, because the owner reads the scenarios along with the milestone's tasks.
+
 The skills' checks share `tools/checks.py`, which reads the files a check is given and applies the rules that work the same way in every skill. Each check loads it by its path in the plugin.
 
 ## Checks

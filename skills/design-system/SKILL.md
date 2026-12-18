@@ -121,7 +121,7 @@ The drawings are SVG, drawn by hand:
     - where the app runs, and whether it needs a server or sign-in;
     - where the data it keeps is stored;
     - an outside service that costs money or sees people's data.
-23. Before asking the owner anything, run `/skillz:settle-question` on each question, starting them all at the same time. Give each one these lines:
+23. Before asking the owner a question, run `/skillz:settle-question` on it, starting them all at the same time. The exception is a comment that only asks something: that goes straight to the owner without being settled. Give each run these lines:
     - `question=`: what has to be chosen, and what the work can't do until it is.
     - `work=`: the paths of `requirements`, `design` and `wants`, and of `<out>/system.json` if it exists.
     - `words=`.
@@ -133,7 +133,7 @@ The drawings are SVG, drawn by hand:
     - `returned`: add what its `Lacks:` line asks for, and run it once more. If it comes back with a `New question:` that the design depends on, settle that one too, once. Don't settle the new questions that come back from that one.
     - If it can't run, or hands the question back twice, ask the question yourself with your own pick.
 24. The owner talks the design through in the session until they approve it. A change to the design affects a lot else, so each change is talked through first. What they agree to comes back in `notes` as an `answer`, and its `about` says everything it changes.
-25. A comment on a box changes that box. A comment on a drawing changes the drawing and what it draws. A comment that asks something rather than saying something changes nothing: settle it as a question.
+25. A comment on a box changes that box. A comment on a drawing changes the drawing and what it draws. A comment that only asks something changes nothing: ask it back to the owner, with your pick.
 26. When revising, keep every name as it was. Leave alone everything that no comment, `needs` line or new requirement touches, but do change whatever those force elsewhere. An open question keeps its id, and new questions take the next ids.
 27. Write `<out>/system.json`. While any question is open, write `<out>/open-system.json` as well. If no numbered HTTP arrow ends at a service any more, delete that service's `api-<service>.json`.
 28. Draw each level by hand as `## Out` describes. Leave space around text, draw outside things with dashed outlines, keep words off the lines, and make sure nothing is cut off.

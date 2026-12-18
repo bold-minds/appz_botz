@@ -25,6 +25,7 @@ KINDS = {"said", "comment", "answer"}  # the kinds of entry in words.json that g
 LINE = re.compile(r"(Wrote|Nothing to change|Page): (\S.*)")  # a reply line giving a file the skill wrote, or its page
 QUESTION = re.compile(r"Q(\d+): (.+) Pick: (\S.*)")
 HTTP = re.compile(r"\bHTTPS?\b", re.IGNORECASE)  # an arrow's `how` that mentions HTTP or HTTPS as a whole word
+METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace")  # the HTTP methods a path can have
 
 
 @cache
@@ -109,15 +110,48 @@ def listed(held: object, key: str) -> list[dict[str, Any]]:
     return [one for one in each if isinstance(one, dict)] if isinstance(each, list) else []
 
 
-def requirements_ready(path: Path) -> dict[str, Any] | None:
-    """Read requirements.json; return None if a list has a malformed entry or open-requirements.json is next to it.
+def resolve(doc: Any, node: Any) -> dict[str, Any]:  # ruff: ignore[any-type]: an OpenAPI document and a node of it
+    """Follow a node's local `$ref`s in an API to what they point to, or return an empty object if one leads nowhere."""
+    for _ in range(10):
+        if not (isinstance(node, dict) and "$ref" in node):
+            break
+        target: Any = doc
+        for part in str(node["$ref"]).removeprefix("#/").split("/"):
+            target = target.get(part.replace("~1", "/").replace("~0", "~")) if isinstance(target, dict) else None
+        node = target
+    return node if isinstance(node, dict) else {}
 
-    A requirement is well formed when its id is a string and its screens are a list of strings. An entry in `set_aside`
-    is well formed when its `word`, its `quote` and its `for` (what it's set aside for) are all strings.
+
+def operations(doc: Any) -> list[tuple[str, str, Any]]:  # ruff: ignore[any-type]: an OpenAPI document
+    """List every operation in an API as its path, its method and the operation, skipping paths that aren't objects."""
+    paths = doc.get("paths") if isinstance(doc, dict) else None
+    items = [(path, item) for path, item in paths.items() if isinstance(item, dict)] if isinstance(paths, dict) else []
+    return [(path, method, item[method]) for path, item in items for method in METHODS if method in item]
+
+
+def responses(doc: Any, op: Any) -> dict[str, dict[str, Any]]:  # ruff: ignore[any-type]: an API's nodes
+    """Return an operation's responses by status code, following any `$ref` to `#/components/responses/...`."""
+    held = op.get("responses") if isinstance(op, dict) else None
+    return {status: resolve(doc, each) for status, each in held.items()} if isinstance(held, dict) else {}
+
+
+def named_examples(doc: Any, media: Any) -> dict[str, dict[str, Any]]:  # ruff: ignore[any-type]: an API's nodes
+    """Return a media type object's examples by name, following any `$ref` to `#/components/examples/...`."""
+    held = media.get("examples") if isinstance(media, dict) else None
+    return {name: resolve(doc, each) for name, each in held.items()} if isinstance(held, dict) else {}
+
+
+def requirements_ready(path: Path) -> dict[str, Any] | None:
+    """Read requirements.json, or return None if it isn't complete or there's an open-requirements.json next to it.
+
+    It's complete when its `app` is a string and its `requirements` and `set_aside` lists contain only well-formed
+    entries. A requirement is well formed when its id is a string and its screens are a list of strings. An entry in
+    `set_aside` is well formed when its `word`, its `quote` and its `for` (what it's set aside for) are all strings.
     """
     held = read(path)
     lists = (
         isinstance(held, dict)
+        and isinstance(held.get("app"), str)
         and isinstance(held.get("requirements"), list)
         and isinstance(held.get("set_aside"), list)
     )
@@ -280,6 +314,23 @@ def system_of(path: Path) -> dict[str, Any] | None:
     )
     ok = ok and isinstance(held.get("boxes"), list) and isinstance(held.get("arrows"), list) and names_whole(held)
     return held if ok and not (path.parent / "open-system.json").exists() else None
+
+
+def system_folder(path: Path, *, drawings: bool) -> dict[str, Any] | None:
+    """Read the system.json in a technical design's folder, or return None if the folder isn't complete.
+
+    The folder is complete when its system.json is, when there's no `open-*.json` file in it, and when it has an API
+    file for each service called over HTTP. With `drawings`, it also needs the Level 1 drawing and each service's Level
+    2 drawing.
+    """
+    held = system_of(path / "system.json")
+    if held is None or any(path.glob("open-*.json")):
+        return None
+    needed = [path / f"api-{name}.json" for name in called_over_http(held)]
+    if drawings:
+        services = [slug(box["name"]) for box in listed(held, "boxes") if box.get("kind") == "service"]
+        needed += [path / "level-1.svg", *(path / f"level-2-{name}.svg" for name in services)]
+    return held if all(each.is_file() for each in needed) else None
 
 
 class Given:
