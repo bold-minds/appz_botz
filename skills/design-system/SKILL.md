@@ -95,7 +95,7 @@ The skill replies in one of these ways, and with nothing else:
 - Each box or part is `<g data-part="<its name>">` holding a shape and its name as text, with no colour of its own.
 - Each arrow is `<g data-arrow="<its id>">` holding a line and its id in a small circle beside it.
 
-`<out>/system.html`, made again after the last change to `system.json` or a drawing, so that no file it is made from is newer than it. No API is there for a service no numbered arrow over HTTP ends at.
+`<out>/system.html`, made again after the last change to `system.json`, a drawing, an API or a file of open questions, so that no file it is made from is newer than it. No API is there for a service no numbered arrow over HTTP ends at.
 
 ## Think
 
@@ -154,13 +154,15 @@ The skill replies in one of these ways, and with nothing else:
 26. Make the page, `<out>/system.html`, with `make-page`, and name it `Page: <out>/system.html`:
 
     ```
-    make-page ${CLAUDE_SKILL_DIR}/page.html <out>/system.json <out>/system.html requirements=<requirements> drawings[]=<out>/level-1.svg drawings[]=<out>/level-2-<service>.svg
+    make-page ${CLAUDE_SKILL_DIR}/page.html <out>/system.json <out>/system.html requirements=<requirements> drawings[]=<out>/level-1.svg drawings[]=<out>/level-2-<service>.svg apis[]=<out>/api-<service>.json api_questions[]=<out>/open-api-<service>.json
     ```
 
-    - Give `questions=<out>/open-system.json` while it is there, so each open question shows with its words and pick.
+    - Give `questions=<out>/open-system.json` while it is there, each `api-*.json` there as `apis[]=`, and each `open-api-*.json` there as `api_questions[]=`, so a design made again keeps its APIs. `design-api` runs the same command.
     - The drawings come Level 1 first, then each service in order.
+    - Open questions, the design's and each API's, each with its words and pick.
     - Level 1: the drawing, its boxes coloured by service; each arrow with how it crosses, what crosses and what happens when it fails; each box with what it is.
     - Each service: its drawing, its arrows the same way, then a card for each part: its job, its rules with the requirement each is for in words, what it offers and what it keeps.
+    - For each API of the service: one card of what every call shares, its `x-choices` with what each rests on and the `Error` shape as a table; and, after the card of the part its `x-part` names, a card for each operation, titled `<service> API: <METHOD> <path>` so a comment says which skill it is for, with its summary, its requirements in words, what is sent and what comes back as field tables each with its example, and a table of its failures: status, code, what the person sees, and for an `x-failure` what went wrong and what the other side sees.
     - What it is built with and what each choice rests on, the owner's words shown as theirs.
     - What is kept where, and how it is started, opened and updated.
 27. The skill writes the design, the page and the questions, and replies; it shows the page to no one. The workflow shows it, and the owner talks it through in the session the workflow runs.
