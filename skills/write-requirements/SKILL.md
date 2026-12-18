@@ -35,7 +35,7 @@ The skill replies in one of these ways, and with nothing else:
 
 - `Wrote: <out>/requirements.json`, and a `Took:` line for each default. When nothing has to change: `Nothing to change: <out>/requirements.json`, and what is there is checked as always.
 - `Missing: <input>: <what it must hold>`, a line each, and nothing written.
-- `Q<n>: <question> Pick: <pick>`, a line each, alone or under the line of the first. A pick is one named answer, never two joined by `or`, `either` or `/`, but for a path or an address. The same questions, with why each pick, go in `<out>/open-requirements.json`, in the form `{"title", "questions": [{"id", "question", "pick", "why"}]}`, taken away once all are answered.
+- `Q<n>: <question> Pick: <pick>`, a line each, alone or under the line of the first. A pick is one named answer, never two joined by `or` or a `/` between words, but for a path or an address. The same questions, with why each pick, go in `<out>/open-requirements.json`, in the form `{"title", "questions": [{"id", "question", "pick", "why"}]}`, taken away once all are answered.
 
 `<out>/requirements.json`:
 
@@ -60,8 +60,8 @@ The skill replies in one of these ways, and with nothing else:
 
 - `id`: `A1`, `A2`, … kept for good. No `id` is there twice, and none is above `last_id`.
 - `last_id` is the highest number ever used, so a dropped one is never given out again.
-- `from`: pairs of an entry of `words.json` and its exact words, which may differ from the entry's in spaces, curly quotes, case and the quote's end punctuation.
-- A pair is good when it is one of `wants.json`'s `wants`, or quotes a comment or answer about the requirements; never when `wants.json` lists it as replaced, nor when the quote holds words it lists as replaced.
+- `from`: pairs of an entry of `words.json` and its exact words, letter for letter.
+- A pair is good when it is one of `wants.json`'s `wants`, or quotes a comment or answer about the requirements; never when `wants.json` lists it as replaced.
 - An accepted proposal links to the answer that accepted it.
 - `screens`: the `id`s of the screens it is built in. Every screen of `board.json` is named by a requirement, and every screen named is in `board.json`.
 - A requirement has a `from`, a `screens`, or both.
@@ -69,7 +69,7 @@ The skill replies in one of these ways, and with nothing else:
 - `system`, for how the app is built or where it runs, which the tech design works from.
 - `later`, for what the owner called an idea, a maybe or later, which the plan's page shows.
 - While a question is open, `{"question": "Q1"}` may stand in a `from`.
-- No term `wants.json` rules out is in a requirement's `text` or `area`, or in a quote of its `from`.
+- No term `wants.json` rules out is in a requirement's `text` or `area`.
 
 `<out>/open-requirements.json`, only while something is asked:
 
@@ -103,7 +103,7 @@ The skill replies in one of these ways, and with nothing else:
    | Cut off partway | Typed again, it reads the answers to `open-requirements.json` from `words.json` and goes on |
 
 3. A requirement is one of three things: what the owner said, what an approved screen needs to work, or a proposal they accepted. Nothing else.
-4. Its sentence says only what its words or its screen say, in people's terms, looks included. It adds no number, limit or default of its own: each comes from the owner's words or the design. Leave out anything a `ruled_out` entry names, and never use one of its `terms` in a sentence or quote, not even to say it is left out.
+4. Its sentence says only what its words or its screen say, in people's terms, looks included. It adds no number, limit or default of its own: each comes from the owner's words or the design. Leave out anything a `ruled_out` entry names, and never use one of its `terms` in a sentence or an area, not even to say it is left out.
 5. Read every screen: each gets at least one requirement.
 6. What people called an idea, a maybe or later is set aside, not turned into a requirement. Group the rest by area, named in people's words; what is set aside goes in `set_aside` with its quote.
 7. Questions:

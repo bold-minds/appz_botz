@@ -22,9 +22,8 @@ STEP = "write-requirements"  # the step whose comments and answers are about the
 KINDS = {"said", "comment", "answer"}  # the kinds of words.json's entries that are sorted
 LINE = re.compile(r"(Wrote|Nothing to change): (\S.*)")
 QUESTION = re.compile(r"Q(\d+): (.+) Pick: (\S.*)")
-ADDRESS = re.compile(r"(?<!\S)(?:/\S*|\w+://\S*)")  # a path or an address names one thing
-TWO = re.compile(r"\bor\b|\beither\b|/", re.IGNORECASE)
-CURLY = str.maketrans({"\u2019": "'", "\u2018": "'", "\u201c": '"', "\u201d": '"'})  # curly quotes to straight
+ONE_THING = re.compile(r"\w+://\S*|`[^`]*`")  # an address, or a path in backticks: each names one thing
+TWO = re.compile(r"\bor\b|[^\W\d_]\s*/\s*[^\W\d_]", re.IGNORECASE)  # `or`, or a `/` between words, not in 12/17
 
 
 def read(path: Path) -> Any:  # ruff: ignore[any-type]: whatever JSON the file holds
@@ -42,11 +41,6 @@ def fits(name: str, held: Any) -> bool:  # ruff: ignore[any-type]: whatever JSON
     except jsonschema.ValidationError:
         return False
     return True
-
-
-def norm(text: str) -> str:
-    """Even out a text for comparing: curly quotes, spaces and case, and the end punctuation of a quote."""
-    return re.sub(r"\s+", " ", text.translate(CURLY)).strip().lower().strip(" .,;:!")
 
 
 def holds(text: str, term: str) -> bool:
@@ -75,8 +69,7 @@ def out_of(output: list[str], inputs: dict[str, str]) -> Path | None:
 
 def wrote_line(output: list[str], inputs: dict[str, str]) -> Broken:
     """Find a line that names a file other than requirements.json, or one outside `out`."""
-    match = LINE.fullmatch(output[0])
-    path = Path(match[2]) if match else Path()
+    path = Path(LINE.fullmatch(output[0])[2])  # broken() holds the line to LINE before it asks
     right = path.name == "requirements.json"
     right = right and ("out" not in inputs or Path(inputs["out"]).resolve() == path.parent.resolve())
     return [] if right else [("wrote-line", output[0])]
@@ -98,7 +91,7 @@ def open_form(asks: list[str], out: Path) -> Broken:
 def pick_one(asks: list[str]) -> Broken:
     """Find a question whose pick offers two answers."""
     picks = [(match[1], match[3]) for line in asks if (match := QUESTION.fullmatch(line))]
-    return [("pick-one", f"Q{n}") for n, pick in picks if TWO.search(ADDRESS.sub("", pick))]
+    return [("pick-one", f"Q{n}") for n, pick in picks if TWO.search(ONE_THING.sub("", pick))]
 
 
 def from_asked(out: Path, requirements: dict[str, Any]) -> Broken:
@@ -128,11 +121,8 @@ def pairs_of(requirements: dict[str, Any]) -> list[tuple[str, dict[str, str]]]:
 
 
 def screens_named(design: Path, requirements: dict[str, Any]) -> Broken:
-    """Find a screen of board.json no requirement names, and a name that is no screen."""
-    board = read(design / "board.json")
-    if not isinstance(board, dict) or not isinstance(board.get("screens"), list):
-        return []
-    drawn = {each["id"] for each in board["screens"] if isinstance(each, dict) and isinstance(each.get("id"), str)}
+    """Find a screen of board.json no requirement names, and a name that is no screen; design_ready() read it first."""
+    drawn = {each["id"] for each in read(design / "board.json")["screens"]}
     named = {name for each in requirements["requirements"] for name in each["screens"]}
     return [("screens-named", name) for name in sorted(drawn ^ named)]
 
@@ -220,44 +210,41 @@ def reading(asks: list[str], inputs: dict[str, str]) -> tuple[Broken, list[dict[
 
 
 def quotes_exact(requirements: dict[str, Any], held: list[dict[str, str]]) -> Broken:
-    """Find a quote that is empty or isn't in the words of the entry its `word` names."""
-    said = {each["id"]: norm(each["words"]) for each in held}
+    """Find a quote that is empty or isn't in the words of the entry its `word` names, exactly as they are."""
+    said = {each["id"]: each["words"] for each in held}
     return [
         ("quotes-exact", f"{where}: {each['word']}")
         for where, each in pairs_of(requirements)
-        if not norm(each["quote"]) or norm(each["quote"]) not in said.get(each["word"], "")
+        if not each["quote"].strip() or each["quote"] not in said.get(each["word"], "")
     ]
 
 
 def good_pairs(requirements: dict[str, Any], held: list[dict[str, str]], wants: dict[str, Any]) -> Broken:
-    """Find a pair no want or comment about the requirements backs, or that holds words wants.json lists as replaced."""
-    stands = {(each["word"], norm(each["quote"])) for each in wants["wants"]}
-    replaced = [(each["word"], norm(each["quote"])) for each in wants["replaced"]]
-    comments = {each["id"]: norm(each["words"]) for each in held if about_requirements(each)}
+    """Find a pair no want or comment about the requirements backs, or that wants.json lists as replaced."""
+    stands = {(each["word"], each["quote"]) for each in wants["wants"]}
+    replaced = {(each["word"], each["quote"]) for each in wants["replaced"]}
+    comments = {each["id"]: each["words"] for each in held if about_requirements(each)}
     found: Broken = []
     for where, each in pairs_of(requirements):
-        quote = norm(each["quote"])
-        backed = (each["word"], quote) in stands or (bool(quote) and quote in comments.get(each["word"], ""))
-        moot = any(word == each["word"] and (said in quote or quote in said) for word, said in replaced)
-        if not backed or moot:
+        pair = (each["word"], each["quote"])
+        backed = pair in stands or (bool(each["quote"].strip()) and each["quote"] in comments.get(each["word"], ""))
+        if not backed or pair in replaced:
             found.append(("from-good", f"{where}: {each['word']}"))
     return found
 
 
 def wants_covered(requirements: dict[str, Any], wants: dict[str, Any]) -> Broken:
     """Find a want of wants.json that no `from` and no `set_aside` holds."""
-    held = {(each["word"], norm(each["quote"])) for _, each in pairs_of(requirements)}
-    return [
-        ("wants-covered", each["word"]) for each in wants["wants"] if (each["word"], norm(each["quote"])) not in held
-    ]
+    held = {(each["word"], each["quote"]) for _, each in pairs_of(requirements)}
+    return [("wants-covered", each["word"]) for each in wants["wants"] if (each["word"], each["quote"]) not in held]
 
 
 def ruled_out(requirements: dict[str, Any], wants: dict[str, Any]) -> Broken:
-    """Find a requirement whose `text`, `area` or quotes hold a term that wants.json rules out."""
+    """Find a requirement whose `text` or `area` holds a term that wants.json rules out."""
     terms = [term for each in wants["ruled_out"] for term in each["terms"]]
     found: Broken = []
     for each in requirements["requirements"]:
-        shown = " ".join([each["text"], each["area"], *(pair["quote"] for pair in each["from"] if "quote" in pair)])
+        shown = f"{each['text']} {each['area']}"
         found.extend(("no-ruled-out", f"{each['id']}: {term}") for term in terms if holds(shown, term))
     return found
 
