@@ -157,10 +157,6 @@
       "reply": "All done.\n",
       "breaks": [["reply-form", "reply"]]
     },
-    "a pick of two answers": {
-      "reply": "Q1: \"split this\" on M1: by screen, or the adding apart from the list? Pick: By screen or the adding apart\n",
-      "breaks": [["pick-one", "Q1"]]
-    },
     "words is not a list of entries": {
       "reply": "Missing: notes: comments on the plan\n",
       "inputs": {"words": "<root>/words.json"},

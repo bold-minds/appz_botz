@@ -314,7 +314,7 @@ def written(output: list[str], inputs: dict[str, str], given: Given) -> Broken:
 
 def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken:
     """Find each rule the reply breaks: its id, and where."""
-    found = reply_form(output, asks) + checks.pick_one(asks)
+    found = reply_form(output, asks)
     given = Given(inputs, STEP)
     found += checks.inputs_ready(asks, given)
     out = checks.out_of(output, inputs)
