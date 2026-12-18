@@ -254,6 +254,22 @@
       },
       "breaks": [["inputs-ready", "system"]]
     },
+    "system has a box whose name isn't text": {
+      "reply": "Missing: notes: comments on the plan\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "system/system.json": {"boxes": [{"name": ["Chores program"], "kind": "service"}], "arrows": []}
+      },
+      "breaks": [["inputs-ready", "system"]]
+    },
+    "system has an arrow whose end isn't text": {
+      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "system/system.json": {"app": "Chores", "boxes": [{"name": "Chores program", "kind": "service", "what": "The program the family uses", "parts": [{"name": "Chore list", "job": "Keeps the chores", "offers": "Today's chores", "rules": [{"rule": "A chore is on one day's list", "requirements": ["A1"]}]}, {"name": "People", "job": "Keeps who is in the house", "offers": "The names", "rules": []}, {"name": "Chores file", "job": "Keeps what is saved", "offers": "Nothing to others", "rules": []}], "arrows": [{"id": "a", "from": "Chore list", "to": "People", "how": "call", "what": "Who does the chore", "failures": []}]}, {"name": "Texts program", "kind": "service", "what": "Sends the texts", "parts": [{"name": "Reminders", "job": "Finds who is late", "offers": "Nothing to others", "rules": [{"rule": "Whoever is late gets one text", "requirements": ["A2"]}]}], "arrows": []}, {"name": "Phone", "kind": "outside", "what": "A family member's phone"}, {"name": "Text service", "kind": "outside", "what": "Sends texts for us"}], "arrows": [{"id": "1", "from": ["Phone"], "from_parts": ["Reminders"], "to": "Chores program", "to_parts": ["People"], "how": "web page", "what": "The day's list", "failures": []}, {"id": "2", "from": "Texts program", "from_parts": ["Reminders"], "to": "Text service", "to_parts": [], "how": "text call", "what": "A text for one person", "failures": []}], "failures": [], "built_with": [], "kept": [{"what": "Chores", "fields": ["name", "day"], "part": "Chore list", "requirements": ["A3"]}], "start": {"programs": ["Chores program"]}}
+      },
+      "breaks": [["inputs-ready", "system"]]
+    },
     "requirements has one with no screens": {
       "reply": "Missing: notes: comments on the plan\n",
       "inputs": {"requirements": "<root>/requirements/requirements.json"},
