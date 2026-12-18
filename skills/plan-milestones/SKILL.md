@@ -36,7 +36,8 @@ The skill replies in one of these ways, and with nothing else:
 - When nothing has to change: `Nothing to change: <out>/milestones.json`, the page is still made again, and what is there is checked as always.
 - `Missing: <input>: <what it must hold>`, a line each, and nothing written.
 - `Q<n>: <question> Pick: <pick>`, a line each, alone or under the lines of the first. A pick is one named answer, never two joined by `or` or a `/` between words, but for a path or an address.
-- The same questions, with why each pick, go in `<out>/open-milestones.json`, in the form `{"title", "questions": [{"id", "question", "pick", "why"}]}`, holding exactly the reply's `Q<n>:` lines, taken away once all are answered, and not there when there are none:
+
+The same questions, with why each pick, go in `<out>/open-milestones.json`, in the form `{"title", "questions": [{"id", "question", "pick", "why"}]}`, holding exactly the reply's `Q<n>:` lines, taken away once all are answered, and not there when there are none:
 
 ```json
 {"title": "Chores: the milestones", "questions": [
