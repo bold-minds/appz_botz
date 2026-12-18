@@ -1,23 +1,87 @@
 [
-  {"id": "reply-form", "rule": "the reply is one of three, never mixed: only `Missing:` lines; only `Q<n>:` lines; or `Wrote: <out>/system.json` and its lines, or `Nothing to change: <out>/system.json` and the `Page:` line, with the `Q<n>:` lines after", "fix": "reply as `## Out` gives one of the three, and take out every other line"},
-  {"id": "pick-one", "rule": "a question's pick is one named answer, never two joined by `or` or a `/` between words, but for a path or an address", "fix": "name the one answer the pick gives"},
-  {"id": "inputs-ready", "rule": "each input the reply was given is what `## In` says it holds, or the reply says `Missing:` for it: words.json a list of entries, wants.json sorted through the last of the words it must reach and with nothing in `asked`, the design folder with a board.json and no open-board.json, requirements.json with no open-requirements.json beside it", "fix": "reply `Missing: <input>: <what it must hold>` for the input, and write nothing"},
-  {"id": "wrote-lines", "rule": "the lines name `<out>/system.json` first, then each drawing at most once as `<out>/level-1.svg` or `<out>/level-2-<service>.svg`, and `<out>/system.html` in the `Page:` line last, all in `out`", "fix": "name the files of the folder `out` names, the system first, the drawings of the system's levels, and the page in the `Page:` line"},
-  {"id": "files-there", "rule": "each file the reply names is there and can be read: system.json as JSON, the drawings and the page as text", "fix": "write the file, or take its line out"},
-  {"id": "system-form", "rule": "system.json fits system.schema.json: every service has a part, every arrow a failure, numbered and lettered ids in their forms, every choice a `rests`, and a `library` of `null` doesn't rest on a default alone", "fix": "write system.json in the form `## Out` gives"},
-  {"id": "names-once", "rule": "no name is there twice among the boxes and parts, no id twice among the arrows, and none twice among the failures", "fix": "give each box and part a name of its own, and each arrow and failure an id of its own"},
-  {"id": "arrows-join", "rule": "every arrow joins what is there: a numbered one two boxes, carried by parts of the service at each end that is one and by none at an end that isn't; a lettered one two parts of its own service; and each thing kept is in a part", "fix": "join each arrow to boxes and parts that are there, and keep each thing in a part"},
-  {"id": "failures-named", "rule": "every arrow names a failure that is there, and every failure is named by an arrow", "fix": "name a listed failure on each arrow, and take out a failure no arrow names"},
-  {"id": "requirements-home", "rule": "with `requirements`, every requirement is named by a part's rule or by a way it runs, and every requirement id named anywhere is a requirement", "fix": "give each requirement a rule or a way it runs that names it, and name only ids that are there"},
-  {"id": "one-part-per-rule", "rule": "no requirement is in the rules of two parts", "fix": "give the requirement to the one part that decides it"},
-  {"id": "wants-rested", "rule": "with `requirements`, every want set aside for `system` is rested on, by its word and exact quote, in a choice or a way it runs", "fix": "rest a choice or a way it runs on each want set aside for `system`"},
-  {"id": "rests-exact", "rule": "with `words`, every quote of a `rests` is letter for letter in the words of the entry its `word` names", "fix": "quote the owner's exact words from the entry its `word` names"},
-  {"id": "rests-good", "rule": "with `words` and `wants`, every pair in a `rests` is one of `wants.json`'s `wants` or quotes a comment or answer about the technical design, and isn't listed as replaced", "fix": "rest on a want or on a comment or answer about the technical design, never on a replaced pair"},
-  {"id": "no-ruled-out", "rule": "with `wants`, no term `wants.json` rules out is in system.json's text or in a drawing's text", "fix": "take the term out and say it another way"},
-  {"id": "start-names", "rule": "each of `start`'s `programs` and its `site` is the folder name of a service: its name in lower case, each run of other characters one hyphen, as its drawing is named", "fix": "name each program and the site by its service's folder name, such as `chores-program` for `Chores program`"},
-  {"id": "no-route", "rule": "system.json names no HTTP route: no GET, POST, PUT, PATCH, DELETE, HEAD or OPTIONS followed by a path starting with `/`", "fix": "say what crosses in words, and leave the endpoint to its API"},
-  {"id": "drawing-files", "rule": "every level has its drawing, `level-1.svg` and one `level-2-<service>.svg` for each service, each well-formed SVG drawn by hand, with no Mermaid code block in it, and no other drawing is there", "fix": "draw the missing level, mend the SVG, and take out any other drawing"},
-  {"id": "drawing-marks", "rule": "each drawing's `data-part` names and `data-arrow` ids are exactly its level's, each name and id shown as text, each part a shape with no colour of its own, each arrow a line with its id in a small circle", "fix": "draw a `<g data-part>` for each box and part and a `<g data-arrow>` for each arrow the level names, and no other"},
-  {"id": "page-fresh", "rule": "system.html is there and no older than the files it is made from, and no api-<service>.json is there for a service no numbered arrow over HTTP comes into, one whose `how` names HTTP or HTTPS as a word", "fix": "make the page again with `make-page` after the last change, and take out an API for a service nothing calls"},
-  {"id": "open-form", "rule": "open-system.json holds exactly the reply's questions, in the form `## Out` gives, and is not there when the reply has none; every `question` in a `rests` is in it", "fix": "write open-system.json with an `id`, `question`, `pick` and `why` for each question of the reply, or delete it when there is none, and rest a choice only on a question it holds"}
+  {
+    "id": "reply-form",
+    "rule": "the reply is one of three kinds, never mixed. It is only `Missing:` lines. Or it is only `Q<n>:` lines. Or it is `Wrote: <out>/system.json` with a `Wrote:` line for each drawing, or `Nothing to change: <out>/system.json`. Then comes `Page: <out>/system.html`, then any `Q<n>:` lines",
+    "fix": "reply in one of the three ways `## Out` gives, and take out every other line"
+  },
+  {
+    "id": "inputs-ready",
+    "rule": "each input given is ready as `## In` says, or the reply has a `Missing:` line for it. words.json is a list of entries. wants.json is sorted up to the last word it must reach, and asks nothing. The design's folder has a board.json, its screens, and no open questions. requirements.json is whole, with no open questions beside it",
+    "fix": "reply `Missing: <input>: <what it must hold>` for that input, and write nothing"
+  },
+  {
+    "id": "wrote-lines",
+    "rule": "the first line names system.json in the `out` folder. Each drawing beside it is named once, and only drawings of the design's levels: `level-1.svg`, and `level-2-<service>.svg` for a service. The `Page:` line names system.html beside them",
+    "fix": "name `<out>/system.json` first, then each drawing once, and `<out>/system.html` in the `Page:` line"
+  },
+  {
+    "id": "files-there",
+    "rule": "each file the reply names is there and can be read. system.json is JSON. The drawings and the page are text",
+    "fix": "write the file, or take its line out"
+  },
+  {
+    "id": "system-form",
+    "rule": "system.json fits system.schema.json. Every service has a part. Every arrow names a failure. Every choice rests on something. A choice of our own code doesn't rest on a default alone",
+    "fix": "write system.json as the schema gives it"
+  },
+  {
+    "id": "names-once",
+    "rule": "no two boxes or parts have the same name. No two arrows have the same id, and no two failures",
+    "fix": "give each box and part its own name, and each arrow and failure its own id"
+  },
+  {
+    "id": "arrows-join",
+    "rule": "every arrow joins things that are there. A numbered arrow joins two boxes. Where it ends at a service, parts of that service carry it. Where it ends at another box, no part does. A lettered arrow joins two parts of its own service. Each thing kept is kept by a part that is there",
+    "fix": "join each arrow to boxes and parts that are there, and keep each thing in a part"
+  },
+  {
+    "id": "failures-named",
+    "rule": "every failure an arrow names is listed. Every failure listed is named by an arrow",
+    "fix": "name a listed failure on each arrow, and take out a failure no arrow names"
+  },
+  {
+    "id": "requirements-home",
+    "rule": "every requirement has a home: a part's rule or a way the app runs names it. Every requirement id named is a real requirement",
+    "fix": "give each requirement a rule or a way it runs that names it, and name only ids requirements.json has"
+  },
+  {
+    "id": "one-part-per-rule",
+    "rule": "no requirement is in the rules of two parts",
+    "fix": "give the requirement to the one part that decides it"
+  },
+  {
+    "id": "wants-rested",
+    "rule": "every want requirements.json sets aside for `system` is rested on by a choice or a way it runs, with its word and its exact quote",
+    "fix": "rest a choice or a way it runs on each want set aside for `system`"
+  },
+  {
+    "id": "rests-good",
+    "rule": "every quote a choice rests on is the owner's exact words, from the entry its word names. It is one of wants.json's wants, or comes from a comment or answer on the technical design. It is never one wants.json lists as replaced",
+    "fix": "quote a want, or a comment or answer on the technical design, word for word. Never quote a replaced one"
+  },
+  {
+    "id": "no-ruled-out",
+    "rule": "the design never uses a term wants.json rules out, in capitals or not: not in system.json, and not in a drawing",
+    "fix": "say it another way"
+  },
+  {
+    "id": "start-names",
+    "rule": "`start` names each program and the site by its service's folder name: the name in lower case, with one hyphen for each run of other characters. That is the name its drawing has",
+    "fix": "name each by its folder name, such as `chores-program` for `Chores program`"
+  },
+  {
+    "id": "drawings",
+    "rule": "every level has its drawing: `level-1.svg`, and a `level-2-<service>.svg` for each service. Each is SVG that can be read. It draws exactly its level's boxes, parts and arrows, each with its name or id shown as text. A box or part is a shape with no colour of its own. An arrow is a line with its id in a small circle. No other drawing is there",
+    "fix": "draw each level as `## Out` says, and take out any other drawing"
+  },
+  {
+    "id": "page-fresh",
+    "rule": "system.html was made after the last change to the files it shows: system.json, the drawings, the APIs, the open questions and the requirements. No API is there for a service no numbered HTTP arrow ends at",
+    "fix": "make the page again with `make-page`, and take out the API of a service nothing calls"
+  },
+  {
+    "id": "open-form",
+    "rule": "open-system.json holds the reply's questions and no others, in the form its schema gives. Every question a choice rests on is in it. When the reply asks nothing, the file isn't there",
+    "fix": "write each of the reply's questions in open-system.json with its `id`, `question`, `pick` and `why`, or delete the file when there are none. Rest a choice only on a question it holds"
+  }
 ]

@@ -13,10 +13,17 @@
 {% set colours = {} %}
 {% for service in services %}{% set _ = colours.update({service.name: [service.name]}) %}{% endfor %}
 {% set api_list = apis if apis is defined else [] %}
-{% set api_asked = {} %}{# each service's open questions, from the open-api-<service>.json titled "<service>: the API" #}
+{#
+  Each API's open questions, by the service whose name or folder name the file's title holds before ": the API". A file
+  whose title names no service is shown under its title, so no title can break the page.
+#}
+{% set api_asked = {} %}
 {% for file in (api_questions if api_questions is defined else []) %}
-{% set _ = api_asked.update({file.title[:-9]: {}}) %}
-{% for question in file.questions %}{% set _ = api_asked[file.title[:-9]].update({question.id: question}) %}{% endfor %}
+{% set named = file.title.rpartition(": the API")[0] or file.title %}
+{% set owners = [] %}
+{% for service in services if named in [service.name, service.name | lower | replace(" ", "-")] %}{% set _ = owners.append(service.name) %}{% endfor %}
+{% set held = api_asked.setdefault((owners + [named])[0], {}) %}
+{% for question in file.questions %}{% set _ = held.update({question.id: question}) %}{% endfor %}
 {% endfor %}
 {% set methods = ["get", "post", "put", "patch", "delete"] %}
 
@@ -26,7 +33,8 @@
 {% elif rest.requirement is defined %}<p>Requirement {{ rest.requirement }}: {{ needed[rest.requirement] }}</p>
 {% elif rest.stack is defined %}<p>Every app's stack.</p>
 {% elif rest.default is defined %}<p>Nobody said, and it is easy to change: {{ rest.default }}</p>
-{% else %}<p>Waiting on your answer to {{ rest.question }}: {{ open[rest.question].question }} The pick: {{ open[rest.question].pick }}</p>
+{% elif rest.question in open %}<p>Waiting on your answer to {{ rest.question }}: {{ open[rest.question].question }} The pick: {{ open[rest.question].pick }}</p>
+{% else %}<p>Waiting on your answer to {{ rest.question }}.</p>
 {% endif %}
 {% endfor %}
 {% endmacro %}
@@ -57,11 +65,11 @@
 {% endmacro %}
 
 {# The card of one operation of a service's API #}
-{% macro operation(api, service, path, method, op) %}
-{% call card(service.name ~ " API: " ~ method | upper ~ " " ~ path, "api-" ~ op.operationId, 1) %}
+{% macro operation(api, service, path, method, op, place) %}
+{% call card(service.name ~ " API: " ~ method | upper ~ " " ~ path, "api-" ~ op.operationId, place) %}
 <p>{{ op.summary }}</p>
 {% set wants = [] %}{% for id in op['x-requirements'] %}{% set _ = wants.append(needed.get(id, id)) %}{% endfor %}
-{{ facts([["What it is for", wants | join("; ")]]) }}
+{{ facts([["What it is for", wants | join(" ")]]) }}
 <h4>What is sent</h4>
 {% set params = [] %}
 {% for each in api.paths[path].parameters | default([]) + op.parameters | default([]) %}
@@ -94,8 +102,8 @@
 {% set rows = [] %}
 {% for arrow in arrows %}
 {% set fails = [] %}
-{% for id in arrow.failures %}{% set _ = fails.append(failed[id].when ~ ": " ~ failed[id].then) %}{% endfor %}
-{% set _ = rows.append([arrow.id, arrow.from, arrow.to, arrow.how, arrow.what, fails | join("; ")]) %}
+{% for id in arrow.failures %}{% set _ = fails.append(failed[id].when ~ ": " ~ failed[id].then.rstrip(".")) %}{% endfor %}
+{% set _ = rows.append([arrow.id, arrow.from, arrow.to, arrow.how, arrow.what, (fails | join(". ") ~ ".") if fails else ""]) %}
 {% endfor %}
 {{ table(["Arrow", "From", "To", "How it crosses", "What crosses", "When it fails"], rows) }}
 {% endmacro %}
@@ -121,6 +129,7 @@
 {% endcall %}
 
 {% for service in services %}
+{% set place = loop.index %}{# the service's colour on the drawings; past the eighth there is none, on cards too #}
 <h2>{{ service.name }}</h2>
 {% set inside = {} %}
 {% for other in services %}{% set _ = inside.update({other.name: (service.parts | map(attribute="name") | list) if other.name == service.name else []}) %}{% endfor %}
@@ -130,7 +139,7 @@
 {% endcall %}
 {% set own_apis = api_list | selectattr("info.title", "equalto", service.name) | list %}
 {% for api in own_apis %}
-{% call card(service.name ~ " API: what every call shares", "api-shared-" ~ service.name | lower | replace(" ", "-")) %}
+{% call card(service.name ~ " API: what every call shares", "api-shared-" ~ service.name | lower | replace(" ", "-"), place) %}
 {% for choice in api['x-choices'] | default([]) %}
 <p>{{ choice.choice }}</p>
 {{ because(choice.rests, api_asked.get(service.name, {})) }}
@@ -142,12 +151,12 @@
 {% endcall %}
 {% endfor %}
 {% for part in service.parts %}
-{% call card(part.name, "part-" ~ loop.index ~ "-" ~ service.name | lower | replace(" ", "-"), 1) %}
+{% call card(part.name, "part-" ~ loop.index ~ "-" ~ service.name | lower | replace(" ", "-"), place) %}
 {% set rules = [] %}
 {% for rule in part.rules %}
 {% set names = [] %}
 {% for id in rule.requirements %}{% set _ = names.append(needed[id]) %}{% endfor %}
-{% set _ = rules.append([rule.rule, names | join("; ")]) %}
+{% set _ = rules.append([rule.rule, names | join(" ")]) %}
 {% endfor %}
 {% set keeps = [] %}
 {% for thing in kept if thing.part == part.name %}{% set _ = keeps.append(thing.what ~ " (" ~ thing.fields | join(", ") ~ ")") %}{% endfor %}
@@ -157,7 +166,7 @@
 {% for api in own_apis %}
 {% for path, item in api.paths.items() %}
 {% for method in methods if method in item and item[method]['x-part'] == part.name %}
-{{ operation(api, service, path, method, item[method]) }}
+{{ operation(api, service, path, method, item[method], place) }}
 {% endfor %}
 {% endfor %}
 {% endfor %}

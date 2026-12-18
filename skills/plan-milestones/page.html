@@ -70,10 +70,10 @@
 {% set wants = [] %}
 {% for id in m.requirements %}{% set _ = wants.append(id ~ ": " ~ needed.get(id, id)) %}{% endfor %}
 {% set flows = [] %}
-{% for flow in m.flows %}{% set _ = flows.append(flow.what) %}{% endfor %}
+{% for flow in m.flows %}{% set _ = flows.append(flow.what.rstrip(".")) %}{% endfor %}
 {% set arrows = [] %}
 {% for id in m.arrows %}{% set _ = arrows.append(id ~ " (" ~ arrow_of.get(id, id) ~ ")") %}{% endfor %}
-{{ facts([["Why here", m.why_here], ["What people do", flows | join("; ")], ["Requirements", wants | join(" ")], ["Parts it adds", m.adds | join(", ") or "None"], ["Arrows it adds", arrows | join("; ") or "None"]]) }}
+{{ facts([["Why here", m.why_here], ["What people do", flows | join(". ") ~ "."], ["Requirements", wants | join(" ")], ["Parts it adds", m.adds | join(", ") or "None"], ["Arrows it adds", arrows | join("; ") or "None"]]) }}
 {% endif %}
 {% endcall %}
 {% endfor %}

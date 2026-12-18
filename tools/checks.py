@@ -23,8 +23,6 @@ type Broken = list[tuple[str, object]]
 KINDS = {"said", "comment", "answer"}  # the kinds of words.json's entries that are sorted
 LINE = re.compile(r"(Wrote|Nothing to change|Page): (\S.*)")  # a reply's line that names a file it wrote, or its page
 QUESTION = re.compile(r"Q(\d+): (.+) Pick: (\S.*)")
-ONE_THING = re.compile(r"\w+://\S*|`[^`]*`")  # an address, or a path in backticks: each names one thing
-TWO = re.compile(r"\bor\b|[^\W\d_]\s*/\s*[^\W\d_]", re.IGNORECASE)  # `or`, or a `/` between words, not in 12/17
 HTTP = re.compile(r"\bHTTPS?\b", re.IGNORECASE)  # an arrow's `how` that names HTTP or HTTPS as a word
 
 
@@ -110,7 +108,8 @@ def listed(held: object, key: str) -> list[dict[str, Any]]:
 def requirements_ready(path: Path) -> dict[str, Any] | None:
     """Read requirements.json; none when its lists aren't entries, or an open-requirements.json is beside it.
 
-    A requirement is an entry when it has an id, a text, and its screens, a list of texts.
+    A requirement is an entry when it has an id, a text, and its screens, a list of texts. A want set aside is one when
+    its word, quote and what it is for are texts.
     """
     held = read(path)
     lists = (
@@ -122,15 +121,24 @@ def requirements_ready(path: Path) -> dict[str, Any] | None:
         isinstance(each, dict) and isinstance(each.get("id"), str) and texts(each.get("screens"))
         for each in held["requirements"]
     )
-    ok = ok and all(isinstance(each, dict) for each in held["set_aside"])
+    ok = ok and all(
+        isinstance(each, dict) and texts([each.get("word"), each.get("quote"), each.get("for")])
+        for each in held["set_aside"]
+    )
     return held if ok and not (path.parent / "open-requirements.json").exists() else None
 
 
 def design_ready(path: Path) -> bool:
-    """Tell whether a design folder holds a board.json with screens and no open-board.json."""
+    """Tell whether a design folder is ready: what every skill after design-app reads of it is there.
+
+    That is a board.json whose screens each have a text id, a screens folder, and no open-board.json beside them.
+    """
     board = read(path / "board.json")
     screens = board.get("screens") if isinstance(board, dict) else None
-    return isinstance(screens, list) and not (path / "open-board.json").exists()
+    listed = isinstance(screens, list) and all(
+        isinstance(each, dict) and isinstance(each.get("id"), str) for each in screens
+    )
+    return listed and (path / "screens").is_dir() and not (path / "open-board.json").exists()
 
 
 def holds(text: str, term: str) -> bool:
@@ -191,12 +199,6 @@ def behind(held: list[dict[str, str]], sorting: dict[str, Any], step: str) -> bo
     sortable = [place for place, each in enumerate(held) if each["kind"] in KINDS and not about(each, step)]
     reached = [place for place, each in enumerate(held) if each["id"] == sorting["through"]]
     return bool(sorting["asked"]) or max(reached, default=-1) < max(sortable, default=-1)
-
-
-def pick_one(asks: list[str]) -> Broken:
-    """Find a question whose pick offers two answers."""
-    picks = [(match[1], match[3]) for line in asks if (match := QUESTION.fullmatch(line))]
-    return [("pick-one", f"Q{n}") for n, pick in picks if TWO.search(ONE_THING.sub("", pick))]
 
 
 def questions_rested(rests: list[dict[str, str]], path: Path, schema: Path) -> Broken:

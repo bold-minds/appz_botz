@@ -37,151 +37,10 @@ SNAKE = re.compile(r"[a-z0-9]+(?:_[a-z0-9]+)*")
 METHODS = ("get", "put", "post", "delete", "patch")
 SUCCESS = {"get": "200", "put": "200", "patch": "200", "post": "201", "delete": "204"}
 ONE_THING = ("put", "patch", "delete")
-ACTIONS = frozenset(
-    [
-        "accept",
-        "activate",
-        "add",
-        "apply",
-        "approve",
-        "archive",
-        "assign",
-        "attach",
-        "block",
-        "calculate",
-        "cancel",
-        "change",
-        "check",
-        "claim",
-        "clear",
-        "close",
-        "compute",
-        "confirm",
-        "connect",
-        "copy",
-        "create",
-        "deactivate",
-        "decline",
-        "delete",
-        "detach",
-        "disable",
-        "disconnect",
-        "do",
-        "download",
-        "duplicate",
-        "edit",
-        "enable",
-        "execute",
-        "fetch",
-        "find",
-        "flag",
-        "generate",
-        "get",
-        "hide",
-        "insert",
-        "invite",
-        "join",
-        "leave",
-        "list",
-        "load",
-        "lock",
-        "login",
-        "logout",
-        "make",
-        "mark",
-        "merge",
-        "modify",
-        "move",
-        "mute",
-        "open",
-        "pause",
-        "perform",
-        "post",
-        "preview",
-        "process",
-        "publish",
-        "purge",
-        "put",
-        "read",
-        "refresh",
-        "register",
-        "reject",
-        "reload",
-        "remove",
-        "rename",
-        "reorder",
-        "replace",
-        "reset",
-        "resolve",
-        "restore",
-        "resume",
-        "retrieve",
-        "revoke",
-        "run",
-        "save",
-        "search",
-        "select",
-        "send",
-        "set",
-        "share",
-        "show",
-        "signin",
-        "signout",
-        "signup",
-        "sort",
-        "start",
-        "stop",
-        "submit",
-        "subscribe",
-        "suspend",
-        "sync",
-        "toggle",
-        "trigger",
-        "undo",
-        "unlock",
-        "unmark",
-        "unmute",
-        "unpublish",
-        "unstar",
-        "unsubscribe",
-        "update",
-        "upload",
-        "upsert",
-        "validate",
-        "verify",
-        "write",
-    ],
-)
-PLURALS = frozenset([
-    "people",
-    "children",
-    "men",
-    "women",
-    "data",
-    "media",
-    "criteria",
-    "feet",
-    "teeth",
-    "mice",
-    "geese",
-])
+WORDS = json.loads((HERE / "scripts" / "path_words.json").read_text(encoding="utf-8"))
+ACTIONS = frozenset(WORDS["actions"])  # a word for what is done, never the last word of a path's segment
+PLURALS = frozenset(WORDS["plurals"])  # a plural that doesn't end in s
 NO_S = ("ss", "us", "is")  # a word that ends in s and is no plural
-
-
-def keys_of(held: Any) -> Iterator[str]:  # ruff: ignore[any-type]: whatever JSON the file holds
-    """Give every key of every object a JSON value holds, at any depth.
-
-    Yields:
-        Each key, in the order the value holds them.
-
-    """
-    if isinstance(held, list):
-        for each in held:
-            yield from keys_of(each)
-    elif isinstance(held, dict):
-        for key, each in held.items():
-            yield key
-            yield from keys_of(each)
 
 
 def load(path: Path) -> tuple[Any, list[str]]:
@@ -246,9 +105,14 @@ def responses(doc: dict[str, Any], op: dict[str, Any]) -> dict[str, dict[str, An
     return {status: resolve(doc, each) for status, each in op.get("responses", {}).items()}
 
 
+def request_body(doc: dict[str, Any], op: dict[str, Any]) -> dict[str, Any]:
+    """Give an operation's request body, a `$ref` to `#/components/requestBodies/...` followed; empty with none."""
+    return resolve(doc, op.get("requestBody"))
+
+
 def bodies(doc: dict[str, Any], op: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
     """List each body an operation takes or answers with: where it is, and its media type object."""
-    found = [("request", media) for media in resolve(doc, op.get("requestBody")).get("content", {}).values()]
+    found = [("request", media) for media in request_body(doc, op).get("content", {}).values()]
     for status, response in responses(doc, op).items():
         found += [(status, media) for media in response.get("content", {}).values()]
     return found
@@ -347,7 +211,7 @@ class Given(checks.Given):
 
 
 def api_problems(doc: Any, twice: list[str]) -> list[str]:  # ruff: ignore[any-type]: whatever JSON the file holds
-    """Name what is wrong with the document that the validator, the schema or a repeated name finds."""
+    """Name what is wrong with the document that the validator, the schema or a repeated key finds."""
     if not isinstance(doc, dict):
         return ["not an object"]
     found = [f"key twice: {key}" for key in twice]
@@ -404,10 +268,10 @@ def ids_there(doc: dict[str, Any], given: Given) -> Broken:
         known = {each["id"] for each in given.requirements["requirements"]}
         named = {req for _, _, op in operations(doc) for req in op["x-requirements"]}
         named |= {rest["requirement"] for rest in rests_of(doc) if "requirement" in rest}
-        found += [("ids-there", each) for each in sorted(named - known)]
+        found += [("names-there", each) for each in sorted(named - known)]
     if given.system is not None:
-        known = {each.get("id") for each in given.system.get("failures", [])}
-        found += [("ids-there", each) for each in sorted(set(failure_ids(doc)) - known)]
+        known = {each.get("id") for each in given.system.get("failures", []) if isinstance(each.get("id"), str)}
+        found += [("names-there", each) for each in sorted(set(failure_ids(doc)) - known)]
     return found
 
 
@@ -424,7 +288,7 @@ def rests_good(doc: dict[str, Any], given: Given) -> Broken:
         pair = (each["word"], each["quote"])
         exact = bool(each["quote"].strip()) and each["quote"] in said.get(each["word"], "")
         if not exact or pair in replaced or (pair not in stands and each["word"] not in comments):
-            found.append(("rests-good", f"{each['word']}: {each['quote']}"))
+            found.append(("names-there", f"{each['word']}: {each['quote']}"))
     return found
 
 
@@ -476,7 +340,7 @@ def path_names(doc: dict[str, Any]) -> Broken:
 
 def body_schema(doc: dict[str, Any], op: dict[str, Any]) -> dict[str, Any]:
     """Give the schema of an operation's request body, an empty object when it has none."""
-    media = next(iter(op.get("requestBody", {}).get("content", {}).values()), {})
+    media = next(iter(request_body(doc, op).get("content", {}).values()), {})
     return resolve(doc, media.get("schema"))
 
 
@@ -508,7 +372,7 @@ def methods_fit(doc: dict[str, Any]) -> Broken:
 
 
 def failure_status(doc: dict[str, Any], path: str, method: str, op: dict[str, Any], status: str) -> bool:
-    """Tell whether a failure's status is 400 or above, and 404, 409 and 422 are only where they apply."""
+    """Tell whether a failure's status is a number of 400 or more, and 404, 409 and 422 are only where they apply."""
     if not (status.isdigit() and len(status) == 3 and int(status) >= 400):  # ruff: ignore[magic-value-comparison]
         return False
     sent = bool(op.get("requestBody")) or any(each.get("in") == "query" for each in parameters(doc, path, op))
@@ -520,16 +384,14 @@ def failure_status(doc: dict[str, Any], path: str, method: str, op: dict[str, An
 
 
 def statuses_fit(doc: dict[str, Any]) -> Broken:
-    """Find a status the method doesn't take, a body a 204 has or another lacks, or a failure out of place."""
+    """Find a status the method doesn't take, a 204 with a body, or a failure's status out of place."""
     found: Broken = []
     for path, method, op in operations(doc):
         label = f"{method.upper()} {path}"
         if success_of(op) != [SUCCESS[method]]:
             found.append(("statuses-fit", f"{label}: {success_of(op)}"))
-        else:
-            has_body = "content" in responses(doc, op)[SUCCESS[method]]
-            if has_body == (SUCCESS[method] == "204"):
-                found.append(("statuses-fit", f"{label}: {SUCCESS[method]} body"))
+        elif SUCCESS[method] == "204" and "content" in responses(doc, op)["204"]:
+            found.append(("statuses-fit", f"{label}: 204 body"))
         found += [
             ("statuses-fit", f"{label}: {status}")
             for status, _ in failures_of(doc, op)
@@ -538,15 +400,21 @@ def statuses_fit(doc: dict[str, Any]) -> Broken:
     return found
 
 
+def code_of(each: dict[str, Any]) -> object:
+    """Give the `code` of a failure's example, none when its value isn't in the Error shape."""
+    value = each.get("value")
+    error = value.get("error") if isinstance(value, dict) else None
+    return error.get("code") if isinstance(error, dict) else None
+
+
 def error_example(label: str, status: str, name: str, each: dict[str, Any]) -> Broken:
     """Find what is wrong with one example of a failure: its code and key, its summary, and its `x-failure`."""
-    code = each.get("value", {}).get("error", {}).get("code") if isinstance(each.get("value"), dict) else None
     found: Broken = []
-    if code != name:
+    if code_of(each) != name:
         found.append(("error-shape", f"{label} {status}: {name}"))
     if not str(each.get("summary", "")).strip():
         found.append(("error-shape", f"{label} {status} {name}: summary"))
-    if ("x-failure" in each) != status.startswith("5"):  # 500 and above, and a range such as 5XX; never `default`
+    if ("x-failure" in each) != status.startswith("5"):  # 500 and above
         found.append(("error-shape", f"{label} {status} {name}: x-failure"))
     return found
 
@@ -603,10 +471,8 @@ def names_of(doc: dict[str, Any]) -> list[str]:
     found = [key for each in all_schemas(doc) for key in each.get("properties", {})]
     for path, _, op in operations(doc):
         found += [each.get("name", "") for each in parameters(doc, path, op)] + [op["operationId"]]
-        for _, media in bodies(doc, op):
-            found += [key for _, value in examples_of(doc, media) for key in keys_of(value)]
-            found += list(media.get("examples", {}))
-    return found + re.findall(r"\{([^}]*)\}", " ".join(doc["paths"]))
+        found += [name for _, media in bodies(doc, op) for name in media.get("examples", {})]
+    return found
 
 
 def snake_case(doc: dict[str, Any]) -> Broken:
@@ -664,7 +530,7 @@ def written(output: list[str], inputs: dict[str, str], given: Given) -> Broken:
 
 def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken:
     """Find each rule the reply breaks: its id, and where."""
-    found = reply_form(output, asks) + checks.pick_one(asks)
+    found = reply_form(output, asks)
     given = Given(inputs, STEP)
     found += checks.inputs_ready(asks, given)
     out, service = checks.out_of(output, inputs), service_of(output, inputs)

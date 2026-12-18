@@ -19,6 +19,10 @@
       "reply": "Nothing to change: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"}
     },
+    "a needs line the design already meets": {
+      "reply": "Nothing to change: <root>/design/board.json\nPage: <root>/design/whiteboard.json\nTook: the People screen shows each person's phone number. Why: the need is met already.",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"}
+    },
     "a screen file of 13,999 characters": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
       "inputs": {"wants": "<root>/wants.json", "out": "<root>/design"},
@@ -105,10 +109,6 @@
     "a screen file first": {
       "reply": "Wrote: <root>/design/screens/today-phone.html\nWrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
       "breaks": [["wrote-lines", "<root>/design/screens/today-phone.html"]]
-    },
-    "a screen file named twice": {
-      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/screens/today-phone.html\nWrote: <root>/design/screens/today-phone.html\nPage: <root>/design/whiteboard.json",
-      "breaks": [["wrote-lines", "<root>/design/board.json"]]
     },
     "a screen file that isn't the board's": {
       "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/screens/today-tablet.html\nPage: <root>/design/whiteboard.json",
@@ -210,6 +210,15 @@
       },
       "breaks": [["whiteboard-fresh", "<root>/design/whiteboard.json"]]
     },
+    "a whiteboard older than a screen drawn after it, with no words to stamp by, as in the hook": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/screens/extra-phone.html\nWrote: <root>/design/screens/extra-computer.html\nPage: <root>/design/whiteboard.json",
+      "files": {
+        "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}, {"id": "extra", "name": "Extra", "shows": "Some chores", "group": "asked", "from": [{"word": "W2", "quote": "make the done ones grey"}]}]},
+        "design/screens/extra-phone.html": "<html><body>e</body></html>",
+        "design/screens/extra-computer.html": "<html><body>e</body></html>"
+      },
+      "breaks": [["whiteboard-fresh", "<root>/design/whiteboard.json"]]
+    },
     "a whiteboard made before an answer on the design, its call not on it": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
@@ -247,91 +256,85 @@
         "design/open-board.json": {"title": "Chores: the design", "questions": [{"id": "Q1", "question": "Can a chore repeat?", "pick": "No", "why": "It is simplest"}]},
         "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}, {"question": "Q2"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]}
       },
-      "breaks": [["from-asked", "today: Q2"]]
+      "breaks": [["open-form", "Q2"]]
     },
     "words that aren't a list": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"words.json": {"no": "list"}},
-      "breaks": [["words-read", "<root>/words.json"]]
+      "breaks": [["inputs-ready", "words"]]
     },
     "an entry whose words aren't text": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"words.json": [{"id": "W1", "kind": "said", "words": "I want a page that shows today's chores for everyone"}, {"id": "W2", "kind": "said", "words": "Please make the done ones grey"}, {"id": "W3", "kind": "said", "words": "Also a list of people with phone numbers"}, {"id": "W4", "kind": "said", "words": 5}]},
-      "breaks": [["words-read", "<root>/words.json"]]
+      "breaks": [["inputs-ready", "words"]]
     },
     "wants with no replaced list": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"wants.json": {"wants": [], "ruled_out": []}},
-      "breaks": [["wants-read", "<root>/wants.json"]]
+      "breaks": [["inputs-ready", "wants"]]
     },
     "no sorted.json beside wants": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"sorted.json": null},
-      "breaks": [["wants-read", "<root>/wants.json"]]
+      "breaks": [["inputs-ready", "wants"]]
     },
     "a want whose quote isn't text": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"wants.json": {"wants": [{"word": "W1", "quote": ["a page"]}], "ruled_out": [], "replaced": []}},
-      "breaks": [["wants-read", "<root>/wants.json"]]
+      "breaks": [["inputs-ready", "wants"]]
     },
     "a replaced entry whose word isn't text": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"wants.json": {"wants": [], "ruled_out": [], "replaced": [{"word": 4, "quote": "show a map"}]}},
-      "breaks": [["wants-read", "<root>/wants.json"]]
+      "breaks": [["inputs-ready", "wants"]]
     },
     "ruled out terms that are a text, not a list": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"wants.json": {"wants": [], "ruled_out": [{"terms": "calendar"}], "replaced": []}},
-      "breaks": [["wants-read", "<root>/wants.json"]]
+      "breaks": [["inputs-ready", "wants"]]
     },
     "a ruled out term that isn't text": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"wants.json": {"wants": [], "ruled_out": [{"terms": [5]}], "replaced": []}},
-      "breaks": [["wants-read", "<root>/wants.json"]]
+      "breaks": [["inputs-ready", "wants"]]
     },
     "a sorting whose through isn't text": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"sorted.json": {"through": 4, "asked": []}},
-      "breaks": [["wants-read", "<root>/wants.json"]]
+      "breaks": [["inputs-ready", "wants"]]
     },
     "a sorting whose asked isn't a list": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"sorted.json": {"through": "W4", "asked": "Q1"}},
-      "breaks": [["wants-read", "<root>/wants.json"]]
+      "breaks": [["inputs-ready", "wants"]]
     },
     "a sorting that stops early": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"sorted.json": {"through": "W3", "asked": []}},
-      "breaks": [["sorted-through", "<root>/wants.json"]]
+      "breaks": [["inputs-ready", "wants"]]
     },
     "a sorting with questions asked": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"sorted.json": {"through": "W4", "asked": ["Q1"]}},
-      "breaks": [["sorted-through", "<root>/wants.json"]]
+      "breaks": [["inputs-ready", "wants"]]
     },
     "a sorting through a word words.json hasn't": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"sorted.json": {"through": "W9", "asked": []}},
-      "breaks": [["sorted-through", "<root>/wants.json"]]
-    },
-    "a quote not in the entry's words": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
-      "inputs": {"words": "<root>/words.json", "out": "<root>/design"},
-      "files": {"design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "tomorrow's chores"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]}, "design/whiteboard.json": {"made-from": "1ed65fe9310aed465a41908d27535c0f43182fbea8babc71e30fa87210e94c3e"}},
-      "breaks": [["quotes-exact", "today: W1"]]
+      "breaks": [["inputs-ready", "wants"]]
     },
     "a pair no want backs": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",

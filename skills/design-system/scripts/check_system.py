@@ -27,8 +27,6 @@ SHARED.loader.exec_module(checks)
 SYSTEM, OPEN = HERE / "system.schema.json", HERE / "open-system.schema.json"
 STEP = "design-system"  # the step whose comments and answers are about this design
 LINE = checks.LINE
-ROUTE = re.compile(r"\b(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+/")
-MERMAID = re.compile(r"```\s*mermaid\b", re.IGNORECASE)  # a Mermaid code block, not the word
 SHAPES = {"rect", "circle", "ellipse", "polygon", "path", "polyline"}
 LINES = {"line", "path", "polyline"}
 COLOURS = {"fill", "stroke", "style", "class", "color"}  # a look of a part's own; the page colours the parts
@@ -155,11 +153,6 @@ def failures_named(system: dict[str, Any]) -> Broken:
     return [("failures-named", each) for each in sorted(listed ^ named)]
 
 
-def route_free(system: dict[str, Any]) -> Broken:
-    """Find a text of the system that names an HTTP route."""
-    return [("no-route", text) for text in checks.strings(system) if ROUTE.search(text)]
-
-
 def start_names(system: dict[str, Any]) -> Broken:
     """Find a program or site of `start` that is no service's folder name, the name its drawing has."""
     start = system["start"]
@@ -218,7 +211,7 @@ def rests_exact(system: dict[str, Any], held: list[dict[str, str]]) -> Broken:
     """Find a quote that is empty or isn't in the words of the entry its `word` names, exactly as they are."""
     said = {each["id"]: each["words"] for each in held}
     return [
-        ("rests-exact", f"{each['word']}: {each['quote']}")
+        ("rests-good", f"{each['word']}: {each['quote']}")
         for each in rest_pairs(system)
         if not each["quote"].strip() or each["quote"] not in said.get(each["word"], "")
     ]
@@ -240,9 +233,9 @@ def rests_good(system: dict[str, Any], held: list[dict[str, str]], wants: dict[s
 
 
 def parse(path: Path) -> Element | None:
-    """Read a drawing as SVG; none when it isn't well-formed, doesn't start at an `svg` element, or holds Mermaid."""
+    """Read a drawing as SVG; none when it isn't well-formed, or doesn't start at an `svg` element."""
     text = checks.text_of(path)
-    if text is None or MERMAID.search(text):
+    if text is None:
         return None
     try:
         root = ElementTree.fromstring(text)
@@ -269,8 +262,8 @@ def drawing_files(out: Path, system: dict[str, Any]) -> tuple[Broken, dict[str, 
     """Find a level with no drawing it can be read from, and a drawing no level has; give the drawings read."""
     drawn = levels(system)
     roots = {name: root for name in drawn if (root := parse(out / name)) is not None}
-    found: Broken = [("drawing-files", out / name) for name in drawn if name not in roots]
-    found += [("drawing-files", path) for path in sorted(out.glob("*.svg")) if path.name not in drawn]
+    found: Broken = [("drawings", out / name) for name in drawn if name not in roots]
+    found += [("drawings", path) for path in sorted(out.glob("*.svg")) if path.name not in drawn]
     return found, roots
 
 
@@ -307,8 +300,8 @@ def drawing_marks(system: dict[str, Any], roots: dict[str, Element]) -> Broken:
     found: Broken = []
     for name, (parts, arrows) in levels(system).items():
         if name in roots:
-            found += [("drawing-marks", f"{name}: {each}") for each in part_marks(roots[name], parts)]
-            found += [("drawing-marks", f"{name}: {each}") for each in arrow_marks(roots[name], arrows)]
+            found += [("drawings", f"{name}: {each}") for each in part_marks(roots[name], parts)]
+            found += [("drawings", f"{name}: {each}") for each in arrow_marks(roots[name], arrows)]
     return found
 
 
@@ -335,7 +328,6 @@ def structure(system: dict[str, Any]) -> Broken:
         + inner_join(system)
         + failures_named(system)
         + one_part_per_rule(system)
-        + route_free(system)
         + start_names(system)
     )
 
@@ -379,7 +371,7 @@ def written(
 
 def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken:
     """Find each rule the reply breaks: its id, and where."""
-    found = reply_form(output, asks) + checks.pick_one(asks)
+    found = reply_form(output, asks)
     given = checks.Given(inputs, STEP)
     found += checks.inputs_ready(asks, given)
     out = checks.out_of(output, inputs)

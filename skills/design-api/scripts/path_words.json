@@ -1,0 +1,15 @@
+{
+  "actions": [
+    "accept", "activate", "add", "apply", "approve", "archive", "assign", "attach", "block", "calculate", "cancel",
+    "change", "check", "claim", "clear", "close", "compute", "confirm", "connect", "copy", "create", "deactivate",
+    "decline", "delete", "detach", "disable", "disconnect", "do", "download", "duplicate", "edit", "enable", "execute",
+    "fetch", "find", "flag", "generate", "get", "hide", "insert", "invite", "join", "leave", "list", "load", "lock",
+    "login", "logout", "make", "mark", "merge", "modify", "move", "mute", "open", "pause", "perform", "post", "preview",
+    "process", "publish", "purge", "put", "read", "refresh", "register", "reject", "reload", "remove", "rename",
+    "reorder", "replace", "reset", "resolve", "restore", "resume", "retrieve", "revoke", "run", "save", "search",
+    "select", "send", "set", "share", "show", "signin", "signout", "signup", "sort", "start", "stop", "submit",
+    "subscribe", "suspend", "sync", "toggle", "trigger", "undo", "unlock", "unmark", "unmute", "unpublish", "unstar",
+    "unsubscribe", "update", "upload", "upsert", "validate", "verify", "write"
+  ],
+  "plurals": ["people", "children", "men", "women", "data", "media", "criteria", "feet", "teeth", "mice", "geese"]
+}
