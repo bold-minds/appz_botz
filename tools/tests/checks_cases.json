@@ -5,7 +5,7 @@
       {"name": "whatever its case", "args": ["Open the CALENDAR", "calendar"], "gives": true},
       {"name": "a phrase across two spaces", "args": ["Please log  in now", "log in"], "gives": true},
       {"name": "only inside a longer word", "args": ["Calendars of nothing", "calendar"], "gives": false},
-      {"name": "no term at all", "args": ["anything", " "], "gives": false}
+      {"name": "no term at all", "args": ["Open, close", " "], "gives": false}
     ],
     "pair": [
       {"name": "a word and a quote", "args": [{"word": "W1", "quote": "a list"}], "gives": true},
@@ -26,6 +26,7 @@
     "behind": [
       {"name": "through the last word it must reach", "args": [[{"id": "W1", "kind": "said", "words": "x"}, {"id": "W2", "kind": "comment", "step": "s", "words": "y"}], {"through": "W1", "asked": []}, "s"], "gives": false},
       {"name": "through a later word of the step, ahead", "args": [[{"id": "W1", "kind": "said", "words": "x"}, {"id": "W2", "kind": "comment", "step": "s", "words": "y"}], {"through": "W2", "asked": []}, "s"], "gives": false},
+      {"name": "through the last word, an approval after it", "args": [[{"id": "W1", "kind": "said", "words": "x"}, {"id": "W2", "kind": "approval", "step": "t", "words": "y"}], {"through": "W1", "asked": []}, "s"], "gives": false},
       {"name": "no word it must reach", "args": [[{"id": "W1", "kind": "comment", "step": "s", "words": "y"}], {"through": "W9", "asked": []}, "s"], "gives": false},
       {"name": "stopped before a later word", "args": [[{"id": "W1", "kind": "said", "words": "x"}, {"id": "W2", "kind": "comment", "step": "t", "words": "y"}], {"through": "W1", "asked": []}, "s"], "gives": true},
       {"name": "through a word words.json hasn't", "args": [[{"id": "W1", "kind": "said", "words": "x"}], {"through": "W9", "asked": []}, "s"], "gives": true},
@@ -48,7 +49,7 @@
     "read": [
       {"name": "no file", "files": {}},
       {"name": "not JSON", "files": {"in": "not json"}},
-      {"name": "not UTF-8", "files": {"in": "\udcff"}}
+      {"name": "JSON in bytes that aren't UTF-8", "files": {"in": "\"\udcff\""}}
     ],
     "text_of": [
       {"name": "no file", "files": {}},
