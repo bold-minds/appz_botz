@@ -24,6 +24,7 @@ SHARED.loader.exec_module(checks)
 PLAN, OPEN = HERE / "milestones.schema.json", HERE / "open-milestones.schema.json"
 STEP = "plan-milestones"  # the step whose comments and answers are about the plan
 LINE = checks.LINE
+listed = checks.listed
 NUMBER = re.compile(r"M([0-9]+)")
 TITLE = re.compile(r"<title>(.*?)</title>", re.DOTALL)
 LEDE = re.compile(r'<p class="lede">(.*?)</p>', re.DOTALL)
@@ -56,20 +57,12 @@ def wrote_lines(output: list[str], inputs: dict[str, str]) -> Broken:
     return found
 
 
-def listed(held: Any, key: str) -> list[dict[str, Any]]:  # ruff: ignore[any-type]: whatever JSON the file holds
-    """Give a list of objects a JSON object holds under a key; empty when it holds anything else."""
-    each = held.get(key) if isinstance(held, dict) else None
-    return [one for one in each if isinstance(one, dict)] if isinstance(each, list) else []
-
-
 def rule_requirements(system: dict[str, Any]) -> set[str]:
     """Give the ids of the requirements the parts of the design decide, by their rules or what they keep."""
     parts = [part for box in listed(system, "boxes") for part in listed(box, "parts")]
     kept = listed(system, "kept")
     named = [each for part in parts for rule in listed(part, "rules") for each in rule.get("requirements", [])]
-    return {
-        each for each in named + [id_ for one in kept for id_ in one.get("requirements", [])] if isinstance(each, str)
-    }
+    return {*named, *(each for one in kept for each in one.get("requirements", []))}
 
 
 class Given(checks.Given):

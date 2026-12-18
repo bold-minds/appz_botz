@@ -211,6 +211,54 @@
       },
       "breaks": [["inputs-ready", "system"]]
     },
+    "system's start names programs that aren't a list": {
+      "reply": "Missing: notes: comments on the plan\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "system/system.json": {"boxes": [], "arrows": [], "start": {"programs": null}}
+      },
+      "breaks": [["inputs-ready", "system"]]
+    },
+    "system has a rule whose requirements aren't a list": {
+      "reply": "Missing: notes: comments on the plan\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "system/system.json": {"boxes": [{"name": "Chores program", "kind": "service", "parts": [{"name": "Chore list", "rules": [{"rule": "A chore is on one day's list", "requirements": 1}]}]}], "arrows": []}
+      },
+      "breaks": [["inputs-ready", "system"]]
+    },
+    "system has a rule whose requirements aren't texts": {
+      "reply": "Missing: notes: comments on the plan\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "system/system.json": {"boxes": [{"name": "Texts program", "kind": "service", "parts": [{"name": "Reminders", "rules": [{"rule": "Whoever is late gets one text", "requirements": [["A2"]]}]}]}], "arrows": []}
+      },
+      "breaks": [["inputs-ready", "system"]]
+    },
+    "system keeps a thing whose requirements aren't a list": {
+      "reply": "Missing: notes: comments on the plan\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "system/system.json": {"boxes": [], "arrows": [], "kept": [{"what": "Chores", "part": "Chore list", "requirements": 3}]}
+      },
+      "breaks": [["inputs-ready", "system"]]
+    },
+    "system has an arrow whose parts aren't texts": {
+      "reply": "Missing: notes: comments on the plan\n",
+      "inputs": {"system": "<root>/system"},
+      "files": {
+        "system/system.json": {"boxes": [], "arrows": [{"id": "1", "from": "Chores site", "from_parts": [["Program link"]], "to": "Chores program", "to_parts": []}]}
+      },
+      "breaks": [["inputs-ready", "system"]]
+    },
+    "requirements has one with no screens": {
+      "reply": "Missing: notes: comments on the plan\n",
+      "inputs": {"requirements": "<root>/requirements/requirements.json"},
+      "files": {
+        "requirements/requirements.json": {"app": "Chores", "last_id": 1, "requirements": [{"id": "A1", "area": "Today", "text": "Everyone sees the chores for today.", "from": [{"word": "W1", "quote": "A list of today's chores"}]}], "set_aside": []}
+      },
+      "breaks": [["inputs-ready", "requirements"]]
+    },
     "the plan is not named milestones.json": {
       "reply": "Wrote: <root>/plan/chores.json\nPage: <root>/plan/milestones.html\n",
       "files": {

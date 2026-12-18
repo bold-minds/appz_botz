@@ -6,7 +6,7 @@
   },
   {
     "id": "inputs-ready",
-    "rule": "each input the reply was given is what `## In` says it holds, or the reply says `Missing:` for it: words.json a list of entries, wants.json sorted through the last of the words it must reach and with nothing in `asked`, requirements.json with no open-requirements.json beside it, and `system` a folder with a system.json, no open-*.json, and an api-<service>.json for each service a numbered HTTP arrow ends at",
+    "rule": "each input the reply was given is what `## In` says it holds, or the reply says `Missing:` for it: words.json a list of entries, wants.json sorted through the last of the words it must reach and with nothing in `asked`, requirements.json whose requirements each list their screens, with no open-requirements.json beside it, and `system` a folder with a whole system.json, its lists of names and ids lists of texts, no open-*.json, an api-<service>.json for each service a numbered HTTP arrow ends at, and a part that decides each requirement",
     "fix": "reply `Missing: <input>: <what it must hold>` for the input, and write nothing"
   },
   {
