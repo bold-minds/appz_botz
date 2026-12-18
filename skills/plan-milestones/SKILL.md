@@ -162,6 +162,7 @@ The skill replies in one of these ways, and with nothing else:
     - The page holds the technical design's drawings, as they are, each box and part coloured by the milestone that adds it, with a key.
     - A milestone has the same colour in every drawing and on its card. What waits has no colour.
     - A card for each milestone: what people can do after it, why it comes here, its flows, its requirements in words, and the parts and arrows it adds.
+    - `M0`'s card has none of the rows that are always empty for it: it gives the starter's tag, the services it adds, and what `start` says the repo lacks.
     - What is in no milestone and why, and what the owner called later, in their words, from the requirements' `set_aside`.
     - The look and order are those of the plan page kept for every app.
 27. Write the reply to a new file from `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_milestones.py <the file> <input>=<value> ...` as it stands, never through `python`: its first line starts it. Quote each value so the shell takes it as written, with its apostrophes, backticks and `$`. Fix what it prints until it prints `FAILS: 0`. Then reply with what the file holds, word for word, with no code fence around it and nothing else.

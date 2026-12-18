@@ -29,34 +29,42 @@
 <style>
 .chip { font: 0.9em var(--mono); background: var(--chip); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px }
 .tag { color: var(--faint); font-size: 14px; font-weight: 600; margin: 0 0 6px }
-{% for n in range(9, milestones | length + 2) %}.c{{ n }} { --c: light-dark(#7a7f87, #9aa0a8) }
+{% for n in range(9, milestones | length + 1) %}.c{{ n }} { --c: light-dark(#7a7f87, #9aa0a8) }
 {% endfor %}
 </style>
 
 <p class="lede">{{ count(milestones | length, "milestone") }} · {{ count(placed | length, "requirement") }} placed{% if waits %} · {{ waits }} not yet{% endif %}</p>
 
-{# every drawing gets every group, in the same order, so a milestone keeps its colour; the start has none #}
+{# every drawing gets every group, the start too, in the same order, so a milestone keeps its colour: its place in the plan #}
 {% set level_1 = system.boxes | map(attribute="name") | list %}
 {% set services = system.boxes | selectattr("kind", "equalto", "service") | list %}
 <h2>What each milestone builds</h2>
 {% set groups = {} %}
-{% for m in milestones if m.id != "M0" %}{% set _ = groups.update({m.id ~ ": " ~ m.name: m.adds | select("in", level_1) | list}) %}{% endfor %}
+{% for m in milestones %}{% set _ = groups.update({m.id ~ ": " ~ m.name: m.adds | select("in", level_1) | list}) %}{% endfor %}
 {{ drawing(drawings[0], app ~ ", level 1", groups, "Added by") }}
 {% for service in services %}
 {% set here = service.parts | map(attribute="name") | list %}
 {% for arrow in system.arrows if arrow.from == service.name %}{% set _ = here.append(arrow.to) %}{% endfor %}
 {% for arrow in system.arrows if arrow.to == service.name %}{% set _ = here.append(arrow.from) %}{% endfor %}
 {% set groups = {} %}
-{% for m in milestones if m.id != "M0" %}{% set _ = groups.update({m.id ~ ": " ~ m.name: m.adds | select("in", here) | list}) %}{% endfor %}
+{% for m in milestones %}{% set _ = groups.update({m.id ~ ": " ~ m.name: m.adds | select("in", here) | list}) %}{% endfor %}
 {{ drawing(drawings[loop.index], service.name, groups, "Added by") }}
 {% endfor %}
 
 <h2>The milestones, in order</h2>
 {% for m in milestones %}
 {% set place = m.id[1:] | int %}
-{% call card(m.id ~ ": " ~ m.name, m.id | lower, place) %}
+{% call card(m.id ~ ": " ~ m.name, m.id | lower, loop.index) %}
 <p class="tag">Milestone {{ place }} · {{ count(m.requirements | length, "requirement") }}</p>
 <p>{{ line(m.after) }}</p>
+{% if m.id == "M0" %}
+{# the start has no requirement, flow or arrow; it starts from the starter, and adds what the repo lacks #}
+{% set start = system.get("start", {}) %}
+{% set rows = [["Why here", m.why_here], ["Starts from", "`bold-minds/starter` at `" ~ start.get("starter", "") ~ "`"]] %}
+{% if m.adds %}{% set _ = rows.append(["Services it adds", m.adds | join(", ")]) %}{% endif %}
+{% if start.get("lacks") %}{% set _ = rows.append(["What it adds that the repo lacks", start.lacks | join("; ")]) %}{% endif %}
+{{ facts_of(rows) }}
+{% else %}
 {% set wants = [] %}
 {% for id in m.requirements %}{% set _ = wants.append(id ~ ": " ~ needed.get(id, id)) %}{% endfor %}
 {% set flows = [] %}
@@ -64,6 +72,7 @@
 {% set arrows = [] %}
 {% for id in m.arrows %}{% set _ = arrows.append(id ~ " (" ~ arrow_of.get(id, id) ~ ")") %}{% endfor %}
 {{ facts_of([["Why here", m.why_here], ["What people do", flows | join("; ")], ["Requirements", wants | join("; ")], ["Parts it adds", m.adds | join(", ") or "None"], ["Arrows it adds", arrows | join("; ") or "None"]]) }}
+{% endif %}
 {% endcall %}
 {% endfor %}
 
