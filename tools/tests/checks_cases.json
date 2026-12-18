@@ -60,6 +60,27 @@
       {"name": "the folder of the file the first line names, over out", "args": [["Wrote: plan/milestones.json"], {"out": "other"}], "gives": "plan"},
       {"name": "out, with no file named", "args": [[], {"out": "plan"}], "gives": "plan"},
       {"name": "none, with neither", "args": [[], {}], "gives": null}
+    ],
+    "resolve": [
+      {"name": "a node with no $ref, as it is", "args": [{}, {"description": "Added"}], "gives": {"description": "Added"}},
+      {"name": "a $ref followed", "args": [{"components": {"responses": {"no_what": {"description": "Turned down"}}}}, {"$ref": "#/components/responses/no_what"}], "gives": {"description": "Turned down"}},
+      {"name": "a $ref to a $ref, both followed", "args": [{"components": {"responses": {"a": {"$ref": "#/components/responses/b"}, "b": {"description": "Turned down"}}}}, {"$ref": "#/components/responses/a"}], "gives": {"description": "Turned down"}},
+      {"name": "a $ref with a slash in a name", "args": [{"paths": {"/chores": {"get": {"summary": "list"}}}}, {"$ref": "#/paths/~1chores/get"}], "gives": {"summary": "list"}},
+      {"name": "a $ref that leads nowhere", "args": [{"components": {}}, {"$ref": "#/components/responses/gone"}], "gives": {}},
+      {"name": "a $ref through something that isn't an object", "args": [{"components": [1]}, {"$ref": "#/components/responses/gone"}], "gives": {}},
+      {"name": "a node that isn't an object", "args": [{}, 3], "gives": {}}
+    ],
+    "responses": [
+      {"name": "each response by its status, a $ref followed", "args": [{"components": {"responses": {"no_what": {"description": "Turned down"}}}}, {"responses": {"201": {"description": "Added"}, "400": {"$ref": "#/components/responses/no_what"}}}], "gives": {"201": {"description": "Added"}, "400": {"description": "Turned down"}}},
+      {"name": "no responses", "args": [{}, {"operationId": "add_chore"}], "gives": {}},
+      {"name": "responses that aren't an object", "args": [{}, {"responses": 3}], "gives": {}},
+      {"name": "an operation that isn't an object", "args": [{}, [1]], "gives": {}}
+    ],
+    "named_examples": [
+      {"name": "each example by its name, a $ref followed", "args": [{"components": {"examples": {"not_read": {"x-failure": "X2"}}}}, {"examples": {"no_what": {"summary": "no_what"}, "not_read": {"$ref": "#/components/examples/not_read"}}}], "gives": {"no_what": {"summary": "no_what"}, "not_read": {"x-failure": "X2"}}},
+      {"name": "no examples", "args": [{}, {"schema": {}}], "gives": {}},
+      {"name": "examples that aren't an object", "args": [{}, {"examples": [1]}], "gives": {}},
+      {"name": "a media type that isn't an object", "args": [{}, 3], "gives": {}}
     ]
   },
   "reads": {

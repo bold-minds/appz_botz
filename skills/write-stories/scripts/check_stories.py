@@ -77,12 +77,11 @@ def plan_at(path: Path) -> dict[str, Any] | None:
     return held if ok else None
 
 
-def codes_of(response: dict[str, Any]) -> list[tuple[str, bool]]:
-    """List each example of a response by its code, and whether a part breaking is behind it."""
-    content = response.get("content") if isinstance(response, dict) else None
-    media = [each for each in content.values() if isinstance(each, dict)] if isinstance(content, dict) else []
-    examples = [(name, each) for one in media for name, each in (one.get("examples") or {}).items()]
-    return [(name, isinstance(each, dict) and "x-failure" in each) for name, each in examples]
+def codes_of(api: dict[str, Any], response: dict[str, Any]) -> list[tuple[str, bool]]:
+    """List each example of a response by its code, and whether a part breaking is behind it; `$ref`s are followed."""
+    content = response.get("content")
+    media = list(content.values()) if isinstance(content, dict) else []
+    return [(name, "x-failure" in each) for one in media for name, each in checks.named_examples(api, one).items()]
 
 
 def failures_in(api: Any) -> list[tuple[str, set[str], bool]]:  # ruff: ignore[any-type]: whatever JSON the file holds
@@ -94,11 +93,10 @@ def failures_in(api: Any) -> list[tuple[str, set[str], bool]]:  # ruff: ignore[a
             if not (isinstance(operation, dict) and isinstance(operation.get("operationId"), str)):
                 continue
             wanted = {each for each in operation.get("x-requirements", []) if isinstance(each, str)}
-            for status, response in (operation.get("responses") or {}).items():
+            for status, response in checks.responses(api, operation).items():
                 if status[:1] in {"4", "5"}:
-                    resolved = response if isinstance(response, dict) else {}
                     found += [
-                        (f"{operation['operationId']}.{code}", wanted, broke) for code, broke in codes_of(resolved)
+                        (f"{operation['operationId']}.{code}", wanted, broke) for code, broke in codes_of(api, response)
                     ]
     return found
 

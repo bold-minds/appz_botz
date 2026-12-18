@@ -105,6 +105,30 @@ def listed(held: object, key: str) -> list[dict[str, Any]]:
     return [one for one in each if isinstance(one, dict)] if isinstance(each, list) else []
 
 
+def resolve(doc: Any, node: Any) -> dict[str, Any]:  # ruff: ignore[any-type]: an OpenAPI document and a node of it
+    """Follow the local `$ref`s of a node of an API to what they name; an empty object when one leads nowhere."""
+    for _ in range(10):
+        if not (isinstance(node, dict) and "$ref" in node):
+            break
+        target: Any = doc
+        for part in str(node["$ref"]).removeprefix("#/").split("/"):
+            target = target.get(part.replace("~1", "/").replace("~0", "~")) if isinstance(target, dict) else None
+        node = target
+    return node if isinstance(node, dict) else {}
+
+
+def responses(doc: Any, op: Any) -> dict[str, dict[str, Any]]:  # ruff: ignore[any-type]: an API's nodes
+    """Give an operation's responses by status, each a `$ref` to `#/components/responses/...` followed."""
+    held = op.get("responses") if isinstance(op, dict) else None
+    return {status: resolve(doc, each) for status, each in held.items()} if isinstance(held, dict) else {}
+
+
+def named_examples(doc: Any, media: Any) -> dict[str, dict[str, Any]]:  # ruff: ignore[any-type]: an API's nodes
+    """Give a media type object's named examples, each a `$ref` to `#/components/examples/...` followed."""
+    held = media.get("examples") if isinstance(media, dict) else None
+    return {name: resolve(doc, each) for name, each in held.items()} if isinstance(held, dict) else {}
+
+
 def requirements_ready(path: Path) -> dict[str, Any] | None:
     """Read requirements.json; none when its lists aren't entries, or an open-requirements.json is beside it.
 

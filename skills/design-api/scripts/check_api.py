@@ -31,6 +31,7 @@ SHARED.loader.exec_module(checks)
 API, OPEN = HERE / "api.schema.json", HERE / "open-api.schema.json"
 STEP = "design-system"  # the step whose comments and answers are about the technical design and its APIs
 LINE = checks.LINE
+resolve, responses, named_examples = checks.resolve, checks.responses, checks.named_examples  # `$ref`s followed
 FILE = re.compile(r"api-([a-z0-9]+(?:-[a-z0-9]+)*)\.json")
 SERVICE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 SNAKE = re.compile(r"[a-z0-9]+(?:_[a-z0-9]+)*")
@@ -57,18 +58,6 @@ def load(path: Path) -> tuple[Any, list[str]]:
         return json.loads(text or "", object_pairs_hook=pairs), twice
     except ValueError:
         return None, twice
-
-
-def resolve(doc: dict[str, Any], node: Any) -> dict[str, Any]:  # ruff: ignore[any-type]: a node of the document
-    """Follow the local `$ref`s of a node to what they name; an empty object when one leads nowhere."""
-    for _ in range(10):
-        if not (isinstance(node, dict) and "$ref" in node):
-            break
-        target: Any = doc
-        for part in str(node["$ref"]).removeprefix("#/").split("/"):
-            target = target.get(part.replace("~1", "/").replace("~0", "~")) if isinstance(target, dict) else None
-        node = target
-    return node if isinstance(node, dict) else {}
 
 
 def subschemas(schema: Any) -> Iterator[dict[str, Any]]:  # ruff: ignore[any-type]: a node of the document
@@ -100,11 +89,6 @@ def parameters(doc: dict[str, Any], path: str, op: dict[str, Any]) -> list[dict[
     return [resolve(doc, each) for each in [*doc["paths"][path].get("parameters", []), *op.get("parameters", [])]]
 
 
-def responses(doc: dict[str, Any], op: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Give an operation's responses by status, each a `$ref` to `#/components/responses/...` followed."""
-    return {status: resolve(doc, each) for status, each in op.get("responses", {}).items()}
-
-
 def request_body(doc: dict[str, Any], op: dict[str, Any]) -> dict[str, Any]:
     """Give an operation's request body, a `$ref` to `#/components/requestBodies/...` followed; empty with none."""
     return resolve(doc, op.get("requestBody"))
@@ -116,11 +100,6 @@ def bodies(doc: dict[str, Any], op: dict[str, Any]) -> list[tuple[str, dict[str,
     for status, response in responses(doc, op).items():
         found += [(status, media) for media in response.get("content", {}).values()]
     return found
-
-
-def named_examples(doc: dict[str, Any], media: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Give a media type object's named examples, each a `$ref` to `#/components/examples/...` followed."""
-    return {name: resolve(doc, each) for name, each in media.get("examples", {}).items()}
 
 
 def examples_of(doc: dict[str, Any], media: dict[str, Any]) -> list[tuple[str, Any]]:
