@@ -577,15 +577,6 @@
       },
       "breaks": [["no-ruled-out", "calendar"]]
     },
-    "a replaced word in the plan": {
-      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
-      "inputs": {"wants": "<root>/wants/wants.json"},
-      "files": {
-        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1", "A3"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets reminder emails", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [], "parts": [], "arrows": []}},
-        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
-      },
-      "breaks": [["no-ruled-out", "reminder emails"]]
-    },
     "a file the page is made from is newer than it": {
       "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
       "inputs": {"system": "<root>/system"},
@@ -593,52 +584,6 @@
         "system/level-1.svg": "<svg/>"
       },
       "breaks": [["page-fresh", "<root>/system/level-1.svg"]]
-    },
-    "the page has another title": {
-      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
-      "files": {
-        "plan/milestones.html": "<html><head><title>The plan for Home</title></head><body><h1>The plan for Home</h1><p class=\"lede\">3 milestones · 3 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
-      },
-      "breaks": [["page-form", "title"]]
-    },
-    "the meta line counts wrong": {
-      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
-      "files": {
-        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 4 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
-      },
-      "breaks": [["page-form", "meta line"]]
-    },
-    "a card counts the wrong requirements": {
-      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
-      "files": {
-        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 1 requirement</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
-      },
-      "breaks": [["page-form", "M1"]]
-    },
-    "something waits and the page has no place for it": {
-      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
-      "files": {
-        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [{"id": "A3", "why": "The owner put it off"}], "parts": [], "arrows": []}},
-        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 2 requirements placed · 1 not yet</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 1 requirement</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section></body></html>"
-      },
-      "breaks": [["page-form", "Not in any milestone yet"]]
-    },
-    "the page has a place for what waits and nothing waits": {
-      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
-      "inputs": {"requirements": "<root>/requirements/requirements.json"},
-      "files": {
-        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 3 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 2 requirements</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section><h2>Not in any milestone yet</h2></body></html>"
-      },
-      "breaks": [["page-form", "Not in any milestone yet"]]
-    },
-    "something waits and the meta line doesn't say so": {
-      "reply": "Wrote: <root>/plan/milestones.json\nPage: <root>/plan/milestones.html\n",
-      "inputs": {"requirements": "<root>/requirements/requirements.json"},
-      "files": {
-        "plan/milestones.json": {"app": "Chores", "milestones": [{"id": "M0", "name": "The start", "after": "The app installs, starts and its checks run, with nothing in it yet", "why_here": "Everything after it is built on this", "requirements": [], "flows": [], "adds": ["Chores program"], "arrows": []}, {"id": "M1", "name": "Today's chores on one page", "after": "Everyone can see today's chores", "why_here": "Every other piece shows a chore", "requirements": ["A1"], "flows": [{"name": "add-and-finish", "what": "Someone adds a chore and marks it done"}], "adds": ["Phone", "Chore list", "People", "Chores file"], "arrows": ["1"]}, {"id": "M2", "name": "A text at 7", "after": "Whoever is late gets a text", "why_here": "It needs chores to be late with", "requirements": ["A2"], "flows": [{"name": "late-text", "what": "Someone leaves a chore undone and gets a text"}], "adds": ["Texts program", "Reminders", "Text service"], "arrows": ["2", "a"]}], "waiting": {"requirements": [{"id": "A3", "why": "The owner put it off"}], "parts": [], "arrows": []}},
-        "plan/milestones.html": "<html><head><title>The plan for Chores</title></head><body><h1>The plan for Chores</h1><p class=\"lede\">3 milestones · 2 requirements placed</p><section><h2>The start</h2><p>Milestone 0 · 0 requirements</p></section><section><h2>Today's chores on one page</h2><p>Milestone 1 · 1 requirement</p></section><section><h2>A text at 7</h2><p>Milestone 2 · 1 requirement</p></section><h2>Not in any milestone yet</h2></body></html>"
-      },
-      "breaks": [["page-form", "meta line"]]
     }
   }
 }

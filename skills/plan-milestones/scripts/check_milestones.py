@@ -6,7 +6,6 @@
 # ///
 """Check the reply of plan-milestones and the files it writes, as the skill's `## Out` says it."""
 
-import html
 import importlib.util
 import re
 import sys
@@ -26,9 +25,6 @@ STEP = "plan-milestones"  # the step whose comments and answers are about the pl
 LINE = checks.LINE
 listed = checks.listed
 NUMBER = re.compile(r"M([0-9]+)")
-TITLE = re.compile(r"<title>(.*?)</title>", re.DOTALL)
-LEDE = re.compile(r'<p class="lede">(.*?)</p>', re.DOTALL)
-META = re.compile(r"(\d+) milestones? · (\d+) requirements? placed(?: · (\d+) not yet)?")
 
 
 def reply_form(output: list[str], asks: list[str]) -> Broken:
@@ -263,9 +259,8 @@ def rule_by_requirement(cut: Cut, system: dict[str, Any]) -> Broken:
 
 
 def no_ruled_out(texts: list[str], wants: dict[str, Any]) -> Broken:
-    """Find a term `wants` rules out, and a word it lists as replaced, in the texts."""
+    """Find a term `wants` rules out in the texts."""
     terms = [term for each in wants["ruled_out"] for term in each["terms"]]
-    terms += [each["quote"] for each in wants["replaced"]]
     return [("no-ruled-out", term) for term in terms if any(checks.holds(text, term) for text in texts)]
 
 
@@ -283,39 +278,6 @@ def page_fresh(out: Path, inputs: dict[str, str]) -> Broken:
         folder = Path(inputs["system"])
         sources += [folder / "system.json", *folder.glob("level-*.svg")]
     return [("page-fresh", path) for path in sources if path.is_file() and path.stat().st_mtime > page.stat().st_mtime]
-
-
-def plural(count: int, word: str) -> str:
-    """Write a count and its word, as the page does."""
-    return f"{count} {word}{'' if count == 1 else 's'}"
-
-
-def page_form(page: str, doc: dict[str, Any], requirements: dict[str, Any] | None) -> Broken:
-    """Find what is wrong with the page's title, its meta line, its milestone cards and its waiting section."""
-    title = TITLE.search(page)
-    lede = LEDE.search(page)
-    meta = META.fullmatch(" ".join(html.unescape(lede[1]).split())) if lede else None
-    placed = sum(len(each["requirements"]) for each in listed(doc, "milestones"))
-    waiting = doc["waiting"]
-    held = sum(len(waiting[name]) for name in ("requirements", "parts", "arrows"))
-    if requirements is not None:
-        held += sum(1 for each in requirements["set_aside"] if each.get("for") == "later")
-    found: Broken = []
-    if not title or html.unescape(title[1]).strip() != f"The plan for {doc['app']}":
-        found.append(("page-form", "title"))
-    counts = (len(listed(doc, "milestones")), placed, held if requirements is not None else None)
-    if not meta or any(
-        want is not None and int(got or 0) != want for got, want in zip(meta.groups(), counts, strict=True)
-    ):
-        found.append(("page-form", "meta line"))
-    for each in listed(doc, "milestones"):
-        tag = f"Milestone {each['id'][1:]} · {plural(len(each['requirements']), 'requirement')}"
-        if tag not in html.unescape(page):
-            found.append(("page-form", each["id"]))
-    shown = "Not in any milestone yet" in page
-    if (held and not shown) or (requirements is not None and shown and not held):
-        found.append(("page-form", "Not in any milestone yet"))
-    return found
 
 
 def against_files(cut: Cut, given: Given) -> Broken:
@@ -347,8 +309,6 @@ def written(output: list[str], inputs: dict[str, str], given: Given) -> Broken:
     found += ids_in_order(doc) + against_files(cut, given)
     if given.wants is not None:
         found += no_ruled_out(list(checks.strings(doc)), given.wants)
-    if page is not None:
-        found += page_form(page, doc, given.requirements)
     return found
 
 

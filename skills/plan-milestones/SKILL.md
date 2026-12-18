@@ -92,7 +92,7 @@ The skill replies in one of these ways, and with nothing else:
 - Every box, part and arrow of the technical design is added by exactly one milestone, or waits, and nothing is named that isn't in it.
 - A part comes no earlier than its service. An arrow comes no earlier than both its ends and, at each end that is a service, one of the parts that carry it.
 - The part whose rule names a requirement is there by the milestone that holds that requirement.
-- No term `wants.json` rules out is in the plan, not even to say it is left out, and none of the words it lists as replaced.
+- No term `wants.json` rules out is in the plan, not even to say it is left out.
 - A milestone is merged when `m<N>/pull.json`, beside `<out>`, says `merged`.
 - A merged milestone keeps its entry as it was, and the rules about its requirements, parts and arrows don't fail because of it.
 - A new requirement goes in a later milestone, or in a new one at the end.

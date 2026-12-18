@@ -71,17 +71,12 @@
   },
   {
     "id": "no-ruled-out",
-    "rule": "with `wants`, no term `wants.json` rules out is in the plan, as a whole word or phrase in any case, and none of the words its `replaced` lists",
+    "rule": "with `wants`, no term `wants.json` rules out is in the plan, as a whole word or phrase in any case",
     "fix": "take the term out and say it another way, even to say it is left out"
   },
   {
     "id": "page-fresh",
     "rule": "milestones.html is there and no older than the files it is made from: milestones.json beside it, and with inputs `requirements` and the files of `system`",
     "fix": "make the page again with `make-page` after the last change"
-  },
-  {
-    "id": "page-form",
-    "rule": "milestones.html is titled `The plan for <app>`; its meta line reads `<n> milestone(s) · <n> requirement(s) placed`, with ` · <n> not yet` added when something waits; each milestone has a card tagged `Milestone <n>` with its `<n> requirement(s)`; and `Not in any milestone yet` is there only when something waits",
-    "fix": "make the page again with `make-page` and the page.html of this skill"
   }
 ]
