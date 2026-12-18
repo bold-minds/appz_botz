@@ -51,7 +51,7 @@
   },
   {
     "id": "failures-shown",
-    "rule": "Every failure a person can cause on a finished endpoint is covered by a scenario, in this milestone or an earlier one. An endpoint is finished once all its requirements are in this milestone or earlier ones. Failures caused by part of the system breaking are left out, because a later task tests them. A scenario lists only failures that exist in an API",
+    "rule": "Every failure a person can cause on a built endpoint is covered by a scenario, in this milestone or an earlier one. An endpoint is built once all its requirements are in this milestone or earlier ones. Failures caused by part of the system breaking are left out, because a later task tests them. A scenario lists only failures that exist in an API",
     "fix": "Write a scenario that covers the failure, and list it as `<endpoint id>.<code>`. Remove any failure that no API has, or that comes from part of the system breaking"
   },
   {
