@@ -33,6 +33,10 @@ claude --plugin-dir <skillz> --plugin-dir <appz>
 
 `/appz:plan-milestones words=words.json wants=wants.json requirements=requirements/requirements.json system=system notes= needs= out=plan` cuts the app into milestones in order, once its technical design is approved, each leaving an app that installs, starts and does more than before. It writes `plan/milestones.json`: each milestone's requirements, what people do in it, and the boxes, parts and arrows of the technical design it adds, with milestone 0 for the start when the design has one. It makes the page, `plan/milestones.html`, with skillz's `make-page`: the technical design's drawings coloured by milestone, and a card for each. The order and where to cut are picked, never asked; the owner talks the plan through in the session until they approve it.
 
+## write-stories
+
+`/appz:write-stories words=words.json wants=wants.json design=design requirements=requirements/requirements.json system=system milestones=plan/milestones.json milestone=M1 earlier= notes= needs= out=m1` writes one milestone's stories, once its plan is approved: what people do in it, as Given, When, Then scenarios with plain names that become its tests. It writes `m1/stories.json`. Every requirement of the milestone is shown by a scenario, and so is each failure a person can cause on an endpoint the milestone builds. A part breaking, such as a service that is down, is left to a later task. It asks only about a gap that changes what people get, and takes a default for anything easy to change later. It makes no page: the owner reads the scenarios with the milestone's tasks.
+
 The checks share `tools/checks.py`: reading the files they are given, and the rules every skill holds the same way. Each loads it by its path in the plugin.
 
 ## Checks
