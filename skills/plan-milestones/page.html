@@ -1,5 +1,5 @@
 {% extends "skillz.html" %}
-{% from "parts.html" import card, table, quote, drawing %}
+{% from "parts.html" import card, facts, table, quote, drawing %}
 {% block title %}The plan for {{ app }}{% endblock %}
 {% block body %}
 {% set needed = {} %}
@@ -12,22 +12,9 @@
 {% set placed = [] %}
 {% for m in milestones %}{% for id in m.requirements %}{% set _ = placed.append(id) %}{% endfor %}{% endfor %}
 
-{# A line as it is written: text in backticks as a name chip #}
-{% macro line(text) %}{% for piece in text.split("`") %}{% if loop.index0 is odd %}<code class="chip">{{ piece }}</code>{% else %}{{ piece }}{% endif %}{% endfor %}{% endmacro %}
-
-{# Label and value lines, each value a line #}
-{% macro facts_of(pairs) %}
-<dl class="facts">
-{% for label, value in pairs %}
-<div><dt>{{ label }}</dt><dd>{{ line(value) }}</dd></div>
-{% endfor %}
-</dl>
-{% endmacro %}
-
 {% macro count(n, word) %}{{ n }} {{ word }}{{ "" if n == 1 else "s" }}{% endmacro %}
 
 <style>
-.chip { font: 0.9em var(--mono); background: var(--chip); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px }
 .tag { color: var(--faint); font-size: 14px; font-weight: 600; margin: 0 0 6px }
 {% for n in range(9, milestones | length + 1) %}.c{{ n }} { --c: light-dark(#7a7f87, #9aa0a8) }
 {% endfor %}
@@ -56,14 +43,14 @@
 {% set place = m.id[1:] | int %}
 {% call card(m.id ~ ": " ~ m.name, m.id | lower, loop.index) %}
 <p class="tag">Milestone {{ place }} · {{ count(m.requirements | length, "requirement") }}</p>
-<p>{{ line(m.after) }}</p>
+<p>{{ m.after }}</p>
 {% if m.id == "M0" %}
 {# the start has no requirement, flow or arrow; it starts from the starter, and adds what the repo lacks #}
 {% set start = system.get("start", {}) %}
-{% set rows = [["Why here", m.why_here], ["Starts from", "`bold-minds/starter` at `" ~ start.get("starter", "") ~ "`"]] %}
+{% set rows = [["Why here", m.why_here], ["Starts from", "bold-minds/starter at " ~ start.get("starter", "")]] %}
 {% if m.adds %}{% set _ = rows.append(["Services it adds", m.adds | join(", ")]) %}{% endif %}
 {% if start.get("lacks") %}{% set _ = rows.append(["What it adds that the repo lacks", start.lacks | join("; ")]) %}{% endif %}
-{{ facts_of(rows) }}
+{{ facts(rows) }}
 {% else %}
 {% set wants = [] %}
 {% for id in m.requirements %}{% set _ = wants.append(id ~ ": " ~ needed.get(id, id)) %}{% endfor %}
@@ -71,7 +58,7 @@
 {% for flow in m.flows %}{% set _ = flows.append(flow.what) %}{% endfor %}
 {% set arrows = [] %}
 {% for id in m.arrows %}{% set _ = arrows.append(id ~ " (" ~ arrow_of.get(id, id) ~ ")") %}{% endfor %}
-{{ facts_of([["Why here", m.why_here], ["What people do", flows | join("; ")], ["Requirements", wants | join(" ")], ["Parts it adds", m.adds | join(", ") or "None"], ["Arrows it adds", arrows | join("; ") or "None"]]) }}
+{{ facts([["Why here", m.why_here], ["What people do", flows | join("; ")], ["Requirements", wants | join(" ")], ["Parts it adds", m.adds | join(", ") or "None"], ["Arrows it adds", arrows | join("; ") or "None"]]) }}
 {% endif %}
 {% endcall %}
 {% endfor %}
