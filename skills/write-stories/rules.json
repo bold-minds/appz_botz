@@ -6,7 +6,7 @@
   },
   {
     "id": "inputs-ready",
-    "rule": "Every input is ready, or the reply says what is missing from it. Ready means: the owner's words are a list. Their wants are sorted, with nothing waiting on an answer. The screens are there, with no open question. The requirements are complete, with no open question. The technical design has its system file and an API for each service the site calls, with no open question. Each API is complete: every endpoint has an id, names its requirements, and lists its responses and examples. The plan has this milestone, with no open question. There are stories for every earlier milestone that has requirements",
+    "rule": "Every input is ready, or the reply says what is missing from it. Ready means: the owner's words are a list. Their wants are sorted, with nothing waiting on an answer. The screens are there, with no open question. The requirements are complete, with no open question. The technical design has its system file and an API for each service called over HTTP, with no open question. Each API is complete: every endpoint has an id, names its requirements, and lists its responses and examples. The plan has this milestone, with no open question. There are stories for every earlier milestone that has requirements",
     "fix": "Reply `Missing: <input>: <what it must hold>` for that input, and write nothing"
   },
   {
@@ -21,7 +21,7 @@
   },
   {
     "id": "open-form",
-    "rule": "open-stories.json holds the questions the reply asks, each with its pick and why, and no others. A scenario that waits on a question names one of them. When the reply asks nothing, the file isn't there",
+    "rule": "open-stories.json holds the questions the reply asks, each with its id, the question, its pick and why, and no others. A scenario that waits on a question names one of them. When the reply asks nothing, the file isn't there",
     "fix": "Write each question the reply asks into open-stories.json with its pick and why, or delete the file when nothing is asked. A scenario that waits on a question the reply doesn't ask must ask it, or stop waiting on it"
   },
   {
