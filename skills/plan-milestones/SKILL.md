@@ -143,7 +143,7 @@ The skill replies in one of these ways, and with nothing else:
 19. The order and where to cut are never asked. They are picked, and the page says why. Nor is anything the technical design settled.
 20. Ask only a choice other than the order or the cut, that the plan can't be written without and nothing settles. The owner reads the plan and talks it through in the session, when the workflow shows it with `review-page`, until they approve it: a change here touches much else, so each is talked through first.
 21. What they agree to comes back in `notes` as an `answer` whose `about` says all it changes.
-22. Settle every question you ask at once with `/skillz:settle-question`, each in its own subagent (sonnet, low effort), started together, given only the question and what it blocks, `work=` "milestones for <app>", the paths of `wants`, `requirements` and `system`, and `words=`. What it returns:
+22. Settle every question you ask at once with `/skillz:settle-question`, started together, with a line each for `question=`, what must be chosen and what the work can't do until it is, `work=`, the paths of `wants`, `requirements` and `system`, and of `<out>/milestones.json` when it is there, and `words=`. What it returns:
     - `settled`: write the answer in, and write each answer into the plan where its question blocked.
     - `default`: use it, and reply `Took: <the answer>. Why: <the why>`.
     - `question`: ask it, with the pick given.
