@@ -289,6 +289,21 @@ def system_of(path: Path) -> dict[str, Any] | None:
     return held if ok and not (path.parent / "open-system.json").exists() else None
 
 
+def system_folder(path: Path, *, drawings: bool) -> dict[str, Any] | None:
+    """Read a technical design's folder: its system.json; none unless it is whole and no `open-*.json` is there.
+
+    Each service called over HTTP has its API there. With `drawings`, Level 1 and each service's Level 2 are there too.
+    """
+    held = system_of(path / "system.json")
+    if held is None or any(path.glob("open-*.json")):
+        return None
+    needed = [path / f"api-{name}.json" for name in called_over_http(held)]
+    if drawings:
+        services = [slug(box["name"]) for box in listed(held, "boxes") if box.get("kind") == "service"]
+        needed += [path / "level-1.svg", *(path / f"level-2-{name}.svg" for name in services)]
+    return held if all(each.is_file() for each in needed) else None
+
+
 class Given:
     """The inputs a check was given, read: each is none when it wasn't given or can't be used as `## In` says."""
 

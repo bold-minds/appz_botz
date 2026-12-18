@@ -139,11 +139,9 @@ class Given(checks.Given):
     @staticmethod
     def system_at(path: Path) -> dict[str, Any] | None:
         """Read the folder's system.json; none unless it is whole, with no open question, and each API whole."""
-        held = checks.system_of(path / "system.json")
-        if held is None or any(path.glob("open-*.json")):
-            return None
-        apis = {*path.glob("api-*.json"), *(path / f"api-{name}.json" for name in checks.called_over_http(held))}
-        return held if all(api_whole(checks.read(each)) for each in apis) else None
+        held = checks.system_folder(path, drawings=False)
+        apis = path.glob("api-*.json") if held is not None else []
+        return held if held is not None and all(api_whole(checks.read(each)) for each in apis) else None
 
     def unready(self) -> list[str]:
         """Name each input given that can't be used as `## In` says."""

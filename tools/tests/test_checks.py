@@ -108,6 +108,19 @@ class TestChecks(unittest.TestCase):
                 # Assert
                 self.assertEqual(found, case["gives"])
 
+    def test_system_folder_succeeds(self) -> None:
+        """A technical design's folder is read when it is whole, with its APIs, and with its drawings when needed."""
+        for case in CASES["system_folder"]:
+            with self.subTest(case["name"]):
+                # Arrange
+                root = self.fresh({"system.json": CASES["system_folder_system"]} | case["files"])
+
+                # Act
+                found = checks.system_folder(root, drawings=case["drawings"])
+
+                # Assert
+                self.assertEqual(found == CASES["system_folder_system"], case["gives"])
+
     def test_fits_succeeds(self) -> None:
         """JSON fits a schema given by its file, or doesn't."""
         for case in CASES["fits"]:
