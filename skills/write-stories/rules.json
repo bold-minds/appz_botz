@@ -1,77 +1,77 @@
 [
   {
     "id": "reply-form",
-    "rule": "The reply takes one of three forms and never mixes them. It is only `Missing:` lines. Or it is only questions. Or it is the `Wrote:` or `Nothing to change:` line, with any questions under it",
-    "fix": "Reply in one of the three forms `## Out` gives, and take out every other line"
+    "rule": "The reply takes one of three forms and never mixes them: only `Missing:` lines, only questions, or the `Wrote:` or `Nothing to change:` line with any questions below it",
+    "fix": "Use one of the three forms described in `## Out`, and remove every other line"
   },
   {
     "id": "inputs-ready",
-    "rule": "Every input is ready, or the reply says what is missing from it. Ready means: the owner's words are a list. Their wants are sorted, with nothing waiting on an answer. The screens are there, with no open question. The requirements are complete, with no open question. The technical design has its system file and an API for each service called over HTTP, with no open question. Each API is complete: every endpoint has an id, names its requirements, and lists its responses and examples. The plan has this milestone, with no open question. There are stories for every earlier milestone that has requirements",
-    "fix": "Reply `Missing: <input>: <what it must hold>` for that input, and write nothing"
+    "rule": "Every input is ready, or the reply says what is missing from it. The owner's words file has to be a list of entries. Everything the owner asked for has to be sorted, with nothing waiting on an answer. The screens have to exist with no open questions, and the requirements have to be complete with no open questions.The technical design needs its system file and an API for each service that is called over HTTP, again with no open questions. Each API has to be complete: every endpoint has an id, lists its requirements, and lists its responses and their examples. The plan has to include this milestone, with no open questions. Every earlier milestone that has requirements needs its stories",
+    "fix": "Reply with `Missing: <input>: <what it must hold>` for that input, and don't write any files"
   },
   {
     "id": "wrote-lines",
-    "rule": "The reply's line names stories.json in the milestone's folder",
-    "fix": "Name `<out>/stories.json` in the line"
+    "rule": "The `Wrote:` or `Nothing to change:` line points to stories.json in the milestone's folder",
+    "fix": "Put `<out>/stories.json` in that line"
   },
   {
     "id": "files-there",
-    "rule": "The file the reply names is there, and it is JSON",
-    "fix": "Write the file, or take its line out"
+    "rule": "The file named in the reply exists and contains valid JSON",
+    "fix": "Write the file, or remove its line from the reply"
   },
   {
     "id": "open-form",
-    "rule": "open-stories.json holds the questions the reply asks, each with its id, the question, its pick and why, and no others. A scenario that waits on a question names one of them. When the reply asks nothing, the file isn't there",
-    "fix": "Write each question the reply asks into open-stories.json with its pick and why, or delete the file when nothing is asked. A scenario that waits on a question the reply doesn't ask must ask it, or stop waiting on it"
+    "rule": "open-stories.json contains exactly the questions the reply asks, each with its id, the question, its pick and the reason for the pick. Any question a scenario is waiting on is one of them. When the reply asks nothing, the file doesn't exist",
+    "fix": "Write each question the reply asks into open-stories.json with its pick and the reason, or delete the file when nothing is asked. If a scenario is waiting on a question the reply doesn't ask, either ask it or stop the scenario waiting on it"
   },
   {
     "id": "stories-form",
-    "rule": "stories.json fits its schema. It names the app and this milestone. Each story is an action with at least one scenario. Each scenario has a name, a screen, at least one requirement, the failures it shows, what it rests on, and at least one Given, When and Then",
-    "fix": "Write stories.json as `${CLAUDE_SKILL_DIR}/stories.schema.json` gives it, with the app's name from requirements.json and the milestone given"
+    "rule": "stories.json follows its schema and names the app and this milestone. Each story is an action with at least one scenario. Each scenario has a name, a screen, at least one requirement, the failures it covers, what its steps are based on, and at least one Given, When and Then step",
+    "fix": "Write stories.json to match `${CLAUDE_SKILL_DIR}/stories.schema.json`, using the app's name from requirements.json and the milestone you were given"
   },
   {
     "id": "steps-form",
-    "rule": "No step starts with its keyword. Given, When, Then, And and But are added when the steps are read out",
-    "fix": "Take the keyword off the start of the step"
+    "rule": "No step starts with its keyword, because Given, When, Then, And and But are added when the steps are read out",
+    "fix": "Remove the keyword from the start of the step"
   },
   {
     "id": "unique-names",
     "rule": "No two stories have the same action, and no two scenarios have the same name, in this milestone or an earlier one",
-    "fix": "Give the story or scenario a name of its own, or join the two stories. A scenario from an earlier milestone keeps its name"
+    "fix": "Give the story or scenario a different name, or merge the two stories. Don't rename a scenario from an earlier milestone"
   },
   {
     "id": "names-plain",
-    "rule": "A scenario's name says what it proves, in plain words. It never holds an id or a count, such as `A4`, `M1`, `T3`, `part 2` or `scenario 5`",
-    "fix": "Name the scenario by what it proves, with no id or count"
+    "rule": "A scenario's name says what it proves, in plain words. It never contains an id or a count, such as `A4`, `M1`, `T3`, `part 2` or `scenario 5`",
+    "fix": "Name the scenario by what it proves, without an id or a count"
   },
   {
     "id": "requirements-shown",
-    "rule": "Every requirement of this milestone is shown by at least one scenario. A scenario names only requirements of this milestone",
-    "fix": "Write a scenario for each requirement that has none, and take out any requirement that belongs to another milestone"
+    "rule": "Every requirement of this milestone is covered by at least one scenario, and a scenario lists only requirements of this milestone",
+    "fix": "Write a scenario for each requirement that has none, and remove any requirement that belongs to another milestone"
   },
   {
     "id": "failures-shown",
-    "rule": "Every failure a person can cause on a finished endpoint is shown by a scenario, in this milestone or an earlier one. An endpoint is finished once all its requirements are in this milestone or earlier ones. A failure caused by a part breaking is left out: a later task tests it. A scenario names only failures an API has",
-    "fix": "Write a scenario that shows the failure, and name it as `<endpoint id>.<code>`. Take out a failure that no API has, or that comes from a part breaking"
+    "rule": "Every failure a person can cause on a finished endpoint is covered by a scenario, in this milestone or an earlier one. An endpoint is finished once all its requirements are in this milestone or earlier ones. Failures caused by part of the system breaking are left out, because a later task tests them. A scenario lists only failures that exist in an API",
+    "fix": "Write a scenario that covers the failure, and list it as `<endpoint id>.<code>`. Remove any failure that no API has, or that comes from part of the system breaking"
   },
   {
     "id": "screens-good",
-    "rule": "A scenario's screen is one of the designed screens. It has no screen only when the app does it by itself and none of its requirements has a screen",
-    "fix": "Give the scenario the screen it happens on, or none for what the app does by itself"
+    "rule": "A scenario's screen is one of the designed screens. A scenario has no screen only when the app does the thing by itself and none of its requirements has a screen",
+    "fix": "Give the scenario the screen it happens on, or no screen for something the app does by itself"
   },
   {
     "id": "moments-differ",
-    "rule": "No two scenarios start from the same situation and do the same thing, in this milestone or an earlier one. Case and punctuation don't count",
-    "fix": "Join the two scenarios into one, with both results in its Then, or change what one starts from or does"
+    "rule": "No two scenarios start from the same situation and do the same thing, in this milestone or an earlier one. Differences in case and punctuation don't count",
+    "fix": "Merge the two scenarios into one, with both results in its Then, or change the starting situation or the action of one of them"
   },
   {
     "id": "rests-good",
-    "rule": "When a scenario says something that the requirements, screens, APIs, plan and technical design don't, it rests on the owner's own words, copied exactly, from their wants or a comment or answer on these stories. Never words the owner later replaced",
-    "fix": "Copy the owner's words exactly, or rest the step on a default with why, or on a question. Drop the quote when the requirements, screens, APIs, plan or technical design already say it"
+    "rule": "When a scenario says something that the requirements, screens, APIs, plan and technical design don't, it is backed by the owner's own words, copied exactly from what they asked for or from a comment or answer on these stories. Those words are never ones the owner later replaced",
+    "fix": "Copy the owner's words exactly, or back the step with a default and its reason, or with a question. Drop the quote when the requirements, screens, APIs, plan or technical design already say it"
   },
   {
     "id": "no-ruled-out",
-    "rule": "No story uses a word the owner ruled out, not even to say it is left out",
+    "rule": "No story uses a word the owner ruled out, not even to say the thing is left out",
     "fix": "Say it without that word"
   }
 ]

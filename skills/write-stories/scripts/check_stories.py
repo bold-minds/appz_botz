@@ -4,7 +4,7 @@
 # requires-python = "==3.14.*"
 # dependencies = ["jsonschema==4.26.0", "skill-check @ git+https://github.com/bold-minds/skillz_botz@0c926ec54ec7a42676c9a7aed18299c0e35198a2#subdirectory=skill_check"]
 # ///
-"""Check the reply of write-stories and the files it writes, as the skill's `## Out` says it."""
+"""Check write-stories' reply and the files it writes against the skill's `## Out` section."""
 
 import importlib.util
 import re
@@ -18,7 +18,7 @@ type Broken = list[tuple[str, object]]
 
 HERE = Path(__file__).resolve().parents[1]
 SHARED = importlib.util.spec_from_file_location("checks", HERE.parents[1] / "tools" / "checks.py")
-checks = importlib.util.module_from_spec(SHARED)  # what the plugin's checks share, loaded by its path in the plugin
+checks = importlib.util.module_from_spec(SHARED)  # the plugin's shared check code, loaded by its path inside the plugin
 SHARED.loader.exec_module(checks)
 STORIES, OPEN = HERE / "stories.schema.json", HERE / "open-stories.schema.json"
 PLAN = HERE.parent / "plan-milestones" / "milestones.schema.json"
@@ -29,7 +29,7 @@ NUMBERED = re.compile(r"\b[A-Z][0-9]+\b|\b[0-9]+-[0-9]+\b|\b(?:part|scenario) [0
 
 
 def reply_form(output: list[str], asks: list[str]) -> Broken:
-    """Find what is wrong with which of the replies this is: the file's line, or only questions or only `Missing:`."""
+    """Report a reply that isn't one of the allowed forms: the file line, only questions, or only `Missing:` lines."""
     missing = [line for line in asks if line.startswith("Missing:")]
     if not output:
         right = bool(asks) and len(missing) in {0, len(asks)}
@@ -40,8 +40,8 @@ def reply_form(output: list[str], asks: list[str]) -> Broken:
 
 
 def wrote_lines(output: list[str], inputs: dict[str, str]) -> Broken:
-    """Find a file that isn't `stories.json` in `out`."""
-    path = Path(LINE.fullmatch(output[0])[2])  # reply_form holds the line to LINE
+    """Report a reply line whose file isn't `stories.json` in the `out` folder."""
+    path = Path(LINE.fullmatch(output[0])[2])  # reply_form has already checked that the line matches LINE
     found: Broken = [] if path.name == "stories.json" else [("wrote-lines", output[0])]
     if "out" in inputs and Path(inputs["out"]).resolve() != path.parent.resolve():
         found.append(("wrote-lines", output[0]))
@@ -49,17 +49,17 @@ def wrote_lines(output: list[str], inputs: dict[str, str]) -> Broken:
 
 
 def moment_of(scenario: dict[str, Any]) -> str:
-    """Give a scenario's Given and When as lower case words alone: case and punctuation don't count."""
+    """Return a scenario's Given and When as lower-case words only, so case and punctuation are ignored."""
     return " ".join(re.findall(r"\w+", " ".join([*scenario["given"], *scenario["when"]]).lower()))
 
 
 def scenarios_of(doc: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
-    """List each scenario of a stories file with the action of its story."""
+    """List every scenario in a stories file, paired with its story's action."""
     return [(story["action"], each) for story in doc["stories"] for each in story["scenarios"]]
 
 
 def first_of(plan: dict[str, Any], milestone: str) -> list[dict[str, Any]]:
-    """Give the milestones that come before this one and have requirements, in the plan's order."""
+    """Return the milestones before this one that have requirements, in the plan's order."""
     found = []
     for each in listed(plan, "milestones"):
         if each["id"] == milestone:
@@ -69,21 +69,22 @@ def first_of(plan: dict[str, Any], milestone: str) -> list[dict[str, Any]]:
 
 
 def plan_at(path: Path) -> dict[str, Any] | None:
-    """Read milestones.json; none unless it fits its schema and has no open-milestones.json beside it."""
+    """Read milestones.json, or return None if it doesn't fit its schema or has an open-milestones.json next to it."""
     held = checks.read(path)
     ok = checks.fits(PLAN, held) and not (path.parent / "open-milestones.json").exists()
     return held if ok else None
 
 
 def objects(held: object) -> bool:
-    """Tell whether a JSON value is an object whose values are objects."""
+    """Return whether a JSON value is an object whose values are all objects."""
     return isinstance(held, dict) and all(isinstance(each, dict) for each in held.values())
 
 
 def operation_whole(api: dict[str, Any], operation: object) -> bool:
-    """Tell whether an operation is as failures_in reads it, each `$ref` followed.
+    """Return whether an operation has the shape failures_in expects, following each `$ref`.
 
-    It has an operationId, its requirements are texts, and its responses, their content and their examples are objects.
+    That means it has an operationId, its requirements are a list of strings, and its responses, their content and
+    their examples are objects.
     """
     if not (isinstance(operation, dict) and isinstance(operation.get("operationId"), str)):
         return False
@@ -94,20 +95,20 @@ def operation_whole(api: dict[str, Any], operation: object) -> bool:
 
 
 def api_whole(api: object) -> bool:
-    """Tell whether an API is as failures_in reads it: its paths are objects, and so is each of their operations."""
+    """Return whether an API has the shape failures_in expects: its paths are objects, and so is every operation."""
     if not (isinstance(api, dict) and objects(api.get("paths"))):
         return False
     return all(operation_whole(api, each) for _, _, each in checks.operations(api))
 
 
 def codes_of(api: dict[str, Any], response: dict[str, Any]) -> list[tuple[str, bool]]:
-    """List each example of a response by its code, and whether a part breaking is behind it; `$ref`s are followed."""
+    """List each example of a response by its code, with whether it comes from a part breaking. Follows `$ref`s."""
     media = response.get("content", {}).values()
     return [(name, "x-failure" in each) for one in media for name, each in checks.named_examples(api, one).items()]
 
 
 def failures_in(api: dict[str, Any]) -> list[tuple[str, set[str], bool]]:
-    """List each failure of a whole API: `<operationId>.<code>`, its operation's requirements, and if a part broke."""
+    """List every failure in a well-formed API: `<operationId>.<code>`, its requirements, and if a part broke."""
     found = []
     for _, _, operation in checks.operations(api):
         wanted = set(operation.get("x-requirements", []))
@@ -120,23 +121,23 @@ def failures_in(api: dict[str, Any]) -> list[tuple[str, set[str], bool]]:
 
 
 class Given(checks.Given):
-    """The inputs the check was given, read: and the plan, the milestone, and the stories of earlier milestones."""
+    """The inputs the check was given, read from disk, plus the plan, the milestone and earlier milestones' stories."""
 
     def __init__(self, inputs: dict[str, str], step: str) -> None:
-        """Read what the base reads, and `milestones` and `earlier`."""
+        """Read everything the base class reads, plus `milestones` and `earlier`."""
         super().__init__(inputs, step)
         self.plan = plan_at(Path(inputs["milestones"])) if "milestones" in inputs else None
         self.earlier = [checks.read(Path(each)) for each in inputs.get("earlier", "").split()]
 
     @staticmethod
     def system_at(path: Path) -> dict[str, Any] | None:
-        """Read the folder's system.json; none unless it is whole, with no open question, and each API whole."""
+        """Read the folder's system.json, or return None if it's incomplete, has an open question or a malformed API."""
         held = checks.system_folder(path, drawings=False)
         apis = path.glob("api-*.json") if held is not None else []
         return held if held is not None and all(api_whole(checks.read(each)) for each in apis) else None
 
     def unready(self) -> list[str]:
-        """Name each input given that can't be used as `## In` says."""
+        """List every given input that can't be used, going by `## In`."""
         found = super().unready()
         if "milestones" in self.inputs and self.plan is None:
             found.append("milestones")
@@ -148,7 +149,7 @@ class Given(checks.Given):
         return found
 
     def before_wrong(self) -> bool:
-        """Tell whether `earlier` holds other than one stories file for each milestone before this one."""
+        """Return whether `earlier` isn't one stories file for each earlier milestone that has requirements."""
         if self.plan is None or self.inputs.get("milestone") not in [
             each["id"] for each in listed(self.plan, "milestones")
         ]:
@@ -156,12 +157,12 @@ class Given(checks.Given):
         return len(first_of(self.plan, self.inputs["milestone"])) != len(self.earlier)
 
     def shown_before(self) -> list[dict[str, Any]]:
-        """Give the stories files of the earlier milestones that can be read."""
+        """Return the earlier milestones' stories files that fit their schema."""
         return [each for each in self.earlier if checks.fits(STORIES, each)]
 
 
 def apis_of(system: Path) -> list[tuple[str, set[str], bool]]:
-    """List the failures of every API in the technical design's folder."""
+    """List the failures of every API in the technical design folder."""
     found = []
     for path in sorted(system.glob("api-*.json")):
         found += failures_in(checks.read(path))
@@ -169,7 +170,7 @@ def apis_of(system: Path) -> list[tuple[str, set[str], bool]]:
 
 
 def steps_form(doc: dict[str, Any]) -> Broken:
-    """Find a step that starts with its keyword: the keyword is the key's, and `And` is what the reader adds."""
+    """Report each step that starts with a keyword: the field it's in gives the keyword, and the reader adds `And`."""
     return [
         ("steps-form", f"{each['name']}: {step}")
         for _, each in scenarios_of(doc)
@@ -180,7 +181,7 @@ def steps_form(doc: dict[str, Any]) -> Broken:
 
 
 def unique_names(doc: dict[str, Any], before: list[dict[str, Any]]) -> Broken:
-    """Find two stories with one action, and two scenarios with one name, here or in an earlier milestone."""
+    """Report stories that share an action, and scenarios that share a name here or with an earlier milestone."""
     actions = [story["action"].strip().lower() for story in doc["stories"]]
     found: Broken = [("unique-names", name) for name in sorted({each for each in actions if actions.count(each) > 1})]
     names = [each["name"].strip().lower() for _, each in scenarios_of(doc)]
@@ -191,12 +192,12 @@ def unique_names(doc: dict[str, Any], before: list[dict[str, Any]]) -> Broken:
 
 
 def names_plain(doc: dict[str, Any]) -> Broken:
-    """Find a name that holds an id or a number that numbers the scenario."""
+    """Report each scenario name that contains an id or a scenario number."""
     return [("names-plain", each["name"]) for _, each in scenarios_of(doc) if NUMBERED.search(each["name"])]
 
 
 def moments_differ(doc: dict[str, Any], before: list[dict[str, Any]]) -> Broken:
-    """Find two scenarios with one Given and When, here or in an earlier milestone."""
+    """Report scenarios that share their Given and When with another, here or in an earlier milestone."""
     moments = [moment_of(each) for _, each in scenarios_of(doc)]
     seen = {moment_of(each) for held in before for _, each in scenarios_of(held)}
     return [
@@ -207,13 +208,13 @@ def moments_differ(doc: dict[str, Any], before: list[dict[str, Any]]) -> Broken:
 
 
 def milestone_of(given: Given, doc: dict[str, Any]) -> dict[str, Any] | None:
-    """Give the plan's milestone these stories are for."""
+    """Return the plan's milestone these stories are for, or None if the stories name a different one."""
     found = [each for each in listed(given.plan, "milestones") if each["id"] == given.inputs.get("milestone")]
     return found[0] if found and doc["milestone"] == found[0]["id"] else None
 
 
 def requirements_shown(doc: dict[str, Any], given: Given) -> Broken:
-    """Find a requirement of the milestone no scenario shows, and a scenario that shows one of another milestone."""
+    """Report the milestone's requirements no scenario covers, and other milestones' requirements a scenario lists."""
     here = milestone_of(given, doc)
     if here is None:
         return []
@@ -222,7 +223,10 @@ def requirements_shown(doc: dict[str, Any], given: Given) -> Broken:
 
 
 def failures_shown(doc: dict[str, Any], given: Given) -> Broken:
-    """Find a failure of a built endpoint no scenario shows, and a failure named that no API has or a part's break."""
+    """Report failures of built endpoints that no scenario covers.
+
+    Also report each failure a scenario lists that no API has, or that comes from a part breaking.
+    """
     here = milestone_of(given, doc)
     if here is None or given.system is None or given.before_wrong():
         return []
@@ -244,7 +248,7 @@ def failures_shown(doc: dict[str, Any], given: Given) -> Broken:
 
 
 def screens_good(doc: dict[str, Any], given: Given) -> Broken:
-    """Find a screen that isn't a screen of board.json, and an empty one where a requirement has a screen."""
+    """Report screens that aren't in board.json, and empty screens on scenarios whose requirements have a screen."""
     if "design" not in given.inputs or not checks.design_ready(Path(given.inputs["design"])):
         return []
     drawn = {each["id"] for each in checks.read(Path(given.inputs["design"]) / "board.json")["screens"]}
@@ -261,7 +265,10 @@ def screens_good(doc: dict[str, Any], given: Given) -> Broken:
 
 
 def rests_good(doc: dict[str, Any], given: Given) -> Broken:
-    """Find a pair of a word and a quote that isn't exact, no want or comment on the stories backs, or is replaced."""
+    """Report quotes of the owner's words that aren't exact, were replaced, or have no backing.
+
+    A quote is backed when it is an entry under `wants` in wants.json, or comes from a comment on these stories.
+    """
     if given.words is None or given.wants is None:
         return []
     said = {each["id"]: each["words"] for each in given.words}
@@ -279,14 +286,14 @@ def rests_good(doc: dict[str, Any], given: Given) -> Broken:
 
 
 def no_ruled_out(doc: dict[str, Any], wants: dict[str, Any]) -> Broken:
-    """Find a term `wants` rules out in the stories."""
+    """Report each term ruled out in `wants` that appears in the stories."""
     terms = [term for each in wants["ruled_out"] for term in each["terms"]]
     texts = list(checks.strings(doc))
     return [("no-ruled-out", term) for term in terms if any(checks.holds(text, term) for text in texts)]
 
 
 def against_files(doc: dict[str, Any], given: Given) -> Broken:
-    """Find what is wrong with stories that fit their schema, as far as the inputs given let it be seen."""
+    """Report problems in stories that fit their schema, as far as the given inputs allow them to be checked."""
     before = given.shown_before()
     found = unique_names(doc, before) + names_plain(doc) + moments_differ(doc, before) + steps_form(doc)
     if given.requirements is not None and doc["app"] != given.requirements["app"]:
@@ -300,7 +307,7 @@ def against_files(doc: dict[str, Any], given: Given) -> Broken:
 
 
 def written(output: list[str], given: Given) -> Broken:
-    """Find what is wrong with the files the reply names."""
+    """Report problems with the files named in the reply."""
     path = checks.written_by(output)
     doc = checks.read(path) if path else None
     found: Broken = [] if doc is not None else [("files-there", path)]
@@ -312,7 +319,7 @@ def written(output: list[str], given: Given) -> Broken:
 
 
 def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken:
-    """Find each rule the reply breaks: its id, and where."""
+    """Return each rule the reply breaks, as its id and where it breaks."""
     found = reply_form(output, asks)
     plan = checks.written_by(output)
     doc = checks.read(plan) if plan else None
