@@ -87,6 +87,19 @@ class TestChecks(unittest.TestCase):
                     # Assert
                     self.assertIsNone(found)
 
+    def test_design_ready_succeeds(self) -> None:
+        """A design folder is ready with a board.json that lists screens, and no open-board.json beside it."""
+        for case in CASES["design_ready"]:
+            with self.subTest(case["name"]):
+                # Arrange
+                root = self.fresh(case["files"])
+
+                # Act
+                found = checks.design_ready(root)
+
+                # Assert
+                self.assertEqual(found, case["gives"])
+
     def test_fits_succeeds(self) -> None:
         """JSON fits a schema given by its file, or doesn't."""
         for case in CASES["fits"]:

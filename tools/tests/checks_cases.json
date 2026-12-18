@@ -61,7 +61,8 @@
     "text_of": [{"name": "a text", "file": "<p>Today</p>"}],
     "entries": [{"name": "entries", "file": [{"id": "W1", "kind": "said", "words": "a list"}]}],
     "wants_of": [{"name": "wants", "file": {"wants": [{"word": "W1", "quote": "a list"}], "replaced": [], "ruled_out": [{"terms": ["calendar"]}]}}],
-    "sorting_of": [{"name": "a sorting", "file": {"through": "W1", "asked": []}}]
+    "sorting_of": [{"name": "a sorting", "file": {"through": "W1", "asked": []}}],
+    "requirements_ready": [{"name": "requirements, and nothing open beside them", "file": {"requirements": [{"id": "A1"}], "set_aside": [{"word": "W1"}]}}]
   },
   "refuses": {
     "read": [
@@ -85,8 +86,20 @@
     "sorting_of": [
       {"name": "a through that isn't text", "files": {"in": {"through": 4, "asked": []}}},
       {"name": "an asked that isn't a list", "files": {"in": {"through": "W1", "asked": "Q1"}}}
+    ],
+    "requirements_ready": [
+      {"name": "no set_aside list", "files": {"in": {"requirements": []}}},
+      {"name": "a requirement with no id", "files": {"in": {"requirements": [{"text": "x"}], "set_aside": []}}},
+      {"name": "a set_aside entry that isn't an object", "files": {"in": {"requirements": [], "set_aside": ["W1"]}}},
+      {"name": "an open-requirements.json beside it", "files": {"in": {"requirements": [], "set_aside": []}, "open-requirements.json": {"title": "x", "questions": []}}}
     ]
   },
+  "design_ready": [
+    {"name": "a board with screens", "files": {"board.json": {"screens": []}}, "gives": true},
+    {"name": "no board", "files": {}, "gives": false},
+    {"name": "a board with no screens list", "files": {"board.json": {"screens": "today"}}, "gives": false},
+    {"name": "an open-board.json beside it", "files": {"board.json": {"screens": []}, "open-board.json": {"title": "x", "questions": []}}, "gives": false}
+  ],
   "schema": {"type": "object", "required": ["title", "questions"], "properties": {"questions": {"type": "array", "items": {"type": "object", "required": ["id", "question", "pick", "why"]}}}},
   "fits": [
     {"name": "fits", "held": {"title": "x", "questions": []}, "gives": true},
