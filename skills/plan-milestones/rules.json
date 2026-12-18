@@ -21,7 +21,7 @@
   },
   {
     "id": "open-form",
-    "rule": "open-milestones.json holds the questions the reply asks, each with its pick and why, and no others. When the reply asks nothing, the file isn't there",
+    "rule": "open-milestones.json holds the questions the reply asks, each with its id, the question, its pick and why, and no others. When the reply asks nothing, the file isn't there",
     "fix": "Write each question the reply asks into open-milestones.json with its pick and why, or delete the file when nothing is asked"
   },
   {

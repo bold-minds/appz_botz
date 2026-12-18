@@ -41,7 +41,7 @@
   },
   {
     "id": "open-form",
-    "rule": "open-board.json holds the questions the reply asks, each with its pick and why, and no others. A screen that rests on a question names one of them. When the reply asks nothing, the file isn't there",
+    "rule": "open-board.json holds the questions the reply asks, each with its id, the question, its pick and why, and no others. A screen that rests on a question names one of them. When the reply asks nothing, the file isn't there",
     "fix": "Write each question the reply asks into open-board.json with its pick and why, or delete the file when nothing is asked. A screen rests only on a question that is still open"
   },
   {
