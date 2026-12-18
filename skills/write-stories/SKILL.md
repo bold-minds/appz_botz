@@ -88,7 +88,7 @@ For example, "A chore with no words is turned down" on `add-chore`: Given Sam li
    | The run was cut off partway | When typed again, it reads the answers to `open-stories.json` from `words.json`, and goes on |
 
 3. It makes the stories, and nothing else.
-4. A note or a comment is the owner's words on a story or a scenario. Change it as they say. One that only asks changes nothing, and is settled as a question (step 12).
+4. A note or a comment is the owner's words on a story or a scenario. Change it as they say. One that only asks changes nothing. Ask it back to the owner, with a pick.
 5. Revising changes only the scenarios that a note, a need or a changed input touches. Every other scenario keeps its name and its words.
 6. Write what each answer settles into the stories it blocked.
 7. Write a story for each action someone takes in the milestone's flows. Its title is the action, in the words people used.
@@ -107,8 +107,8 @@ For example, "A chore with no words is turned down" on `add-chore`: Given Sam li
    - It says only what its requirement, screen or API gives. Anything more goes in `rests`.
 9. Ask the owner only about a gap that changes what people get, when nothing else settles it. For example: `Q1: Two people add the same chore for the same day. Keep both? Pick: Yes`.
 10. Never ask about the stories themselves. Never ask how something is worded or laid out. Never ask about a failure the API or the technical design already answers. Never ask what is easy to change later. Take a default instead, and say so in a `Took:` line.
-11. Ask about each choice a story can't be written without, when the requirements and screens don't settle it. Ask too about each comment or note that only asks.
-12. Before asking anything, settle each question with `/skillz:settle-question`. Start them all at once, each in its own subagent (sonnet, low effort). Give each one a line for each of these:
+11. Ask about each choice a story can't be written without, when the requirements and screens don't settle it.
+12. Before asking any other question, settle it with `/skillz:settle-question`. A comment or note that only asks skips this: it goes straight to the owner. Start them all at once, each in its own subagent (sonnet, low effort). Give each one a line for each of these:
     - `question=`: what must be chosen, and what the work can't do until it is.
     - `work=`: the paths of `wants`, `requirements`, `design`, `system` and `milestones`, and of `<out>/stories.json` when it is there.
     - `words=`.

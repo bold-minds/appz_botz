@@ -121,7 +121,7 @@ The drawings are SVG, drawn by hand:
     - where it runs, and whether it needs a server or sign-in;
     - where what it keeps lives;
     - an outside service that costs money or sees people's data.
-23. Before asking anything, settle each question with `/skillz:settle-question`. Start them all at once. Give each one a line for each of these:
+23. Before asking any other question, settle it with `/skillz:settle-question`. A comment that only asks skips this: it goes straight to the owner. Start them all at once. Give each one a line for each of these:
     - `question=`: what must be chosen, and what the work can't do until it is.
     - `work=`: the paths of `requirements`, `design` and `wants`, and of `<out>/system.json` when it is there.
     - `words=`.
@@ -133,7 +133,7 @@ The drawings are SVG, drawn by hand:
     - `returned`: add what its `Lacks:` line names, and run it once more. If it gives a `New question:` the design depends on, settle that once too. Don't settle the new questions that one gives.
     - If it can't run, or hands the question back twice, ask the question with your own pick.
 24. The owner talks the design through in the session until they approve it. A change here touches much else, so each is talked through first. What they agree to comes back in `notes` as an `answer`. Its `about` says everything it changes.
-25. A comment on a box changes that box. A comment on a drawing changes it and the lines it draws. A comment that asks rather than says changes nothing: settle it as a question.
+25. A comment on a box changes that box. A comment on a drawing changes it and the lines it draws. A comment that only asks changes nothing. Ask it back to the owner, with a pick.
 26. When revising, keep every name, and everything no comment, need or new requirement touches, as it was. Change what they force elsewhere too. An open question keeps its id. New ones take the next ids.
 27. Write `<out>/system.json`. While something is asked, write `<out>/open-system.json` too. Delete the `api-<service>.json` of a service no numbered HTTP arrow ends at any more.
 28. Draw each level by hand as `## Out` says. Leave room around words. Draw outside things dashed. Put no word on a line. Cut nothing off.
