@@ -78,7 +78,7 @@
 
 {% if waits %}
 <h2>Not in any milestone yet</h2>
-<p class="sub">Said to come later, only a thought, or not built at this time.</p>
+<p class="sub">What the owner put off, and what only that needs.</p>
 {% set rows = [] %}
 {% for each in waiting.requirements %}{% set _ = rows.append(["Requirement " ~ each.id, needed.get(each.id, each.id), each.why]) %}{% endfor %}
 {% for each in waiting.parts %}{% set _ = rows.append(["Part", each.name, each.why]) %}{% endfor %}

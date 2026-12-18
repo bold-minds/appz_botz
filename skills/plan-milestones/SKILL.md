@@ -101,7 +101,6 @@ The skill replies in one of these ways, and with nothing else:
 ## Think
 
 - Which of the technical design's parts does this milestone need, and which arrows carry what it does?
-- Does the technical design build this requirement where the plan puts it, or does it say "not at this time"?
 - Is this answer, note or comment a choice, or a question back?
 
 ## Act
@@ -130,29 +129,28 @@ The skill replies in one of these ways, and with nothing else:
 6. After each milestone the app installs, starts and can be used, with only the milestones up to it, and people can do something they couldn't before.
 7. Put first what everything else is made or reached through, and a part after the parts it needs.
 8. A part comes in a milestone whose running app uses it by its end, never one where nothing reaches it.
-9. Never cut a milestone, or move a part to one of its own, only so it can be tested first, and no milestone ends on a mock: which part of a milestone is built first is `plan-tasks`', and a part reached only through another part's route or screen is built ahead on a mock.
+9. Never a milestone only to test a part first.
 10. What a requirement's own sentence needs comes no later than it. "A chore, with who does it" needs people, so people come in the same milestone or an earlier one.
 11. A requirement sits in the milestone that makes it true everywhere it applies.
 12. A rule that holds everywhere sits where it first applies.
-13. Nothing is listed by habit: no fixed checklist, and no line for something this app doesn't have, so first run, settings, saved data and error states sit in the milestone that places the requirement asking for them.
+13. Nothing is listed by habit: no fixed checklist, and no line for something this app doesn't have.
 14. A milestone's name and its `after` are in people's words.
 15. Each milestone says why it is where it is.
 16. What the owner called later never becomes a requirement. The page shows it, and no milestone holds it.
-17. Where the technical design can't build a requirement in the milestone that holds it, and an answer to one of its questions settles it, apply it as settled: move the requirement or reword the line as that answer says, and nothing more.
-18. The order and where to cut are never asked. They are picked, and the page says why. Nor is anything the technical design settled.
-19. Ask only a choice other than the order or the cut, that the plan can't be written without and nothing settles. The owner reads the plan and talks it through in the session, when the workflow shows it with `review-page`, until they approve it: a change here touches much else, so each is talked through first.
-20. What they agree to comes back in `notes` as an `answer` whose `about` says all it changes.
-21. Settle every question you ask at once with `/skillz:settle-question`, started together, with a line each for `question=`, what must be chosen and what the work can't do until it is, `work=`, the paths of `wants`, `requirements` and `system`, and of `<out>/milestones.json` when it is there, and `words=`. What it returns:
+17. The order and where to cut are never asked. They are picked, and the page says why. Nor is anything the technical design settled.
+18. Ask only a choice other than the order or the cut, that the plan can't be written without and nothing settles. The owner reads the plan and talks it through in the session, when the workflow shows it with `review-page`, until they approve it: a change here touches much else, so each is talked through first.
+19. What they agree to comes back in `notes` as an `answer` whose `about` says all it changes.
+20. Settle every question you ask at once with `/skillz:settle-question`, started together, with a line each for `question=`, what must be chosen and what the work can't do until it is, `work=`, the paths of `wants`, `requirements` and `system`, and of `<out>/milestones.json` when it is there, and `words=`. What it returns:
     - `settled`: write the answer in, and write each answer into the plan where its question blocked.
     - `default`: use it, and reply `Took: <the answer>. Why: <the why>`.
     - `question`: ask it, with the pick given.
     - `returned`: add what its `Lacks:` line names, and run it once more. Run a `New question:` it gives once too, when the output depends on it, and none that those give.
     - When it can't run, or returns a question twice, ask the question with a pick of your own.
-22. Revising changes what a comment or a changed design touches, and every other milestone keeps its number, name, requirements and flows, because later steps point to them.
-23. A comment on `M<n>` changes that milestone as its words say; a comment on a part changes that part wherever it is.
-24. A comment that asks rather than says changes nothing and is settled as a question.
-25. Write `<out>/milestones.json` and, while something is asked, `<out>/open-milestones.json`.
-26. Make the page, and name it `Page: <out>/milestones.html`:
+21. Revising changes what a comment or a changed design touches, and every other milestone keeps its number, name, requirements and flows, because later steps point to them.
+22. A comment on `M<n>` changes that milestone as its words say; a comment on a part changes that part wherever it is.
+23. A comment that asks rather than says changes nothing and is settled as a question.
+24. Write `<out>/milestones.json` and, while something is asked, `<out>/open-milestones.json`.
+25. Make the page, and name it `Page: <out>/milestones.html`:
 
     ```
     make-page ${CLAUDE_SKILL_DIR}/page.html <out>/milestones.json <out>/milestones.html requirements=<requirements> system=<system>/system.json drawings[]=<system>/level-1.svg drawings[]=<system>/level-2-<service>.svg
@@ -165,4 +163,4 @@ The skill replies in one of these ways, and with nothing else:
     - `M0`'s card has none of the rows that are always empty for it: it gives the starter's tag, the services it adds, and what `start` says the repo lacks.
     - What is in no milestone and why, and what the owner called later, in their words, from the requirements' `set_aside`.
     - The look and order are those of the plan page kept for every app.
-27. Write the reply to a new file from `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_milestones.py <the file> <input>=<value> ...` as it stands, never through `python`: its first line starts it. Quote each value so the shell takes it as written, with its apostrophes, backticks and `$`. Fix what it prints until it prints `FAILS: 0`. Then reply with what the file holds, word for word, with no code fence around it and nothing else.
+26. Write the reply to a new file from `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_milestones.py <the file> <input>=<value> ...` as it stands, never through `python`: its first line starts it. Quote each value so the shell takes it as written, with its apostrophes, backticks and `$`. Fix what it prints until it prints `FAILS: 0`. Then reply with what the file holds, word for word, with no code fence around it and nothing else.
