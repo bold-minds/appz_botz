@@ -6,7 +6,7 @@
   },
   {
     "id": "inputs-ready",
-    "rule": "each input given is ready as `## In` says, or the reply has a `Missing:` line for it. words.json is a list of entries. wants.json is sorted up to the last word it must reach, and asks nothing. The design's folder has a board.json and its screens, and no open question. requirements.json is whole, with no open question beside it. The technical design's folder has a whole system.json, an API for each service called over HTTP, and no open question. Each API there is whole: every operation has an operationId, its `x-requirements` are ids, and its responses, their content and their examples are objects. milestones.json fits its schema, with no open question beside it, and has the milestone. `earlier` holds one stories.json that fits its schema for each milestone before this one that has requirements",
+    "rule": "each input given is ready as `## In` says, or the reply has a `Missing:` line for it. words.json is a list of entries. wants.json is sorted up to the last word it must reach, and asks nothing. The design's folder has a board.json and its screens, and no open question. requirements.json is whole, with no open question beside it. The technical design's folder has a whole system.json, an API for each service called over HTTP, and no open question. Each API there is whole: every operation has an operationId, its `x-requirements` are texts, its responses are listed by status, each response's content by its media type, and each example by its name. milestones.json fits its schema, with no open question beside it, and has the milestone. `earlier` holds one stories.json that fits its schema for each milestone before this one that has requirements",
     "fix": "reply `Missing: <input>: <what it must hold>` for that input, and write nothing"
   },
   {
@@ -22,7 +22,7 @@
   {
     "id": "open-form",
     "rule": "open-stories.json holds the reply's questions and no others, in the form its schema gives, each with its why. Each question a `rests` names is in it. When the reply asks nothing, the file isn't there",
-    "fix": "write each of the reply's questions in open-stories.json with its `id`, `question`, `pick` and `why`, and each question a `rests` names, or delete the file when there are none"
+    "fix": "write each of the reply's questions in open-stories.json with its `id`, `question`, `pick` and `why`, or delete the file when the reply asks nothing. Ask each question a `rests` names in the reply too, or take it out of `rests`"
   },
   {
     "id": "stories-form",
@@ -67,7 +67,7 @@
   {
     "id": "rests-good",
     "rule": "every quote in a `rests` is one of wants.json's wants, or comes from a comment or answer on these stories, is exact in the word it names, and is never one wants.json lists as replaced",
-    "fix": "quote the owner's words exactly, from a want or from a comment or answer on these stories, or rest the scenario on a default, with why, or on a question. Take the quote out when the requirements, the screens, the APIs, the plan or the technical design give what it rests"
+    "fix": "quote the owner's words exactly, from a want or from a comment or answer on these stories, or rest the scenario on a default, with why, or on a question. Take the quote out when the requirements, the screens, the APIs, the plan or the technical design give what the step says"
   },
   {
     "id": "no-ruled-out",

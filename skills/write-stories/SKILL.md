@@ -36,10 +36,10 @@ Typed: `/appz:write-stories words=words.json wants=wants.json design=design requ
 
 The skill replies in one of these ways, and with nothing else:
 
-- `Wrote: <out>/stories.json`. Then a `Took: <what it chose>. Why: <why>` line for each default it took.
+- `Wrote: <out>/stories.json`. Under it, or under `Nothing to change:`, comes a `Took: <what it chose>. Why: <why>` line for each default it took.
 - `Nothing to change: <out>/stories.json`, when nothing has to change. The stories are still checked as always.
-- `Missing: <input>: <what it must hold>`, a line for each problem, each path as the caller gave it. Nothing is written.
-- `Q<n>: <question> Pick: <pick>`, one line each. They come alone, or under the first line of the first two.
+- `Missing: <input>: <what it must hold>`, a line for each problem. Nothing is written.
+- `Q<n>: <question> Pick: <pick>`, one line each. They come alone, or under the `Wrote:` or `Nothing to change:` line.
 
 The same questions go in `<out>/open-stories.json`, each with why it was picked. The file fits `${CLAUDE_SKILL_DIR}/open-stories.schema.json`. It holds the reply's questions and no others. Delete it once all are answered. When nothing is asked, it isn't there. Every question a `rests` names is in it.
 
@@ -75,8 +75,8 @@ For example, "A chore with no words is turned down" on `add-chore`: Given Sam li
    | --- | --- |
    | The plan isn't approved as it is now. The same goes for the screens and the technical design | `Missing: milestones: the owner's approval of it as it is now; changed since W10: plan/milestones.json` |
    | A question is still open in an input | `Missing: system: an answer to Q1, in open-system.json` |
-   | A requirement is in no milestone and isn't waiting, such as one added after the plan was approved. Step one checks this | `Missing: milestones: a place for A8` |
-   | The milestone holds a requirement that is gone. Step one checks this | `Missing: milestones: the plan without A3, which is gone` |
+   | A requirement is in no milestone and isn't waiting, such as one added after the plan was approved. Comparing the plan's requirements with `requirements.json` shows this | `Missing: milestones: a place for A8` |
+   | The milestone holds a requirement that is gone. Comparing the plan's requirements with `requirements.json` shows this | `Missing: milestones: the plan without A3, which is gone` |
    | Nothing in the app can cause a failure the API names | `Missing: system: what makes no_chore happen; nothing takes a chore away` |
    | Nothing anyone does could show a requirement | `Missing: requirements: what someone would see if A9 were true` |
    | A requirement needs something a later milestone adds | `Missing: milestones: People in M1; A4 gives a chore to someone` |
@@ -85,13 +85,13 @@ For example, "A chore with no words is turned down" on `add-chore`: Given Sam li
    | A comment could mean two things | `Q1: "simpler" on Add a chore: fewer steps, or fewer scenarios? Pick: Fewer scenarios` |
    | A comment changes what the app does | `Missing: requirements: <what they asked for>, W21`. The stories stay as they were |
    | A `needs` line the stories already meet | `Nothing to change: m1/stories.json` and `Took: <the scenario that meets it>. Why: <how it meets it>` |
-   | The run was cut off partway | When typed again, it reads the answers to `open-stories.json` from `words.json`, and goes on |
+   | The run was cut off partway | When typed again, read the answers to `open-stories.json` from `words.json`, and go on |
 
-3. It makes the stories, and nothing else.
-4. A note or a comment is the owner's words on a story or a scenario. Change it as they say. One that only asks changes nothing. Ask it back to the owner, with a pick.
+3. Make the stories, and nothing else.
+4. A note or a comment is the owner's words on a story or a scenario. Change it as they say, unless it changes what the app does: then reply as the table says. One that only asks changes nothing. Ask it back to the owner, with a pick.
 5. Revising changes only the scenarios that a note, a need or a changed input touches. Every other scenario keeps its name and its words.
 6. Write what each answer settles into the stories it blocked.
-7. Write a story for each action someone takes in the milestone's flows. Its title is the action, in the words people used.
+7. Write a story for each action someone takes in the milestone's flows. Its `action` is what they do, in the words people used.
 8. Write each story's scenarios. Each names the requirements of the milestone it shows.
    - A scenario is one moment: a real situation, something someone or the app does, and what can then be seen.
    - A scenario may show several requirements. A requirement may be shown by several scenarios.
@@ -103,12 +103,11 @@ For example, "A chore with no words is turned down" on `add-chore`: Given Sam li
    - A scenario sits in the story whose action it tries out.
    - A result and then its effect is one scenario, not two.
    - Something kept, or never sent anywhere, is shown by doing something and then looking. For something kept: close, open again, and it is still there.
-   - It shows only what exists once this milestone is done: what its requirements, flows, `after` and `adds` name. A screen may show a button that a later milestone makes work. That button is in no scenario here.
+   - It shows only what exists once this milestone is done. That is what this milestone and earlier ones build, so an M2 scenario can use a chore added in M1. A screen may show a button that a later milestone makes work. That button is in no scenario here.
    - It says only what its requirements, its screen, the APIs, the plan and the technical design give. Anything more goes in `rests`.
 9. Ask the owner only about a gap that changes what people get, when nothing else settles it. For example: `Q1: Two people add the same chore for the same day. Keep both? Pick: Yes`.
 10. Never ask about the stories themselves. Never ask how something is worded or laid out. Never ask about a failure the API or the technical design already answers. Never ask what is easy to change later. Take a default instead, and say so in a `Took:` line.
-11. Ask about each choice a story can't be written without, when the requirements and screens don't settle it.
-12. Before asking any other question, settle it with `/skillz:settle-question`. A comment or note that only asks skips this: it goes straight to the owner. Start them all at once, each in its own subagent (sonnet, low effort). Give each one a line for each of these:
+11. Before asking any other question, settle it with `/skillz:settle-question`. A comment or note that only asks skips this: it goes straight to the owner. Start them all at once. Give each one a line for each of these:
     - `question=`: what must be chosen, and what the work can't do until it is.
     - `work=`: the paths of `wants`, `requirements`, `design`, `system` and `milestones`, and of `<out>/stories.json` when it is there.
     - `words=`.
@@ -119,5 +118,5 @@ For example, "A chore with no words is turned down" on `add-chore`: Given Sam li
     - `question`: ask it, with the pick it gives.
     - `returned`: add what its `Lacks:` line names, and run it once more. If it gives a `New question:` the stories depend on, settle that once too. Don't settle the new questions that one gives.
     - If it can't run, or hands the question back twice, ask the question with your own pick.
-13. Write `<out>/stories.json`. While something is asked, write `<out>/open-stories.json` too.
-14. Write the reply to a new file from `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_stories.py <the file> <input>=<value> ...` as it is, never through `python`: its first line starts it. Quote each value so the shell keeps it as written, with its apostrophes, backticks and `$`. Fix what it prints until it prints `FAILS: 0`. Then reply with what the file holds, word for word, with no code fence and nothing else.
+12. Write `<out>/stories.json`. While something is asked, write `<out>/open-stories.json` too.
+13. Write the reply to a new file from `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_stories.py <the file> <input>=<value> ...` as it is, never through `python`: its first line starts it. Quote each value so the shell keeps it as written, with its apostrophes, backticks and `$`. Fix what it prints until it prints `FAILS: 0`. Then reply with what the file holds, word for word, with no code fence and nothing else.
