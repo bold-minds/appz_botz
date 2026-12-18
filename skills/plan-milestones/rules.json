@@ -56,7 +56,7 @@
   },
   {
     "id": "no-ruled-out",
-    "rule": "The plan never uses a word the owner ruled out, whether it's capitalised or not",
+    "rule": "The plan never uses a word the owner ruled out. A ruled-out word in lower case counts in any case; a name with capitals, like an app's, counts only as it's written",
     "fix": "Say it another way, even when you're only saying that thing is left out"
   },
   {

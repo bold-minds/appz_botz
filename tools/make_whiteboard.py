@@ -4,7 +4,9 @@
 # requires-python = "==3.14.*"
 # dependencies = []
 # ///
-"""Lay out an app's design as the whiteboard the owner comments on: the screens in groups, the owner's words beside each.
+"""Lay out an app's design as the whiteboard the owner comments on.
+
+The screens are shown in groups, with the owner's words beside each one.
 
 Usage (the first line runs it with uv, which fetches the pinned Python version):
     make_whiteboard.py <design folder> <words.json>
@@ -91,7 +93,8 @@ def calls(words: Path) -> dict[str, str]:
         if not isinstance(about, str) or not isinstance(said, str):
             message = f"{words}: entry {number} is an answer with no about or words"
             raise TypeError(message)
-        found[about.rsplit(PICK, 1)[0]] = said  # a question answered twice keeps its first position but takes the latest answer
+        # a question answered twice keeps its first position but takes the latest answer
+        found[about.rsplit(PICK, 1)[0]] = said
     return found
 
 
@@ -102,13 +105,13 @@ def screens(board: Path) -> tuple[str, list[dict[str, Any]]]:
     question in its `from` isn't the owner's words, so it isn't included as a quote.
 
     Raises:
-        TypeError: There's no string `app` or no `screens` list. The message gives the file. screen_of() raises for a
-            bad screen.
+        TypeError: There's no `app` string or no `screens` list. The message gives the file. For a screen that's
+            wrong, screen_of() raises instead.
 
     """
     held = read(board, dict)
     if not isinstance(held.get("app"), str) or not isinstance(held.get("screens"), list):
-        message = f"{board}: isn't a board as design-app writes it: it needs an `app` text and a `screens` list"
+        message = f"{board}: isn't a board as design-app writes it: it needs an `app` string and a `screens` list"
         raise TypeError(message)
     listed = [screen_of(board, number, screen) for number, screen in enumerate(held["screens"], 1)]
     return held["app"], sorted(listed, key=lambda screen: list(GROUPS).index(screen["group"]))
@@ -126,7 +129,7 @@ def screen_of(board: Path, number: int, screen: object) -> dict[str, Any]:
     given = screen if isinstance(screen, dict) else {}
     for key in TEXTS:
         if not isinstance(given.get(key), str):
-            message = f"{board}: screen {number}'s `{key}` isn't a text"
+            message = f"{board}: screen {number}'s `{key}` isn't a string"
             raise TypeError(message)
     sources = given.get("from")
     if not isinstance(sources, list) or not all(
@@ -188,9 +191,9 @@ def caption(number: int, screen: dict[str, Any]) -> str:
 def layout(
     app: str, listed: list[dict[str, Any]], files: dict[str, str], answered: dict[str, str], before: list[str]
 ) -> list[Any]:
-    """Lay out the whiteboard as ops: each element set by id with the sections first, then the deletes, then board/meta.
+    """Lay out the whiteboard as ops: set each element by its id, sections first, then any deletes, then board/meta.
 
-    `before` lists the elements the previous whiteboard.json set. Each of them that this layout doesn't have is deleted.
+    `before` lists the elements the previous whiteboard.json set, and any of them this layout doesn't have is deleted.
     """
     title = f"{app}: the design"
     sections: dict[str, dict[str, Any]] = {}
@@ -251,7 +254,7 @@ def elements_of(out: Path) -> list[str]:
 
 @dataclass(frozen=True)
 class Design:
-    """Everything a whiteboard is made from: the app's name, its screens, their files by name, the calls and the stamp."""
+    """Everything a whiteboard is made from: the app's name, its screens, their files, the calls and the stamp."""
 
     app: str
     listed: list[dict[str, Any]]
@@ -264,7 +267,7 @@ def design_of(design: Path, words: Path) -> Design:
     """Read the design folder and the owner's words. The stamp is the sha256 of board.json, the screens and the calls.
 
     The functions it calls raise an OSError for a missing file, and a TypeError or ValueError for a file that isn't in
-    the right form. Each error names the file.
+    the right form. Each error says which file it was.
     """
     board = design / "board.json"
     app, listed = screens(board)

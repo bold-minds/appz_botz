@@ -11,7 +11,7 @@
   },
   {
     "id": "wrote-lines",
-    "rule": "The first line gives the path of system.json in the technical design's folder. Each drawing next to it is listed once, and the only drawings listed are those for the design's levels: `level-1.svg`, and a `level-2-<service>.svg` for each service. The `Page:` line gives the path of system.html in the same folder",
+    "rule": "The first line gives the path of system.json in the technical design's folder. Each drawing in that folder is listed once, and the only drawings listed are those for the design's levels: `level-1.svg`, and a `level-2-<service>.svg` for each service. The `Page:` line gives the path of system.html in the same folder",
     "fix": "List `<out>/system.json` first, then each drawing once, and put `<out>/system.html` in the `Page:` line"
   },
   {
@@ -41,8 +41,8 @@
   },
   {
     "id": "requirements-home",
-    "rule": "Every requirement has a home: it is listed by a part's rule or by a way the app runs. Every requirement id the design mentions is a real requirement",
-    "fix": "Give each requirement a rule or a way the app runs that lists it, and only mention requirements that are in the list"
+    "rule": "Every requirement is listed by at least one part's rule or one way the app runs, and every requirement id the design mentions belongs to a real requirement",
+    "fix": "List each requirement in a part's rule or a way the app runs, and only mention requirements that are in requirements.json"
   },
   {
     "id": "one-part-per-rule",
@@ -51,8 +51,8 @@
   },
   {
     "id": "wants-rested",
-    "rule": "Every want the requirements set aside for the technical design has a choice or a way the app runs based on it, which gives the want's id and quotes it exactly",
-    "fix": "Base a choice or a way the app runs on each want set aside for `system`"
+    "rule": "Everything the owner wants that the requirements set aside for the technical design has a choice or a way the app runs based on it, which gives the id of the owner's words it comes from and quotes them exactly",
+    "fix": "For each of the owner's wants set aside for `system`, base a choice or a way the app runs on it"
   },
   {
     "id": "rests-good",
@@ -81,7 +81,7 @@
   },
   {
     "id": "open-form",
-    "rule": "open-system.json contains the questions the reply asks and no others, each with its id, the question, its pick and the reason for the pick. A choice that is based on a question uses one of these. When the reply asks nothing, the file doesn't exist",
+    "rule": "open-system.json contains the questions the reply asks and no others, each with its id, the question, its pick and the reason for the pick. Any choice based on a question is based on one of these. When the reply asks nothing, the file doesn't exist",
     "fix": "Write each question the reply asks into open-system.json with its pick and the reason, or delete the file when nothing is asked. Only base a choice on a question the reply asks"
   }
 ]

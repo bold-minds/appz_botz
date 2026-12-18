@@ -20,14 +20,16 @@
     ],
     "holds": [
       {"name": "a word", "args": ["Open the calendar", "calendar"], "gives": true},
-      {"name": "whatever its case", "args": ["Open the CALENDAR", "calendar"], "gives": true},
+      {"name": "a lower-case term in any case", "args": ["Open the CALENDAR", "calendar"], "gives": true},
+      {"name": "an app's name in capitals, as written", "args": ["Chat on LINE", "LINE"], "gives": true},
+      {"name": "an app's name in capitals, not the everyday word", "args": ["One line for each chore", "LINE"], "gives": false},
       {"name": "a phrase across two spaces", "args": ["Please log  in now", "log in"], "gives": true},
       {"name": "only inside a longer word", "args": ["Calendars of nothing", "calendar"], "gives": false},
       {"name": "no term at all", "args": ["Open, close", " "], "gives": false}
     ],
     "pair": [
       {"name": "a word and a quote", "args": [{"word": "W1", "quote": "a list"}], "gives": true},
-      {"name": "a quote that isn't text", "args": [{"word": "W1", "quote": ["a list"]}], "gives": false},
+      {"name": "a quote that isn't a string", "args": [{"word": "W1", "quote": ["a list"]}], "gives": false},
       {"name": "not an object", "args": ["W1"], "gives": false}
     ],
     "ruling": [
@@ -87,19 +89,19 @@
     ],
     "wants_of": [
       {"name": "no replaced list", "files": {"in": {"wants": [], "ruled_out": []}}},
-      {"name": "a quote that isn't text", "files": {"in": {"wants": [{"word": "W1", "quote": 5}], "replaced": [], "ruled_out": []}}},
+      {"name": "a quote that isn't a string", "files": {"in": {"wants": [{"word": "W1", "quote": 5}], "replaced": [], "ruled_out": []}}},
       {"name": "terms that aren't a list", "files": {"in": {"wants": [], "replaced": [], "ruled_out": [{"terms": "calendar"}]}}}
     ],
     "sorting_of": [
-      {"name": "a through that isn't text", "files": {"in": {"through": 4, "asked": []}}},
-      {"name": "an asked that isn't a list", "files": {"in": {"through": "W1", "asked": "Q1"}}}
+      {"name": "a through field that isn't a string", "files": {"in": {"through": 4, "asked": []}}},
+      {"name": "an asked field that isn't a list", "files": {"in": {"through": "W1", "asked": "Q1"}}}
     ],
     "requirements_ready": [
       {"name": "no set_aside list", "files": {"in": {"requirements": []}}},
       {"name": "a requirement with no id", "files": {"in": {"requirements": [{"text": "x", "screens": []}], "set_aside": []}}},
       {"name": "a requirement whose screens aren't a list", "files": {"in": {"requirements": [{"id": "A1", "screens": null}], "set_aside": []}}},
       {"name": "a set_aside entry that isn't an object", "files": {"in": {"requirements": [], "set_aside": ["W1"]}}},
-      {"name": "a set_aside entry whose quote isn't text", "files": {"in": {"requirements": [], "set_aside": [{"word": "W1", "quote": ["x"], "for": "system"}]}}},
+      {"name": "a set_aside entry whose quote isn't a string", "files": {"in": {"requirements": [], "set_aside": [{"word": "W1", "quote": ["x"], "for": "system"}]}}},
       {"name": "a set_aside entry with no for", "files": {"in": {"requirements": [], "set_aside": [{"word": "W1", "quote": "x"}]}}},
       {"name": "an open-requirements.json next to it", "files": {"in": {"requirements": [], "set_aside": []}, "open-requirements.json": {"title": "x", "questions": []}}}
     ],
@@ -107,12 +109,12 @@
       {"name": "no boxes list", "files": {"in": {"arrows": []}}},
       {"name": "an arrow that isn't an object", "files": {"in": {"boxes": [], "arrows": ["1"]}}},
       {"name": "failures that aren't a list", "files": {"in": {"boxes": [], "arrows": [], "failures": {}}}},
-      {"name": "a kept thing that isn't an object", "files": {"in": {"boxes": [], "arrows": [], "kept": ["Chores"]}}},
+      {"name": "an entry in kept that isn't an object", "files": {"in": {"boxes": [], "arrows": [], "kept": ["Chores"]}}},
       {"name": "a start that isn't an object", "files": {"in": {"boxes": [], "arrows": [], "start": "v0.1.0"}}},
       {"name": "start's programs that aren't a list", "files": {"in": {"boxes": [], "arrows": [], "start": {"programs": 3}}}},
-      {"name": "a rule's requirements that aren't texts", "files": {"in": {"boxes": [{"parts": [{"rules": [{"requirements": [["A2"]]}]}]}], "arrows": []}}},
-      {"name": "a kept thing's requirements that aren't a list", "files": {"in": {"boxes": [], "arrows": [], "kept": [{"requirements": 3}]}}},
-      {"name": "an arrow's parts that aren't texts", "files": {"in": {"boxes": [], "arrows": [{"to_parts": [["Program link"]]}]}}},
+      {"name": "a rule's requirements that aren't strings", "files": {"in": {"boxes": [{"parts": [{"rules": [{"requirements": [["A2"]]}]}]}], "arrows": []}}},
+      {"name": "an entry in kept whose requirements aren't a list", "files": {"in": {"boxes": [], "arrows": [], "kept": [{"requirements": 3}]}}},
+      {"name": "an arrow's parts that aren't strings", "files": {"in": {"boxes": [], "arrows": [{"to_parts": [["Program link"]]}]}}},
       {"name": "a box with no name", "files": {"in": {"boxes": [{"kind": "service"}], "arrows": []}}},
       {"name": "a box whose name isn't a string", "files": {"in": {"boxes": [{"name": ["Chores program"], "kind": "service"}], "arrows": []}}},
       {"name": "an arrow whose end isn't a string", "files": {"in": {"boxes": [], "arrows": [{"id": "1", "from": "Phone", "to": {"name": "Chores program"}}]}}},
@@ -168,6 +170,6 @@
     {"name": "a file left behind with no question", "asks": [], "files": {"open.json": {"title": "x", "questions": []}}, "gives": [["open-form", "<root>/open.json"]]},
     {"name": "a question with no file", "asks": ["Q1: Undo? Pick: Yes"], "files": {}, "gives": [["open-form", "<root>/open.json"]]},
     {"name": "a different pick", "asks": ["Q1: Undo? Pick: Yes"], "files": {"open.json": {"title": "x", "questions": [{"id": "Q1", "question": "Undo?", "pick": "No", "why": "y"}]}}, "gives": [["open-form", "<root>/open.json"]]},
-    {"name": "a file not in its form", "asks": ["Q1: Undo? Pick: Yes"], "files": {"open.json": {"title": "x", "questions": [{"id": "Q1", "question": "Undo?", "pick": "Yes"}]}}, "gives": [["open-form", "<root>/open.json"]]}
+    {"name": "a file that doesn't match its schema", "asks": ["Q1: Undo? Pick: Yes"], "files": {"open.json": {"title": "x", "questions": [{"id": "Q1", "question": "Undo?", "pick": "Yes"}]}}, "gives": [["open-form", "<root>/open.json"]]}
   ]
 }

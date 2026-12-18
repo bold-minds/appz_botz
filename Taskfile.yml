@@ -29,7 +29,7 @@ tasks:
       - uvx ruff@{{.RUFF_VERSION}} format --check .
 
   unit:
-    desc: "Run the tools' unit tests, then each skill's: its check's cases in tests/check_<output>.json, or its tests/test_*.py. A check script with neither fails"
+    desc: "Run the tools' unit tests, then each skill's tests: the cases for its check in tests/check_<output>.json, or its tests/test_*.py. A check script that has neither fails"
     cmds:
       - |
         ran=0
@@ -71,7 +71,7 @@ tasks:
         for tests in $(ls skills/*/tests/test_*.py 2>/dev/null | xargs -r -n1 dirname | sort -u); do
           cover --source "${tests%/tests}/scripts" -m unittest discover -s "$tests" -q || exit 1
         done
-        # coverage's report fails if nothing was measured, so skip it then
+        # coverage's report fails when nothing was measured, so skip the report in that case
         if [ ! -f .coverage ]; then echo "coverage: nothing to measure"; exit 0; fi
         uv run --no-project --python {{.PYTHON}} --with coverage=={{.COVERAGE_VERSION}} \
           python -m coverage report --show-missing --fail-under {{.COVERAGE_MIN}}

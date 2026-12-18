@@ -112,8 +112,8 @@ def listed(held: object, key: str) -> list[dict[str, Any]]:
 def requirements_ready(path: Path) -> dict[str, Any] | None:
     """Read requirements.json; return None if a list has a malformed entry or open-requirements.json is next to it.
 
-    A requirement is well formed when its id is a string and its screens are a list of strings. A set-aside want is well
-    formed when its word, its quote and what it's set aside for are all strings.
+    A requirement is well formed when its id is a string and its screens are a list of strings. An entry in `set_aside`
+    is well formed when its `word`, its `quote` and its `for` (what it's set aside for) are all strings.
     """
     held = read(path)
     lists = (
@@ -146,9 +146,14 @@ def design_ready(path: Path) -> bool:
 
 
 def holds(text: str, term: str) -> bool:
-    """Return whether a text contains a term as a whole word or phrase, ignoring case."""
+    """Return whether a text contains a term as a whole word or phrase.
+
+    A term in lower case matches in any case. A term with a capital letter, such as an app's name, matches only as
+    it is written, so "LINE" doesn't match the everyday word "line". sort-words writes terms the same way.
+    """
     words = r"\s+".join(re.escape(word) for word in term.split())
-    return bool(words) and bool(re.search(rf"(?<!\w){words}(?!\w)", text, re.IGNORECASE))
+    flags = 0 if term != term.lower() else re.IGNORECASE
+    return bool(words) and bool(re.search(rf"(?<!\w){words}(?!\w)", text, flags))
 
 
 def entries(path: Path) -> list[dict[str, str]] | None:
@@ -198,10 +203,10 @@ def about(entry: dict[str, str], step: str) -> bool:
 
 
 def behind(held: list[dict[str, str]], sorting: dict[str, Any], step: str) -> bool:
-    """Return whether the sorting has asked the owner something, or stops before the last entry it has to reach.
+    """Return whether the sorting asked the owner something, or stopped before the last entry it has to reach.
 
-    That entry is the last one in words.json of a kind that gets sorted, leaving out comments and answers about this
-    step's own work. A sorting that reaches a later entry than that is ahead, not behind.
+    That entry is the last one in words.json of a kind that gets sorted, not counting comments and answers about this
+    step's own work. If the sorting reaches a later entry than that, it's ahead, not behind.
     """
     sortable = [place for place, each in enumerate(held) if each["kind"] in KINDS and not about(each, step)]
     reached = [place for place, each in enumerate(held) if each["id"] == sorting["through"]]
@@ -209,7 +214,10 @@ def behind(held: list[dict[str, str]], sorting: dict[str, Any], step: str) -> bo
 
 
 def questions_rested(rests: list[dict[str, str]], path: Path, schema: Path) -> Broken:
-    """Find each question listed in `rests` that's missing from the file of open questions; the file may have others."""
+    """Find each question named in `rests` (what a choice is based on) that the file of open questions doesn't have.
+
+    The file may have other questions as well.
+    """
     held = read(path)
     asked = {each["id"] for each in held["questions"]} if fits(schema, held) else set()
     named = {rest["question"] for rest in rests if "question" in rest}
@@ -246,7 +254,8 @@ def names_whole(system: dict[str, Any]) -> bool:
     """Return whether every name the checks read from a system.json is a string.
 
     Those names are each box's name and the two ends of each arrow between boxes, plus these lists of names: the
-    programs in `start`, the requirements of each rule and each kept thing, and the parts at each end of an arrow.
+    programs in `start`, the requirements of each rule and of each kind of data in `kept`, and the parts at each end of
+    an arrow.
     """
     boxes, arrows = listed(system, "boxes"), listed(system, "arrows")
     rules = [rule for box in boxes for part in listed(box, "parts") for rule in listed(part, "rules")]
@@ -261,8 +270,8 @@ def names_whole(system: dict[str, Any]) -> bool:
 def system_of(path: Path) -> dict[str, Any] | None:
     """Read system.json, or return None if it's incomplete or there's an open-system.json next to it.
 
-    It's complete when it has lists of boxes and arrows, its boxes, arrows, failures and kept things are lists of
-    objects, and all its names are strings.
+    It's complete when it has a list of boxes and a list of arrows, when `failures` and `kept` are lists if they're
+    there, when those four lists contain only objects, and when all its names are strings.
     """
     held = read(path)
     ok = isinstance(held, dict) and all(
@@ -277,7 +286,10 @@ class Given:
     """The inputs a check was given, already read. Each is None if it wasn't given or can't be used as `## In` says."""
 
     def __init__(self, inputs: dict[str, str], step: str) -> None:
-        """Read each input that was given; `step` is the step whose own comments and answers are about the work."""
+        """Read each input that was given.
+
+        `step` is the skill being checked, so the comments and answers marked with it are about its own work.
+        """
         self.inputs = inputs
         self.step = step
         self.words = entries(Path(inputs["words"])) if "words" in inputs else None
@@ -288,7 +300,7 @@ class Given:
 
     @staticmethod
     def system_at(path: Path) -> dict[str, Any] | None:
-        """Read the system.json the `system` input points to. A check given a folder there reads it its own way."""
+        """Read the system.json the `system` input points to. A check whose `system` is a folder overrides this."""
         return system_of(path)
 
     def unready(self) -> list[str]:

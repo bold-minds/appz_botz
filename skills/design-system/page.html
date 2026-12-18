@@ -14,8 +14,9 @@
 {% for service in services %}{% set _ = colours.update({service.name: [service.name]}) %}{% endfor %}
 {% set api_list = apis if apis is defined else [] %}
 {#
-  Group each API's open questions under its service: the file's title has the service's name or folder name before
-  ": the API". A file whose title matches no service is shown under its own title, so an odd title can't break the page.
+  Group each API's open questions under its service. The file's title starts with the service's name or folder name,
+  followed by ": the API". A file whose title matches no service is shown under its own title, so an odd title can't
+  break the page.
 #}
 {% set api_asked = {} %}
 {% for file in (api_questions if api_questions is defined else []) %}
@@ -32,7 +33,7 @@
 {% if rest.word is defined %}{{ quote(rest.quote, rest.word) }}
 {% elif rest.requirement is defined %}<p>Requirement {{ rest.requirement }}: {{ needed[rest.requirement] }}</p>
 {% elif rest.stack is defined %}<p>The stack every app uses.</p>
-{% elif rest.default is defined %}<p>Nobody said, and it is easy to change: {{ rest.default }}</p>
+{% elif rest.default is defined %}<p>A default, because nobody said and it is easy to change: {{ rest.default }}</p>
 {% elif rest.question in open %}<p>Waiting on your answer to {{ rest.question }}: {{ open[rest.question].question }} The pick: {{ open[rest.question].pick }}</p>
 {% else %}<p>Waiting on your answer to {{ rest.question }}.</p>
 {% endif %}
@@ -129,7 +130,7 @@
 {% endcall %}
 
 {% for service in services %}
-{% set place = loop.index %}{# the service's colour on the drawings and its cards; services after the eighth get no colour #}
+{% set place = loop.index %}{# picks the service's colour on the drawings and its cards; services after the eighth get no colour #}
 <h2>{{ service.name }}</h2>
 {% set inside = {} %}
 {% for other in services %}{% set _ = inside.update({other.name: (service.parts | map(attribute="name") | list) if other.name == service.name else []}) %}{% endfor %}
@@ -176,7 +177,7 @@
 <h2>What it is built with</h2>
 {% for choice in built_with %}
 {% call card(choice.job, "built-" ~ loop.index) %}
-{{ facts([["In", choice.service], ["Library", choice.library or "Our own code"], ["The choice", choice.choice]]) }}
+{{ facts([["Service", choice.service], ["Library", choice.library or "Our own code"], ["The choice", choice.choice]]) }}
 {{ because(choice.rests, asked) }}
 {% endcall %}
 {% endfor %}

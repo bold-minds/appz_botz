@@ -30,7 +30,7 @@ def folder(files: dict[str, Any]) -> dict[str, Any]:
 
 
 def expected(whiteboard: dict[str, Any]) -> dict[str, Any]:
-    """Return the whiteboard.json a case expects: the shared one, replaced by the case's own, path-only ops filled in."""
+    """Return the whiteboard.json a case expects: the shared one with the case's fields, and path-only ops filled in."""
     made = CASES["whiteboard"] | whiteboard
     return made | {"ops": [OPS[op] if isinstance(op, str) else op for op in made["ops"]]}
 
@@ -79,7 +79,7 @@ class TestMain(unittest.TestCase):
         return root
 
     def test_main_succeeds(self) -> None:
-        """The whiteboard shows the screens in their groups, numbered straight through, below the calls if there are any."""
+        """The screens appear in their groups, numbered straight through, and below the calls if there are any."""
         for name, case in CASES["made"].items():
             with self.subTest(name):
                 # Arrange
@@ -123,7 +123,7 @@ class TestMain(unittest.TestCase):
                 self.assertEqual(made_from, expected(case["whiteboard"])["made-from"])
 
     def test_main_succeeds_with_a_new_version(self) -> None:
-        """Changes since the last whiteboard go into the same elements with the same ids; everything else stays the same."""
+        """Changes since the last whiteboard go into the elements with the same ids, and nothing else changes."""
         for name, case in CASES["changed"].items():
             with self.subTest(name):
                 # Arrange

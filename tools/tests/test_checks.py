@@ -29,12 +29,12 @@ def put(root: Path, files: dict[str, Any]) -> None:
 
 
 def plain(found: object) -> Any:  # ruff: ignore[any-type]: a path, or what can be sorted
-    """Convert what JSON can't store into something it can: a path to its string, a set or generator to a sorted list."""
+    """Convert what JSON can't store: a path becomes its string, and a set or generator becomes a sorted list."""
     return found.as_posix() if isinstance(found, Path) else sorted(found)
 
 
 def as_json(found: object) -> Any:  # ruff: ignore[any-type]: whatever JSON a function's answer is
-    """Round-trip an answer through JSON, the way a case writes it: a tuple becomes a list, a path a string, a set sorted."""
+    """Round-trip an answer through JSON as a case writes it: tuples as lists, paths as strings, sets sorted."""
     return json.loads(json.dumps(found, default=plain))
 
 
@@ -123,7 +123,7 @@ class TestChecks(unittest.TestCase):
                 self.assertEqual(found, case["gives"])
 
     def test_open_form_succeeds(self) -> None:
-        """The file of open questions matches its schema and has exactly the reply's questions, or open-form is broken."""
+        """open-form is broken unless the open questions file matches its schema and has just the reply's questions."""
         for case in CASES["open_form"]:
             with self.subTest(case["name"]):
                 # Arrange
@@ -136,7 +136,7 @@ class TestChecks(unittest.TestCase):
                 self.assertEqual(shown(found, root), case["gives"])
 
     def test_questions_rested_succeeds(self) -> None:
-        """Every question listed in `rests` is in the file of open questions, which may have more, or open-form is broken."""
+        """open-form is broken for each question in `rests` that the file of open questions doesn't have."""
         for case in CASES["questions_rested"]:
             with self.subTest(case["name"]):
                 # Arrange
@@ -149,7 +149,7 @@ class TestChecks(unittest.TestCase):
                 self.assertEqual(shown(found, root), case["gives"])
 
     def test_inputs_ready_succeeds(self) -> None:
-        """Each input that was given but can't be used as `## In` says is reported, unless a `Missing:` line covers it."""
+        """A given input that can't be used as `## In` says is reported, unless the reply has a `Missing:` line."""
         for case in CASES["inputs_ready"]:
             with self.subTest(case["name"]):
                 # Arrange

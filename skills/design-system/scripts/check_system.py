@@ -29,7 +29,7 @@ STEP = "design-system"  # the step whose comments and answers are about this des
 LINE = checks.LINE
 SHAPES = {"rect", "circle", "ellipse", "polygon", "path", "polyline"}
 LINES = {"line", "path", "polyline"}
-COLOURS = {"fill", "stroke", "style", "class", "color"}  # what would give a part a look of its own; the page colours it
+COLOURS = {"fill", "stroke", "style", "class", "color"}  # attributes that would colour a part; the page does that
 
 
 def services(system: dict[str, Any]) -> list[dict[str, Any]]:
@@ -69,7 +69,7 @@ def levels(system: dict[str, Any]) -> dict[str, tuple[list[str], list[str]]]:
 
 
 def wrote_lines(output: list[str], inputs: dict[str, str], system: dict[str, Any] | None) -> Broken:
-    """Find any line that lists a file other than the system, a drawing of a level or the page, or one outside `out`."""
+    """Find any line listing a file outside `out`, or a file other than system.json, a level's drawing or the page."""
     first = LINE.fullmatch(output[0])  # broken() has already checked that the first line matches LINE
     out = Path(first[2]).parent
     found: Broken = []
@@ -115,7 +115,7 @@ def names_once(system: dict[str, Any]) -> Broken:
 
 
 def ends_join(system: dict[str, Any]) -> Broken:
-    """Find each numbered arrow end that isn't a box, lacks its service's parts, or lists parts at a non-service."""
+    """Find each end of a numbered arrow that isn't a box, or lists the wrong parts for the kind of box it is."""
     boxes = {box["name"]: box for box in system["boxes"]}
     found: Broken = []
     for arrow in system["arrows"]:
@@ -193,7 +193,7 @@ def requirements_home(system: dict[str, Any], requirements: dict[str, Any]) -> B
 
 
 def wants_rested(system: dict[str, Any], requirements: dict[str, Any]) -> Broken:
-    """Find any want set aside for `system` that no `rests` entry gives by its word id and quote."""
+    """Find anything the owner wants, set aside for `system`, that no `rests` entry gives with the same id and quote."""
     held = {(rest["word"], rest["quote"]) for rest in rests_of(system) if "word" in rest}
     return [
         ("wants-rested", each.get("word"))
@@ -218,7 +218,7 @@ def rests_exact(system: dict[str, Any], held: list[dict[str, str]]) -> Broken:
 
 
 def rests_good(system: dict[str, Any], held: list[dict[str, str]], wants: dict[str, Any]) -> Broken:
-    """Find any quote that no want or comment about the design backs up, or that wants.json lists as replaced."""
+    """Find any quote that isn't from wants.json or a comment or answer on the design, or that was replaced."""
     stands = {(each["word"], each["quote"]) for each in wants["wants"]}
     replaced = {(each["word"], each["quote"]) for each in wants["replaced"]}
     comments = {each["id"]: each["words"] for each in held if checks.about(each, STEP)}
@@ -259,7 +259,7 @@ def ruled_out(system: dict[str, Any], drawings: list[Element], wants: dict[str, 
 
 
 def drawing_files(out: Path, system: dict[str, Any]) -> tuple[Broken, dict[str, Element]]:
-    """Find any level without a readable drawing and any drawing of no level; also return the drawings read."""
+    """Find any level without a readable drawing and any drawing of no level, and return the drawings that were read."""
     drawn = levels(system)
     roots = {name: root for name in drawn if (root := parse(out / name)) is not None}
     found: Broken = [("drawings", out / name) for name in drawn if name not in roots]
@@ -273,7 +273,7 @@ def coloured(group: Element) -> bool:
 
 
 def part_marks(root: Element, wanted: list[str]) -> list[str]:
-    """Say what is wrong with a drawing's `data-part` groups: the set of names, and each one's shape, text and look."""
+    """List what's wrong with a drawing's parts: wrong names, or a part with no shape or name, or its own colour."""
     groups = [group for group in root.iter("g") if "data-part" in group.attrib]
     found = [] if sorted(group.attrib["data-part"] for group in groups) == sorted(wanted) else ["its parts"]
     for group in groups:
@@ -285,7 +285,7 @@ def part_marks(root: Element, wanted: list[str]) -> list[str]:
 
 
 def arrow_marks(root: Element, wanted: list[str]) -> list[str]:
-    """Say what is wrong with a drawing's `data-arrow` groups: the set of ids, and each one's line, circle and id."""
+    """List what's wrong with a drawing's arrows: the wrong set of ids, or an arrow with no line, circle or id shown."""
     groups = [group for group in root.iter("g") if "data-arrow" in group.attrib]
     found = [] if sorted(group.attrib["data-arrow"] for group in groups) == sorted(wanted) else ["its arrows"]
     for group in groups:

@@ -14,7 +14,7 @@ hooks:
 
 # Design system
 
-This skill writes an app's technical design and draws its diagrams. Each service's API is written separately by `/appz:design-api`, which runs after this skill. This skill never runs it.
+This skill writes an app's technical design and draws its diagrams. Each service's API is written separately by `/appz:design-api`, which runs after this skill; this skill never runs it itself.
 
 ## In
 
@@ -26,7 +26,7 @@ This skill writes an app's technical design and draws its diagrams. Each service
 | `requirements` | `requirements.json`, with no `open-requirements.json` next to it. The entries in its `set_aside` list marked for `system` are the owner's words on how the app is built |
 | `notes` | The owner's comments and answers on the technical design, as printed by `words notes <words.json> --step design-system`. On the first run there are none |
 | `needs` | A file of `Missing: system:` lines that a later step replied with. Usually there are none |
-| `repo` | The app's repo, either new or with code in it already. The skill reads it and never changes it |
+| `repo` | The app's repo, either new or already with code in it. The skill reads it and never changes it |
 | `out` | The `system/` folder. Whatever is already in it is the previous version |
 
 Run it like this: `/appz:design-system words=words.json wants=wants.json design=design requirements=requirements/requirements.json notes= needs= repo=<the app's repo> out=system`
@@ -48,7 +48,7 @@ The same questions also go in `<out>/open-system.json`, each with the reason for
 - A service also lists its `parts` and the `arrows` between them. Each part has a name, its one job, what it offers to others, and the rules it decides. Each rule lists the requirements it serves.
 - Boxes and parts share one set of names, so no name is used twice.
 - `arrows`: the arrows between boxes. Each one has a number as its id, the box it starts from and the box it goes to, how the two connect, what passes between them, and the failures it can have.
-- `from_parts` and `to_parts` list the parts where a numbered arrow starts and ends. Where an end isn't a service, the list is empty.
+- `from_parts` and `to_parts` list the parts where a numbered arrow starts and ends. When that end of the arrow isn't a service, its list is empty.
 - An arrow inside a service has a letter as its id, and its `how` is either `call` or `event`.
 - No two arrows share an id.
 - `failures`: each failure has an id (`X1`, `X2` and so on), when it happens, and what the other side sees when it does. Every arrow lists at least one failure.
@@ -56,7 +56,7 @@ The same questions also go in `<out>/open-system.json`, each with the reason for
 - `built_with`: for each job the app needs done, the service it happens in, the library, the choice made, and what the choice is based on. When there's no library, the choice is to write our own code.
 - `kept`: each kind of data the app keeps, its fields, the part that keeps it, and the requirements that need it.
 - `runs`: each way people get, open or update the app, how that works, and what it is based on.
-- `rests`: what a choice is based on. Each entry is one of these: the owner's words, given as a word's id and an exact quote; a requirement, by its id; the stack every app uses; a default, with the reason for it, when nobody said and it is easy to change; or a question, by its id, while it is still open.
+- `rests`: the list of things a choice is based on. Each entry is one of these: the owner's words, given as the id of the entry they come from and an exact quote; a requirement, given by its id; the stack every app uses; a default, with the reason for it, when nobody said anything and it is easy to change; or a question that is still open, given by its id.
 - Each quote must be something the owner wants, as listed in `wants.json`, or words from one of their comments or answers on the technical design. It can never be words that `wants.json` lists as replaced.
 - A choice to write our own code must be based on a requirement, the pick for a question, or the owner's words, and it must say why no library or framework feature fits. A default on its own isn't enough.
 - `start`: what the repo needs before any feature, worked out by reading `repo`. `starter` is the newest tag of bold-minds/starter. `repo` is `new` when the repo has no code yet, and `existing` otherwise. The starter comes with a program and a site, and `programs` and `site` list the services made from them, each by its folder name. A service the repo already has isn't listed. `lacks` lists what an existing repo is missing from the starting setup, such as its checks on GitHub.
@@ -90,8 +90,8 @@ The drawings are SVG, drawn by hand:
    | A question on the requirements is still open | `Missing: requirements: an answer to Q2` |
    | A screen has no requirement | `Missing: requirements: what the People screen is for` |
    | A screen can't work as drawn | `Missing: design: <what it would have to show, and why>` |
-   | design-api or a later step lacks something | That step's lines arrive as `needs`. Change what they ask for, and whatever that forces, and reply as usual. Then the APIs of the services that changed are written again |
-   | Anything changes after the owner approved | Update the design to fit. The old approval no longer counts: the owner approves again once the APIs fit too |
+   | design-api or a later step needs something the design doesn't have | That step's `Missing:` lines arrive as `needs`. Change what they ask for, plus anything else that change forces, and reply as usual. Then the APIs of the services that changed are written again |
+   | Anything changes after the owner approved the design | Update the design to fit. The old approval no longer counts, so the owner approves again once the APIs fit too |
    | A `needs` line the design already meets | `Nothing to change: <out>/system.json`, `Page: <out>/system.html` and `Took: <where it is>. Why: <how it meets it>` |
    | A comment could mean two things | `Q1: "too many boxes" on Level 2, Chores program: fewer parts, or a simpler drawing? Pick: A simpler drawing` |
    | A comment or a `needs` line about an endpoint | Leave it. design-api gets the same notes and lines, and deals with it |
@@ -114,14 +114,14 @@ The drawings are SVG, drawn by hand:
 16. For each job the app needs done, use the framework's own feature first. Failing that, use a widely used, maintained library. Write our own code only as a last resort, and only when a requirement, the pick for a question, or the owner's words call for it.
 17. `runs` has an entry for each way of getting, opening or updating the app that a requirement needs.
 18. Don't assume where the app runs, whether it needs a server, who else uses it, or how devices stay in sync. Ask about whatever the requirements and the owner's words don't say.
-19. Each want that the requirements set aside for `system` is the owner's word on how or where the app is built or runs. Base a choice on it, quoting it word for word. If it settles a choice, that choice isn't a question. If it leaves a choice open, ask about it, with a pick that follows what the owner said.
+19. Each of the owner's wants that the requirements set aside for `system` is something they said about how or where the app is built or runs. Base a choice on it, and quote it word for word. If it settles a choice, don't ask about that choice. If it leaves a choice open, ask about it, with a pick that follows what the owner said.
 20. Record what each choice is based on. When a question is answered, write the answer into every entry that was based on it.
 21. Read `repo` to fill in `start`. Never change the repo.
 22. Only ask about things that are hard to undo and that nothing already settles. Say what the pick gets you and what the other way costs. These always go to the owner as questions, never as defaults:
     - where the app runs, and whether it needs a server or sign-in;
     - where the data it keeps is stored;
     - an outside service that costs money or sees people's data.
-23. Before asking anything, settle each question with `/skillz:settle-question`, starting them all at once. Give each one these lines:
+23. Before asking the owner anything, run `/skillz:settle-question` on each question, starting them all at the same time. Give each one these lines:
     - `question=`: what has to be chosen, and what the work can't do until it is.
     - `work=`: the paths of `requirements`, `design` and `wants`, and of `<out>/system.json` if it exists.
     - `words=`.
@@ -134,7 +134,7 @@ The drawings are SVG, drawn by hand:
     - If it can't run, or hands the question back twice, ask the question yourself with your own pick.
 24. The owner talks the design through in the session until they approve it. A change to the design affects a lot else, so each change is talked through first. What they agree to comes back in `notes` as an `answer`, and its `about` says everything it changes.
 25. A comment on a box changes that box. A comment on a drawing changes the drawing and what it draws. A comment that asks something rather than saying something changes nothing: settle it as a question.
-26. When revising, keep every name as it was, and leave unchanged everything that no comment, need or new requirement touches. Also change whatever they force elsewhere. An open question keeps its id, and new questions take the next ids.
+26. When revising, keep every name as it was. Leave alone everything that no comment, `needs` line or new requirement touches, but do change whatever those force elsewhere. An open question keeps its id, and new questions take the next ids.
 27. Write `<out>/system.json`. While any question is open, write `<out>/open-system.json` as well. If no numbered HTTP arrow ends at a service any more, delete that service's `api-<service>.json`.
 28. Draw each level by hand as `## Out` describes. Leave space around text, draw outside things with dashed outlines, keep words off the lines, and make sure nothing is cut off.
 29. Make the page, and give its path in the line `Page: <out>/system.html`:

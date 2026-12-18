@@ -25,11 +25,11 @@
     ]
   },
   "made": {
-    "one group, and a screen that comes from two of the owner's words; no answers, so no calls and the section moves up": {
+    "one screen based on two of the owner's quotes; with no answers there are no calls, so the section moves up": {
       "files": {},
       "whiteboard": {}
     },
-    "two groups, listed out of order: the sections in their order, rows numbered through, none for needed": {
+    "screens from two groups listed out of order: the sections come in group order, the rows are numbered straight through, and there's no needed section": {
       "files": {
         "design/board.json": {"app": "Chores", "screens": [{"id": "repeat", "name": "Repeat a chore", "shows": "How often a chore comes back", "group": "accepted", "from": [{"word": "W9", "quote": "yes, weekly"}]}, {"id": "today", "name": "Today's chores", "shows": "Everyone's chores for today, with the done ones grey", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores for everyone in the house"}, {"word": "W4", "quote": "make the done ones grey"}]}, {"id": "add", "name": "Add a chore", "shows": "A chore's name, who does it and its day", "group": "asked", "from": [{"word": "W2", "quote": "add a chore"}]}]}
       },
@@ -49,7 +49,7 @@
         ]
       }
     },
-    "three groups, each quote with its group's label; a question in a screen's from isn't quoted": {
+    "screens in all three groups: each quote gets its group's label, and a question in a screen's from isn't quoted": {
       "files": {
         "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Everyone's chores for today, with the done ones grey", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores for everyone in the house"}, {"word": "W4", "quote": "make the done ones grey"}]}, {"id": "people", "name": "People", "shows": "Each person's name and phone number", "group": "needed", "from": [{"word": "W6", "quote": "text them at 7 instead"}, {"question": "Q1"}]}, {"id": "repeat", "name": "Repeat a chore", "shows": "How often a chore comes back", "group": "accepted", "from": [{"word": "W9", "quote": "yes, weekly"}]}]}
       },
@@ -70,7 +70,7 @@
         ]
       }
     },
-    "answers: each question without its pick, then the owner's words, and the sections under them": {
+    "answers on the design: each question is shown without its pick, followed by the owner's answer, with the sections below": {
       "files": {
         "words.json": [{"id": "W10", "step": "design-app", "kind": "answer", "about": "Who uses the app? Pick: The family", "words": "Agree"}, {"id": "W11", "step": "design-app", "kind": "answer", "about": "Can a chore repeat? Pick: No", "words": "Disagree: yes, \"weekly\""}]
       },
@@ -87,7 +87,7 @@
         ]
       }
     },
-    "the same question answered twice: it keeps its place, with the last answer, though the pick changed": {
+    "the same question answered twice with a different pick: it keeps its first place and shows the latest answer": {
       "files": {
         "words.json": [{"id": "W10", "step": "design-app", "kind": "answer", "about": "Can a chore repeat? Pick: No", "words": "Agree"}, {"id": "W11", "step": "design-app", "kind": "answer", "about": "Who uses the app? Pick: The family", "words": "Agree"}, {"id": "W12", "step": "design-app", "kind": "answer", "about": "Can a chore repeat? Pick: Weekly", "words": "Disagree: monthly"}]
       },
@@ -104,13 +104,13 @@
         ]
       }
     },
-    "no answer on the design: a comment and a said on it, and an answer of another step, are no calls": {
+    "no answers on the design: a comment or said entry on the design, or an answer for another step, isn't shown as a call": {
       "files": {
         "words.json": [{"id": "W10", "step": "design-app", "kind": "comment", "about": "Today's chores, phone", "words": "bigger names"}, {"id": "W11", "step": "design-app", "kind": "said", "about": "", "words": "looks good"}, {"id": "W12", "step": "sort-words", "kind": "answer", "about": "Is W3 a want? Pick: Yes", "words": "Agree"}]
       },
       "whiteboard": {}
     },
-    "a call exactly as wide as the text runs, 160 characters: it takes one line, so the sections are as high as for a short one": {
+    "an answer exactly as wide as the text, 160 characters, takes one line, so the section starts where it would for a short answer": {
       "files": {
         "words.json": [{"id": "W10", "step": "design-app", "kind": "answer", "about": "Can a chore repeat? Pick: No", "words": "Disagree: yes, and a chore can come back every week or every month, on the day the family picks for it, and then it shows up on that day"}]
       },
@@ -129,7 +129,7 @@
     }
   },
   "changed": {
-    "one screen changed and one didn't: the changed one's picture is the same element with its new file": {
+    "one of two screens changed: its picture keeps the same element and gets the new file": {
       "files": {
         "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Everyone's chores for today, with the done ones grey", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores for everyone in the house"}, {"word": "W4", "quote": "make the done ones grey"}]}, {"id": "add", "name": "Add a chore", "shows": "A chore's name, who does it and its day", "group": "asked", "from": [{"word": "W2", "quote": "add a chore"}]}]}
       },
@@ -150,7 +150,7 @@
         ]
       }
     },
-    "an answer kept since: the calls show, and what is below moves down by the same ids": {
+    "an answer added since the last run: the calls appear, and everything below moves down but keeps its ids": {
       "files": {},
       "since": {
         "words.json": [{"id": "W10", "step": "design-app", "kind": "answer", "about": "Can a chore repeat? Pick: No", "words": "Agree"}]
@@ -168,7 +168,7 @@
         ]
       }
     },
-    "a screen taken off the board: its elements are deleted, before board/meta": {
+    "a screen taken off the board: its elements are deleted just before board/meta": {
       "files": {
         "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Everyone's chores for today, with the done ones grey", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores for everyone in the house"}, {"word": "W4", "quote": "make the done ones grey"}]}, {"id": "add", "name": "Add a chore", "shows": "A chore's name, who does it and its day", "group": "asked", "from": [{"word": "W2", "quote": "add a chore"}]}]}
       },
@@ -187,7 +187,7 @@
     }
   },
   "refused": {
-    "a screen's file isn't there: the whiteboard made before stays": {
+    "a screen's file is missing: the earlier whiteboard is left as it was": {
       "files": {
         "design/whiteboard.json": {"made-from": "0a1b", "title": "Chores: the design", "ops": []},
         "design/screens/today-phone.html": null
@@ -198,7 +198,7 @@
       "files": {"design/board.json": null},
       "prints": "make-whiteboard: design/board.json: No such file or directory\n"
     },
-    "board.json isn't JSON: where it stops being JSON": {
+    "board.json isn't JSON: the message says where the JSON breaks": {
       "files": {"design/board.json": "not json"},
       "prints": "make-whiteboard: design/board.json: isn't JSON, at line 1 column 1\n"
     },
@@ -208,15 +208,15 @@
     },
     "board.json has no screens": {
       "files": {"design/board.json": {"app": "Chores"}},
-      "prints": "make-whiteboard: design/board.json: isn't a board as design-app writes it: it needs an `app` text and a `screens` list\n"
+      "prints": "make-whiteboard: design/board.json: isn't a board as design-app writes it: it needs an `app` string and a `screens` list\n"
     },
-    "a screen's id isn't a text: the line names it": {
+    "a screen's id isn't a string: the message says which screen": {
       "files": {
         "design/board.json": {"app": "Chores", "screens": [{"id": null, "name": "Today's chores", "shows": "Everyone's chores for today, with the done ones grey", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores for everyone in the house"}]}]}
       },
-      "prints": "make-whiteboard: design/board.json: screen 1's `id` isn't a text\n"
+      "prints": "make-whiteboard: design/board.json: screen 1's `id` isn't a string\n"
     },
-    "a screen's from isn't a list of words": {
+    "a screen's from isn't a list of quotes and questions": {
       "files": {
         "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Everyone's chores for today, with the done ones grey", "group": "asked", "from": 7}]}
       },
@@ -232,14 +232,14 @@
       "files": {"design/screens/today-computer.html": "<p>\udcff</p>"},
       "prints": "make-whiteboard: design/screens/today-computer.html: isn't UTF-8, at byte 3\n"
     },
-    "a name that can't be written as UTF-8: the whiteboard made before stays": {
+    "a name that can't be written as UTF-8: the earlier whiteboard is left as it was": {
       "files": {
         "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today\udcff", "shows": "Everyone's chores for today, with the done ones grey", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores for everyone in the house"}, {"word": "W4", "quote": "make the done ones grey"}]}]},
         "design/whiteboard.json": {"made-from": "0a1b", "title": "Chores: the design", "ops": []}
       },
       "prints": "make-whiteboard: design/whiteboard.json: '\\udcff' can't be written as UTF-8\n"
     },
-    "words.json isn't there": {
+    "words.json is missing": {
       "files": {"words.json": null},
       "prints": "make-whiteboard: words.json: No such file or directory\n"
     },
@@ -247,7 +247,7 @@
       "files": {"words.json": {"W1": "Agree"}},
       "prints": "make-whiteboard: words.json: isn't a JSON list\n"
     },
-    "a whiteboard.json there that make-whiteboard didn't write: it stays": {
+    "a whiteboard.json that make-whiteboard didn't write is left as it was": {
       "files": {"design/whiteboard.json": {"made-from": "0a1b", "title": "Chores: the design", "ops": 3}},
       "prints": "make-whiteboard: design/whiteboard.json: isn't a whiteboard as make-whiteboard writes it: its `ops` aren't a list of ops with a path\n"
     },
