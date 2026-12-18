@@ -149,14 +149,18 @@
     ]
   },
   "ready_step": "the-step",
-  "system_folder": [
-    {"name": "a whole system and its API", "drawings": false, "files": {"api-chores-program.json": {}}, "gives": true},
-    {"name": "no API for a service called over HTTP", "drawings": false, "files": {}, "gives": false},
-    {"name": "a question open in the folder", "drawings": false, "files": {"api-chores-program.json": {}, "open-api-chores-program.json": {}}, "gives": false},
-    {"name": "a system.json that isn't whole", "drawings": false, "files": {"system.json": {"boxes": 3}, "api-chores-program.json": {}}, "gives": false},
-    {"name": "every drawing, when they are needed", "drawings": true, "files": {"api-chores-program.json": {}, "level-1.svg": "<svg/>", "level-2-chores-program.svg": "<svg/>"}, "gives": true},
-    {"name": "a service's drawing missing, when they are needed", "drawings": true, "files": {"api-chores-program.json": {}, "level-1.svg": "<svg/>"}, "gives": false}
-  ],
+  "system_folder": {
+    "reads": [
+      {"name": "a whole system and its API", "drawings": false, "files": {"api-chores-program.json": {}}},
+      {"name": "every drawing, when they are needed", "drawings": true, "files": {"api-chores-program.json": {}, "level-1.svg": "<svg/>", "level-2-chores-program.svg": "<svg/>"}}
+    ],
+    "refuses": [
+      {"name": "no API for a service called over HTTP", "drawings": false, "files": {}},
+      {"name": "a question open in the folder", "drawings": false, "files": {"api-chores-program.json": {}, "open-api-chores-program.json": {}}},
+      {"name": "a system.json that isn't whole", "drawings": false, "files": {"system.json": {"boxes": 3}, "api-chores-program.json": {}}},
+      {"name": "a service's drawing missing, when they are needed", "drawings": true, "files": {"api-chores-program.json": {}, "level-1.svg": "<svg/>"}}
+    ]
+  },
   "system_folder_system": {"boxes": [{"name": "Chores program", "kind": "service"}, {"name": "Phone", "kind": "outside"}], "arrows": [{"from": "Phone", "to": "Chores program", "how": "HTTP"}]},
   "ready_files": {
     "words.json": [{"id": "W1", "kind": "said", "words": "A list"}, {"id": "W2", "kind": "said", "words": "Texts"}],

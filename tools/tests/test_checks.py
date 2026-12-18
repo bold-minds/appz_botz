@@ -109,8 +109,8 @@ class TestChecks(unittest.TestCase):
                 self.assertEqual(found, case["gives"])
 
     def test_system_folder_succeeds(self) -> None:
-        """A technical design's folder is read when it is whole, with its APIs, and with its drawings when needed."""
-        for case in CASES["system_folder"]:
+        """A technical design's folder gives its system when whole, with its APIs, and its drawings when needed."""
+        for case in CASES["system_folder"]["reads"]:
             with self.subTest(case["name"]):
                 # Arrange
                 root = self.fresh({"system.json": CASES["system_folder_system"]} | case["files"])
@@ -119,7 +119,20 @@ class TestChecks(unittest.TestCase):
                 found = checks.system_folder(root, drawings=case["drawings"])
 
                 # Assert
-                self.assertEqual(found == CASES["system_folder_system"], case["gives"])
+                self.assertEqual(found, CASES["system_folder_system"])
+
+    def test_system_folder_fails(self) -> None:
+        """A technical design's folder gives none when it isn't whole, lacks an API or a drawing, or asks something."""
+        for case in CASES["system_folder"]["refuses"]:
+            with self.subTest(case["name"]):
+                # Arrange
+                root = self.fresh({"system.json": CASES["system_folder_system"]} | case["files"])
+
+                # Act
+                found = checks.system_folder(root, drawings=case["drawings"])
+
+                # Assert
+                self.assertIsNone(found)
 
     def test_fits_succeeds(self) -> None:
         """JSON fits a schema given by its file, or doesn't."""
