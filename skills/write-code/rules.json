@@ -71,7 +71,7 @@
   },
   {
     "id": "tests-red",
-    "rule": "Each scenario of the task, and each unit test the task adds or changes, fails on the milestone's branch with only the tests added, unless the report's `not_new` lists it. The foundation's tests run on the starter instead, and the starter's own tests that it copies aren't the task's",
+    "rule": "Each scenario of the task, and each unit test the task adds or changes, fails on the milestone's branch with only the tests added, unless the report's `not_new` lists it. A site test file the task changes keeps its old tests, so at least one of its tests fails there. The foundation's tests run on the starter instead, and the starter's own tests that it copies aren't the task's",
     "fix": "Make the test check something the old code doesn't do, or list it in `not_new` with why it already passes"
   },
   {

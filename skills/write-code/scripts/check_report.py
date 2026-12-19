@@ -709,6 +709,7 @@ class Passed:
     go: set[tuple[str, str]]
     files: dict[str, set[str]]
     specs: dict[str, set[str]]
+    failing: set[str]  # the Vitest files in which a test failed
 
 
 def passed_scenarios(held: Any) -> set[str]:  # ruff: ignore[any-type]: whatever JSON the file contains
@@ -735,19 +736,31 @@ def passed_go(text: str) -> set[tuple[str, str]]:
     return found
 
 
-def passed_files(held: Any, root: Path) -> dict[str, set[str]]:  # ruff: ignore[any-type]: whatever JSON the file contains
-    """Read the tests that passed from a Vitest JSON report, by the path of the test file."""
-    found: dict[str, set[str]] = {}
+def vitest_files(held: Any, root: Path) -> dict[str, list[dict[str, Any]]]:  # ruff: ignore[any-type]: whatever JSON the file contains
+    """Read each test file's results from a Vitest JSON report, by the file's path."""
+    found: dict[str, list[dict[str, Any]]] = {}
     for result in held.get("testResults", []) if isinstance(held, dict) else []:
         name = (
             Path(result["name"]).relative_to(root).as_posix()
             if Path(result["name"]).is_relative_to(root)
             else result["name"]
         )
-        found[name] = {
-            each["fullName"] for each in result.get("assertionResults", []) if each.get("status") == "passed"
-        }
+        found[name] = result.get("assertionResults", [])
     return found
+
+
+def passed_files(held: Any, root: Path) -> dict[str, set[str]]:  # ruff: ignore[any-type]: whatever JSON the file contains
+    """Read the tests that passed from a Vitest JSON report, by the path of the test file."""
+    return {
+        name: {each["fullName"] for each in tests if each.get("status") == "passed"}
+        for name, tests in vitest_files(held, root).items()
+    }
+
+
+def failing_files(held: Any, root: Path) -> set[str]:  # ruff: ignore[any-type]: whatever JSON the file contains
+    """Read the test files in which a test didn't pass from a Vitest JSON report."""
+    files = vitest_files(held, root)
+    return {name for name, tests in files.items() if any(each.get("status") != "passed" for each in tests)}
 
 
 def passed_specs(suite: Any) -> set[str]:  # ruff: ignore[any-type]: whatever JSON the file contains
@@ -764,11 +777,13 @@ def results_of(folder: Path) -> Passed:
     """Read what the last runs in a copy of the repo left in `.checks/`."""
     done = folder / ".checks"
     go = checks.text_of(done / "unit-go.json") or ""
+    site = checks.read(done / "unit-site.json")
     return Passed(
         passed_scenarios(checks.read(done / "behavior.json")),
         passed_go(go),
-        passed_files(checks.read(done / "unit-site.json"), folder),
+        passed_files(site, folder),
         {kind: passed_specs(checks.read(done / f"{kind}.json")) for kind in ("e2e", "chaos")},
+        failing_files(site, folder),
     )
 
 
@@ -820,9 +835,21 @@ def red_unit_tests(work: Work, passed: Passed) -> Broken:
         )
         if ran and path not in listed:
             found.append(("tests-red", f"{path} {test.name}"))
-    added = [path for path in work.changed("--diff-filter=A") if path.endswith(".test.ts") and path not in listed]
-    found += [("tests-red", path) for path in added if passed.files.get(path) and work.fresh_lines(path)]
+    added = set(work.changed("--diff-filter=A"))
+    changed = [path for path in work.changed("--diff-filter=AM") if path.endswith(".test.ts") and path not in listed]
+    found += [("tests-red", path) for path in changed if not file_red(path, added, passed) and work.fresh_lines(path)]
     return found
+
+
+def file_red(path: str, added: set[str], passed: Passed) -> bool:
+    """Return whether a Vitest file the task adds or changes fails as it should without the new code.
+
+    A file the task adds is new throughout, so none of its tests may pass. A file it changes keeps its old tests, which
+    still pass, so at least one of its tests has to fail.
+    """
+    if path in added:
+        return not passed.files.get(path)
+    return path not in passed.files or path in passed.failing
 
 
 def before_run(work: Work, last: Path, base: Path) -> Broken:

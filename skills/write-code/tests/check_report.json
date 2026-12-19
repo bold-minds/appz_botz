@@ -143,6 +143,17 @@
         "m1/.runs/c0e6ae405148f42cf981ca8c94980d9ed897956e.json": {"commit": "c0e6ae405148f42cf981ca8c94980d9ed897956e", "report": "dee7de42557170e09ddf591c4adc854f9ef7752c90936e4fe9bfb1bd2be2952e", "slow": [], "broken": []}
       }
     },
+    "a changed site test file with a new test that fails without the new code": {
+      "reply": "Wrote: <root>/m1/report.json",
+      "inputs": {"tasks": "<root>/m1/tasks.json", "task": "T1", "repo": "<root>/repo", "out": "<root>/m1", "stories": "<root>/m1/stories.json"},
+      "env": {"PATH": "<root>/bin:/usr/bin:/bin"},
+      "files": {
+        "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "9d23f820bace43b66ee95e1733c3e98a78137e2e", "commits": ["7100c7371ef5d6d1ed530cb34431acf492a9041b"], "libraries": [], "not_new": [], "fixes": []},
+        "results/before/unit-site.json": {"testResults": [{"name": "web/src/lib/format.test.ts", "assertionResults": [{"status": "passed", "fullName": "formats a number"}, {"status": "failed", "fullName": "formats a number with its mark"}]}]},
+        "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nprintf 'export const format = (n: number) => String(n);\\n' | w web/src/lib/format.ts\nprintf 'import \"./format\";\\n' | w web/src/lib/format.test.ts\nc \"Format numbers\"\nmark base2\nbranch\nf_all\nprintf 'export const format = (n: number) => `#${String(n)}`;\\n' | w web/src/lib/format.ts\nprintf 'import \"./format\";\\n// a number with its mark\\n' | w web/src/lib/format.test.ts\nfirst\n",
+        "m1/.runs/7100c7371ef5d6d1ed530cb34431acf492a9041b.json": {"commit": "7100c7371ef5d6d1ed530cb34431acf492a9041b", "report": "90e431a0c5eec222fd3307367ee1863f1cd0fe278cce1e7a96e3f4e45e8e96ca", "slow": [], "broken": []}
+      }
+    },
     "a case added to a test named the starter's way, beside a new one": {
       "reply": "Wrote: <root>/m1/report.json",
       "inputs": {"tasks": "<root>/m1/tasks.json", "task": "T1", "repo": "<root>/repo", "out": "<root>/m1", "stories": "<root>/m1/stories.json"},
@@ -1069,6 +1080,17 @@
         "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst\n"
       },
       "breaks": [["tests-red", "internal/chores/chores_test.go TestAdd_Succeeds"]]
+    },
+    "a changed site test file whose tests all pass without the new code": {
+      "reply": "Wrote: <root>/m1/report.json",
+      "inputs": {"tasks": "<root>/m1/tasks.json", "task": "T1", "repo": "<root>/repo", "out": "<root>/m1", "stories": "<root>/m1/stories.json"},
+      "env": {"PATH": "<root>/bin:/usr/bin:/bin"},
+      "files": {
+        "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "9d23f820bace43b66ee95e1733c3e98a78137e2e", "commits": ["7100c7371ef5d6d1ed530cb34431acf492a9041b"], "libraries": [], "not_new": [], "fixes": []},
+        "results/before/unit-site.json": {"testResults": [{"name": "web/src/lib/format.test.ts", "assertionResults": [{"status": "passed", "fullName": "formats a number"}, {"status": "passed", "fullName": "formats a number with its mark"}]}]},
+        "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nprintf 'export const format = (n: number) => String(n);\\n' | w web/src/lib/format.ts\nprintf 'import \"./format\";\\n' | w web/src/lib/format.test.ts\nc \"Format numbers\"\nmark base2\nbranch\nf_all\nprintf 'export const format = (n: number) => `#${String(n)}`;\\n' | w web/src/lib/format.ts\nprintf 'import \"./format\";\\n// a number with its mark\\n' | w web/src/lib/format.test.ts\nfirst\n"
+      },
+      "breaks": [["tests-red", "web/src/lib/format.test.ts"]]
     },
     "a site test file that passes without the new code": {
       "reply": "Wrote: <root>/m1/report.json",
