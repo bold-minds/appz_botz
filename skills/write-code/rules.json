@@ -71,12 +71,12 @@
   },
   {
     "id": "tests-red",
-    "rule": "Each scenario of the task, and each unit test the task adds or changes, fails on the milestone's branch with only the tests added, unless the report's `not_new` lists it",
+    "rule": "Each scenario of the task, and each unit test the task adds or changes, fails on the milestone's branch with only the tests added, unless the report's `not_new` lists it. The foundation's tests run on the starter instead, and the starter's own tests that it copies aren't the task's",
     "fix": "Make the test check something the old code doesn't do, or list it in `not_new` with why it already passes"
   },
   {
     "id": "units-own",
-    "rule": "Each file of code the task adds or changes has unit tests of its own. A Go file's are the `_test.go` files in its folder without a build tag, a script's are its `<name>.test.ts` beside it or under `tests/` where it sits under `src/`, and a component's is its test beside it. Test files, settings files known by their name (`*.config.*`, `.*rc*`, `tsconfig*`), the starter's files and `.gitignore` need none",
+    "rule": "Each file of code the task adds or changes has unit tests of its own. A Go file's are the `_test.go` files in its folder without a build tag, a script's are its `<name>.test.ts` beside it or under `tests/` where it sits under `src/`, and a component's is its test beside it. Test files, settings files known by their name (`*.config.*`, `.*rc*`, `tsconfig*`), the files the foundation copies from the starter, moved or not, and `.gitignore` need none",
     "fix": "Write the unit tests of that file, seen failing before its code, in its own package or test file, and never rename a file to leave it out"
   },
   {
@@ -86,7 +86,7 @@
   },
   {
     "id": "size-limit",
-    "rule": "The first commit changes 400 source lines or fewer. Source lines are the lines added and removed in every file except tests, test data and mocks, lock files and sums, `README.md`, and the starter's files as the copy put them there",
+    "rule": "The first commit changes 400 source lines or fewer. Source lines are the lines added and removed in every file except tests, test data and mocks, lock files and sums, and `README.md`. In the foundation, a file copied from the starter counts only the lines that differ from the starter's file, even when the copy moved or renamed it",
     "fix": "Reply `Missing: tasks: <the task> in smaller tasks; <what came to how many lines>`, without cutting a test to fit"
   },
   {
@@ -96,7 +96,7 @@
   },
   {
     "id": "go-test-shape",
-    "rule": "A Go unit test the task adds or changes is named `Test_[<Type>_]<Function>_[With<Arrangement>_]<Succeeds|Fails>`, marks `// Arrange`, `// Act` and `// Assert` on lines of their own in that order, has no `if` that does anything but fail or skip the test, and has a name no other test in its folder has",
+    "rule": "A Go unit test the task adds or changes is named `Test_[<Type>_]<Function>_[With<Arrangement>_]<Succeeds|Fails>`, marks `// Arrange`, `// Act` and `// Assert` on lines of their own in that order, has no `if` that does anything but fail or skip the test, and has a name no other test in its folder has. The starter's own tests that the foundation copies aren't the task's",
     "fix": "Rename the test by its parts, mark its three parts, move a case that needs an `if` into a `With<Arrangement>` test of its own, and fold a second test of one name into the first one's table"
   },
   {

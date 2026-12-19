@@ -12,9 +12,10 @@ import re
 import subprocess  # ruff: ignore[suspicious-subprocess-import]: the check runs git and task, with fixed commands
 import sys
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from difflib import SequenceMatcher
 from fnmatch import fnmatch
-from functools import cache
+from functools import cache, cached_property
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -31,6 +32,7 @@ TASKS = HERE.parent / "plan-tasks" / "tasks.schema.json"
 STORIES = HERE.parent / "write-stories" / "stories.schema.json"
 STARTER_URL = "https://github.com/bold-minds/starter"
 MOST_LINES = 400
+ALIKE = 0.5  # how alike a file must be to one of the starter's to be that file moved, as git's rename finder has it
 CODE = {
     *(".go", ".ts", ".mts", ".cts", ".tsx", ".js", ".mjs", ".cjs", ".jsx", ".svelte", ".astro"),
     *(".py", ".rs", ".java", ".kt", ".rb", ".php", ".c", ".h", ".cc", ".cpp", ".cs", ".swift"),
@@ -190,6 +192,23 @@ def changed_lines(diff: str) -> set[int]:
     return found
 
 
+def differing(old: str, new: str) -> tuple[int, set[int]]:
+    """Compare a file with the one it came from: how many lines were added and removed, and which lines are new."""
+    count, fresh = 0, set()
+    matcher = SequenceMatcher(None, old.splitlines(), new.splitlines(), autojunk=False)
+    for kind, old_first, old_end, first, end in matcher.get_opcodes():
+        if kind != "equal":
+            count += (old_end - old_first) + (end - first)
+            fresh.update(range(first + 1, end + 1))
+    return count, fresh
+
+
+def kind_of(path: str) -> str:
+    """Return what kind of file a path is: its extension, or its name when it has none, such as `Dockerfile`."""
+    where = PurePosixPath(path)
+    return where.suffix or where.name
+
+
 def library_word(name: str) -> str:
     """Return the last word of a library's path, less a major version such as `/v3`."""
     return re.sub(r"/v[0-9]+$", "", name.strip()).rsplit("/", 1)[-1].lower()
@@ -228,12 +247,42 @@ def libraries_of(where: Path, commit: str, tree: dict[str, str]) -> set[str]:
     return found
 
 
+@dataclass
+class Starter:
+    """The starter at a tag, cloned into a folder of its own: the folder, and each of its files with its blob."""
+
+    folder: Path
+    tree: dict[str, str]
+    texts: dict[str, str] = field(default_factory=dict)
+
+    def text(self, path: str) -> str:
+        """Return what one of the starter's files contains, reading it only once."""
+        if path not in self.texts:
+            self.texts[path] = read_at(self.folder, "HEAD", path)
+        return self.texts[path]
+
+    def origin(self, path: str, text: str) -> str | None:
+        """Return the text of the starter's file that a file was copied from, wherever it was moved, or None.
+
+        That's the starter's file at the same path if the text is the same, or else the most alike file of the same
+        kind, if at least half of it is the same. So a file the copy renamed is found by what it contains.
+        """
+        if path in self.tree and text == self.text(path):
+            return text
+        best, most = None, ALIKE
+        for each in (each for each in self.tree if kind_of(each) == kind_of(path)):
+            matcher = SequenceMatcher(None, self.text(each).splitlines(), text.splitlines(), autojunk=False)
+            if matcher.real_quick_ratio() >= most and matcher.quick_ratio() >= most and matcher.ratio() >= most:
+                best, most = self.text(each), matcher.ratio()
+        return best
+
+
 @cache
-def starter_at(tag: str) -> tuple[Path, dict[str, str]] | None:
-    """Fetch the starter at a tag into a folder of its own, and return the folder and the starter's files."""
+def starter_at(tag: str) -> Starter | None:
+    """Fetch the starter at a tag into a folder of its own."""
     folder = Path(tempfile.mkdtemp(prefix="starter-"))
     done = run(["git", "clone", "--quiet", "--depth", "1", "--branch", tag, STARTER_URL, str(folder)])
-    return (folder, tree_at(folder, "HEAD")) if done.returncode == 0 else None
+    return Starter(folder, tree_at(folder, "HEAD")) if done.returncode == 0 else None
 
 
 class Given(checks.Given):
@@ -282,7 +331,8 @@ class Work:
     repo: Path
     out: Path
     report: dict[str, Any]
-    fix: Any  # whatever JSON review.json or checks.json holds
+    fix: Any  # whatever JSON review.json or checks.json contains
+    origins: dict[tuple[str, str], str | None] = field(default_factory=dict)
 
     @property
     def number(self) -> str:
@@ -336,10 +386,29 @@ class Work:
         """Return the tests the report says already passed."""
         return [each["test"] for each in self.report["not_new"]]
 
-    def starter_tree(self) -> dict[str, str]:
-        """Return the starter's files, or an empty dictionary if the task isn't the foundation or there's no starter."""
-        fetched = starter_at(self.tag) if self.kind == "foundation" and self.tag else None
-        return fetched[1] if fetched else {}
+    @cached_property
+    def starter(self) -> Starter | None:
+        """The starter the foundation copies, or None for any other task, or when it can't be fetched."""
+        return starter_at(self.tag) if self.kind == "foundation" and self.tag else None
+
+    def origin(self, path: str, text: str) -> str | None:
+        """Return the starter's file that the foundation copied to this file, or None if the task wrote it."""
+        if self.starter is None:
+            return None
+        if (path, text) not in self.origins:
+            self.origins[path, text] = self.starter.origin(path, text)
+        return self.origins[path, text]
+
+    def from_starter(self, path: str) -> bool:
+        """Return whether a file of the last commit is one of the starter's that the foundation copied."""
+        return self.origin(path, read_at(self.tree_path, self.head, path)) is not None
+
+    def fresh_lines(self, path: str) -> set[int]:
+        """Return the lines of a file at the last commit that are new: changed since the base, and not the starter's."""
+        diff = git(self.tree_path, "diff", "--no-renames", "-U0", self.base, self.head, "--", path) or ""
+        text = read_at(self.tree_path, self.head, path)
+        old = self.origin(path, text)
+        return changed_lines(diff) & differing(old, text)[1] if old is not None else changed_lines(diff)
 
     def changed(self, *flags: str) -> list[str]:
         """List the files that differ between the base and the last commit, by the flags given to `git diff`."""
@@ -478,62 +547,68 @@ def has_unit_tests(work: Work, tree: dict[str, str], path: str) -> bool:
 
 
 def units_own(work: Work) -> Broken:
-    """Report each file of code the task adds or changes that has no unit tests of its own."""
-    tree, starter = tree_at(work.tree_path, work.head), work.starter_tree()
-    files = [path for path in work.changed("--diff-filter=AM") if is_code(path) and starter.get(path) != tree.get(path)]
+    """Report each file of code the task adds or changes that has no unit tests of its own.
+
+    A file the foundation copied from the starter, moved or not, has the starter's tests, so it needs none of its own.
+    """
+    tree = tree_at(work.tree_path, work.head)
+    files = [path for path in work.changed("--diff-filter=AM") if is_code(path) and not work.from_starter(path)]
     return [("units-own", path) for path in files if not has_unit_tests(work, tree, path)]
 
 
-def is_source(path: str, tree: dict[str, str], starter: dict[str, str]) -> bool:
+def is_source(path: str) -> bool:
     """Return whether a changed file's lines count against the size limit."""
     name = PurePosixPath(path).name
-    from_starter = path in starter and starter[path] == tree.get(path)
-    return not (is_test_path(path) or name in LOCKS or name == "README.md" or from_starter)
+    return not (is_test_path(path) or name in LOCKS or name == "README.md")
 
 
 def size_limit(work: Work) -> Broken:
-    """Report a first commit that changes more than 400 source lines."""
+    """Report a first commit that changes more than 400 source lines.
+
+    In the foundation, a file copied from the starter counts only the lines that differ from the starter's file, even
+    when the copy moved or renamed it.
+    """
     first = work.report["commits"][0]
     tree = tree_at(work.tree_path, first)
-    starter = work.starter_tree()
     total = 0
     for line in lines_of(git(work.tree_path, "diff", "--no-renames", "--numstat", f"{first}^", first)):
         added, removed, path = line.split("\t", 2)
-        if is_source(path, tree, starter) and added != "-":
-            total += int(added) + int(removed)
+        if not is_source(path) or added == "-":
+            continue
+        count = int(added) + int(removed)
+        text = read_at(work.tree_path, first, path) if path in tree else None
+        old = work.origin(path, text) if text is not None else None
+        total += min(count, differing(old, text)[0]) if old is not None else count
     return [] if total <= MOST_LINES else [("size-limit", f"{total} lines")]
 
 
 def named_in_design(work: Work, name: str) -> bool:
     """Return whether a library is one `built_with` lists, or one the report lists."""
     built = [each.get("library") for each in checks.listed(work.system, "built_with")]
-    listed = [*(each for each in built if isinstance(each, str) and each), *(e["name"] for e in work.report["libraries"])]
-    return any(same_library(name, each) for each in listed)
+    built = [each for each in built if isinstance(each, str) and each]
+    return any(same_library(name, each) for each in [*built, *(each["name"] for each in work.report["libraries"])])
 
 
 def libraries_listed(work: Work) -> Broken:
     """Report each library the task adds that nothing lists: not the design, not the starter, not the report."""
     before = libraries_of(work.tree_path, work.base, tree_at(work.tree_path, work.base))
     after = libraries_of(work.tree_path, work.head, tree_at(work.tree_path, work.head))
-    starter = (starter_at(work.tag) if work.kind == "foundation" and work.tag else None) or (None, {})
-    comes = libraries_of(starter[0], "HEAD", starter[1]) if starter[0] else set()
-    new = after - before
+    comes = libraries_of(work.starter.folder, "HEAD", work.starter.tree) if work.starter else set()
     return [
         ("libraries-listed", name)
-        for name in sorted(new)
+        for name in sorted(after - before)
         if not named_in_design(work, name) and not any(same_library(name, each) for each in comes)
     ]
 
 
 def changed_go_tests(work: Work) -> list[tuple[str, GoTest]]:
-    """Return each Go unit test the task adds or changes, with the file it is in."""
+    """Return each Go unit test the task adds or changes, with the file it's in, leaving out the starter's own."""
     found = []
     for path in work.changed("--diff-filter=AM"):
         text = read_at(work.tree_path, work.head, path)
         if not path.endswith("_test.go") or "//go:build" in text:
             continue
-        diff = git(work.tree_path, "diff", "--no-renames", "-U0", work.base, work.head, "--", path) or ""
-        lines = changed_lines(diff)
+        lines = work.fresh_lines(path)
         found += [
             (path, test) for test in go_tests(text) if lines & set(range(test.first, test.first + len(test.lines)))
         ]
@@ -707,8 +782,7 @@ def tests_copied(last: Path, base: Path) -> None:
 def base_copy(work: Work, folder: Path) -> bool:
     """Make the copy the tests run in without the new code: the repo at the base, or the starter for the foundation."""
     if work.kind == "foundation":
-        fetched = starter_at(work.tag) if work.tag else None
-        return bool(fetched) and copy_of(fetched[0], "HEAD", folder)
+        return work.starter is not None and copy_of(work.starter.folder, "HEAD", folder)
     return copy_of(work.tree_path, work.base, folder)
 
 
@@ -722,8 +796,8 @@ def red_unit_tests(work: Work, passed: Passed) -> Broken:
         )
         if ran and path not in listed:
             found.append(("tests-red", f"{path} {test.name}"))
-    added = [path for path in work.changed("--diff-filter=A") if path.endswith(".test.ts")]
-    found += [("tests-red", path) for path in added if passed.files.get(path) and path not in listed]
+    added = [path for path in work.changed("--diff-filter=A") if path.endswith(".test.ts") and path not in listed]
+    found += [("tests-red", path) for path in added if passed.files.get(path) and work.fresh_lines(path)]
     return found
 
 
@@ -768,7 +842,8 @@ def slow_kept(work: Work) -> Broken:
 def pairs(value: object) -> bool:
     """Return whether a JSON value is a list of pairs of texts, the way the kept results list what they found."""
     return isinstance(value, list) and all(
-        isinstance(each, list) and len(each) == 2 and all(isinstance(one, str) for one in each) for each in value
+        isinstance(each, list) and len(each) == len(("rule", "where")) and all(isinstance(one, str) for one in each)
+        for each in value
     )
 
 
