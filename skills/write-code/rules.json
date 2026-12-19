@@ -105,6 +105,11 @@
     "fix": "Rename the file for what it contains, such as `marking-done.feature`, and name its step definitions after it"
   },
   {
+    "id": "no-makefile",
+    "rule": "The repo has no Makefile at the last commit, under any of the names Makefile, makefile or GNUmakefile, because its tasks are in its Taskfile",
+    "fix": "Delete the Makefile, and put what it did in the starter's `Taskfile.yml`"
+  },
+  {
     "id": "fixes-made",
     "rule": "Every `fix` item in review.json is in the report's `fixes`, each with one plain line in `did`, and the branch has a commit newer than the one the red checks were about",
     "fix": "Fix each item and add it to `fixes`, making a new commit, never changing an old one"

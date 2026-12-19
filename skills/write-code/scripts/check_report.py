@@ -643,6 +643,15 @@ def go_test_shape(work: Work) -> Broken:
     return found
 
 
+def no_makefile(work: Work) -> Broken:
+    """Report each Makefile in the last commit's tree, because the app's tasks are in its Taskfile."""
+    return [
+        ("no-makefile", path)
+        for path in tree_at(work.tree_path, work.head)
+        if PurePosixPath(path).name.lower() in {"makefile", "gnumakefile"}
+    ]
+
+
 def no_id_names(work: Work) -> Broken:
     """Report each file the task adds that is named after an id."""
     return [
@@ -686,7 +695,7 @@ def fast(work: Work) -> Broken:
         return found
     for rule in (first_commit, messages_clean, identity_kept, tests_placed, journeys_placed, units_own, size_limit):
         found += rule(work)
-    for rule in (libraries_listed, go_test_shape, no_id_names, fixes_made):
+    for rule in (libraries_listed, go_test_shape, no_id_names, no_makefile, fixes_made):
         found += rule(work)
     return found
 

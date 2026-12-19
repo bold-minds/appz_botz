@@ -816,6 +816,16 @@
       },
       "breaks": [["no-id-names", "docs/t3.md"]]
     },
+    "a Makefile": {
+      "reply": "Wrote: <root>/m1/report.json",
+      "inputs": {"tasks": "<root>/m1/tasks.json", "task": "T1", "repo": "<root>/repo", "out": "<root>/m1", "stories": "<root>/m1/stories.json"},
+      "env": {"PATH": "<root>/bin:/usr/bin:/bin"},
+      "files": {
+        "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["f58c4f98a04edfd66967198becb4d2be085222fe"], "libraries": [], "not_new": [], "fixes": []},
+        "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nprintf 'all:\\n' | w Makefile\nfirst\n"
+      },
+      "breaks": [["no-makefile", "Makefile"]]
+    },
     "a review item with no entry in fixes": {
       "reply": "Wrote: <root>/m1/report.json",
       "inputs": {"tasks": "<root>/m1/tasks.json", "task": "T1", "repo": "<root>/repo", "out": "<root>/m1", "stories": "<root>/m1/stories.json", "fix": "<root>/review.json"},
