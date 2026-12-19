@@ -25,9 +25,12 @@ REPORT = HERE.parent / "write-code" / "report.schema.json"
 MOST_WORDS = 12
 SHORTEST_NAME = 3  # a shorter author name or email would match ordinary words
 EXTENSIONS = "go|py|md|js|jsx|ts|tsx|json|yml|yaml|sh|toml|txt|html|css|sql|mod|sum|lock|cfg|ini|rs|rb|java|c|h"
-FILE_NAME = re.compile(rf"[\w.-]*\w\.(?:{EXTENSIONS})", re.IGNORECASE)
-CODE_NAME = re.compile(r"\w\(\)|[a-z][A-Z]|[A-Za-z0-9]_[A-Za-z0-9]|[A-Za-z]\.[A-Z]")  # f(), aB, a_b and a.B
-CAPITALS = re.compile(r"[A-Z/]+")  # such as CI/CD
+# A path that starts at a folder (`./a`, `../a` or `/a`), or a file name, on its own or at the end of a path. A word
+# such as on/off or 24/7 has a slash but isn't a path.
+PATH = re.compile(rf"\.{{0,2}}/\S*|(?:\S*/)?[\w.-]*\w\.(?:{EXTENSIONS})", re.IGNORECASE)
+PRODUCT = re.compile(r"[A-Z][A-Za-z0-9]*\.js")  # a product's name, such as Node.js, rather than a file
+# f(), fooBar (a word that starts in lower case and has a capital), a_b and obj.Field. GitHub and PostgreSQL pass.
+CODE_NAME = re.compile(r"\w\(\)|\b[a-z][a-z0-9]*[A-Z]|[A-Za-z0-9]_[A-Za-z0-9]|[a-z]\.[A-Z]")
 LOCAL = re.compile(r"https?://(?:localhost|127\.0\.0\.1|\[::1\])(?![\w.-])\S*")  # the reader's own machine
 PRIVATE = [
     re.compile(r"https?://|\bwww\.", re.IGNORECASE),
@@ -179,9 +182,9 @@ def code_like(word: str) -> bool:
     inner = bare.strip("()[]")
     if "`" in word:
         return True
-    if CAPITALS.fullmatch(inner):
+    if PRODUCT.fullmatch(inner):
         return False
-    return "/" in inner or bool(FILE_NAME.fullmatch(inner) or CODE_NAME.search(bare))
+    return bool(PATH.fullmatch(inner) or CODE_NAME.search(bare))
 
 
 def texts(doc: dict[str, Any]) -> list[tuple[str, str]]:

@@ -53,7 +53,7 @@ It writes one file, `<out>/pr.json`, such as `m1/t3/pr.json` for a task or `m1/p
 - `check`: one or two sentences saying what a person runs or does, and what they should see. This is the only place a command may appear. For example, "Run `task run`, open the page, add a chore for Sam, and see it under Sam's name."
 - `closes`: the number of this task's issue only, such as 12, or `null` when there's no issue.
 
-Write it for someone who isn't an engineer, to be read once. The title, the why and the what have no backticks, path, file name or name from code (`a()`, `a_b`, `aB`, `a.B`), though a word of capitals and slashes, such as CI/CD, is fine. Give no line counts, and name a library only when the library is the point.
+Write it for someone who isn't an engineer, to be read once. The title, the why and the what have no backticks, path, file name or name from code (`a()`, `a_b`, `aB`, `a.B`), though a product's name, such as GitHub or Node.js, is fine, and so is a word with a slash that isn't a path, such as CI/CD or 24/7. Give no line counts, and name a library only when the library is the point.
 
 Call nothing a change that the change leaves alone. When a reader is likely to assume it does something it doesn't, a line of `what` says so, and the last line may say what didn't change when that's the point.
 

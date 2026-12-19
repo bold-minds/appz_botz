@@ -41,7 +41,7 @@
   },
   {
     "id": "plain-words",
-    "rule": "The title, the why and the what have no backticks, path, file name or name from code, such as `a()`, `a_b`, `aB` or `a.B`. A word made only of capitals and slashes, such as CI/CD, is fine",
+    "rule": "The title, the why and the what have no backticks, path, file name or name from code, such as `a()`, `a_b`, `aB` or `a.B`. A product's name, such as GitHub or Node.js, is fine, and so is a word with a slash that isn't a path, such as CI/CD, on/off or 24/7",
     "fix": "Say what it does in everyday words, and put any command in `check`"
   },
   {
