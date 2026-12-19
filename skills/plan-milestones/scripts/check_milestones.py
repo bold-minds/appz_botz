@@ -4,9 +4,23 @@
 # requires-python = "==3.14.*"
 # dependencies = ["jsonschema==4.26.0", "skill-check @ git+https://github.com/bold-minds/skillz_botz@0c926ec54ec7a42676c9a7aed18299c0e35198a2#subdirectory=skill_check"]
 # ///
-"""Check plan-milestones' reply and the files it writes against the skill's `## Out` section."""
+"""Check plan-milestones' reply and the files it writes against the skill's `## Out` section.
 
+It can also say whether the owner's approval of the plan still stands, for the skills that build on the plan:
+    check_milestones.py --approved <words.json> <milestones.json> <the technical design's folder>
+That prints what `words approved` prints and exits the same way, with one exception. When the plan changed since the
+owner approved it, the approval is carried over if the only changes rename parts and arrows to match the technical
+design, or apply answers the owner gave on the technical design after that approval. Then it prints
+`Approved: <id>, carried over` and exits 0. It compares the plan with `approved-milestones.json`, the copy the skill
+keeps next to it, and uses that copy only when its hash is the one `words` recorded for the approval.
+"""
+
+import hashlib
 import importlib.util
+import os
+import re
+import shutil
+import subprocess  # ruff: ignore[suspicious-subprocess-import]: it runs `words` to check that an approval still stands
 import sys
 from pathlib import Path
 from typing import Any
@@ -21,6 +35,9 @@ checks = importlib.util.module_from_spec(SHARED)  # the code the plugin's checks
 SHARED.loader.exec_module(checks)
 PLAN, OPEN = HERE / "milestones.schema.json", HERE / "open-milestones.schema.json"
 STEP = "plan-milestones"  # comments and answers about the plan are filed under this step
+DESIGN_STEP = "design-system"  # the owner's answers on the technical design are filed under this step
+APPROVED = "approved-milestones.json"  # the plan as the owner last approved it, which the skill copies before a change
+CHANGED = re.compile(r"Not approved: changed since (W[0-9]+): .*")  # what `words approved` prints after a change
 LINE = checks.LINE
 listed = checks.listed
 
@@ -296,5 +313,103 @@ def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken
     return found + wrote_lines(output, inputs) + written(output, inputs, given)
 
 
+def placed(doc: dict[str, Any]) -> dict[str, str]:
+    """Return where a plan puts each box, part and arrow: the id of the milestone that adds it, or `waiting`.
+
+    An arrow is listed as `arrow ` and its id, so it can't be mistaken for a part with the same name.
+    """
+    found: dict[str, str] = {}
+    for one in listed(doc, "milestones"):
+        found |= dict.fromkeys(one["adds"], one["id"])
+        found |= dict.fromkeys((f"arrow {each}" for each in one["arrows"]), one["id"])
+    found |= {each["name"]: "waiting" for each in doc["waiting"]["parts"]}
+    return found | {f"arrow {each['id']}": "waiting" for each in doc["waiting"]["arrows"]}
+
+
+def sections(doc: dict[str, Any]) -> dict[str, Any]:
+    """Return what the owner approves in a plan apart from its parts and arrows: each milestone by id, and the rest."""
+    found: dict[str, Any] = {
+        one["id"]: {key: held for key, held in one.items() if key not in {"adds", "arrows"}}
+        for one in listed(doc, "milestones")
+    }
+    return found | {"waiting": doc["waiting"]["requirements"], "app": doc["app"]}
+
+
+def renamed_only(then: dict[str, Any], now: dict[str, Any], system: dict[str, Any]) -> bool:
+    """Return whether the parts and arrows changed only by taking the technical design's new names.
+
+    Everything both versions mention stays where it was, everything only the old one mentions is gone from the
+    technical design, and everything only the new one mentions is in it.
+    """
+    names, ids = checks.design_names(system)
+    known = names | {f"arrow {each}" for each in ids}
+    before, after = placed(then), placed(now)
+    kept = all(before[key] == after[key] for key in before.keys() & after.keys())
+    return kept and not (before.keys() - after.keys()) & known and after.keys() - before.keys() <= known
+
+
+def settled_since(now: dict[str, Any], held: list[dict[str, str]], approval: str) -> set[str]:
+    """Return the milestones, and `waiting`, that the plan says the owner's answers on the technical design changed.
+
+    Only an answer on the technical design that came after the approval counts.
+    """
+    ids = [each["id"] for each in held]
+    later = held[ids.index(approval) + 1 :] if approval in ids else []
+    answers = {each["id"] for each in later if each["kind"] == "answer" and each.get("step") == DESIGN_STEP}
+    return {change for each in now.get("settled", []) if each["word"] in answers for change in each["changes"]}
+
+
+def carried(words: Path, plan: Path, folder: Path, approval: str) -> bool:
+    """Return whether an approval carries over to the plan as it is now.
+
+    It does when the copy of the plan kept as approved has the hash `words` recorded for that approval, and the plan
+    has changed since only by renaming parts and arrows to match the technical design, and by applying the owner's
+    later answers on the technical design to the milestones its `settled` list says.
+    """
+    copy = plan.with_name(APPROVED)
+    hashes = checks.read(words.with_name(f"{words.name}.versions") / f"{approval}.json")
+    if not copy.is_file() or not isinstance(hashes, dict):
+        return False
+    if hashlib.sha256(copy.read_bytes()).hexdigest() != hashes.get(os.path.relpath(plan.resolve(), words.parent)):
+        return False
+    then, now, held = checks.read(copy), checks.read(plan), checks.entries(words)
+    system = checks.system_of(folder / "system.json")
+    if not checks.fits(PLAN, then) or not checks.fits(PLAN, now) or held is None or system is None:
+        return False
+    before, after = sections(then), sections(now)
+    changed = {key for key in before.keys() | after.keys() if before.get(key) != after.get(key)}
+    return renamed_only(then, now, system) and changed <= settled_since(now, held, approval)
+
+
+def approved(words: Path, plan: Path, folder: Path) -> tuple[str, int]:
+    """Say whether the owner's approval of the plan stands, and return the line to print and the exit code.
+
+    This is what `words approved` says, except that an approval carries over a change that carried() accepts.
+    """
+    command = shutil.which("words")
+    if command is None:
+        return "Not approved: the words command isn't installed", 1
+    run = subprocess.run(  # ruff: ignore[subprocess-without-shell-equals-true]: it runs the `words` found on PATH
+        [command, "approved", str(words), "--step", STEP, str(plan)], capture_output=True, text=True, check=False
+    )
+    line = run.stdout.strip()
+    changed = CHANGED.fullmatch(line)
+    if changed and carried(words.resolve(), plan, folder, changed[1]):
+        return f"Approved: {changed[1]}, carried over", 0
+    return line, run.returncode
+
+
+def main(argv: list[str]) -> int:
+    """Run the check on a reply, or with `--approved`, say whether the approval of the plan stands."""
+    if argv[:1] != ["--approved"]:
+        return skill_check.main(__file__, broken)
+    if len(argv) != len(("--approved", "words", "plan", "system")):
+        sys.stdout.write("give --approved, then words.json, milestones.json and the technical design's folder\n")
+        return 1
+    line, code = approved(*map(Path, argv[1:]))
+    sys.stdout.write(f"{line}\n")
+    return code
+
+
 if __name__ == "__main__":
-    sys.exit(skill_check.main(__file__, broken))
+    sys.exit(main(sys.argv[1:]))
