@@ -21,7 +21,7 @@ This skill writes an app's technical design and draws its diagrams. Each service
 | Input | What it must hold |
 | --- | --- |
 | `words` | `words.json`, the list of the owner's words |
-| `wants` | `wants.json`. The `sorted.json` next to it must show that every one of the owner's words has been sorted and that nothing is waiting on an answer. Comments and answers on the technical design itself don't need to be sorted |
+| `wants` | `wants.json`. The `sorted.json` next to it must show that every one of the owner's words has been sorted and that nothing is waiting on an answer. Comments and answers on the technical design itself don't need to be sorted, and approvals are never sorted, so a `through` before the last approvals is up to date |
 | `design` | The folder of screens: `board.json` and its `screens/` folder, with no `open-board.json`. The owner has approved the screens as they are now |
 | `requirements` | `requirements.json`, with no `open-requirements.json` next to it. The entries in its `set_aside` list marked for `system` are the owner's words on how the app is built |
 | `notes` | The owner's comments and answers on the technical design, as printed by `words notes <words.json> --step design-system`. On the first run there are none |

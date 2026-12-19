@@ -19,7 +19,7 @@ hooks:
 | Input | What it must hold |
 | --- | --- |
 | `words` | `words.json`, the owner's words |
-| `wants` | `wants.json`. The `sorted.json` next to it must show that everything the owner said has been sorted, apart from their comments and answers about the requirements, and that nothing is waiting on an answer |
+| `wants` | `wants.json`. The `sorted.json` next to it must show that everything the owner said has been sorted, apart from their comments and answers about the requirements, and that nothing is waiting on an answer. Approvals are never sorted, so a `through` before the last approvals is up to date |
 | `design` | The design folder, with `board.json` and `screens/` and no `open-board.json`. The owner must have approved the design in its current state |
 | `notes` | The owner's comments and answers about the requirements that came in since the last version, as the JSON that `words notes <words.json> --step write-requirements --since <id>` prints. `<id>` is the last entry in `words.json` when the last version was written. There are none the first time |
 | `needs` | A file of `Missing: requirements:` lines that a later step replied with. Usually there are none |

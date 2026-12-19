@@ -19,7 +19,7 @@ hooks:
 | Input | What it must hold |
 | --- | --- |
 | `words` | `words.json`, the file of everything the owner has said |
-| `wants` | `wants.json`, made by `/skillz:sort-words`. The `sorted.json` next to it has to show that everything the owner said has been sorted, apart from comments and answers on this design, and that no question is waiting on an answer |
+| `wants` | `wants.json`, made by `/skillz:sort-words`. The `sorted.json` next to it has to show that everything the owner said has been sorted, apart from comments and answers on this design, and that no question is waiting on an answer. Approvals are never sorted, so a `through` before the last approvals is up to date |
 | `notes` | The owner's comments and answers on this design, from `words notes <words.json> --step design-app`. There are none the first time |
 | `needs` | A file of `Missing: design:` lines that a later step sent back. Usually there are none |
 | `out` | The design's folder, `design/`. Whatever is already in it is the latest version |
