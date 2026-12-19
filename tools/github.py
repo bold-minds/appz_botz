@@ -134,11 +134,18 @@ type Done = subprocess.CompletedProcess[str]
 
 
 def run(
-    command: list[str], *, env: dict[str, str] | None = None, stdin: str | None = None, ok: tuple[int, ...] = (0,)
+    command: list[str],
+    *,
+    env: dict[str, str] | None = None,
+    stdin: str | None = None,
+    ok: tuple[int, ...] = (0,),
+    once: bool = False,
 ) -> Done:
     """Run gh, git or words, trying again while GitHub is busy; an exit not in `ok` passes on what it said.
 
-    A failing exit that's in `ok`, such as gh's 1 for a failed check, is still busy when what it says is.
+    A failing exit that's in `ok`, such as gh's 1 for a failed check, is still busy when what it says is. A call made
+    `once` isn't tried again: a write GitHub made but answered with a 502 would be made twice, and the command's next
+    run finds it by its mark instead.
     """
 
     def attempt() -> Done:
@@ -150,7 +157,7 @@ def run(
             raise GitHubError(said)
         return done
 
-    return tried(attempt)
+    return attempt() if once else tried(attempt)
 
 
 class GitHub:
@@ -161,10 +168,10 @@ class GitHub:
         self.repo, self.env, self.login = repo, None, None
 
     def gh(self, *args: str, bot: bool = False, stdin: str | None = None) -> str:
-        """Run gh as the bot or as the owner, and return what it printed."""
+        """Run gh as the bot or as the owner, and return what it printed. The bot only writes, so it tries once."""
         if bot and self.env is None:
             self.env = os.environ | {"GH_TOKEN": token(app(), self.repo)}
-        return run(["gh", *args], env=self.env if bot else None, stdin=stdin).stdout
+        return run(["gh", *args], env=self.env if bot else None, stdin=stdin, once=bot).stdout
 
     def json(self, *args: str) -> Any:  # ruff: ignore[any-type]: whatever JSON gh printed
         """Run gh as the owner and return the JSON it printed."""

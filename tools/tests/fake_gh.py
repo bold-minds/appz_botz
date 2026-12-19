@@ -343,14 +343,17 @@ def call(state: dict[str, Any], args: list[str], stdin: str, token: str) -> tupl
     key = f"api {given.get('--method', ['GET'])[0]}" if plain[0] == "api" else " ".join(plain[:2])
     if token not in {"", state["token"]}:
         return 1, "", "HTTP 401: Bad credentials (https://api.github.com/graphql)\n", False
-    for failing in state["fail"]:
-        if failing["call"] in " ".join(args) and failing["times"]:
-            failing["times"] -= 1
-            return 1, "", f"{failing['said']}\n", False
+    failing = [each for each in state["fail"] if each["call"] in " ".join(args) and each["times"]][:1]
+    for each in failing:
+        each["times"] -= 1
+    if failing and not failing[0].get("landed"):  # one that landed is made all the same, as GitHub does on a 502
+        return 1, "", f"{failing[0]['said']}\n", False
     try:
         got = COMMANDS[key](Call(state, state["bot"] if token else state["user"], plain, given, stdin))
     except RefusedError as refused:
         return 1, "", f"{refused}\n", False
+    if failing:
+        return 1, "", f"{failing[0]['said']}\n", key in WRITES
     if isinstance(got, tuple):
         return *got, "", key in WRITES
     return 0, got if isinstance(got, str) else json.dumps(got), "", key in WRITES

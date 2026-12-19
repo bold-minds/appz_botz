@@ -991,6 +991,26 @@ NOT_REPLIED: list[dict[str, Any]] = [
         "writes": ["issue create as bot", "pr comment as bot"],
     },
     {
+        "name": "an answer GitHub made but answered with a 502, which isn't made again",
+        "github": {
+            "comments": [TALK_102],
+            "fail": [{"call": "pr comment", "times": 1, "said": BAD_GATEWAY, "landed": True}],
+        },
+        "files": {
+            "words.json": [ON_LINE, IN_TALK],
+            "report.json": REPORT,
+            "review.json": {"items": [{"id": "W2", "kind": "question", "reply": "Yes, by name."}]},
+        },
+        "prints": f"{BAD_GATEWAY}\n",
+        "after": {
+            "comments": [TALK_102, answered(500, f"{QUOTED}Yes, by name.\n\n<!-- W2 -->")],
+            "next_id": 501,
+            "clock": 3601,
+            "fail": [{"call": "pr comment", "times": 0, "said": BAD_GATEWAY, "landed": True}],
+        },
+        "writes": ["pr comment as bot"],
+    },
+    {
         "name": "a pull request closed without being merged",
         "github": {"pulls": {"14": stand_in.pull(state="CLOSED")}},
         "files": {"words.json": [], "report.json": REPORT, "review.json": {"items": []}},
