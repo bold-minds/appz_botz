@@ -71,12 +71,7 @@ The work itself comes out like this:
 
 ## Think
 
-- Which scenario does this behavior test prove, are its steps that scenario's Given, When and Then word for word, and do its step definitions drive the whole app running in Docker from an empty start?
-- Did any behavior test pass before its code, so that the code it would drive is already there, or the test checks nothing?
-- What is the next bit of code the behavior test needs, and which unit test says it first?
-- Does each test run side by side with the others, on nothing another test changes (its own copy of the programs, restarted, for a behavior or e2e test), with no port fixed, and wait on a condition, never a sleep?
-- Does each unit test's Act call one function, does it assert all that function gives, its logs too, and does it change no case's inputs or setup by an `if`?
-- Does every path this change touches belong to this task, and does it leave alone what the tasks before it built?
+- When a test passed before its code was written, is that code already there, or does the test check nothing?
 
 ## Act
 
