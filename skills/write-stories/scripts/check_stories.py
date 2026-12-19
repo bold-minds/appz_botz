@@ -10,9 +10,12 @@ import importlib.util
 import re
 import sys
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import skill_check
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 type Broken = list[tuple[str, object]]
 
@@ -285,8 +288,34 @@ def screen_text(design: Path) -> str:
     return " ".join(TAG.sub(" ", HIDDEN.sub(" ", page)) for page in pages)
 
 
+def values_in(held: Any) -> Iterator[str]:  # ruff: ignore[any-type]: whatever JSON the file contains
+    """Go through every value inside a JSON value as text, numbers included, leaving out object keys.
+
+    Yields:
+        Each string, number or other plain value, written as text.
+
+    """
+    if isinstance(held, list):
+        for each in held:
+            yield from values_in(each)
+    elif isinstance(held, dict):
+        for each in held.values():
+            yield from values_in(each)
+    else:
+        yield str(held)
+
+
+def api_text(system: Path) -> str:
+    """Return the values in the paths and components of every API in the technical design folder, as one text.
+
+    The version and title in `info` describe the file rather than the app, so they are left out.
+    """
+    apis = [api for path in sorted(system.glob("api-*.json")) if isinstance(api := checks.read(path), dict)]
+    return " ".join(text for api in apis for text in values_in([api.get("paths"), api.get("components")]))
+
+
 def numbers_given(doc: dict[str, Any], given: Given) -> Broken:
-    """Report a number in a story's `shows` or a scenario that no requirement, screen or quote of the owner gives.
+    """Report a number in a story's `shows` or a scenario that no requirement, screen, API or quote of the owner gives.
 
     `2,000` and `2000` are the same number. A default can't give a number, because numbers and limits nobody gave
     stay out of the stories.
@@ -296,6 +325,8 @@ def numbers_given(doc: dict[str, Any], given: Given) -> Broken:
     sources = [each["text"] for each in given.requirements["requirements"]]
     if "design" in given.inputs and checks.design_ready(Path(given.inputs["design"])):
         sources.append(screen_text(Path(given.inputs["design"])))
+    if given.system is not None:
+        sources.append(api_text(Path(given.inputs["system"])))
     found: Broken = []
     for story in doc["stories"]:
         allowed = {each.replace(",", "") for each in NUMBER.findall(" ".join(sources))}
