@@ -21,14 +21,17 @@ that this one doesn't, and last `board/meta` with the order of the elements.
 
 The whiteboard starts with the title and a line inviting the owner to comment to agree, disagree or ask for something
 else. Next comes "Your calls", a line for each decision the owner made on the design: what was decided, then their
-words in quotes. An answer says the question and what was picked, and only its latest answer is shown. A comment says
-what it was on. "Your calls" is left out when there are none. Then there's a white section for each group that has a
-screen, with a row for each of its screens: the number, name, what the screen shows and the owner's words on the left,
-then the phone, then the computer. A quote from an answer is labelled "You accepted", or "You kept" when the question
-was whether to remove the screen, whatever the screen's group. Last comes a line linking to the questions page, once
-it has an address. Each element's id comes from its group's or screen's id, so it stays the same from one version to
-the next. A changed screen keeps its element and gets the new file, and a screen removed from the board is removed
-from the whiteboard. The same files always produce the same whiteboard.json.
+words in quotes. An answer, or a comment that answers a question, says the question and what was picked, and only a
+question's latest answer is shown. Any other comment says which part of the design it's about. A note the owner wrote
+on the questions form without agreeing or disagreeing leaves its question open, so it isn't a call. "Your calls" is
+left out when there are none. Then there's a white section for each group that has a screen, with a row for each of
+its screens: the number, name, what the screen shows and the owner's words on the left, then the phone, then the
+computer. A quote from an answer is labelled "You accepted", or "You kept" when board.json marks it `kept`, whatever
+the screen's group. When the quote is only Agree or Disagree, the line also says the question and what was picked.
+Last comes a line linking to the questions page, while `open-board.json` is in the design folder and the page has an
+address. Each element's id comes from its group's or screen's id, so it stays the same from one version to the next.
+A changed screen keeps its element and gets the new file, and a screen removed from the board is removed from the
+whiteboard. The same files always produce the same whiteboard.json.
 
 On success it prints `Page: <design folder>/whiteboard.json` and exits 0. Otherwise it prints one line saying what's
 wrong, writes nothing, and exits 1.
@@ -49,8 +52,8 @@ GROUPS = {
     "needed": ("Needed for those to work", "Needed for"),
     "accepted": ("You accepted", "You accepted"),
 }
-ACCEPTED, KEPT = "You accepted", "You kept"  # the labels for a quote from an answer, and from one on removing a screen
-REMOVE = 'Remove "'  # how design-app starts the question of whether to remove a screen
+ACCEPTED, KEPT = "You accepted", "You kept"  # the labels for a quote from an answer, and from one that kept a screen
+FORM = "page"  # the `where` of everything the owner wrote on the questions form
 INTRO = (
     "Every screen on a phone and on a computer, with your words beside it. "
     "Comment on any part to agree, disagree or ask for something else."
@@ -91,7 +94,10 @@ def read(path: Path, kind: type) -> Any:  # ruff: ignore[any-type]: whatever JSO
 
 
 def decided(about: str, said: str) -> str:
-    """Say in one line what an answer decided: the question, then the pick, or what the owner turned down instead."""
+    """Say in one line what an answer decided: the question, then the pick, or what the owner turned down instead.
+
+    A comment that answers a question is said the same way, and any other comment is left as the part it's about.
+    """
     question, _, pick = about.rpartition(PICK)
     if not question:
         return about
@@ -106,6 +112,8 @@ def owner_words(words: Path) -> tuple[dict[str, dict[str, Any]], list[tuple[str,
     """Read the owner's words: their design answers by id, and each call on the design with the owner's words for it.
 
     A call is a comment on the design, or the last answer to a question about it, which keeps the place of the first.
+    A comment from the questions form is a note the owner wrote without agreeing or disagreeing. It leaves the question
+    open, so it isn't a call.
 
     Raises:
         TypeError: An answer's `about` or a comment's or answer's `words` is missing or isn't a string, or a comment's
@@ -122,7 +130,9 @@ def owner_words(words: Path) -> tuple[dict[str, dict[str, Any]], list[tuple[str,
             if not isinstance(said, str) or not isinstance(about, str | None):
                 message = f"{words}: entry {number} is a comment with no words, or with an about that isn't a string"
                 raise TypeError(message)
-            found[f"{number}"] = (about or WHOLE, said)  # a comment that isn't on any one part is on the whole design
+            # a note on the questions form isn't a call, and a comment that isn't on any one part is on the whole design
+            if entry.get("where") != FORM:
+                found[f"{number}"] = (decided(about or WHOLE, said), said)
             continue
         if not isinstance(about, str) or not isinstance(said, str):
             message = f"{words}: entry {number} is an answer with no about or words"
@@ -132,13 +142,14 @@ def owner_words(words: Path) -> tuple[dict[str, dict[str, Any]], list[tuple[str,
     return answers, list(found.values())
 
 
-def questions_page(words: Path) -> str | None:
+def questions_page(design: Path, words: Path) -> str | None:
     """Find the address of the design's questions page in the pages.json next to words.json, if it has one.
 
-    If pages.json isn't a JSON object, read() raises and its message gives the file.
+    The board links to the page only while a question is open, which is while the design folder has an
+    open-board.json. If pages.json isn't a JSON object, read() raises and its message says which file it is.
     """
     pages = words.parent / "pages.json"
-    if not pages.is_file():
+    if not (design / "open-board.json").is_file() or not pages.is_file():
         return None
     step = read(pages, dict).get(STEP)
     shown = step.get("pages") if isinstance(step, dict) else None
@@ -150,8 +161,9 @@ def questions_page(words: Path) -> str | None:
 def screens(board: Path) -> tuple[str, list[dict[str, Any]]]:
     """Read board.json and return the app's name and its screens, sorted by group but in board order within a group.
 
-    Each screen has its id, name, what it shows, its group, and the quotes of the owner's words it's based on, each
-    with the id of the entry it comes from. A question in its `from` isn't the owner's words, so it isn't included.
+    Each screen has its id, name, what it shows, its group, and the quotes of the owner's words it's based on. Each
+    quote comes with the id of the entry it's from and whether it's marked `kept`. A question in the screen's `from`
+    isn't the owner's words, so it isn't included.
 
     Raises:
         TypeError: There's no `app` string or no `screens` list. The message gives the file. For a screen that's
@@ -190,8 +202,9 @@ def screen_of(board: Path, number: int, screen: object) -> dict[str, Any]:
         message = f"{board}: the screen {given['id']!r} has the group {given['group']!r}, which isn't one of "
         message += ", ".join(GROUPS)
         raise ValueError(message)
+    quotes = [each for each in sources if "question" not in each]
     return {key: given[key] for key in TEXTS} | {
-        "quotes": [(f"{each.get('word')}", each["quote"]) for each in sources if "question" not in each]
+        "quotes": [(f"{each.get('word')}", each["quote"], each.get("kept") is True) for each in quotes]
     }
 
 
@@ -230,23 +243,24 @@ def text(words: str, wrap: int, x: int, y: int) -> dict[str, Any]:
     return {"type": "text", "text": words, "wrap": wrap, "x": x, "y": y}
 
 
-def trace(group: str, word: str, quote: str, answers: dict[str, dict[str, Any]]) -> str:
+def trace(group: str, quote: tuple[str, str, bool], answers: dict[str, dict[str, Any]]) -> str:
     """Write one of the owner's quotes behind a screen, with a label that says where it came from.
 
-    A quote from an answer on the design is "You accepted", or "You kept" when the question was whether to remove the
-    screen. When the quote is only the word Agree or Disagree, the line says what was decided instead.
+    A quote marked `kept` is "You kept", because design-app marks the answer that kept a screen the owner was asked
+    about removing. Any other quote from an answer on the design is "You accepted". When the quote is only the word
+    Agree or Disagree, the line goes on to say the question and what was picked, so the reader knows what was agreed.
     """
+    word, said, kept = quote
     answer = answers.get(word)
-    if answer is None:
-        return f'{GROUPS[group][1]}: "{quote}"'
-    label = KEPT if answer["about"].startswith(REMOVE) else ACCEPTED
-    shown = decided(answer["about"], answer["words"]) if quote in {AGREE, DISAGREE} else quote
-    return f'{label}: "{shown}"'
+    label = KEPT if kept else ACCEPTED if answer else GROUPS[group][1]
+    if answer and said in {AGREE, DISAGREE}:
+        return f'{label} "{said}" to: {decided(answer["about"], answer["words"])}'
+    return f'{label}: "{said}"'
 
 
 def caption(number: int, screen: dict[str, Any], answers: dict[str, dict[str, Any]]) -> str:
     """Write a row's caption: the screen's number and name, what it shows, and each of the owner's quotes behind it."""
-    quotes = [trace(screen["group"], word, quote, answers) for word, quote in screen["quotes"]]
+    quotes = [trace(screen["group"], quote, answers) for quote in screen["quotes"]]
     return "\n".join([f"**{number}. {screen['name']}**", screen["shows"], *quotes])
 
 
@@ -345,7 +359,7 @@ def design_of(design: Path, words: Path) -> Design:
     names = [f"{screen['id']}-{kind}.html" for screen in listed for kind in PICTURES]
     files = {name: source(design / "screens" / name) for name in names}
     answers, calls = owner_words(words)
-    questions = questions_page(words)
+    questions = questions_page(design, words)
     made: dict[str, Any] = {"board.json": source(board), "calls": calls}
     made |= {f"screens/{name}": files[name] for name in names}
     if questions:
