@@ -287,6 +287,7 @@ def state_of(state: str, *failed: dict[str, str]) -> dict[str, Any]:
 PUSHED = [{"ref": "refs/heads/task/m1-t3", "after": HEAD, "timestamp": at("11:58:00")}]
 NONE_STARTED = {"name": "no check started", "url": "", "log": ""}
 BAD_GATEWAY = "HTTP 502: Bad Gateway (https://api.github.com/graphql)"  # what gh says while GitHub is down
+NO_LOG = "HTTP 404: Not Found (https://api.github.com/repos/example/chores/actions/jobs/0/logs)"
 
 LOOKED: list[dict[str, Any]] = [
     {
@@ -318,6 +319,13 @@ LOOKED: list[dict[str, Any]] = [
         "files_after": {
             "checks.json": state_of("red", {"name": "check 2", "url": JOB, "log": LONG_LOG.partition("line 50\n")[2]})
         },
+    },
+    {
+        "name": "a failed job whose log GitHub can't give, which says so in place of the log",
+        "github": {"checks": {HEAD: checks("fail")}},
+        "prints": f"Red: check 1: {URL}/checks\n",
+        "code": 1,
+        "files_after": {"checks.json": state_of("red", {"name": "check 1", "url": JOB, "log": NO_LOG})},
     },
     {
         "name": "a cancelled check that isn't a GitHub Actions job",
@@ -423,11 +431,6 @@ NOT_LOOKED: list[dict[str, Any]] = [
         "name": "a pull request closed without being merged",
         "github": {"pulls": {"14": stand_in.pull(state="CLOSED")}},
         "prints": f"Closed on GitHub: {URL}\n",
-    },
-    {
-        "name": "a failed job whose log GitHub can't give",
-        "github": {"checks": {HEAD: checks("fail")}},
-        "prints": "HTTP 404: Not Found (https://api.github.com/repos/example/chores/actions/jobs/0/logs)\n",
     },
     {
         "name": "gh failing to read the checks",

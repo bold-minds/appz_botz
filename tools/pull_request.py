@@ -203,7 +203,10 @@ def checked(pull: Pull) -> dict[str, Any]:
     checks = json.loads(done.stdout)
     for each in [each for each in checks if each["bucket"] in {"fail", "cancel"}]:
         job = re.search(r"/actions/runs/\d+/jobs?/(\d+)", each["link"])  # only a GitHub Actions job has a log
-        log = pull.gh.gh("run", "view", "--job", job[1], "--repo", pull.gh.repo, "--log-failed") if job else ""
+        try:
+            log = pull.gh.gh("run", "view", "--job", job[1], "--repo", pull.gh.repo, "--log-failed") if job else ""
+        except GitHubError as error:  # the check is red all the same, so what gh said stands in for its log
+            log = f"{error}"
         state["failed"].append({"name": each["name"], "url": each["link"], "log": "\n".join(log.splitlines()[-200:])})
     pending = any(each["bucket"] == "pending" for each in checks)
     return state | {"state": "red" if state["failed"] else "waiting" if pending else "green"}
