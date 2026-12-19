@@ -4,7 +4,6 @@
 
 - Copy bold-minds/starter at the tag in `start`'s `starter` field with `git archive <tag>`, and never retype its files. Then fit it to the app.
 - Rename the program in `cmd/server/` and the site in `site/` to the names in `start`'s `programs` and `site`, everywhere the starter uses them, including `compose.yaml` and the addresses in `tests/programs.ts`.
-- Make each further program the way the first one is made: its own folder in `cmd/`, its own Dockerfile, and its own service in `compose.yaml`.
 - Add only what `start`'s `lacks` lists when the repo already has code.
 - Build only what the task's `builds` says: the app's name, its colours and type in the one place the starter keeps them, and a first page that opens.
 

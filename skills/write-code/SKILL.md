@@ -93,7 +93,7 @@ The work itself comes out like this:
 
 3. Apart from `out`, write in one place only: a git worktree of `repo`, next to it at its absolute path followed by `-m<N>-t<n>`, on the branch `task/m<N>-t<n>` made from `origin/<base>`, with `git -C <repo> worktree add -b task/m<N>-t<n> <the repo's absolute path>-m<N>-t<n> origin/<base>`. Work only there, and never touch the clone itself.
 4. Read the task, its scenarios, the screens they happen on, the parts and endpoints it touches, and the code that's already there. Build only from these, use the names the technical design uses, and decide anything below the design yourself.
-5. If the task is the foundation, or the first task that adds a service, run `cat ${CLAUDE_SKILL_DIR}/references/foundation.md` and follow every rule it prints.
+5. If the task is the foundation, run `cat ${CLAUDE_SKILL_DIR}/references/foundation.md` and follow every rule it prints. Whenever a task adds a program, the foundation or a later one, make it the way the first one is made: its own folder in `cmd/`, its own Dockerfile, and its own service in `compose.yaml`.
 6. If the task is of kind `journeys`, run `cat ${CLAUDE_SKILL_DIR}/references/journeys.md` and follow every rule it prints.
 7. If the run has `fix`, run `cat ${CLAUDE_SKILL_DIR}/references/fixes.md` and follow every rule it prints.
 8. Before writing Go code or its tests, run `cat ${CLAUDE_SKILL_DIR}/references/go.md` and follow every rule it prints. Everything that only Go needs is there.
