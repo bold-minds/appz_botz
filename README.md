@@ -52,12 +52,59 @@ claude --plugin-dir <skillz> --plugin-dir <appz>
 
 The skills' checks share `tools/checks.py`, which reads the files a check is given and applies the rules that work the same way in every skill. Each check loads it by its path in the plugin.
 
+## bot and pull-request
+
+These two commands do the GitHub side of a pull request. They act as the bot, a GitHub App you make once, rather than as you. GitHub doesn't let anyone approve their own pull request, so if your own sign-in opened them, you could never approve one. They need [uv](https://docs.astral.sh/uv/) and the [GitHub CLI](https://cli.github.com), `gh`, signed in as you, and they call `gh` for nearly everything. Each one exits 0 when it's done, 1 when it can't, with one line saying why, 2 when it's used wrongly, and 3 when it's not time yet, so you ask again later. When `gh` fails, the command passes on what `gh` said. When GitHub is down or busy, a call is tried three times, waiting longer each time.
+
+A `<clone>` is a local copy of a repo whose `origin` is on GitHub. The commands work on any repo the bot is installed on.
+
+### bot
+
+| Command | What it does |
+|---|---|
+| `bot check <owner>/<name>` | Makes sure the bot can work on that repo, and prints `Bot: <slug>[bot] can work on <owner>/<name>`. If it can't, it says why and which page fixes it: there's no config, the App isn't installed on the repo, or a permission is missing |
+| `bot identity <clone>` | Sets the clone's own git name and email to the bot's, so commits made in it, and in its worktrees, are the bot's. Run it once for each clone |
+| `bot push <clone> <branch>` | Pushes the branch to `origin` as the bot. A branch that's already there is fine. It never forces: if the branch can't go forward, git refuses and the command exits 1 |
+
+The bot's token only ever goes into the environment of the one call that needs it. When git asks for a password, `gh` hands it over, so it's never on a command line, in a file or in a saved address, and nothing prints it.
+
+### pull-request
+
+`pull.json` is the pull request as the other commands know it: its number, address, repo, branch, base, and the commit at the head of the branch on GitHub.
+
+- `pull-request open <clone> <branch> <base> <pr.json> <pull.json> [--review <review.json>] [--issues <issues.json>]` opens the branch's pull request as the bot, with you as its assignee, or updates the one that's open. The description is the repo's `.github/pull_request_template.md` filled in from write-pr's `pr.json`, so the layout lives only in the template. A `--review` file that's there adds a last line saying what the fresh review found and how much of it was fixed. The pull request gets the milestone and labels of the issue it closes, or the milestone in `--issues` when it closes none. It writes `pull.json` and prints `Pull request: <url>`. The branch has to be on GitHub first.
+- `pull-request status <pull.json> <checks.json> [--settled]` writes `checks.json`: the commit, whether the checks are `green`, `red`, `waiting` or in `conflict`, and the end of each failed check's log. It exits 0 when they're green, 3 while they're running and 1 when they're red or in conflict. With `--settled`, it waits up to an hour for the checks to finish and exits 0 whatever they say. Right after a push, no check may have started yet; that counts as waiting for five minutes, and red after that.
+- `pull-request ask <pull.json>` asks you to review the pull request, unless you've been asked already or have reviewed that commit.
+- `pull-request read <pull.json> <words.json> --step <step> [--sorted <review.json>]` keeps your comments on the pull request word for word with skillz's `words`, and counts other people's without keeping them. Your approval stands only when it's your last review that approves or asks for changes, it's of the commit in `pull.json`, everything you said for that step is in `--sorted`, and it came after the bot's answer to the last question that was yours to decide. Then it's kept with `words approve`. If you merged the pull request yourself, that counts as your approval, and `pull.json` gets the commit it became. It exits 0 when there's something to act on and 3 when there isn't yet.
+- `pull-request reply <pull.json> <words.json> <review.json> <made>... [--issues <issues.json>]` answers each of your comments in `review.json` where you wrote it, as the bot: a comment on a line in its thread, and anything else in the conversation, quoted. A fix is answered with what was done and its commit, from a task's `report.json`, or with the task of its own in `tasks.json`. Something for later gets an issue first, with the pull request's milestone and labels, and goes on the project board with your own sign-in. What you said in chat never goes on GitHub: the command prints its answer for the session to say. The fresh review's findings are never posted.
+
+Every answer and every issue carries a hidden mark, so if a command is cut off partway, running it again doesn't post anything twice. A pull request closed without being merged makes every command stop with `Closed on GitHub: <url>`, since you may have closed it on purpose. If the branch moved since `pull.json` was written, `ask` and `read` say so, and `open` writes `pull.json` again.
+
+### Making the bot
+
+You do this once, and the same bot works on every repo you install it on.
+
+1. On GitHub, open **Settings**, then **Developer settings**, then **GitHub Apps**, and click **New GitHub App**. To make it for an organization, start from the organization's settings instead.
+2. Give it a name, such as `yourname-bot`. GitHub turns the name into the App's slug, which you'll see in its address, `https://github.com/apps/<slug>`.
+3. For **Homepage URL**, any address will do, such as your repo's.
+4. Under **Webhook**, clear **Active**. The bot doesn't listen for events.
+5. Under **Repository permissions**, set **Contents**, **Issues**, **Pull requests** and **Workflows** to **Read and write**. Leave the rest as they are. Without **Workflows**, the bot can't push a branch that changes your app's GitHub checks.
+6. Under **Where can this GitHub App be installed?**, pick **Only on this account**, and click **Create GitHub App**.
+7. On the App's page, note its **App ID** and **Client ID**. Further down, under **Private keys**, click **Generate a private key**. Your browser downloads a `.pem` file.
+8. Move the key to `~/.config/appz/`, and let only you read it: `chmod 600 ~/.config/appz/<the key>.pem`.
+9. Make `~/.config/appz/app.json`, with your App's values: `{"id": 123456, "slug": "yourname-bot", "client_id": "Iv23li...", "key": "<the key>.pem"}`. The key's path can be relative to that folder. To keep the config somewhere else, set `APPZ_APP` to its path.
+10. On the App's page, click **Install App**, pick your account, choose **Only select repositories**, and select the repos the bot works on. You can add more later in the same place.
+11. Run `bot check <owner>/<name>` for one of them. It prints `Bot: <slug>[bot] can work on <owner>/<name>`, or tells you what's missing and where to fix it.
+12. For the project board, give your own `gh` sign-in the `project` scope: `gh auth refresh -s project`. GitHub gives an App no way into a person's own projects, so the board is written as you.
+
+If you change the App's permissions later, GitHub asks you to accept them on the installation's page before they take effect. `bot check` gives that page's address.
+
 ## Checks
 
 `task validate` runs the same checks as CI. You need [Task](https://taskfile.dev) and [uv](https://docs.astral.sh/uv/); uv fetches the pinned versions of Python, ruff and coverage. You can also run each step on its own:
 
 - `task lint`: ruff with every rule on, preview rules included (`ruff.toml`). The only rules turned off are ones that clash with another rule or with unittest, or that cost more than they're worth, and each has its reason written beside it.
-- `task unit`: the unit tests for the tools in `tools/tests/test_*.py`, then each skill's tests. A check that runs on skillz's `skill_check` has its cases in `tests/check_<output>.json`; otherwise it has `tests/test_check_<output>.py`, next to the tests for the skill's other scripts. A check script with neither fails.
+- `task unit`: the unit tests for the tools in `tools/tests/test_*.py`, then each skill's tests. The tests of `bot` and `pull-request` run against a stand-in for GitHub and need git and curl; nothing reaches the network. A check that runs on skillz's `skill_check` has its cases in `tests/check_<output>.json`; otherwise it has `tests/test_check_<output>.py`, next to the tests for the skill's other scripts. A check script with neither fails.
 - `task coverage`: line and branch coverage of the tools and the skills' scripts by their unit tests, which has to be at least 80%.
 
 When a script needs a package, the version is pinned in the script's own header, and again in the Taskfile's single line of test packages.
