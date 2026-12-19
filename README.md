@@ -82,6 +82,16 @@ You do this once, and the same bot works on every repo you install it on.
 
 If you change the App's permissions later, GitHub asks you to accept them on the installation's page before they take effect. `bot check` gives that page's address.
 
+## pull-request
+
+`pull-request` does the GitHub side of a pull request as the bot. Each command exits 0 when it's done, 1 when it can't, with one line saying why, 2 when it's used wrongly, and 3 when it's not time yet, so you ask again later. A call that only reads is tried three times while GitHub is down or busy; a call that writes is tried once, because GitHub may have made the write before it answered with an error, and running the command again finds what was made. `pull.json` is the pull request as the other commands know it: its number, address, repo, branch, base, and the commit at the head of the branch on GitHub.
+
+- `pull-request open <clone> <branch> <base> <pr.json> <pull.json> [--review <review.json>] [--issues <issues.json>]` opens the branch's pull request as the bot, with you as its assignee, or updates the one that's open. The description is the repo's `.github/pull_request_template.md` filled in from write-pr's `pr.json`, so the layout lives only in the template. A `--review` file that's there adds a last line saying what the fresh review found and how much of it was fixed. The pull request gets the milestone and labels of the issue it closes, or the milestone in `--issues` when it closes none. It writes `pull.json` and prints `Pull request: <url>`. The branch has to be on GitHub first.
+- `pull-request status <pull.json> <checks.json> [--settled]` writes `checks.json`: the commit, whether the checks are `green`, `red`, `waiting` or in `conflict`, and the end of each failed check's log. It exits 0 when they're green, 3 while they're running and 1 when they're red or in conflict. With `--settled`, it waits up to an hour for the checks to finish and exits 0 whatever they say. Right after a push, no check may have started yet; that counts as waiting for five minutes, and red after that.
+- `pull-request ask <pull.json>` asks you to review the pull request, unless you've been asked already or have reviewed that commit.
+
+A pull request closed without being merged makes every command stop with `Closed on GitHub: <url>`, since you may have closed it on purpose. If the branch moved since `pull.json` was written, `ask` says so, and `open` writes `pull.json` again.
+
 ## Checks
 
 `task validate` runs the same checks as CI: `task lint`, then `task coverage`, which runs the unit tests once and measures them as they run. You need [Task](https://taskfile.dev) and [uv](https://docs.astral.sh/uv/); uv fetches the pinned versions of Python, ruff and coverage. You can also run each step on its own:
