@@ -1,23 +1,26 @@
 # Copyright 2026 Bold Minds
 """The stand-in for GitHub that the tests of bot and pull-request share.
 
-`GitHub` starts `FakeApp`, a local server that answers the two calls that get the bot's token, and puts a `gh` and a
-`words` on the path that send each call to it, for fake_gh.py and fake_words.py to answer from GitHub's side, which
-the tests set. Nothing reaches the network. `clone` makes a clone whose `origin` is a bare repository in a folder,
-with the same commits each time.
+`GitHub` starts `FakeApp`, a local server that answers the two calls that get the bot's token, and takes each call the
+commands make of `gh` or `words`, in the test's own process, for fake_gh.py and fake_words.py to answer from GitHub's
+side, which the tests set. git is the real one. Nothing reaches the network. `clone` makes a clone whose `origin` is a
+bare repository in a folder, with the same commits each time.
 """
 
+import atexit
 import contextlib
 import copy
 import json
 import os
+import shutil
 import subprocess  # ruff: ignore[suspicious-subprocess-import]: the tests run git to make clones
 import tempfile
 import threading
 from functools import cache
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Self
+from types import SimpleNamespace
+from typing import Any, Self
 from unittest import mock
 
 import jwt
@@ -25,9 +28,6 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
 from tools.tests import fake_gh, fake_words
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
 
 TOKEN = "ghs_thebotstoken0123456789"  # ruff: ignore[hardcoded-password-string]: the fake bot's token, which no output may ever contain
 SLUG, CLIENT_ID, INSTALLATION = "chores-bot", "Iv1.chores", 8
@@ -49,17 +49,6 @@ GIT = {
     "GIT_AUTHOR_DATE": "946684800 +0000",
     "GIT_COMMITTER_DATE": "946684800 +0000",
 }
-# The gh and words on the tests' path. Each sends its number of arguments, its GH_TOKEN, each argument and, when an
-# argument is `-`, its stdin to the stand-in, which writes what it prints to two files and answers with its exit code.
-# It's a shell script and curl so that a call takes milliseconds: a new Python for each one made the tests slow.
-SCRIPT = """#!/bin/sh
-reads=
-for arg in "$@"; do [ "$arg" = - ] && reads=1; done
-code=$({{ printf '%s\\0' "$#" "${{GH_TOKEN-}}" "$@"; [ -z "$reads" ] || cat; }} | curl -s --data-binary @- "{url}")
-cat "{out}"
-cat "{err}" >&2
-exit "$code"
-"""
 TEMPLATE = """## Why
 
 <!-- Why this change is here, in a sentence or two. Then the issue it closes. -->
@@ -76,6 +65,9 @@ Closes #
 
 <!-- How the owner can see it working. -->
 """
+REAL_RUN = subprocess.run  # git still runs for real while the stand-in answers gh and words
+MADE = Path(tempfile.mkdtemp(prefix="appz-clones-"))  # each kind of clone, made once and copied for each test
+atexit.register(shutil.rmtree, MADE, ignore_errors=True)
 
 
 def state(**changed: Any) -> dict[str, Any]:  # ruff: ignore[any-type]: any part of GitHub's side
@@ -138,17 +130,32 @@ def private_key() -> rsa.RSAPrivateKey:
     return rsa.generate_private_key(public_exponent=65537, key_size=2048)
 
 
+@cache
+def parsed(pem: bytes) -> Any:  # ruff: ignore[any-type]: a private key, or the bytes when they aren't one
+    """Read a private key once: reading one is slow, and every run of a command signs with the same key."""
+    try:
+        return serialization.load_pem_private_key(pem, password=None)
+    except ValueError:
+        return pem  # so PyJWT says what's wrong with it, as it does outside the tests
+
+
+def encode(claims: dict[str, Any], key: bytes, algorithm: str) -> str:
+    """Sign as PyJWT does, with the key read once."""
+    return jwt.encode(claims, parsed(key), algorithm=algorithm)
+
+
+SIGNING = SimpleNamespace(encode=encode, PyJWTError=jwt.PyJWTError)  # what github.py uses of PyJWT, with `encode`
+
+
 class FakeApp:
-    """A local server that answers the two calls that get the bot's token, and keeps each request it was sent.
+    """A local server that answers the two calls that get the bot's token, and keeps each request it was sent."""
 
-    It also takes each call of the `gh` and `words` on the tests' path, at /gh and /words, and hands it to `relay`.
-    """
-
-    def __init__(self, relay: Callable[[str, bytes], str]) -> None:
+    def __init__(self) -> None:
         """Start the server; until told otherwise the App is installed on REPO with every permission it needs."""
-        self.installed: dict[str, dict[str, Any]] = {REPO: {"permissions": dict(WRITE)}}
-        self.busy = 0  # how many requests are answered with HTTP 502 first
+        self.installed: dict[str, dict[str, Any]] = {}
+        self.busy: list[tuple[int, str]] = []  # the answers given first, each an HTTP code and a body, such as a 502
         self.requests: list[dict[str, Any]] = []
+        self.reset()
         app = self
 
         class Answer(BaseHTTPRequestHandler):
@@ -156,15 +163,10 @@ class FakeApp:
                 """Say nothing about each request."""
 
             def do_POST(self) -> None:
-                """Answer a request: a call of gh or words, or one of the two token calls."""
+                """Answer one of the two token calls."""
                 size = int(self.headers.get("Content-Length") or 0)
-                raw = self.rfile.read(size)
-                if self.path in {"/gh", "/words"}:
-                    code, data = 200, relay(self.path[1:], raw).encode()
-                else:
-                    body = json.loads(raw) if size else None
-                    code, held = app.answer(self.command, self.path, self.headers.get("Authorization", ""), body)
-                    data = json.dumps(held).encode()
+                body = json.loads(self.rfile.read(size)) if size else None
+                code, data = app.answer(self.command, self.path, self.headers.get("Authorization", ""), body)
                 self.send_response(code)
                 self.send_header("Content-Length", f"{len(data)}")
                 self.end_headers()
@@ -176,10 +178,9 @@ class FakeApp:
 
         self.server = HTTPServer(("127.0.0.1", 0), Answer)
         self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
-        # it looks for the stop every hundredth of a second, so stopping it doesn't hold the tests up
-        threading.Thread(target=self.server.serve_forever, args=(0.01,), daemon=True).start()
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()  # it stops when the tests end
 
-    def answer(self, method: str, path: str, auth: str, body: Any) -> tuple[int, Any]:  # ruff: ignore[any-type]: JSON
+    def answer(self, method: str, path: str, auth: str, body: Any) -> tuple[int, bytes]:  # ruff: ignore[any-type]: JSON
         """Answer a request as GitHub would, after checking the App's signed key."""
         try:
             claims = jwt.decode(auth.removeprefix("Bearer "), private_key().public_key(), algorithms=["RS256"])
@@ -187,26 +188,33 @@ class FakeApp:
             claims = None
         self.requests.append({"method": method, "path": path, "body": body, "signed": claims is not None})
         if self.busy:
-            self.busy -= 1
-            return 502, {"message": "Server Error"}
+            code, said = self.busy.pop(0)
+            return code, said.encode()
         if claims is None or claims["iss"] != CLIENT_ID or claims["exp"] - claims["iat"] > LONGEST:
-            return 401, {"message": "A JSON web token could not be decoded"}
-        repo = path.removeprefix("/repos/").removesuffix("/installation")
-        if method == "GET" and repo in self.installed:
+            code, held = 401, {"message": "A JSON web token could not be decoded"}
+        elif method == "GET" and (repo := path.removeprefix("/repos/").removesuffix("/installation")) in self.installed:
             where = f"https://github.com/settings/installations/{INSTALLATION}"
-            return 200, {"id": INSTALLATION, "html_url": where} | self.installed[repo]
-        if method == "POST" and path == f"/app/installations/{INSTALLATION}/access_tokens":
-            return 201, {"token": TOKEN, "repositories": body["repositories"]}
-        return 404, {"message": "Not Found"}
+            code, held = 200, {"id": INSTALLATION, "html_url": where} | self.installed[repo]
+        elif method == "POST" and path == f"/app/installations/{INSTALLATION}/access_tokens":
+            code, held = 201, {"token": TOKEN, "repositories": body["repositories"]}
+        else:
+            code, held = 404, {"message": "Not Found"}
+        return code, json.dumps(held).encode()
 
-    def close(self) -> None:
-        """Stop the server."""
-        self.server.shutdown()
-        self.server.server_close()
+    def reset(self) -> Self:
+        """Start again as when it was made: installed on REPO with every permission, never busy, asked nothing."""
+        self.installed, self.busy, self.requests = {REPO: {"permissions": dict(WRITE)}}, [], []
+        return self
+
+
+@cache
+def fake_app() -> FakeApp:
+    """Start the fake App once, for every test: starting and stopping a server for each one made the tests slow."""
+    return FakeApp()
 
 
 class GitHub(contextlib.ExitStack):
-    """A folder with the fake gh and words on its path, the state they answer from, the fake App and its config.
+    """A folder with the fake App's config, GitHub's side that the fake gh and words answer from, and the fake App.
 
     In each module given, the address of GitHub's API is the fake App's, and each wait is kept in `waits` instead of
     being waited. The clock of pull-request reads `now`, which each wait moves on.
@@ -231,31 +239,24 @@ class GitHub(contextlib.ExitStack):
         """Set it all up; it's all taken away at the end."""
         super().__enter__()
         self.root = Path(self.enter_context(tempfile.TemporaryDirectory()))
-        bin_folder = self.root / "bin"
-        bin_folder.mkdir()
-        self.app = FakeApp(self.relay)
-        self.callback(self.app.close)
-        self.out, self.err = self.root / "out", self.root / "err"
-        for name in ("gh", "words"):
-            (bin_folder / name).write_text(SCRIPT.format(url=f"{self.app.url}/{name}", out=self.out, err=self.err))
-            (bin_folder / name).chmod(0o755)
-        key = self.root / "bot.pem"
+        self.app = fake_app().reset()
         pem = serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
-        key.write_bytes(private_key().private_bytes(*pem))
+        (self.root / "bot.pem").write_bytes(private_key().private_bytes(*pem))
         config = self.root / "app.json"
         config.write_text(json.dumps({"id": 1, "slug": SLUG, "client_id": CLIENT_ID, "key": "bot.pem"}))
-        env = {"PATH": f"{bin_folder}{os.pathsep}{os.environ['PATH']}", "APPZ_APP": f"{config}", **GIT}
-        self.enter_context(mock.patch.dict(os.environ, env))
+        self.enter_context(mock.patch.dict(os.environ, {"APPZ_APP": f"{config}", **GIT}))
         for name in ("GH_TOKEN", "GITHUB_TOKEN"):  # so the owner's calls are the owner's, whoever runs the tests
             os.environ.pop(name, None)
+        self.enter_context(mock.patch.object(subprocess, "run", self.run))
         self.waits: list[float] = []
         self.cut = 0
         for module in self.modules:
             self.enter_context(mock.patch.object(module.github, "API", self.app.url))
             self.enter_context(mock.patch.object(module.github, "sleep", self.wait))
-            if hasattr(module, "clock"):
-                self.enter_context(mock.patch.object(module, "sleep", self.wait))
-                self.enter_context(mock.patch.object(module, "clock", self.clock))
+            self.enter_context(mock.patch.object(module.github, "jwt", SIGNING))
+        for module in [each for each in self.modules if hasattr(each, "clock")]:
+            self.enter_context(mock.patch.object(module, "sleep", self.wait))
+            self.enter_context(mock.patch.object(module, "clock", self.clock))
         self.seed(state())
         return self
 
@@ -275,38 +276,39 @@ class GitHub(contextlib.ExitStack):
         """Stop the next run right after this many writes, as if it had been cut off."""
         self.cut = writes
 
-    def relay(self, tool: str, raw: bytes) -> str:
-        """Answer a call of gh or words, log it, and stop it after a write when it's cut off; return its exit code.
+    def run(self, command: list[str], **given: Any) -> subprocess.CompletedProcess[str]:  # ruff: ignore[any-type]: subprocess.run's own arguments
+        """Answer a call of gh or words, log it, and stop it after a write when it's cut off; run anything else.
 
-        The call comes as its number of arguments, its GH_TOKEN, each argument and its stdin, split by NULs.
+        A call has its arguments, its GH_TOKEN, from the environment it's given or the tests' own, and its stdin.
         """
-        count, token, *rest = raw.decode().split("\0", int(raw.split(b"\0", 1)[0]) + 2)
-        args, stdin = rest[: int(count)], "".join(rest[int(count) :])
-        code, out, err, wrote = fake_gh.call(self.state, args, stdin, token) if tool == "gh" else fake_words.call(args)
-        name = ["words", *args] if tool == "words" else args
-        self.log.append({"args": name, "as": "bot" if token else "owner", "stdin": stdin, "wrote": wrote})
+        if command[0] not in {"gh", "words"}:
+            return REAL_RUN(command, **given)
+        token, stdin, args = (given.get("env") or os.environ).get("GH_TOKEN", ""), given.get("input") or "", command[1:]
+        if command[0] == "gh":
+            code, out, err, wrote = fake_gh.call(self.state, args, stdin, token)
+        else:
+            code, out, err, wrote = fake_words.call(args)
+            args = command  # a call of words is logged with its name, to tell it from gh's
+        self.log.append({"args": args, "as": "bot" if token else "owner", "stdin": stdin, "wrote": wrote})
         if wrote and self.cut:
             self.cut -= 1
             if not self.cut:
                 code, out, err = 1, "", "cut off\n"
-        self.out.write_text(out, encoding="utf-8")
-        self.err.write_text(err, encoding="utf-8")
-        return f"{code}"
+        return subprocess.CompletedProcess(command, code, out, err)
 
 
 def git(*args: str | Path) -> str:
     """Run git with the tests' settings and return what it printed."""
     command = ["git", *map(str, args)]
-    done = subprocess.run(command, capture_output=True, text=True, check=True, env=os.environ | GIT)  # ruff: ignore[subprocess-without-shell-equals-true]: the git on the path, with an argument list
+    done = REAL_RUN(command, capture_output=True, text=True, check=True, env=os.environ | GIT)
     return done.stdout.strip()
 
 
-def clone(root: Path, *, template: str | None = TEMPLATE, pushed: bool = True) -> tuple[Path, str]:
-    """Make a clone of an app with a task's branch, its origin a bare repository; return it and the branch's commit.
-
-    The clone has the pull request template unless `template` is None, and the branch is on origin when `pushed`.
-    """
-    origin, work = root / "origin.git", root / "clone"
+@cache
+def made(template: str | None, *, pushed: bool) -> Path:
+    """Make, once, the clone and its origin for this template and push, and return the folder they're in."""
+    folder = Path(tempfile.mkdtemp(dir=MADE))
+    origin, work = folder / "origin.git", folder / "clone"
     git("init", "--quiet", "--bare", "-b", "main", origin)
     git("init", "--quiet", "-b", "main", work)
     if template is not None:
@@ -323,4 +325,15 @@ def clone(root: Path, *, template: str | None = TEMPLATE, pushed: bool = True) -
     git("-C", work, "commit", "--quiet", "-m", "Add a chore and see it on its day")
     if pushed:
         git("-C", work, "push", "--quiet", "origin", "task/m1-t3")
-    return work, git("-C", work, "rev-parse", "HEAD")
+    return folder
+
+
+def clone(root: Path, *, template: str | None = TEMPLATE, pushed: bool = True) -> tuple[Path, str]:
+    """Copy in a clone with a task's branch, its origin a bare repository; return it and the branch's commit.
+
+    The clone has the pull request template unless `template` is None, and the branch is on origin when `pushed`.
+    """
+    for name in ("origin.git", "clone"):
+        shutil.copytree(made(template, pushed=pushed) / name, root / name, symlinks=True)
+    git("-C", root / "clone", "remote", "set-url", "origin", root / "origin.git")
+    return root / "clone", git("-C", root / "clone", "rev-parse", "HEAD")

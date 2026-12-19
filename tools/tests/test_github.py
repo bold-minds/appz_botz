@@ -16,11 +16,12 @@ from tools.tests import stand_in
 github = bot.github
 INSTALLED = "/repos/example/chores/installation"
 TOKENS = f"/app/installations/{stand_in.INSTALLATION}/access_tokens"
+BUSY = (502, '{"message": "Server Error"}')  # GitHub's answer while it's down
 
 GOT = [
     {
         "name": "the first time",
-        "busy": 0,
+        "busy": [],
         "requests": [
             {"method": "GET", "path": INSTALLED, "body": None, "signed": True},
             {"method": "POST", "path": TOKENS, "body": {"repositories": ["chores"]}, "signed": True},
@@ -29,7 +30,7 @@ GOT = [
     },
     {
         "name": "after GitHub was busy twice",
-        "busy": 2,
+        "busy": [BUSY] * 2,
         "requests": [
             {"method": "GET", "path": INSTALLED, "body": None, "signed": True},
             {"method": "GET", "path": INSTALLED, "body": None, "signed": True},
@@ -80,7 +81,7 @@ NOT_GOT: list[dict[str, Any]] = [
     },
     {
         "name": "GitHub busy every time",
-        "busy": 3,
+        "busy": [BUSY] * 3,
         "says": f"GET {INSTALLED}: HTTP 502: Server Error",
         "requests": 3,
         "waits": [5.0, 20.0],
@@ -127,7 +128,7 @@ class TestToken(unittest.TestCase):
                 if "client_id" in case:
                     config.write_text(json.dumps(json.loads(config.read_text()) | {"client_id": case["client_id"]}))
                 gh.app.installed = case.get("installed", gh.app.installed)
-                gh.app.busy = case.get("busy", 0)
+                gh.app.busy = case.get("busy", [])
 
                 # Act
                 with self.assertRaises(github.GitHubError) as raised:
