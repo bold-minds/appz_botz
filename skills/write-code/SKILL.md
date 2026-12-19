@@ -127,7 +127,8 @@ The work itself comes out like this:
     Good:
 
     ```ts
-    Then("the answer shows {string} as paid", async ({}, bill: string) => {
+    Then("the API shows {string} as paid", async ({ api }, bill: string) => {
+      const reply = await api.get(`/api/bills/${encodeURIComponent(bill)}`);
       expect(await reply.json()).toEqual({ name: bill, paid: true });
     });
     ```
@@ -135,7 +136,8 @@ The work itself comes out like this:
     Bad:
 
     ```ts
-    Then("the answer shows {string} as paid", async ({}, bill: string) => {
+    Then("the API shows {string} as paid", async ({ api }, bill: string) => {
+      const reply = await api.get(`/api/bills/${encodeURIComponent(bill)}`);
       expect(await reply.text()).toContain(`"name":"${bill}","paid":true`);
     });
     ```
