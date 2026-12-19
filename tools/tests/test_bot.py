@@ -31,6 +31,7 @@ SETTINGS = "\n".join([
 ])
 HOOK = '#!/bin/sh\nenv | grep -E \'^(GH_TOKEN|GIT_CONFIG_(KEY|VALUE))\' | sort > "$(dirname "$0")/../pushed-with"\n'
 NO_BOT = "No bot: <root>/app.json isn't there. Make one as appz's README says"
+BUSY_PUSH = "fatal: unable to access 'https://github.com/example/chores.git/': The requested URL returned error: 502"
 NOT_INSTALLED = (
     "The bot isn't installed on example/chores: install it at https://github.com/apps/chores-bot/installations/new"
 )
@@ -69,6 +70,10 @@ def theirs(_: stand_in.GitHub, clone: Path) -> None:
     stand_in.git("-C", clone, "commit", "--quiet", "--allow-empty", "-m", "Theirs")
     stand_in.git("-C", clone, "push", "--quiet", "origin", "theirs:task/m1-t3")
     stand_in.git("-C", clone, "switch", "--quiet", "task/m1-t3")
+
+
+def as_it_is(_: stand_in.GitHub, __: Path) -> None:
+    """Leave the clone and GitHub as they are."""
 
 
 def uninstalled(gh: stand_in.GitHub, _: Path) -> None:
@@ -129,18 +134,53 @@ NOT_PUSHED: list[dict[str, Any]] = [
     {
         "name": "a branch that can't go forward",
         "arrange": theirs,
+        "branch": "task/m1-t3",
+        "fail": [],
         "starts": "To <root>/origin.git ! [rejected] task/m1-t3 -> task/m1-t3 (non-fast-forward)",
+        "waits": [],
     },
     {
         "name": "a branch the clone doesn't have",
+        "arrange": as_it_is,
         "branch": "task/m1-t9",
+        "fail": [],
         "starts": "error: src refspec refs/heads/task/m1-t9 does not match any",
+        "waits": [],
     },
-    {"name": "an App that isn't installed there", "arrange": uninstalled, "starts": f"{NOT_INSTALLED}\n"},
+    {
+        "name": "an App that isn't installed there",
+        "arrange": uninstalled,
+        "branch": "task/m1-t3",
+        "fail": [],
+        "starts": f"{NOT_INSTALLED}\n",
+        "waits": [],
+    },
     {
         "name": "an origin that isn't on GitHub",
         "arrange": elsewhere,
+        "branch": "task/m1-t3",
+        "fail": [],
         "starts": "GraphQL: Could not resolve to a Repository with the name '<root>/elsewhere.git'. (repository)\n",
+        "waits": [],
+    },
+    {
+        "name": "GitHub busy every time",
+        "arrange": as_it_is,
+        "branch": "task/m1-t3",
+        "fail": [{"call": "push origin", "times": 3, "said": BUSY_PUSH}],
+        "starts": BUSY_PUSH,
+        "waits": [5.0, 20.0],
+    },
+]
+
+PUSHED: list[dict[str, Any]] = [
+    {"name": "a branch that isn't on origin yet", "runs": 1, "fail": [], "waits": []},
+    {"name": "run twice", "runs": 2, "fail": [], "waits": []},
+    {
+        "name": "a push GitHub was too busy for once",
+        "runs": 1,
+        "fail": [{"call": "push origin", "times": 1, "said": BUSY_PUSH}],
+        "waits": [5.0],
     },
 ]
 
@@ -227,23 +267,24 @@ class TestPush(unittest.TestCase):
 
     def test_push_succeeds(self) -> None:
         """The branch is on origin at the clone's commit, and the token was only in the push's environment."""
-        for runs in (1, 2):
-            with self.subTest(f"run {runs} times"), stand_in.GitHub(bot) as gh:
+        for case in PUSHED:
+            with self.subTest(case["name"]), stand_in.GitHub(bot) as gh:
                 # Arrange
                 clone = unpushed(gh)
+                gh.seed(stand_in.state(fail=case["fail"]))
 
                 # Act
-                results = [run("push", f"{clone}", "task/m1-t3") for _ in range(runs)]
+                results = [run("push", f"{clone}", "task/m1-t3") for _ in range(case["runs"])]
 
                 # Assert
                 origin = gh.root / "origin.git"
                 there = stand_in.git("--git-dir", origin, "rev-parse", "task/m1-t3")
                 pushed_with = (origin / "pushed-with").read_text(encoding="utf-8").strip()
                 calls = [(call["args"][:2], call["as"]) for call in gh.calls()]
-                printed = [(0, "Pushed: task/m1-t3 to example/chores as chores-bot[bot]\n")] * runs
+                printed = [(0, "Pushed: task/m1-t3 to example/chores as chores-bot[bot]\n")] * case["runs"]
                 head = stand_in.git("-C", clone, "rev-parse", "HEAD")
-                expected = (printed, head, SETTINGS, [(["repo", "view"], "owner")] * runs)
-                self.assertEqual((results, there, pushed_with, calls), expected)
+                expected = (printed, head, SETTINGS, [(["repo", "view"], "owner")] * case["runs"], case["waits"])
+                self.assertEqual((results, there, pushed_with, calls, gh.waits), expected)
 
     def test_push_fails(self) -> None:
         """It prints git's or GitHub's words, never the token, exits 1, and origin's branches are as they were."""
@@ -251,18 +292,19 @@ class TestPush(unittest.TestCase):
             with self.subTest(case["name"]), stand_in.GitHub(bot) as gh:
                 # Arrange
                 clone = unpushed(gh)
-                if "arrange" in case:
-                    case["arrange"](gh, clone)
+                gh.seed(stand_in.state(fail=case["fail"]))
+                case["arrange"](gh, clone)
                 origin = gh.root / "origin.git"
                 before = stand_in.git("--git-dir", origin, "for-each-ref")
 
                 # Act
-                code, printed = run("push", f"{clone}", case.get("branch", "task/m1-t3"))
+                code, printed = run("push", f"{clone}", case["branch"])
 
                 # Assert
                 said = printed.replace(f"{gh.root}", "<root>")[: len(case["starts"])]
                 after = stand_in.git("--git-dir", origin, "for-each-ref")
-                self.assertEqual((code, said, after, stand_in.TOKEN in printed), (1, case["starts"], before, False))
+                expected = (1, case["starts"], before, False, case["waits"])
+                self.assertEqual((code, said, after, stand_in.TOKEN in printed, gh.waits), expected)
 
 
 if __name__ == "__main__":

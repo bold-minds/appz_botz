@@ -286,6 +286,7 @@ def state_of(state: str, *failed: dict[str, str]) -> dict[str, Any]:
 
 PUSHED = [{"ref": "refs/heads/task/m1-t3", "after": HEAD, "timestamp": at("11:58:00")}]
 NONE_STARTED = {"name": "no check started", "url": "", "log": ""}
+BAD_GATEWAY = "HTTP 502: Bad Gateway (https://api.github.com/graphql)"  # what gh says while GitHub is down
 
 LOOKED: list[dict[str, Any]] = [
     {
@@ -293,6 +294,14 @@ LOOKED: list[dict[str, Any]] = [
         "github": {"checks": {HEAD: checks("pass", "skipping")}},
         "prints": f"Green: {URL}/checks\n",
         "files_after": {"checks.json": state_of("green")},
+    },
+    {
+        "name": "checks GitHub was too busy to read once",
+        "github": {"checks": {HEAD: checks("pass")}, "fail": [{"call": "pr checks", "times": 1, "said": BAD_GATEWAY}]},
+        "prints": f"Green: {URL}/checks\n",
+        "after": {"fail": [{"call": "pr checks", "times": 0, "said": BAD_GATEWAY}]},
+        "files_after": {"checks.json": state_of("green")},
+        "waits": [5.0],
     },
     {
         "name": "a check still running",

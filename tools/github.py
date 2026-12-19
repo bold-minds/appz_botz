@@ -28,7 +28,8 @@ sleep = time.sleep  # the tests replace it, so they never wait
 NEEDS = ("contents", "pull_requests", "issues", "workflows")  # what the bot has to be able to write
 # what gh, git or GitHub say when GitHub is down or busy, as against a request it refuses
 BUSY = re.compile(
-    r"HTTP (5\d\d|429)|rate limit|timed? ?out|connection (reset|refused)|could not resolve host", re.IGNORECASE
+    r"(HTTP|returned error:) (5\d\d|429)|rate limit|timed? ?out|connection (reset|refused)|could not resolve host",
+    re.IGNORECASE,
 )
 
 
@@ -135,14 +136,19 @@ type Done = subprocess.CompletedProcess[str]
 def run(
     command: list[str], *, env: dict[str, str] | None = None, stdin: str | None = None, ok: tuple[int, ...] = (0,)
 ) -> Done:
-    """Run gh, git or words, trying again while GitHub is busy; an exit not in `ok` passes on what it said."""
+    """Run gh, git or words, trying again while GitHub is busy; an exit not in `ok` passes on what it said.
+
+    A failing exit that's in `ok`, such as gh's 1 for a failed check, is still busy when what it says is.
+    """
 
     def attempt() -> Done:
         done = subprocess.run(command, input=stdin, capture_output=True, text=True, env=env, check=False)  # ruff: ignore[subprocess-without-shell-equals-true]: an argument list
-        if done.returncode in ok:
-            return done
         said = " ".join((done.stderr or done.stdout).split()) or f"{command[0]} exited with {done.returncode}"
-        raise (BusyError if BUSY.search(said) else GitHubError)(said)
+        if done.returncode and BUSY.search(done.stderr):  # gh and git say it on stderr; stdout may be checks' names
+            raise BusyError(said)
+        if done.returncode not in ok:
+            raise GitHubError(said)
+        return done
 
     return tried(attempt)
 

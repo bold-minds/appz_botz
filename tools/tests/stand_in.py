@@ -281,6 +281,11 @@ class GitHub(contextlib.ExitStack):
 
         A call has its arguments, its GH_TOKEN, from the environment it's given or the tests' own, and its stdin.
         """
+        if command[0] == "git":  # git fails as GitHub has it fail, such as with a 502, and otherwise runs for real
+            failing = [each for each in self.state["fail"] if each["call"] in " ".join(command) and each["times"]]
+            for each in failing[:1]:
+                each["times"] -= 1
+                return subprocess.CompletedProcess(command, 128, "", f"{each['said']}\n")
         if command[0] not in {"gh", "words"}:
             return REAL_RUN(command, **given)
         token, stdin, args = (given.get("env") or os.environ).get("GH_TOKEN", ""), given.get("input") or "", command[1:]
