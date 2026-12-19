@@ -19,7 +19,7 @@ hooks:
 | Input | What it must hold |
 | --- | --- |
 | `words` | `words.json` |
-| `wants` | `wants.json`. The `sorted.json` next to it must show that everything the owner has said has been sorted, apart from comments and answers on the technical design and its APIs, and that nothing is waiting on an answer |
+| `wants` | `wants.json`. The `sorted.json` next to it must show that everything the owner has said has been sorted, apart from comments and answers on the technical design and its APIs, and that nothing is waiting on an answer. Approvals are never sorted, so a `through` before the last approvals is up to date |
 | `design` | The design folder, approved by the owner in its current state. The API's fields come from what each screen shows and sends |
 | `requirements` | `requirements.json`, with no `open-requirements.json` next to it |
 | `system` | `system.json`, with no `open-system.json` next to it. Give the file rather than its folder, because this skill writes into that folder |

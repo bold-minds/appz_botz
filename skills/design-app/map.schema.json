@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "map.json",
+  "type": "object",
+  "required": ["look", "who", "pages", "groups", "flows"],
+  "additionalProperties": false,
+  "properties": {
+    "look": {
+      "type": "object",
+      "required": ["brand", "font"],
+      "additionalProperties": false,
+      "properties": {
+        "brand": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+        "font": {"type": "string", "pattern": "^[^;{}<>]+$"}
+      }
+    },
+    "who": {"$ref": "#/$defs/text"},
+    "pages": {"type": "object", "propertyNames": {"$ref": "#/$defs/id"}, "additionalProperties": {"$ref": "#/$defs/text"}},
+    "groups": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "features"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"$ref": "#/$defs/text"},
+          "features": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/feature"}}
+        }
+      }
+    },
+    "tags": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/id", "not": {"enum": ["gap", "part"]}},
+      "additionalProperties": {"$ref": "#/$defs/text"}
+    },
+    "flows": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/flow"}}
+  },
+  "$defs": {
+    "text": {"type": "string", "minLength": 1},
+    "id": {"type": "string", "pattern": "^[a-z]+(-[a-z]+)*$"},
+    "names": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/text"}},
+    "quotes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["word", "quote"],
+        "additionalProperties": false,
+        "properties": {"word": {"type": "string", "pattern": "^W[0-9]+$"}, "quote": {"$ref": "#/$defs/text"}}
+      }
+    },
+    "feature": {
+      "type": "object",
+      "required": ["name", "does", "from", "pages", "flows", "tags"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"$ref": "#/$defs/text"},
+        "does": {"$ref": "#/$defs/text"},
+        "from": {"$ref": "#/$defs/quotes"},
+        "pages": {"$ref": "#/$defs/names"},
+        "flows": {"$ref": "#/$defs/names"},
+        "tags": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+        "later": {"$ref": "#/$defs/quotes"}
+      }
+    },
+    "flow": {
+      "type": "object",
+      "required": ["name", "starts", "steps", "ends"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"$ref": "#/$defs/text"},
+        "starts": {"$ref": "#/$defs/text"},
+        "steps": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/step"}},
+        "ends": {"$ref": "#/$defs/text"}
+      }
+    },
+    "step": {
+      "type": "object",
+      "required": ["who", "does"],
+      "additionalProperties": false,
+      "properties": {
+        "who": {"$ref": "#/$defs/text"},
+        "does": {"$ref": "#/$defs/text"},
+        "page": {"$ref": "#/$defs/text"},
+        "tag": {"const": "gap"}
+      },
+      "if": {"required": ["tag"]},
+      "then": {"not": {"required": ["page"]}}
+    }
+  }
+}
