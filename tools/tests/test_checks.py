@@ -109,6 +109,21 @@ class TestChecks(unittest.TestCase):
                 # Assert
                 self.assertEqual(found, case["gives"])
 
+    def test_milestone_file_succeeds(self) -> None:
+        """A milestone's stories or tasks are read when they fit their schema, are its own and have no open- file."""
+        for case in CASES["milestone_file"]:
+            with self.subTest(case["name"]):
+                # Arrange
+                name = case["file"]
+                root = self.fresh({name: CASES["milestone_files"][name]} | case["files"])
+                read = checks.stories_at if name == "stories.json" else checks.tasks_at
+
+                # Act
+                found = read(root / name, case["milestone"])
+
+                # Assert
+                self.assertEqual(found is not None, case["gives"])
+
     def test_merged_in_succeeds(self) -> None:
         """An item is merged when the pull.json in its subfolder of the folder says so, and its id has the letter."""
         for case in CASES["merged_in"]:

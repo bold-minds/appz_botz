@@ -1,0 +1,132 @@
+[
+  {
+    "id": "reply-form",
+    "rule": "The reply takes one of these forms and never mixes them: only `Missing:` lines, only questions, or the `Wrote:` or `Nothing to change:` line, with any questions below it",
+    "fix": "Use one of the forms in `## Out`, and remove every other line"
+  },
+  {
+    "id": "inputs-ready",
+    "rule": "Every input that was given is ready, or the reply says what is missing from it. The owner's words file has to be a list of entries, the tasks have to match their schema and include the task, the stories have to match their schema and be the tasks' milestone's, neither may have its open- file of questions next to it, the technical design needs a complete system.json with no open questions, and a `fix` file has to be a review, with its list of items, or a checks file, with the commit it was about",
+    "fix": "Reply `Missing: <input>: <what it must hold>` for that input, and don't commit anything"
+  },
+  {
+    "id": "files-there",
+    "rule": "Every file the reply mentions exists and can be read, and report.json is valid JSON in the folder given as `out`",
+    "fix": "Write the file, or remove the line that mentions it"
+  },
+  {
+    "id": "open-form",
+    "rule": "open-report.json contains exactly the reply's questions, each with its id, question, pick and the reason for the pick, in the form open-report.schema.json sets out. When the reply asks nothing, the file isn't there",
+    "fix": "Write each question from the reply into open-report.json with its pick and why, or delete the file when nothing is asked"
+  },
+  {
+    "id": "report-form",
+    "rule": "report.json matches report.schema.json, its `task` is the task that was given, and each `not_new` entry says which test and why",
+    "fix": "Write report.json in the form `${CLAUDE_SKILL_DIR}/report.schema.json` sets out, with the task's id"
+  },
+  {
+    "id": "branch-named",
+    "rule": "The task's branch is named `task/m<N>-t<n>`, with the milestone's number after `m` and the task's number after `-t`, and the report's `branch` is that name",
+    "fix": "Make the branch with that name, and set `branch` in the report to it"
+  },
+  {
+    "id": "worktree-clean",
+    "rule": "The task's worktree is at the repo's real path followed by `-m<N>-t<n>`, it is on the task's branch, and nothing in it is uncommitted",
+    "fix": "Work in the worktree beside the repo, on the task's branch, and commit everything the task changed"
+  },
+  {
+    "id": "commits-match",
+    "rule": "The report's `commits` are exactly the branch's own commits since the report's `base`, oldest first, and the branch ends at the last of them",
+    "fix": "Set `commits` to the commits `git rev-list --reverse <base>..HEAD` lists, and set `base` to the commit of the milestone's branch the work is built on"
+  },
+  {
+    "id": "first-commit",
+    "rule": "The first commit's message is the task's `name` and nothing else, and its parent is on the milestone's branch",
+    "fix": "Make the first commit from the milestone's branch, with the task's `name` as the whole message"
+  },
+  {
+    "id": "messages-clean",
+    "rule": "No commit message has a link, a session line, a second author, a mention of appz, skillz, Claude or one of appz's skills by its name, such as `write-code`, or an id such as `T3` or `m1`. The words \"skill\" and \"milestone\" on their own are fine, because a task may be about them",
+    "fix": "Add a commit that says in plain words what was done, without any of those, and keep the commits made before it as they are"
+  },
+  {
+    "id": "identity-kept",
+    "rule": "Every commit's author and committer, name and email, are the repo's own git identity. A merge commit made on GitHub doesn't count",
+    "fix": "Commit as the identity that `git config user.name` and `user.email` show, and leave the author and committer as git sets them"
+  },
+  {
+    "id": "tests-placed",
+    "rule": "Each scenario of the task, from the stories and of its own, is in exactly one `.feature` file in `tests/behavior/`, on a line `Scenario: <name>` with the task's exact name, and its steps are the scenario's Given, When and Then word for word and in order",
+    "fix": "Copy the scenario into a `.feature` file in `tests/behavior/` with its exact name and steps, and remove any second copy of it"
+  },
+  {
+    "id": "journeys-placed",
+    "rule": "Each journey of the task is in `tests/e2e/` and each chaos test in `tests/chaos/`, in a file that has its exact name in quotes",
+    "fix": "Write the journey in `tests/e2e/` and the chaos test in `tests/chaos/`, each titled with its exact name"
+  },
+  {
+    "id": "tests-pass",
+    "rule": "Each scenario, journey and chaos test of the task passes at the last commit",
+    "fix": "Make the code pass the test, never the test pass the code, then commit and run the check again"
+  },
+  {
+    "id": "tests-red",
+    "rule": "Each scenario of the task, and each unit test the task adds or changes, fails on the milestone's branch with only the tests added, unless the report's `not_new` lists it. A site test file the task changes keeps its old tests, so at least one of its tests fails there. The foundation's tests run on the starter instead, and the starter's own tests that it copies aren't the task's",
+    "fix": "Make the test check something the old code doesn't do, or list it in `not_new` with why it already passes"
+  },
+  {
+    "id": "units-own",
+    "rule": "Each file of code the task adds or changes has unit tests of its own. A Go file's are the `_test.go` files in its folder without a build tag, a script's are its `<name>.test.ts` beside it or under `tests/` where it sits under `src/`, and a component's is its test beside it. Test files, settings files known by their name (`*.config.*`, `.*rc*`, `tsconfig*`), the files the foundation copies from the starter, moved or not, and `.gitignore` need none",
+    "fix": "Write the unit tests of that file, seen failing before its code, in its own package or test file, and never rename a file to leave it out"
+  },
+  {
+    "id": "validate-passes",
+    "rule": "A clean copy of the last commit passes `task setup` and `task validate`: lint, build, the unit, integration, behavior, e2e and chaos tests, and 80% coverage",
+    "fix": "Run `task validate` in the worktree and fix what it prints, without lowering a threshold, skipping a check or turning off a lint rule"
+  },
+  {
+    "id": "size-limit",
+    "rule": "The first commit changes 400 source lines or fewer, or no more than the `lines` of the task's `limit` in tasks.json. A limit counts only when the owner's words file was given and the entry it points to contains its quote exactly, with its number in it. Source lines are the lines added and removed in every file except tests, test data and mocks, lock files and sums, and `README.md`. In the foundation, a file copied from the starter counts only the lines that differ from the starter's file, even when the copy moved or renamed it",
+    "fix": "Reply `Missing: tasks: <the task> in smaller tasks; <what came to how many lines>`, without cutting a test to fit. Only plan-tasks gives a task a higher limit, quoting the owner's words"
+  },
+  {
+    "id": "license-there",
+    "rule": "After the foundation, the repo has a license file. When the repo had none before, it's the MIT license held by Bold Minds, dated the year of the foundation's first commit",
+    "fix": "Keep the starter's LICENSE with its year changed to the year it's added, or keep the license the repo already had"
+  },
+  {
+    "id": "issues-closed",
+    "rule": "After the foundation, the repo has the workflow `.github/workflows/close-issues.yml`, which closes the issues a task's pull request names when it merges into its milestone's branch",
+    "fix": "Add `.github/workflows/close-issues.yml` exactly as `references/foundation.md` gives it"
+  },
+  {
+    "id": "libraries-listed",
+    "rule": "Every library the task adds is in `built_with` in system.json, comes with the starter, or is in the report's `libraries` with its name, what it's for and why it was chosen",
+    "fix": "Take the library out for what the framework already has, or add it to `libraries` in report.json"
+  },
+  {
+    "id": "go-test-shape",
+    "rule": "A Go unit test the task adds or changes is named `Test_[<Type>_]<Function>_[With<Arrangement>_]<Succeeds|Fails>`, such as `Test_Add_Succeeds` or `Test_Store_Load_WithNoFile_Fails`, marks `// Arrange`, `// Act` and `// Assert` on lines of their own in that order, has no `if` that does anything but fail or skip the test, and has a name no other test in its folder has. The starter's own tests that the foundation copies aren't the task's",
+    "fix": "Rename the test by its parts, mark its three parts, move a case that needs an `if` into a `With<Arrangement>` test of its own, and fold a second test of one name into the first one's table"
+  },
+  {
+    "id": "no-id-names",
+    "rule": "No file the task adds is named after an id, such as `t3`, `m1` or `01-3`",
+    "fix": "Rename the file for what it contains, such as `marking-done.feature`, and name its step definitions after it"
+  },
+  {
+    "id": "no-makefile",
+    "rule": "The repo has no Makefile at the last commit, under any of the names Makefile, makefile or GNUmakefile, because its tasks are in its Taskfile",
+    "fix": "Delete the Makefile, and put what it did in the starter's `Taskfile.yml`"
+  },
+  {
+    "id": "fixes-made",
+    "rule": "Every `fix` item in review.json is in the report's `fixes`, each with one plain line in `did`, and the branch has a commit newer than the one the red checks were about",
+    "fix": "Fix each item and add it to `fixes`, making a new commit, never changing an old one"
+  },
+  {
+    "id": "check-ran",
+    "rule": "This check has run on the last commit and on the report as it is now, it passed, and it kept its results in `<out>/.runs/<commit>.json`",
+    "fix": "Run `${CLAUDE_SKILL_DIR}/scripts/check_report.py` with every input on the last commit, and fix what it prints"
+  }
+]
