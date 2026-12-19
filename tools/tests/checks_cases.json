@@ -26,7 +26,7 @@
       {"name": "the services an HTTP arrow points to", "args": [{"boxes": [{"name": "Chores program", "kind": "service"}, {"name": "Chores site", "kind": "service"}, {"name": "Text service", "kind": "outside"}, "not a box"], "arrows": [{"to": "Chores program", "how": "HTTP"}, {"to": "Chores site", "how": "Web pages"}, {"to": "Text service", "how": "HTTPS"}, "not an arrow"]}], "gives": ["chores-program"]}
     ],
     "called_by_calls": [
-      {"name": "the services an arrow calls by command or by function", "args": [{"boxes": [{"name": "Chores program", "kind": "service"}, {"name": "Chore rules", "kind": "service"}, {"name": "Chores tool", "kind": "service"}, {"name": "Text service", "kind": "outside"}, "not a box"], "arrows": [{"to": "Chores program", "how": "HTTP"}, {"to": "Chore rules", "how": "Go function calls", "calls": "functions"}, {"to": "Chores tool", "how": "Typed in a terminal", "calls": "commands"}, {"to": "Text service", "how": "A library", "calls": "functions"}, "not an arrow"]}], "gives": ["chore-rules", "chores-tool"]}
+      {"name": "the services an arrow with calls reaches, whatever way it says","args": [{"boxes": [{"name": "Chores program", "kind": "service"}, {"name": "Chore rules", "kind": "service"}, {"name": "Chores tool", "kind": "service"}, {"name": "Text service", "kind": "outside"}, "not a box"], "arrows": [{"to": "Chores program", "how": "HTTP"}, {"to": "Chore rules", "how": "Go function calls", "calls": "functions"}, {"to": "Chores tool", "how": "Messages on a queue", "calls": "events"}, {"to": "Text service", "how": "A library", "calls": "functions"}, "not an arrow"]}], "gives": ["chore-rules", "chores-tool"]}
     ],
     "holds": [
       {"name": "a word", "args": ["Open the calendar", "calendar"], "gives": true},

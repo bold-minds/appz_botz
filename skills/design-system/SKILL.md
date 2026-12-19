@@ -49,7 +49,7 @@ The same questions also go in `<out>/open-system.json`, each with the reason for
 - Boxes and parts share one set of names, so no name is used twice.
 - `arrows`: the arrows between boxes. Each one has a number as its id, the box it starts from and the box it goes to, how the two connect, what passes between them, and the failures it can have.
 - `from_parts` and `to_parts` list the parts where a numbered arrow starts and ends. When that end of the arrow isn't a service, its list is empty.
-- A numbered arrow that ends at a service we build, and reaches it by commands or by functions instead of over HTTP, says which in `calls`: `commands` or `functions`. Every other arrow leaves `calls` out.
+- A numbered arrow that ends at a service we build, and reaches it some other way than over HTTP, says how in `calls`, in a word or two such as `commands`, `functions`, `events` or `files`. Every other arrow leaves `calls` out.
 - An arrow inside a service has a letter as its id, and its `how` is either `call` or `event`.
 - No two arrows share an id.
 - `failures`: each failure has an id (`X1`, `X2` and so on), when it happens, and what the other side sees when it does. Every arrow lists at least one failure.
@@ -108,7 +108,7 @@ The drawings are SVG, drawn by hand:
 9. Each failure says what the other side sees.
 10. In Level 2, give each service one part per job. Each part lists the rules it decides, each with the requirements it serves. A screen belongs to the part that shows it. Each rule is decided in one part only.
 11. Say what each part offers to others: functions, commands or screens.
-12. Every way in that a numbered arrow ends at gets an interface: HTTP routes, commands, or functions. A service has an API when a numbered arrow ends at it whose `how` mentions HTTP or HTTPS. When a numbered arrow instead calls a service by commands that someone or something types, or by functions another program calls, as with a command-line tool or a library, set the arrow's `calls` to `commands` or `functions`. The part the arrow arrives at handles those calls, and its `offers` says in plain words what it offers. Designing the routes, commands and functions themselves is design-api's job. A site that people open has no API.
+12. Every way in that a numbered arrow ends at gets an interface, whatever it is: HTTP routes, commands, functions, events, files or something else. A service has an API when a numbered arrow ends at it whose `how` mentions HTTP or HTTPS. When a numbered arrow reaches a service some other way, such as by commands someone types, functions another program calls, events it listens for or files it reads, set the arrow's `calls` to say how, such as `commands`, `functions`, `events` or `files`. The part the arrow arrives at handles what comes in, and its `offers` says in plain words what it offers. Designing the routes, commands, functions and the rest is design-api's job. A site that people open has no API.
 13. Give each pair of parts that talk to each other one lettered arrow, with the calls or events that pass between them and what happens when it fails. In `from_parts` and `to_parts`, list the part where each numbered arrow starts or ends.
 14. For each kind of data the app keeps, give its fields, the one part that keeps it, and the requirements that need it.
 15. Don't add anything out of habit. There is no checklist of concerns to fill in: something is in the design only because a requirement or the design needs it.

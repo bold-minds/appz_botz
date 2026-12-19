@@ -47,6 +47,14 @@
       "reply": "Wrote: <root>/system/interface-chore-rules.json\nPage: <root>/system/system.html",
       "files": {"system/interface-chore-rules.json": {"title": "Chore rules", "choices": [], "calls": [{"kind": "command", "name": "chores add", "summary": "Adds a chore to a day", "part": "Turns", "requirements": ["A1"], "inputs": [{"name": "--day", "kind": "day of the week", "what": "The day the chore is on", "required": false}], "returns": "The chore's line in the list", "failures": [], "example": {"call": "chores add Dishes --day Saturday", "result": "Dishes, Saturday, Sam"}}]}}
     },
+    "an event that only says its name, what it does, its inputs and what it returns, on an arrow marked events": {
+      "reply": "Wrote: <root>/system/interface-chore-rules.json\nPage: <root>/system/system.html",
+      "inputs": {"requirements": "<root>/requirements/requirements.json", "system": "<root>/system/system.json", "service": "chore-rules"},
+      "files": {
+        "system/system.json": {"app": "Chores", "boxes": [{"name": "Chores program", "kind": "service", "what": "The program the family uses", "parts": [{"name": "Chore list"}, {"name": "Reminders"}]}, {"name": "Chore rules", "kind": "service", "what": "The worker that decides whose turn it is", "parts": [{"name": "Turns"}]}, {"name": "Phone", "kind": "outside", "what": "A family member's phone"}], "arrows": [{"id": "1", "from": "Phone", "from_parts": [], "to": "Chores program", "to_parts": ["Chore list"], "how": "HTTP", "what": "The day's list and a tick for each chore", "failures": ["X1"]}, {"id": "2", "from": "Chores program", "from_parts": ["Chore list"], "to": "Chore rules", "to_parts": ["Turns"], "how": "A message on the family's queue", "calls": "events", "what": "Each chore someone ticks off", "failures": ["X2"]}], "failures": [{"id": "X1", "when": "The other side doesn't answer", "then": "The person sees the last list"}, {"id": "X2", "when": "The list can't be read", "then": "The page says so"}]},
+        "system/interface-chore-rules.json": {"title": "Chore rules", "choices": [], "calls": [{"kind": "event", "name": "chore_done", "summary": "Moves a chore on to whoever's turn is next", "inputs": [{"name": "chore", "what": "The chore someone ticked off"}], "returns": "Nothing"}]}
+      }
+    },
     "nothing to change": {
       "reply": "Nothing to change: <root>/system/api-chores-program.json\nPage: <root>/system/system.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "requirements": "<root>/requirements/requirements.json", "system": "<root>/system/system.json", "service": "chores-program", "out": "<root>/system"}
@@ -295,16 +303,16 @@
       "inputs": {"service": "Chores_Program"},
       "breaks": [["inputs-ready", "service"]]
     },
-    "an interface with a call that has no example": {
+    "an interface entry that doesn't say what it returns": {
       "reply": "Wrote: <root>/system/interface-chore-rules.json\nPage: <root>/system/system.html",
-      "files": {"system/interface-chore-rules.json": {"title": "Chore rules", "choices": [], "calls": [{"kind": "function", "name": "NextTurn", "summary": "Says whose turn a chore is", "part": "Turns", "requirements": ["A1"], "inputs": [], "returns": "A name", "failures": []}]}},
+      "files": {"system/interface-chore-rules.json": {"title": "Chore rules", "choices": [], "calls": [{"kind": "function", "name": "NextTurn", "summary": "Says whose turn a chore is", "inputs": []}]}},
       "breaks": [["api-form", "interface-chore-rules.json: does not fit interface.schema.json"]]
     },
-    "an interface call handled by a part no calling arrow reaches, and a reached part with no call": {
+    "an interface entry handled by a part that no arrow with calls reaches": {
       "reply": "Wrote: <root>/system/interface-chore-rules.json\nPage: <root>/system/system.html",
       "inputs": {"system": "<root>/system/system.json", "service": "chore-rules"},
-      "files": {"system/interface-chore-rules.json": {"title": "Chore rules", "choices": [], "calls": [{"kind": "function", "name": "NextTurn", "summary": "Says whose turn a chore is", "part": "Reminders", "requirements": ["A1"], "inputs": [], "returns": "A name", "failures": [], "example": {"call": "NextTurn()", "result": "\"Sam\""}}]}},
-      "breaks": [["service-parts", "x-part: Reminders"], ["service-parts", "no operation: Turns"]]
+      "files": {"system/interface-chore-rules.json": {"title": "Chore rules", "choices": [], "calls": [{"kind": "function", "name": "NextTurn", "summary": "Says whose turn a chore is", "part": "Reminders", "inputs": [], "returns": "A name"}]}},
+      "breaks": [["service-parts", "part: Reminders"]]
     },
     "an interface for a requirement and a failure that don't exist": {
       "reply": "Wrote: <root>/system/interface-chore-rules.json\nPage: <root>/system/system.html",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "interface-<service>.json: the commands or functions of a service that isn't called over HTTP",
+  "title": "interface-<service>.json: how others use a service that isn't called over HTTP, such as by commands, functions, events or files",
   "type": "object",
   "required": ["title", "choices", "calls"],
   "additionalProperties": false,
@@ -23,23 +23,17 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["kind", "name", "summary", "part", "requirements", "inputs", "returns", "failures", "example"],
+        "required": ["name", "summary", "inputs", "returns"],
         "additionalProperties": false,
         "properties": {
-          "kind": {"enum": ["command", "function"]},
+          "kind": {"$ref": "#/$defs/text"},
           "name": {"$ref": "#/$defs/text"},
           "summary": {"$ref": "#/$defs/text"},
-          "part": {"$ref": "#/$defs/text"},
-          "requirements": {
-            "type": "array",
-            "minItems": 1,
-            "items": {"type": "string", "pattern": "^A[0-9]+$"}
-          },
           "inputs": {
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["name", "kind", "what", "required"],
+              "required": ["name", "what"],
               "additionalProperties": false,
               "properties": {
                 "name": {"$ref": "#/$defs/text"},
@@ -50,11 +44,17 @@
             }
           },
           "returns": {"$ref": "#/$defs/text"},
+          "part": {"$ref": "#/$defs/text"},
+          "requirements": {
+            "type": "array",
+            "minItems": 1,
+            "items": {"type": "string", "pattern": "^A[0-9]+$"}
+          },
           "failures": {
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["code", "sees"],
+              "required": ["code"],
               "additionalProperties": false,
               "properties": {
                 "code": {"$ref": "#/$defs/text"},

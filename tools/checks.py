@@ -108,9 +108,10 @@ def called_over_http(system: dict[str, Any]) -> set[str]:
 
 
 def called_by_calls(system: dict[str, Any]) -> set[str]:
-    """Return the folder names of the services that a numbered arrow calls by command or by function.
+    """Return the folder names of the services that a numbered arrow reaches some other way than over HTTP.
 
-    Those arrows have a `calls` field, and each of those services has an interface that design-api designs.
+    Those arrows have a `calls` field that says how, and each of those services has an interface that design-api
+    designs.
     """
     boxes = [box for box in system.get("boxes", []) if isinstance(box, dict) and box.get("kind") == "service"]
     names = {box.get("name") for box in boxes}
@@ -407,7 +408,7 @@ def system_folder(path: Path, *, drawings: bool) -> dict[str, Any] | None:
     """Read the system.json in a technical design's folder, or return None if the folder isn't complete.
 
     The folder is complete when its system.json is, when there's no `open-*.json` file in it, and when it has an API
-    file for each service called over HTTP and an interface file for each service called by command or by function.
+    file for each service called over HTTP and an interface file for each service a numbered arrow with `calls` reaches.
     With `drawings`, it also needs the Level 1 drawing and each service's Level 2 drawing.
     """
     held = system_of(path / "system.json")

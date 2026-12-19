@@ -6,13 +6,13 @@
   },
   {
     "id": "inputs-ready",
-    "rule": "Every input is ready, or the reply says what is missing from it. To be ready, the owner's words file has to be a list of entries, and their wants have to be sorted with nothing waiting on an answer. The screens have to exist with no open question, and the requirements and the technical design can't have open questions either. The service has to be given by its folder name, and a numbered arrow has to point to it, either over HTTP or calling it by commands or functions",
+    "rule": "Every input is ready, or the reply says what is missing from it. To be ready, the owner's words file has to be a list of entries, and their wants have to be sorted with nothing waiting on an answer. The screens have to exist with no open question, and the requirements and the technical design can't have open questions either. The service has to be given by its folder name, and a numbered arrow has to point to it, either over HTTP or some other way, which the arrow's `calls` says",
     "fix": "Reply `Missing: <input>: <what it must hold>` for that input, and don't write anything"
   },
   {
     "id": "wrote-lines",
     "rule": "The first line gives the path of api-<service>.json or interface-<service>.json in the technical design's folder, and the `Page:` line gives the path of system.html in the same folder",
-    "fix": "Put `<out>/api-<service>.json`, or `<out>/interface-<service>.json` for a service called by commands or functions, on the first line and `<out>/system.html` on the `Page:` line"
+    "fix": "Put `<out>/api-<service>.json`, or `<out>/interface-<service>.json` for a service reached some other way, on the first line and `<out>/system.html` on the `Page:` line"
   },
   {
     "id": "files-there",
@@ -21,13 +21,13 @@
   },
   {
     "id": "api-form",
-    "rule": "The API is valid OpenAPI 3.1, as `openapi-spec-validator` judges it, and our own fields, the ones that start with `x-`, match their schema. Every endpoint has an id, a summary, the part that handles it, and at least one requirement. Every choice says what it is based on. An interface matches `interface.schema.json`, so every command or function has a name, a summary, the part that handles it, at least one requirement, its inputs, what it returns, its failures and an example. No object has the same key twice, because only one of the values would be kept",
+    "rule": "The API is valid OpenAPI 3.1, as `openapi-spec-validator` judges it, and our own fields, the ones that start with `x-`, match their schema. Every endpoint has an id, a summary, the part that handles it, and at least one requirement. Every choice says what it is based on. An interface matches `interface.schema.json`, so everything in it has a name and says what it does, what it takes and what it returns. No object has the same key twice, because only one of the values would be kept",
     "fix": "Write the API or interface the way `## Out` describes it, and fix whatever the validator reports"
   },
   {
     "id": "service-parts",
-    "rule": "The API's or interface's title is the service's name, exactly as it is on the service's box in the technical design. Every endpoint is handled by a part that a numbered arrow over HTTP points to, and every part like that handles at least one endpoint. In the same way, every command or function is handled by a part that a numbered arrow with `calls` points to, and every part like that handles at least one of them",
-    "fix": "Use the service's name as the title. Give each endpoint, command or function a part that a numbered arrow of its kind points to, and give each of those parts at least one"
+    "rule": "The API's or interface's title is the service's name, exactly as it is on the service's box in the technical design. Every endpoint is handled by a part that a numbered arrow over HTTP points to, and every part like that handles at least one endpoint. When an interface says which part handles one of its entries, a numbered arrow with `calls` points to that part",
+    "fix": "Use the service's name as the title. Give each endpoint a part that a numbered arrow over HTTP points to, and give each of those parts at least one endpoint. Give an interface's entry a part only when a numbered arrow with `calls` points to it, or leave the part out"
   },
   {
     "id": "names-there",
