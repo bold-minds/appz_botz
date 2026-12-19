@@ -101,4 +101,17 @@ h4 { margin: 18px 0 6px; font-size: 16px }
 {% endif %}
 {% endcall %}
 {% endfor %}
+
+{% if stories is defined %}
+<h2>The stories</h2>
+{% for story in stories.stories %}
+{% call card(story.action, "story-" ~ loop.index) %}
+{{ facts([["Shows", story.shows], ["Scenarios", story.scenarios | map(attribute="name") | join(", ")]]) }}
+{% if story.changelog %}
+<h4>What changed</h4>
+<ul>{% for change in story.changelog %}<li>{{ chips(change) }}</li>{% endfor %}</ul>
+{% endif %}
+{% endcall %}
+{% endfor %}
+{% endif %}
 {% endblock %}

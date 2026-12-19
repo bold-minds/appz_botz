@@ -26,7 +26,7 @@
   },
   {
     "id": "stories-form",
-    "rule": "stories.json follows its schema and names the app and this milestone. Each story is an action with at least one scenario. Each scenario has a name, a screen, at least one requirement, the failures it covers, what its steps are based on, and at least one Given, When and Then step",
+    "rule": "stories.json follows its schema and names the app and this milestone. Each story is an action with a one-line `shows` of its normal path, a changelog, and at least one scenario. Each scenario has a name, a screen, at least one requirement, the failures it covers, what its steps are based on, and at least one Given, When and Then step",
     "fix": "Write stories.json to match `${CLAUDE_SKILL_DIR}/stories.schema.json`, using the app's name from requirements.json and the milestone you were given"
   },
   {
@@ -73,5 +73,10 @@
     "id": "no-ruled-out",
     "rule": "No story uses a word the owner ruled out, not even to say the thing is left out",
     "fix": "Say it without that word"
+  },
+  {
+    "id": "numbers-given",
+    "rule": "Every number in a story's `shows` or in a scenario comes from a requirement, a screen, or the owner's words that the scenario quotes. A default never gives a number, because numbers and limits nobody gave stay out of the stories",
+    "fix": "Use the number a requirement or a screen shows, or leave the number out. If the scenario needs a number or a limit that nobody gave, ask the owner"
   }
 ]

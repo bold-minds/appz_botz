@@ -24,6 +24,9 @@ STORIES, OPEN = HERE / "stories.schema.json", HERE / "open-stories.schema.json"
 LINE = checks.LINE
 listed = checks.listed
 KEYWORD = re.compile(r"(given|when|then|and|but)\b", re.IGNORECASE)
+NUMBER = re.compile(r"(?<![\w.,:])\d+(?:[.,:]\d+)*")  # a number on its own, such as 7, 2,000, 7:30 or 1.5
+HIDDEN = re.compile(r"<(style|script)\b.*?</\1\s*>", re.IGNORECASE | re.DOTALL)  # what a screen doesn't show
+TAG = re.compile(r"<[^>]*>")
 
 
 def reply_form(output: list[str], asks: list[str]) -> Broken:
@@ -276,6 +279,38 @@ def rests_good(doc: dict[str, Any], given: Given) -> Broken:
     return found
 
 
+def screen_text(design: Path) -> str:
+    """Return the text of every screen in the design, without its styles, scripts and tags."""
+    pages = [checks.text_of(path) or "" for path in sorted((design / "screens").glob("*.html"))]
+    return " ".join(TAG.sub(" ", HIDDEN.sub(" ", page)) for page in pages)
+
+
+def numbers_given(doc: dict[str, Any], given: Given) -> Broken:
+    """Report a number in a story's `shows` or a scenario that no requirement, screen or quote of the owner gives.
+
+    `2,000` and `2000` are the same number. A default can't give a number, because numbers and limits nobody gave
+    stay out of the stories.
+    """
+    if given.requirements is None:
+        return []
+    sources = [each["text"] for each in given.requirements["requirements"]]
+    if "design" in given.inputs and checks.design_ready(Path(given.inputs["design"])):
+        sources.append(screen_text(Path(given.inputs["design"])))
+    found: Broken = []
+    for story in doc["stories"]:
+        allowed = {each.replace(",", "") for each in NUMBER.findall(" ".join(sources))}
+        texts = [story["shows"]]
+        for scenario in story["scenarios"]:
+            quotes = [rest["quote"] for rest in scenario["rests"] if "word" in rest]
+            scenario_allowed = allowed | {each.replace(",", "") for each in NUMBER.findall(" ".join(quotes))}
+            said = " ".join([scenario["name"], *scenario["given"], *scenario["when"], *scenario["then"]])
+            loose = sorted({each for each in NUMBER.findall(said) if each.replace(",", "") not in scenario_allowed})
+            found += [("numbers-given", f"{scenario['name']}: {each}") for each in loose]
+        loose = sorted({each for each in NUMBER.findall(" ".join(texts)) if each.replace(",", "") not in allowed})
+        found += [("numbers-given", f"{story['action']}: {each}") for each in loose]
+    return found
+
+
 def no_ruled_out(doc: dict[str, Any], wants: dict[str, Any]) -> Broken:
     """Report each term ruled out in `wants` that appears in the stories."""
     terms = [term for each in wants["ruled_out"] for term in each["terms"]]
@@ -291,7 +326,7 @@ def against_files(doc: dict[str, Any], given: Given) -> Broken:
         found.append(("stories-form", f"app: {doc['app']}"))
     if "milestone" in given.inputs and doc["milestone"] != given.inputs["milestone"]:
         found.append(("stories-form", f"milestone: {doc['milestone']}"))
-    found += screens_good(doc, given) + rests_good(doc, given)
+    found += screens_good(doc, given) + rests_good(doc, given) + numbers_given(doc, given)
     found += failures_shown(doc, given) if given.plan is not None else []
     found += requirements_shown(doc, given) if given.plan is not None else []
     return found + (no_ruled_out(doc, given.wants) if given.wants is not None else [])
