@@ -6,10 +6,12 @@
 # ///
 """Check write-code's reply, its report and the task's branch against the skill's `## Out` section."""
 
+import atexit
 import hashlib
 import importlib.util
 import json
 import re
+import shutil
 import subprocess  # ruff: ignore[suspicious-subprocess-import]: the check runs git and task, with fixed commands
 import sys
 import tempfile
@@ -286,8 +288,9 @@ class Starter:
 
 @cache
 def starter_at(tag: str) -> Starter | None:
-    """Fetch the starter at a tag into a folder of its own."""
+    """Clone the starter at a tag into a temporary folder, which is removed when the check ends."""
     folder = Path(tempfile.mkdtemp(prefix="starter-"))
+    atexit.register(shutil.rmtree, folder, ignore_errors=True)
     done = run(["git", "clone", "--quiet", "--depth", "1", "--branch", tag, STARTER_URL, str(folder)])
     return Starter(folder, tree_at(folder, "HEAD")) if done.returncode == 0 else None
 
@@ -438,7 +441,7 @@ def reply_form(output: list[str], asks: list[str]) -> Broken:
 
 
 def files_there(path: Path, inputs: dict[str, str]) -> Broken:
-    """Report a report that can't be read, or isn't `report.json` in the folder `out` names."""
+    """Report a report that can't be read, or isn't `report.json` in the folder given as `out`."""
     right = checks.read(path) is not None and path.name == "report.json"
     right = right and ("out" not in inputs or Path(inputs["out"]).resolve() == path.parent.resolve())
     return [] if right else [("files-there", path)]
@@ -765,9 +768,9 @@ def copy_of(source: Path, commit: str, folder: Path) -> bool:
     return cloned.returncode == 0 and git(folder, "checkout", "--quiet", "--detach", commit) is not None
 
 
-def run_task(folder: Path, *names: str) -> bool:
-    """Run `task` with the given arguments in a folder, and return whether it exited with 0."""
-    return run(["task", *names], folder).returncode == 0
+def run_task(folder: Path, *steps: str) -> bool:
+    """Run `task` with the given steps in a folder, and return whether it exited with 0."""
+    return run(["task", *steps], folder).returncode == 0
 
 
 def after_run(work: Work, last: Path) -> Broken:
@@ -831,7 +834,7 @@ def before_run(work: Work, last: Path, base: Path) -> Broken:
 def slow(work: Work) -> Broken:
     """Run the starter's checks, which take long, on the last commit and on the copy without the new code.
 
-    Each copy's folder has a name no other run has, because the starter names the copy's Compose project after it.
+    Each copy's folder has a name no other run has, because the starter takes its Compose project's name from it.
     """
     with tempfile.TemporaryDirectory(prefix="write-code-") as folder:
         last = Path(tempfile.mkdtemp(prefix="last-", dir=folder))

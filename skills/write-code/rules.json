@@ -11,18 +11,18 @@
   },
   {
     "id": "files-there",
-    "rule": "Every file the reply names exists and can be read, and report.json is valid JSON in the folder `out` names",
-    "fix": "Write the file, or remove the line that names it"
+    "rule": "Every file the reply mentions exists and can be read, and report.json is valid JSON in the folder given as `out`",
+    "fix": "Write the file, or remove the line that mentions it"
   },
   {
     "id": "open-form",
-    "rule": "open-report.json contains exactly the reply's questions, each with its id, question, pick and the reason for the pick, in the form open-report.schema.json gives. When the reply asks nothing, the file isn't there",
+    "rule": "open-report.json contains exactly the reply's questions, each with its id, question, pick and the reason for the pick, in the form open-report.schema.json sets out. When the reply asks nothing, the file isn't there",
     "fix": "Write each question from the reply into open-report.json with its pick and why, or delete the file when nothing is asked"
   },
   {
     "id": "report-form",
-    "rule": "report.json matches report.schema.json, its `task` is the task that was given, and each `not_new` entry names a test and says why",
-    "fix": "Write report.json in the form `${CLAUDE_SKILL_DIR}/report.schema.json` gives, with the task's id"
+    "rule": "report.json matches report.schema.json, its `task` is the task that was given, and each `not_new` entry says which test and why",
+    "fix": "Write report.json in the form `${CLAUDE_SKILL_DIR}/report.schema.json` sets out, with the task's id"
   },
   {
     "id": "branch-named",
@@ -52,7 +52,7 @@
   {
     "id": "identity-kept",
     "rule": "Every commit's author and committer, name and email, are the repo's own git identity. A merge commit made on GitHub doesn't count",
-    "fix": "Commit with the identity `git config user.name` and `user.email` give, and never set or override the author or committer"
+    "fix": "Commit as the identity that `git config user.name` and `user.email` show, and leave the author and committer as git sets them"
   },
   {
     "id": "tests-placed",
