@@ -19,7 +19,7 @@ hooks:
 | Input | What it must hold |
 | --- | --- |
 | `words` | `words.json`, the file of everything the owner has said |
-| `wants` | `wants.json`. The `sorted.json` next to it must show that everything the owner said has been sorted, apart from comments and answers on these stories, and that nothing is waiting on an answer |
+| `wants` | `wants.json`. The `sorted.json` next to it must show that everything the owner said has been sorted, apart from comments and answers on these stories, and that nothing is waiting on an answer. Approvals are never sorted, so a `through` before the last approvals is up to date |
 | `design` | The design folder, with `board.json` and `screens/` and no `open-board.json`. The owner must have approved it in its current state |
 | `requirements` | `requirements.json`, with no `open-requirements.json` next to it |
 | `system` | The technical design folder, with `system.json`, each `api-<service>.json` and each `interface-<service>.json`, and no `open-*.json` file. The owner must have approved it in its current state |
