@@ -34,6 +34,7 @@
     "only a question": {"reply": "Q1: Which name should the title use? Pick: the task's", "breaks": [["reply-form", "reply"]]},
     "a question under the file": {"reply": "Wrote: <root>/out/pr.json\nQ1: Which name should the title use? Pick: the task's", "breaks": [["reply-form", "reply"]]},
     "a missing input under the file": {"reply": "Wrote: <root>/out/pr.json\nMissing: repo: the app's clone", "breaks": [["reply-form", "reply"]]},
+    "nothing to change, with no line saying what was taken": {"reply": "Nothing to change: <root>/out/pr.json", "breaks": [["reply-form", "reply"]]},
     "a page in place of the file": {"reply": "Page: <root>/out/pr.json", "breaks": [["reply-form", "reply"]]},
     "an empty reply": {"reply": "", "breaks": [["reply-form", "reply"]]},
 

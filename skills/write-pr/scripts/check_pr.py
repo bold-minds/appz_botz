@@ -7,14 +7,17 @@
 """Check write-pr's reply and its pr.json against the skill's `## Out` section."""
 
 import importlib.util
+import io
+import json
 import re
 import subprocess  # ruff: ignore[suspicious-subprocess-import]: the check runs git, with fixed commands
 import sys
-from functools import cached_property
+from functools import cached_property, partial
 from pathlib import Path
 from typing import Any
 
 import skill_check
+from skill_check.check import TOOK
 
 HERE = Path(__file__).resolve().parents[1]
 SHARED = importlib.util.spec_from_file_location("checks", HERE.parents[1] / "tools" / "checks.py")
@@ -166,13 +169,29 @@ class Given:
         return f"{Path(self.repo).resolve()}-m{number[1]}-t{number[2]}" if number and self.repo else None
 
 
-def reply_form(output: list[str], asks: list[str]) -> Broken:
-    """Report a reply that isn't one of the forms in `## Out`."""
+def reply_given(argv: list[str]) -> str:
+    """Read the reply the check was given: the file named first on the command line, or the hook's reply on stdin.
+
+    skill_check takes the `Took:` lines out before `broken` sees the reply, so the check reads the reply itself to see
+    them. A hook's JSON is put back on stdin for skill_check to read.
+    """
+    if argv == ["--hook"]:
+        held = sys.stdin.read()
+        sys.stdin = io.StringIO(held)
+        return json.loads(held).get("last_assistant_message") or ""
+    path = Path(argv[0]) if argv else None
+    return path.read_text(encoding="utf-8") if path and path.is_file() else ""
+
+
+def reply_form(output: list[str], asks: list[str], *, took: bool) -> Broken:
+    """Report a reply that isn't one of the forms in `## Out`. `took` says whether it has a `Took:` line."""
     if not output:
         right = bool(asks) and all(line.startswith("Missing:") for line in asks)
     else:
         line = checks.LINE.fullmatch(output[0])
         right = len(output) == 1 and not asks and bool(line) and line[1] != "Page"
+        # `Nothing to change:` is followed by a `Took:` line that says what already meets it
+        right = right and (line[1] != "Nothing to change" or took)
     return [] if right else [("reply-form", "reply")]
 
 
@@ -232,9 +251,9 @@ def matches_inputs(doc: dict[str, Any], given: Given) -> Broken:
     return found
 
 
-def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken:
+def broken(output: list[str], asks: list[str], inputs: dict[str, str], *, took: bool) -> Broken:
     """Find each rule the reply breaks, with the rule's id and where it breaks."""
-    found = reply_form(output, asks)
+    found = reply_form(output, asks, took=took)
     if found:
         return found
     given = Given(inputs)
@@ -256,4 +275,5 @@ def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken
 
 
 if __name__ == "__main__":
-    sys.exit(skill_check.main(__file__, broken))
+    TOOK_LINE = any(TOOK.fullmatch(line.rstrip()) for line in reply_given(sys.argv[1:]).splitlines())
+    sys.exit(skill_check.main(__file__, partial(broken, took=TOOK_LINE)))

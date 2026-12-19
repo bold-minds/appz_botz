@@ -1,8 +1,8 @@
 [
   {
     "id": "reply-form",
-    "rule": "The reply is either only `Missing:` lines, or one `Wrote:` or `Nothing to change:` line, and it never asks a question",
-    "fix": "Use one of the forms in `## Out`, and remove every other line"
+    "rule": "The reply is either only `Missing:` lines, one `Wrote:` line, or one `Nothing to change:` line followed by a `Took: <what already meets it>. Why: <how it meets it>` line, and it never asks a question",
+    "fix": "Use one of the forms in `## Out`, and remove every other line. After `Nothing to change:`, add the `Took:` line"
   },
   {
     "id": "inputs-ready",
