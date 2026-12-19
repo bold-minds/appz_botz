@@ -66,7 +66,7 @@ The work itself comes out like this:
 - A clean copy of the last commit passes `task setup` and `task validate`: lint, build, the unit, integration, behavior, e2e and chaos tests, and 80% coverage.
 - The first commit changes 400 source lines or fewer, whether it has a note or not. Source lines are the lines added and removed in every file except these: tests (everything under `tests/`, and every `_test.go` and `*.test.ts` file) and what only tests use, test data and mocks (everything under a `testdata/` folder), lock files and sums, and `README.md`. In the foundation, a file copied from the starter counts only the lines that differ from the starter's file at its tag, even when the copy moved or renamed it.
 - Every library it adds is in `built_with`, comes with the starter, or is in `libraries`.
-- The repo has a Taskfile and never a Makefile. It has a README that says what the app is, what people can do with it at this commit, what to install first, and how to start it and check it. Every task keeps it true, and it never mentions a milestone or a plan.
+- The repo has a Taskfile and never a Makefile. It has a README that says what the app is, what people can do with it at this commit, what to install first, and how to start it and check it. Every task keeps it true, and it never mentions a milestone or a plan. The README and the changelog say what the app does at this commit, and never what it will do: "People add a chore and see it on today's list", not "People will be able to mark a chore done" or "Reminders aren't there yet".
 - Each Go test file, each part of the site and each fix follows the rules in the reference for its area.
 
 ## Think
