@@ -139,6 +139,16 @@
         "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst \"Add a skill to a profile\"\nsecond \"Show each skill and its milestone\"\n",
         "m1/.runs/2c9c324f214e7421f1a9f5cb905a994a4dd9e55e.json": {"commit": "2c9c324f214e7421f1a9f5cb905a994a4dd9e55e", "slow": [], "broken": []}
       }
+    },
+    "kept results whose long run isn't a list": {
+      "reply": "Wrote: <root>/m1/report.json",
+      "inputs": {"tasks": "<root>/m1/tasks.json", "task": "T1", "repo": "<root>/repo", "out": "<root>/m1", "stories": "<root>/m1/stories.json"},
+      "env": {"PATH": "<root>/bin:/usr/bin:/bin"},
+      "files": {
+        "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240"], "libraries": [], "not_new": [], "fixes": []},
+        "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst\n",
+        "m1/.runs/5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240.json": {"commit": "5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240", "slow": 5, "broken": []}
+      }
     }
   },
   "fails": {
@@ -776,6 +786,39 @@
         "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst\n"
       },
       "breaks": [["fixes-made", "5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240"]]
+    },
+    "red checks whose commit is a number": {
+      "reply": "Wrote: <root>/m1/report.json",
+      "inputs": {"tasks": "<root>/m1/tasks.json", "task": "T1", "repo": "<root>/repo", "out": "<root>/m1", "stories": "<root>/m1/stories.json", "fix": "<root>/checks.json"},
+      "env": {"PATH": "<root>/bin:/usr/bin:/bin"},
+      "files": {
+        "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240"], "libraries": [], "not_new": [], "fixes": []},
+        "checks.json": {"commit": 5},
+        "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst\n"
+      },
+      "breaks": [["fixes-made", "5"]]
+    },
+    "a review item whose id is a list": {
+      "reply": "Wrote: <root>/m1/report.json",
+      "inputs": {"tasks": "<root>/m1/tasks.json", "task": "T1", "repo": "<root>/repo", "out": "<root>/m1", "stories": "<root>/m1/stories.json", "fix": "<root>/review.json"},
+      "env": {"PATH": "<root>/bin:/usr/bin:/bin"},
+      "files": {
+        "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240", "3da226132708f09e758d465ebd1dae115c9624ce"], "libraries": [], "not_new": [], "fixes": [{"for": "R1", "did": "Showed the hint on an empty list"}]},
+        "review.json": {"items": [{"id": ["R1"], "kind": "fix"}]},
+        "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst\nsecond \"Show the hint when the list is empty\"\n"
+      },
+      "breaks": [["fixes-made", "['R1']"]]
+    },
+    "a fix file that isn't JSON": {
+      "reply": "Wrote: <root>/m1/report.json",
+      "inputs": {"tasks": "<root>/m1/tasks.json", "task": "T1", "repo": "<root>/repo", "out": "<root>/m1", "stories": "<root>/m1/stories.json", "fix": "<root>/review.json"},
+      "env": {"PATH": "<root>/bin:/usr/bin:/bin"},
+      "files": {
+        "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240"], "libraries": [], "not_new": [], "fixes": []},
+        "review.json": "R1: no hint",
+        "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst\n"
+      },
+      "breaks": [["inputs-ready", "fix"]]
     },
     "a last commit this check hasn't run on": {
       "reply": "Wrote: <root>/m1/report.json",

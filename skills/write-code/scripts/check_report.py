@@ -50,6 +50,7 @@ GO_REQUIRE = re.compile(r"^(?:require\s+)?(\S+)\s+v\S+(\s*//\s*indirect)?")
 FAIL_CALL = re.compile(rf"\w+\.(?:{'|'.join(FAILING)})\(")
 HUNK = re.compile(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", re.MULTILINE)
 ID_NAME = re.compile(r"(?<![A-Za-z0-9])(?:[tm][0-9]+|[0-9]{1,2}-[0-9]+)(?![A-Za-z0-9])", re.IGNORECASE)
+COMMIT = re.compile(r"[0-9a-f]{4,40}")
 SKILLS = sorted(path.name for path in HERE.parent.iterdir() if (path / "SKILL.md").is_file())
 # What made the work: the plugins, Claude and the plugin's skills by name. A task may still be about a "skill".
 MAKERS = rf"\b(?:appz|skillz|claude|{'|'.join(re.escape(name) for name in SKILLS)})\b"
@@ -208,10 +209,11 @@ def go_libraries(text: str) -> set[str]:
 def site_libraries(text: str) -> set[str]:
     """Return the packages a package.json lists in its dependencies and devDependencies."""
     try:
-        held = json.loads(text)
+        listing = json.loads(text)
     except ValueError:
         return set()
-    return {name for key in ("dependencies", "devDependencies") for name in (held.get(key) or {})}
+    groups = [listing.get(key) for key in ("dependencies", "devDependencies")] if isinstance(listing, dict) else []
+    return {name for group in groups if isinstance(group, dict) for name in group}
 
 
 def libraries_of(where: Path, commit: str, tree: dict[str, str]) -> set[str]:
@@ -265,7 +267,8 @@ class Given(checks.Given):
         found = super().unready()
         found += ["tasks"] if "tasks" in self.inputs and self.tasks is None else []
         found += ["stories"] if "stories" in self.inputs and self.stories is None else []
-        return found + (["repo"] if "repo" in self.inputs and not Path(self.inputs["repo"]).is_dir() else [])
+        found += ["repo"] if "repo" in self.inputs and not Path(self.inputs["repo"]).is_dir() else []
+        return found + (["fix"] if self.inputs.get("fix") and checks.read(Path(self.inputs["fix"])) is None else [])
 
 
 @dataclass
@@ -313,8 +316,10 @@ class Work:
 
     @property
     def tag(self) -> str | None:
-        """The tag of the starter, from the technical design."""
-        return ((self.system or {}).get("start") or {}).get("starter")
+        """The tag of the starter, from the technical design, or None if it doesn't say one."""
+        start = (self.system or {}).get("start")
+        tag = start.get("starter") if isinstance(start, dict) else None
+        return tag if isinstance(tag, str) and tag else None
 
     def scenarios(self) -> dict[str, list[str] | None]:
         """Return each scenario of the task by its name, with its steps, or None when the stories weren't given."""
@@ -501,8 +506,9 @@ def size_limit(work: Work) -> Broken:
 
 def named_in_design(work: Work, name: str) -> bool:
     """Return whether a library is one `built_with` lists, or one the report lists."""
-    built = [each["library"] for each in checks.listed(work.system, "built_with") if each["library"]]
-    return any(same_library(name, each) for each in [*built, *(each["name"] for each in work.report["libraries"])])
+    built = [each.get("library") for each in checks.listed(work.system, "built_with")]
+    listed = [*(each for each in built if isinstance(each, str) and each), *(e["name"] for e in work.report["libraries"])]
+    return any(same_library(name, each) for each in listed)
 
 
 def libraries_listed(work: Work) -> Broken:
@@ -570,14 +576,18 @@ def fixes_made(work: Work) -> Broken:
     if work.fix is None:
         return []
     done = {each["for"] for each in work.report["fixes"]}
-    found: Broken = [("fixes-made", each.get("id")) for each in fix_items(work.fix) if each.get("id") not in done]
+    ids = [each.get("id") for each in fix_items(work.fix)]
+    found: Broken = [("fixes-made", each) for each in ids if not isinstance(each, str) or each not in done]
     about = work.fix.get("commit") if isinstance(work.fix, dict) else None
+    if about is None:
+        return found
     newer = (
-        about
-        and about != work.head
+        isinstance(about, str)
+        and COMMIT.fullmatch(about) is not None
+        and not work.head.startswith(about)
         and git(work.tree_path, "merge-base", "--is-ancestor", about, work.head) is not None
     )
-    return found + ([("fixes-made", about)] if about and not newer else [])
+    return found + ([] if newer else [("fixes-made", about)])
 
 
 def fast(work: Work) -> Broken:
@@ -750,9 +760,16 @@ def kept(work: Work) -> Path:
 def slow_kept(work: Work) -> Broken:
     """Return the long run's results for the last commit, running it first if its file isn't there yet."""
     held = checks.read(kept(work))
-    if isinstance(held, dict) and held.get("commit") == work.head:
-        return [tuple(each) for each in held["slow"]]
+    if isinstance(held, dict) and held.get("commit") == work.head and pairs(held.get("slow")):
+        return [(rule, where) for rule, where in held["slow"]]
     return slow(work)
+
+
+def pairs(value: object) -> bool:
+    """Return whether a JSON value is a list of pairs of texts, the way the kept results list what they found."""
+    return isinstance(value, list) and all(
+        isinstance(each, list) and len(each) == 2 and all(isinstance(one, str) for one in each) for each in value
+    )
 
 
 def keep(work: Work, slow_found: Broken, found: Broken) -> Broken:
