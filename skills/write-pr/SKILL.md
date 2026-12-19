@@ -43,7 +43,7 @@ The reply takes one of these forms and contains nothing else:
 - `Nothing to change: <out>/pr.json`, when nothing has to change, followed by `Took: <what already meets it>. Why: <how it meets it>`. The file is still checked as always.
 - `Missing: <input>: <what it must hold>`, one line for each problem. Nothing is written.
 
-It never asks, so there is never an `open-pr.json`. Everything it writes comes from its inputs.
+It never asks, and everything it writes comes from its inputs.
 
 It writes one file, `<out>/pr.json`, such as `m1/t3/pr.json` for a task or `m1/pr.json` for a milestone. Its form is in `${CLAUDE_SKILL_DIR}/pr.schema.json`, and it contains:
 
@@ -53,11 +53,9 @@ It writes one file, `<out>/pr.json`, such as `m1/t3/pr.json` for a task or `m1/p
 - `check`: one or two sentences saying what a person runs or does, and what they should see. This is the only place a command may appear. For example, "Run `task run`, open the page, add a chore for Sam, and see it under Sam's name."
 - `closes`: the number of this task's issue only, such as 12, or `null` when there's no issue.
 
-Write it for someone who isn't an engineer, to be read once. The title, the why and the what have no backticks, path, file name or name from code (`a()`, `a_b`, `aB`, `a.B`), though a product's name, such as GitHub or Node.js, is fine, and so is a word with a slash that isn't a path, such as CI/CD or 24/7. Give no line counts, and name a library only when the library is the point.
+Write it for someone who isn't an engineer, to be read once. The title, the why and the what have no backticks, path, file name or name from code (`a()`, `a_b`, `aB`, `a.B`), though a product's name, such as GitHub or Node.js, is fine, and so is a word with a slash that isn't a path, such as CI/CD or 24/7. Give no counts, such as of lines, commits or fixes, and name a library only when the library is the point.
 
-A reviewer acts on every fact in the file, so each one has to be true. A file named in `check` is one the branch changes, given by its path in the repo or by its name. When you name a scenario, a test or a journey, put its exact name in double quotes, as the stories, the tasks or the report write it. A number of commits, fixes or libraries is the number the report lists.
-
-Call nothing a change that the change leaves alone. When a reader is likely to assume it does something it doesn't, a line of `what` says so, and the last line may say what didn't change when that's the point.
+A reviewer acts on every fact in the file, so each one has to be true. Call nothing a change that the change leaves alone. When a reader is likely to assume it does something it doesn't, a line of `what` says so, and the last line may say what didn't change when that's the point.
 
 Nothing in the file is a link, except that `check` may give an address on the reader's own machine. It also has no attribution or session link, home-folder or worktree path, email, or id such as `T3`, `A4` or `W12`. It has no name or email of anyone who made a commit on the task's branch since its base, or on the milestone's branch, except in the title, which is the name exactly even when a committer's name is part of it. It doesn't mention Claude or a skill by name, and it has no dated ruling or quote of the owner.
 
@@ -92,7 +90,6 @@ It doesn't revise its wording from comments. A comment on the description is a c
    | What happens | What the skill replies |
    | --- | --- |
    | A question about the code is still open | `Missing: report: an answer to <the question's id>, in open-report.json` |
-   | The branch has commits the report doesn't list | `Missing: report: the branch's last commit, <its short hash>` |
    | A milestone has a task that isn't merged, meaning no commit on the milestone's branch on GitHub has the task's `name` as its title | `Missing: tasks: <the task's id>, <its name>, merged` |
    | The fixes changed nothing people see | `Nothing to change: <out>/pr.json` and `Took: the description as it is. Why: the fixes change how the list is read, not what people see`, with the reason that fits these fixes |
    | The run was cut off partway | When typed again, it writes the file again |

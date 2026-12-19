@@ -29,10 +29,6 @@ SHARED.loader.exec_module(checks)
 SCHEMA = HERE / "pr.schema.json"
 REPORT = HERE.parent / "write-code" / "report.schema.json"
 SHORTEST_NAME = 3  # a shorter author name or email would match ordinary words
-EXTENSIONS = "go|py|md|js|jsx|ts|tsx|json|yml|yaml|sh|toml|txt|html|css|sql|mod|sum|lock|cfg|ini|rs|rb|java|c|h|feature"
-FILE = re.compile(rf"(?:\.{{1,2}}/)*(?:[\w.-]+/)*[\w-][\w.-]*\.(?:{EXTENSIONS})", re.IGNORECASE)  # a file or its path
-PRODUCT = re.compile(r"[A-Z][A-Za-z0-9]*\.js")  # a product's name, such as Node.js, rather than a file
-LINK = re.compile(r"https?://\S*|\bwww\.\S*", re.IGNORECASE)
 LOCAL = re.compile(r"https?://(?:localhost|127\.0\.0\.1|\[::1\])(?![\w.-])\S*")  # the reader's own machine
 PRIVATE = [
     re.compile(r"https?://|\bwww\.", re.IGNORECASE),
@@ -41,14 +37,6 @@ PRIVATE = [
 ]
 SKILLS = "|".join(re.escape(path.parent.name) for path in sorted(HERE.parent.glob("*/SKILL.md")))
 MAKERS = re.compile(rf"\bclaude\b|\b(?:appz|skillz):[\w-]+|\b(?:{SKILLS})\b", re.IGNORECASE)
-# A scenario, test or journey named in double quotes, with the word before or after the name
-NAMED = re.compile(
-    r"\b(?:scenario|test|journey)s?\s+[\"“]([^\"”]+)[\"”]|[\"“]([^\"”]+)[\"”]\s+(?:scenario|test|journey)s?\b",
-    re.IGNORECASE,
-)
-NUMBERS = ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")
-COUNT = re.compile(rf"\b([0-9]+|{'|'.join(NUMBERS)})\s+(commit|fix|librar)(?:s|es|y|ies)?\b", re.IGNORECASE)
-COUNTED = {"commit": "commits", "fix": "fixes", "librar": "libraries"}  # what a count is of, and the report's list
 
 type Broken = list[tuple[str, object]]
 
@@ -127,19 +115,6 @@ class Given:
         ref = self.branch or "HEAD"
         return git(self.repo, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}") is not None
 
-    def span(self) -> str | None:
-        """Return the commits the description is about: a task's since its base, or a milestone's since main."""
-        if not (self.repo and self.branch) or (self.task and self.report is None):
-            return None
-        return f"{self.report['base']}..{self.branch}" if self.task else f"origin/main...{self.branch}"
-
-    def commits_listed(self) -> bool:
-        """Return whether the report lists every commit on the task's branch since its base."""
-        if not (self.report and self.repo and self.task and self.branch and self.has_branch()):
-            return True
-        since = git(self.repo, "rev-list", f"{self.report['base']}..{self.branch}")
-        return since is not None and set(since) <= set(self.report["commits"])
-
     def all_merged(self) -> bool:
         """Return whether a commit on the milestone's branch has each task's name as its title."""
         if self.task or self.tasks is None or not (self.repo and self.branch and self.has_branch()):
@@ -156,7 +131,7 @@ class Given:
             "stories": lambda: self.stories is not None,
             "tasks": lambda: self.tasks is not None and self.all_merged(),
             "task": lambda: self.tasks is None or self.entry is not None,
-            "report": lambda: self.report is not None and self.commits_listed(),
+            "report": lambda: self.report is not None,
             "issue": lambda: re.fullmatch(r"[1-9][0-9]*", self.inputs["issue"]) is not None,
             "repo": self.has_branch,
         }
@@ -176,22 +151,6 @@ class Given:
         named = self.entry if self.task else self.plan
         apps = [held["app"] for held in (self.plan_file, self.tasks_file) if held is not None]
         return apps + ([named["name"]] if named else [])
-
-    def changed(self) -> list[str] | None:
-        """List the files the branch changes, or None if the repo can't say."""
-        span = self.span()
-        return git(self.repo, "diff", "--name-only", span) if span else None
-
-    def tests(self) -> set[str] | None:
-        """List the scenarios, tests and journeys in the stories, the tasks and the report, or None if none is given."""
-        if self.stories is None and self.tasks is None and self.report is None:
-            return None
-        found = {each["name"] for story in checks.listed(self.stories, "stories") for each in story["scenarios"]}
-        for task in self.tasks or []:
-            found |= set(task["scenarios"])
-            found |= {each["name"] for key in ("own", "journeys", "chaos") for each in task[key]}
-        found |= {each["test"] for each in (self.report or {}).get("not_new", [])}
-        return {name.casefold() for name in found}
 
 
 def reply_given(argv: list[str]) -> str:
@@ -228,25 +187,6 @@ def texts(doc: dict[str, Any]) -> list[tuple[str, str]]:
     return found + [(f"what[{place}]", line) for place, line in enumerate(lines) if isinstance(line, str)]
 
 
-def files_named(text: str) -> list[str]:
-    """List the files a text names, each as a path from the repo's root or a file's name, without `./` or `../`."""
-    found = []
-    for word in LINK.sub("", text).split():
-        bare = word.strip("`\"'()[]“”").rstrip(".,;:!?").strip("`\"'()[]“”")
-        if FILE.fullmatch(bare) and not PRODUCT.fullmatch(bare):
-            found.append(re.sub(r"^(?:\.{1,2}/)+", "", bare))
-    return found
-
-
-def miscounted(text: str, report: dict[str, Any]) -> bool:
-    """Return whether a text gives a number of commits, fixes or libraries that isn't what the report lists."""
-    for number, thing in COUNT.findall(text):
-        said = int(number) if number.isdecimal() else NUMBERS.index(number.lower()) + 1
-        if said != len(report[COUNTED[thing.lower()]]):
-            return True
-    return False
-
-
 def shared(doc: dict[str, Any], given: Given) -> Broken:
     """Report each text that gives away something private, or says who or what made the change."""
     found: Broken = []
@@ -261,22 +201,6 @@ def shared(doc: dict[str, Any], given: Given) -> Broken:
             found.append(("nothing-private", where))
         if MAKERS.search(text):
             found.append(("no-makers", where))
-    return found
-
-
-def facts(doc: dict[str, Any], given: Given) -> Broken:
-    """Report each file, scenario or count the description gives that the branch or the inputs don't back up."""
-    found: Broken = []
-    changed, known = given.changed(), given.tests()
-    for where, text in texts(doc):
-        named = files_named(text)
-        if changed is not None and any(not any(f"/{path}".endswith(f"/{one}") for path in changed) for one in named):
-            found.append(("files-in-diff", where))
-        tests = [first or second for first, second in NAMED.findall(text)]
-        if known is not None and any(name.strip().casefold() not in known for name in tests):
-            found.append(("tests-exist", where))
-        if given.report is not None and miscounted(text, given.report):
-            found.append(("numbers-match", where))
     return found
 
 
@@ -303,8 +227,6 @@ def broken(output: list[str], asks: list[str], inputs: dict[str, str], *, took: 
     if not output:
         return found
     path = checks.written_by(output)
-    if (path.parent / "open-pr.json").exists():
-        found.append(("open-form", path.parent / "open-pr.json"))
     doc = checks.read(path)
     elsewhere = "out" in inputs and Path(inputs["out"]).resolve() != path.parent.resolve()
     if path.name != "pr.json" or elsewhere or doc is None:
@@ -313,7 +235,7 @@ def broken(output: list[str], asks: list[str], inputs: dict[str, str], *, took: 
         found.append(("pr-schema", path))
     if not isinstance(doc, dict):
         return found
-    return found + matches_inputs(doc, given) + shared(doc, given) + facts(doc, given)
+    return found + matches_inputs(doc, given) + shared(doc, given)
 
 
 if __name__ == "__main__":

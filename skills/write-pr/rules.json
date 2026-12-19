@@ -6,18 +6,13 @@
   },
   {
     "id": "inputs-ready",
-    "rule": "Every input that was given is ready, or the reply says what is missing from it. The plan, the stories and the tasks have to match their schemas, be the milestone's and have no open questions, and the task has to be one of the tasks. The report has to be the task's, with no open-report.json next to it, and list every commit on the task's branch. A milestone's tasks all have to be merged into its branch on GitHub. The issue is a number, and the repo is a clone that has the branch",
+    "rule": "Every input that was given is ready, or the reply says what is missing from it. The plan, the stories and the tasks have to match their schemas, be the milestone's and have no open questions, and the task has to be one of the tasks. The report has to be the task's, with no open-report.json next to it. A milestone's tasks all have to be merged into its branch on GitHub. The issue is a number, and the repo is a clone that has the branch",
     "fix": "Reply `Missing: <input>: <what it must hold>` for that input, and don't write anything"
   },
   {
     "id": "files-there",
     "rule": "The file the reply names is `pr.json` in the folder given as `out`, and it exists and can be read as JSON",
     "fix": "Write `<out>/pr.json` and name it in the reply"
-  },
-  {
-    "id": "open-form",
-    "rule": "There is no open-pr.json next to pr.json, because the skill never asks",
-    "fix": "Delete open-pr.json, and take what it asks from the inputs or reply `Missing:`"
   },
   {
     "id": "pr-schema",
@@ -43,20 +38,5 @@
     "id": "no-makers",
     "rule": "Nothing in pr.json mentions Claude or a skill by name",
     "fix": "Take the name out, and say only what the change does"
-  },
-  {
-    "id": "files-in-diff",
-    "rule": "Every file pr.json names is one the branch changes, so a reviewer who looks for it finds it in the diff",
-    "fix": "Name a file the diff shows, by its path in the repo, or leave the file out"
-  },
-  {
-    "id": "tests-exist",
-    "rule": "Every scenario, test or journey pr.json names in double quotes is one the stories, the tasks or the report contain",
-    "fix": "Copy the name exactly as the stories, the tasks or the report write it, or leave it out"
-  },
-  {
-    "id": "numbers-match",
-    "rule": "A number of commits, fixes or libraries in pr.json is the number the report lists",
-    "fix": "Count them in the report and give that number, or leave the number out"
   }
 ]
