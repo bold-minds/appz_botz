@@ -185,6 +185,17 @@
         "m1/.runs/a15e6a3907fd62d9877b0562caf1d8015115bbb3.json": {"commit": "a15e6a3907fd62d9877b0562caf1d8015115bbb3", "report": "cb25c0f764d2de4fec478ad7fcb30581944faa63c97056d9eab579a7bc5cde78", "inputs": "c9d2f526fed73a839e1a0256943135188367f5936de8fe69f4499033645b24f3", "slow": 5, "broken": []}
       }
     },
+    "a kept passing run, read instead of run again": {
+      "reply": "Wrote: <root>/m1/report.json",
+      "inputs": {"tasks": "<root>/m1/tasks.json", "task": "T1", "repo": "<root>/repo", "out": "<root>/m1", "stories": "<root>/m1/stories.json"},
+      "env": {"PATH": "<root>/bin:/usr/bin:/bin"},
+      "files": {
+        "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["a15e6a3907fd62d9877b0562caf1d8015115bbb3"], "libraries": [], "not_new": [], "fixes": []},
+        "results/before/behavior.json": [{"elements": [{"name": "A new chore shows on its day", "steps": [{"result": {"status": "passed"}}]}]}],
+        "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst\n",
+        "m1/.runs/a15e6a3907fd62d9877b0562caf1d8015115bbb3.json": {"commit": "a15e6a3907fd62d9877b0562caf1d8015115bbb3", "report": "cb25c0f764d2de4fec478ad7fcb30581944faa63c97056d9eab579a7bc5cde78", "inputs": "c9d2f526fed73a839e1a0256943135188367f5936de8fe69f4499033645b24f3", "slow": [], "broken": []}
+      }
+    },
     "kept results from before the inputs changed": {
       "reply": "Wrote: <root>/m1/report.json",
       "inputs": {"tasks": "<root>/m1/tasks.json", "task": "T1", "repo": "<root>/repo", "out": "<root>/m1", "stories": "<root>/m1/stories.json"},
@@ -935,14 +946,15 @@
       },
       "breaks": [["check-ran", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]]
     },
-    "kept results that match, read instead of run again": {
+    "a long run that failed, run again": {
       "reply": "Wrote: <root>/m1/report.json",
       "inputs": {"tasks": "<root>/m1/tasks.json", "task": "T1", "repo": "<root>/repo", "out": "<root>/m1", "stories": "<root>/m1/stories.json"},
       "env": {"PATH": "<root>/bin:/usr/bin:/bin"},
       "files": {
         "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["a15e6a3907fd62d9877b0562caf1d8015115bbb3"], "libraries": [], "not_new": [], "fixes": []},
+        "results/before/behavior.json": [{"elements": [{"name": "A new chore shows on its day", "steps": [{"result": {"status": "passed"}}]}]}],
         "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst\n",
-        "m1/.runs/a15e6a3907fd62d9877b0562caf1d8015115bbb3.json": {"commit": "a15e6a3907fd62d9877b0562caf1d8015115bbb3", "report": "cb25c0f764d2de4fec478ad7fcb30581944faa63c97056d9eab579a7bc5cde78", "inputs": "c9d2f526fed73a839e1a0256943135188367f5936de8fe69f4499033645b24f3", "slow": [["tests-red", "A new chore shows on its day"]], "broken": [["tests-red", "A new chore shows on its day"]]}
+        "m1/.runs/a15e6a3907fd62d9877b0562caf1d8015115bbb3.json": {"commit": "a15e6a3907fd62d9877b0562caf1d8015115bbb3", "report": "cb25c0f764d2de4fec478ad7fcb30581944faa63c97056d9eab579a7bc5cde78", "inputs": "c9d2f526fed73a839e1a0256943135188367f5936de8fe69f4499033645b24f3", "slow": [["tests-red", "An empty list shows a hint"]], "broken": [["tests-red", "An empty list shows a hint"]]}
       },
       "breaks": [["tests-red", "A new chore shows on its day"]]
     },

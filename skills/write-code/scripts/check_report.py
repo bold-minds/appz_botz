@@ -887,38 +887,30 @@ def kept(out: Path, commit: str) -> Path:
 
 
 def slow_kept(work: Work) -> Broken:
-    """Return the long run's kept results, or run it when nothing was kept for this commit, report and inputs."""
+    """Return nothing when a passing long run was kept for this commit, report and inputs, or else run it."""
     results = checks.read(kept(work.out, work.head))
-    same = isinstance(results, dict) and [results.get(key) for key in ("commit", "report", "inputs")] == [
+    passed = isinstance(results, dict) and [results.get(key) for key in ("commit", "report", "inputs", "slow")] == [
         work.head,
         fingerprint(work.report),
         fingerprint(work.inputs()),
+        [],
     ]
-    if same and pairs(results.get("slow")):
-        return [(rule, where) for rule, where in results["slow"]]
-    return slow(work)
-
-
-def pairs(value: object) -> bool:
-    """Return whether a JSON value is a list of pairs of texts, the way the kept results list what they found."""
-    return isinstance(value, list) and all(
-        isinstance(each, list) and len(each) == len(("rule", "where")) and all(isinstance(one, str) for one in each)
-        for each in value
-    )
+    return [] if passed else slow(work)
 
 
 def keep(work: Work, slow_found: Broken | None, found: Broken) -> Broken:
     """Write what the check found for the last commit, and report it if the file can't be written.
 
     The results are kept with a hash of the report and of the inputs, so a change to either runs the long run again.
-    When the long run was skipped, its results are kept as null, so that no later run reads them as a pass.
+    Only a long run that passed is kept as `[]`. One that failed, such as with Docker down or a flaky test, or one
+    that was skipped, is kept as null, so the next check runs it again.
     """
     path = kept(work.out, work.head)
     results = {
         "commit": work.head,
         "report": fingerprint(work.report),
         "inputs": fingerprint(work.inputs()),
-        "slow": None if slow_found is None else [[rule, str(where)] for rule, where in slow_found],
+        "slow": [] if slow_found == [] else None,
         "broken": [[rule, str(where)] for rule, where in found],
     }
     try:
