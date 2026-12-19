@@ -48,7 +48,7 @@ It never asks, so there is never an `open-pr.json`. Everything it writes comes f
 It writes one file, `<out>/pr.json`, such as `m1/t3/pr.json` for a task or `m1/pr.json` for a milestone. Its form is in `${CLAUDE_SKILL_DIR}/pr.schema.json`, and it contains:
 
 - `title`: the task's `name`, or the milestone's, with no id or part in front of it or after it. For example, "Add a chore and see it on its day".
-- `why`: one sentence saying what people or the app would lack without it, which is what the task gives the milestone. For example, "The page shows nothing until someone can add a chore." It has no list of the milestone's tasks, because the milestone's issues hold them, and no line for the milestone, because GitHub shows the milestone next to the description.
+- `why`: one sentence saying what people or the app would lack without it. For example, "The page shows nothing until someone can add a chore." It has no list of the milestone's tasks, because the milestone's issues hold them, and no line for the milestone, because GitHub shows the milestone next to the description.
 - `what`: one to eight lines saying what it does, never how it's built or why, with at most twelve words in a line. For example, "Anyone can add a chore for a person and a day." and "A chore with no words is turned down."
 - `check`: one or two sentences saying what a person runs or does, and what they should see. This is the only place a command may appear. For example, "Run `task run`, open the page, add a chore for Sam, and see it under Sam's name."
 - `closes`: the number of this task's issue only, such as 12, or `null` when there's no issue.
