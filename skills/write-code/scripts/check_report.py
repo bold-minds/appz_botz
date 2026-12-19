@@ -829,9 +829,13 @@ def before_run(work: Work, last: Path, base: Path) -> Broken:
 
 
 def slow(work: Work) -> Broken:
-    """Run the starter's checks, which take long, on the last commit and on the copy without the new code."""
-    with tempfile.TemporaryDirectory() as folder:
-        last, base = Path(folder) / "last", Path(folder) / "base"
+    """Run the starter's checks, which take long, on the last commit and on the copy without the new code.
+
+    Each copy's folder has a name no other run has, because the starter names the copy's Compose project after it.
+    """
+    with tempfile.TemporaryDirectory(prefix="write-code-") as folder:
+        last = Path(tempfile.mkdtemp(prefix="last-", dir=folder))
+        base = Path(tempfile.mkdtemp(prefix="base-", dir=folder))
         if not copy_of(work.tree_path, work.head, last):
             return [("validate-passes", work.head)]
         return after_run(work, last) + before_run(work, last, base)
