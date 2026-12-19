@@ -21,7 +21,7 @@ hooks:
 | `words` | `words.json`, the list of everything the owner has said |
 | `wants` | `wants.json`. The `sorted.json` next to it must show that all of the owner's words have been sorted, apart from comments and answers about the plan itself, and that nothing is still waiting for an answer |
 | `requirements` | `requirements.json`, with no `open-requirements.json` next to it |
-| `system` | The technical design's folder. It contains `system.json`, the drawings, and an `api-<service>.json` for each service that a numbered HTTP arrow points to. It has no `open-*.json` files, and the owner has approved the design as it is now |
+| `system` | The technical design's folder. It contains `system.json`, the drawings, an `api-<service>.json` for each service that a numbered HTTP arrow points to, and an `interface-<service>.json` for each service a numbered arrow calls by commands or functions. It has no `open-*.json` files, and the owner has approved the design as it is now |
 | `notes` | The owner's comments and answers about the plan, from `words notes <words.json> --step plan-milestones`. There are none on the first run |
 | `needs` | A file of `Missing: milestones:` lines that a later step sent back. Usually there are none |
 | `out` | `plan/`. Anything already in it is the previous version |
@@ -57,6 +57,8 @@ The same questions also go in `<out>/open-milestones.json`, each with the reason
 - A milestone counts as merged when `m<N>/pull.json`, next to `<out>`, says `merged`.
 - A merged milestone stays as it is. The checks don't fail on it, even if a requirement or part in it no longer exists.
 - A new requirement goes into a milestone that hasn't been merged, or into a new milestone at the end.
+- `settled` lists the answers the owner gave on the technical design since they last approved the plan, when a revision applies them. Each entry has the answer's `word` id and the ids of the milestones it changes, or `waiting` when it changes what's waiting. Leave it out when there are none.
+- `<out>/approved-milestones.json` is a byte-for-byte copy of `milestones.json` as the owner last approved it. The skill keeps it so the approval can carry over, as step 17 says.
 - `<out>/milestones.html` is built after the last change to any file it shows.
 
 ## Think
@@ -71,13 +73,13 @@ The same questions also go in `<out>/open-milestones.json`, each with the reason
 
    | What happens | What the skill does |
    | --- | --- |
-   | An API hasn't been written yet | `Missing: system: the API of chores-program, from /appz:design-api` |
+   | An API or interface hasn't been written yet | `Missing: system: the API of chores-program, from /appz:design-api` |
    | The owner hasn't approved the technical design as it is now | `Missing: system: the owner's approval of the technical design`. If the design changed after they approved it, add `as it is now; changed since W10: system/system.json` |
    | The design, an API or the requirements still has an open question | `Missing: system: an answer to Q1, in open-system.json` |
    | No part of the design decides a requirement | `Missing: system: a home for A5` |
    | A comment about the order | Change the order as asked, if the parts allow it. If they don't, ask: `Q1: Texts need chores to be late with. Put both in milestone 1? Pick: Yes` |
    | A comment could mean two different things | `Q1: "split this" on M1: by screen, or the adding apart from the list? Pick: The adding apart` |
-   | The design changed after the plan was approved | Update the plan to fit, with a `Took: <what moved, and where to>. Why: <why>` line for each thing that moved. If `milestones.json` changed, the old approval no longer counts, so the owner looks at the page and approves it again. If it didn't change, the approval still stands |
+   | The design changed after the plan was approved | Update the plan to fit, with a `Took: <what moved, and where to>. Why: <why>` line for each thing that moved. When a change only applies an answer the owner gave on the technical design, the why names it: `Why: settled by the technical design's Q2, "Agree"`. If `milestones.json` changed in a way that step 17 doesn't carry the approval over, the old approval no longer counts, so the owner looks at the page and approves it again. If it didn't change, the approval still stands |
    | A comment that changes what the app does | `Missing: requirements: <what they asked for>, W21`. The plan stays as it is |
    | A later step can't build a milestone the way it's split | That step's lines arrive as `needs`. Re-split what they ask for, plus anything that change forces. If `milestones.json` changed, the owner has to approve it again |
    | `needs` says a requirement no longer exists: `Missing: milestones: the plan without A3, which is gone` | Remove it from its milestone, unless that milestone is already merged |
@@ -108,10 +110,11 @@ The same questions also go in `<out>/open-milestones.json`, each with the reason
     - If it can't run, or hands the question back twice, ask the question yourself with your own pick.
 15. When revising, change only what a comment or a design change affects. Every other milestone keeps its number, name, requirements and flows, because later steps refer to them.
 16. Write `<out>/milestones.json`. If there are open questions, write `<out>/open-milestones.json` as well.
-17. Build the page and put its path in the `Page: <out>/milestones.html` line. Pass the drawings with Level 1 first, then one per service in the order `system.json` lists them:
+17. The owner's approval of the plan carries over to a revision that only gives parts and arrows the names the technical design now uses, or only applies answers the owner already gave on the technical design, because what they settled there is never put to them again. Any other change needs their approval again. Before you change a plan, run `words approved <words> --step plan-milestones <out>/milestones.json`. If it prints `Approved:`, copy `<out>/milestones.json` to `<out>/approved-milestones.json` first. List each answer the revision applies in `settled`, with what it changes. Never record an approval yourself. Later steps run `${CLAUDE_SKILL_DIR}/scripts/check_milestones.py --approved <words> <out>/milestones.json <system>`, which accepts the earlier approval when those are the only changes.
+18. Build the page and put its path in the `Page: <out>/milestones.html` line. Pass the drawings with Level 1 first, then one per service in the order `system.json` lists them:
 
     ```
     make-page ${CLAUDE_SKILL_DIR}/page.html <out>/milestones.json <out>/milestones.html requirements=<requirements> system=<system>/system.json drawings[]=<system>/level-1.svg drawings[]=<system>/level-2-<service>.svg
     ```
 
-18. Write the reply to a new file made with `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_milestones.py <the file> <input>=<value> ...` directly, not through `python`, because its first line tells the shell how to run it. Quote each value so the shell passes it through unchanged, including apostrophes, backticks and `$`. Fix whatever it reports until it prints `FAILS: 0`. Then reply with the file's contents, word for word, with no code fence and nothing else.
+19. Write the reply to a new file made with `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_milestones.py <the file> <input>=<value> ...` directly, not through `python`, because its first line tells the shell how to run it. Quote each value so the shell passes it through unchanged, including apostrophes, backticks and `$`. Fix whatever it reports until it prints `FAILS: 0`. Then reply with the file's contents, word for word, with no code fence and nothing else.

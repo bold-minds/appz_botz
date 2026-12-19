@@ -21,7 +21,7 @@ hooks:
 | `words` | `words.json`, the owner's words |
 | `wants` | `wants.json`. The `sorted.json` next to it must show that everything the owner said has been sorted, apart from their comments and answers about the requirements, and that nothing is waiting on an answer |
 | `design` | The design folder, with `board.json` and `screens/` and no `open-board.json`. The owner must have approved the design in its current state |
-| `notes` | The owner's comments and answers about the requirements, as printed by `words notes <words.json> --step write-requirements`. There are none the first time |
+| `notes` | The owner's comments and answers about the requirements that came in since the last version, as the JSON that `words notes <words.json> --step write-requirements --since <id>` prints. `<id>` is the last entry in `words.json` when the last version was written. There are none the first time |
 | `needs` | A file of `Missing: requirements:` lines that a later step replied with. Usually there are none |
 | `out` | `requirements/`. Anything already in it is the previous version |
 
@@ -31,7 +31,7 @@ Typed: `/appz:write-requirements words=words.json wants=wants.json design=design
 
 The skill replies in one of these ways and says nothing else:
 
-- `Wrote: <out>/requirements.json`, followed by a `Took: <what it chose>. Why: <why>` line for each default it took.
+- `Wrote: <out>/requirements.json`, followed by a `Changed: <id> "<quote>": <what changed>` line for each comment and answer in `notes`, because those are the ones this revision worked in. Then comes a `Took: <what it chose>. Why: <why>` line for each default it took. `<id>` is the comment's or answer's id in `words.json`, `<quote>` is the shortest exact words from it that say what it asked for, and `<what changed>` says which requirements it added, rewrote or dropped, or which question it asked back. A first version has no `Changed:` lines.
 - `Nothing to change: <out>/requirements.json`, when the list needs no changes. The list is still checked as usual.
 - `Missing: <input>: <what it must hold>`, one line per problem. No files are written.
 - `Q<n>: <question> Pick: <pick>`, one line per question. Questions can be the whole reply, or come under the `Wrote:` or `Nothing to change:` line.
@@ -51,8 +51,9 @@ The same questions also go in `<out>/open-requirements.json`, each with its pick
 - Every requirement is based on the owner's words, on screens, or on both.
 - Every screen in `board.json` belongs to at least one requirement, and every screen a requirement lists is in `board.json`.
 - `set_aside`: each want that didn't become a requirement, with whether it is for `system` or `later`.
-- `system` is for wants about how the app is built or where it runs. The technical design works from these.
+- `system` is for wants about how the app is built or where it runs. These never become requirements, because the requirements are what the business needs, and the technical design works from these wants instead.
 - `later` is for anything the owner called an idea, a maybe, or something for later. These never become requirements, and the plan's page shows them.
+- A want that's set aside never appears in a requirement's `from` as well.
 - Every want appears either in some requirement's `from` or in `set_aside`.
 - A requirement's sentence and area never use a term that `wants.json` rules out, not even to say the thing is left out.
 
@@ -80,7 +81,7 @@ The same questions also go in `<out>/open-requirements.json`, each with its pick
    | The design changed, and the owner approved it again | Change only what the new words and screens make necessary. Drop a requirement whose only screen is gone and that isn't based on any of the owner's words |
    | The run was cut off partway | When the skill is run again, read the answers to the questions in `open-requirements.json` from `words.json`, and carry on |
 
-3. A requirement is only ever one of three things: something the owner said, something an approved screen needs in order to work, or a proposal the owner accepted.
+3. A requirement is only ever one of three things: something the owner said, something an approved screen needs in order to work, or a proposal the owner accepted. Base it only on what a person said, never on words an AI wrote, such as a summary, a note, or a proposal nobody accepted.
 4. A requirement's sentence says only what its words or its screens say. It says it in people's terms, looks too. It doesn't add any number, limit or default of its own.
 5. Only propose things people would be surprised not to have. If they'd ask "why is this here?", leave it out. Keep proposals few.
 6. Don't propose anything the owner has already turned down, whether here or on the design, or anything `wants.json` rules out.
@@ -103,5 +104,6 @@ The same questions also go in `<out>/open-requirements.json`, each with its pick
     - If a comment drops a requirement, remove it.
     - If a comment asks something, change nothing and answer it with a question.
     - Every other requirement keeps its id and its sentence, because later steps refer to them. New requirements take the next ids.
+    - Reply with a `Changed:` line for each comment and answer in `notes`, so the owner can see what each one changed: `Changed: W14 "guests can't add chores": rewrote A4`. A comment that only asked something gets one too, saying which question you asked back.
 12. Write `<out>/requirements.json`. If any questions are being asked, write `<out>/open-requirements.json` as well.
 13. Write the reply to a new file made with `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_requirements.py <the file> <input>=<value> ...` directly, not through `python`, because its first line tells the system how to run it. Quote each value so the shell passes it through exactly as written, including any apostrophes, backticks and `$`. Fix whatever it reports until it prints `FAILS: 0`. Then reply with exactly what's in the file, word for word, with no code fence and nothing else.

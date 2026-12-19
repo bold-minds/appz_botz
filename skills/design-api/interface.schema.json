@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "interface-<service>.json: the commands or functions of a service that isn't called over HTTP",
+  "type": "object",
+  "required": ["title", "choices", "calls"],
+  "additionalProperties": false,
+  "properties": {
+    "title": {"$ref": "#/$defs/text"},
+    "choices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["choice", "rests"],
+        "additionalProperties": false,
+        "properties": {
+          "choice": {"$ref": "#/$defs/text"},
+          "rests": {"$ref": "#/$defs/rests"}
+        }
+      }
+    },
+    "calls": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["kind", "name", "summary", "part", "requirements", "inputs", "returns", "failures", "example"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {"enum": ["command", "function"]},
+          "name": {"$ref": "#/$defs/text"},
+          "summary": {"$ref": "#/$defs/text"},
+          "part": {"$ref": "#/$defs/text"},
+          "requirements": {
+            "type": "array",
+            "minItems": 1,
+            "items": {"type": "string", "pattern": "^A[0-9]+$"}
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "kind", "what", "required"],
+              "additionalProperties": false,
+              "properties": {
+                "name": {"$ref": "#/$defs/text"},
+                "kind": {"$ref": "#/$defs/text"},
+                "what": {"$ref": "#/$defs/text"},
+                "required": {"type": "boolean"}
+              }
+            }
+          },
+          "returns": {"$ref": "#/$defs/text"},
+          "failures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["code", "sees"],
+              "additionalProperties": false,
+              "properties": {
+                "code": {"$ref": "#/$defs/text"},
+                "sees": {"$ref": "#/$defs/text"},
+                "failure": {"type": "string", "pattern": "^X[0-9]+$"}
+              }
+            }
+          },
+          "example": {
+            "type": "object",
+            "required": ["call", "result"],
+            "additionalProperties": false,
+            "properties": {"call": {"$ref": "#/$defs/text"}, "result": {"$ref": "#/$defs/text"}}
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": {"type": "string", "minLength": 1},
+    "rests": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["word", "quote"],
+            "additionalProperties": false,
+            "properties": {"word": {"type": "string", "pattern": "^W[0-9]+$"}, "quote": {"type": "string", "minLength": 1}}
+          },
+          {
+            "type": "object",
+            "required": ["requirement"],
+            "additionalProperties": false,
+            "properties": {"requirement": {"type": "string", "pattern": "^A[0-9]+$"}}
+          },
+          {
+            "type": "object",
+            "required": ["stack"],
+            "additionalProperties": false,
+            "properties": {"stack": {"const": true}}
+          },
+          {
+            "type": "object",
+            "required": ["default"],
+            "additionalProperties": false,
+            "properties": {"default": {"type": "string", "minLength": 1}}
+          },
+          {
+            "type": "object",
+            "required": ["question"],
+            "additionalProperties": false,
+            "properties": {"question": {"type": "string", "pattern": "^Q[0-9]+$"}}
+          }
+        ]
+      }
+    }
+  }
+}

@@ -51,8 +51,8 @@
   },
   {
     "id": "no-ruled-out",
-    "rule": "No word the owner ruled out appears in a screen's name, its description, or anything on it that people can read. That includes placeholders, values, labels and alt text. A ruled-out word in lower case counts in any case; a name with capitals, like an app's, counts only as it's written",
-    "fix": "Use different words"
+    "rule": "No word the owner ruled out appears in a screen's name, its description, or anything on it that people can read, or in a question, pick or reason in open-board.json. That includes placeholders, values, labels and alt text. A ruled-out word in lower case counts in any case; a name with capitals, like an app's, counts only as it's written",
+    "fix": "Use different words, or drop the idea if it's the thing the owner ruled out"
   },
   {
     "id": "no-phone-gestures",

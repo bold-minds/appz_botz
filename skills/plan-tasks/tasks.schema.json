@@ -50,11 +50,31 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["name", "failure"],
+            "required": ["name", "failure", "named_by"],
             "additionalProperties": false,
             "properties": {
               "name": {"$ref": "#/$defs/text"},
-              "failure": {"type": "string", "pattern": "^X[0-9]+$"}
+              "failure": {"type": "string", "pattern": "^X[0-9]+$"},
+              "named_by": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": ["requirement"],
+                      "additionalProperties": false,
+                      "properties": {"requirement": {"type": "string", "pattern": "^A[0-9]+$"}}
+                    },
+                    {
+                      "type": "object",
+                      "required": ["word", "quote"],
+                      "additionalProperties": false,
+                      "properties": {"word": {"type": "string", "pattern": "^W[0-9]+$"}, "quote": {"$ref": "#/$defs/text"}}
+                    }
+                  ]
+                }
+              }
             }
           }
         },
@@ -69,6 +89,16 @@
           }
         },
         "lines": {"type": "integer", "minimum": 0},
+        "limit": {
+          "type": "object",
+          "required": ["lines", "word", "quote"],
+          "additionalProperties": false,
+          "properties": {
+            "lines": {"type": "integer", "minimum": 401},
+            "word": {"type": "string", "pattern": "^W[0-9]+$"},
+            "quote": {"$ref": "#/$defs/text"}
+          }
+        },
         "waits": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/task_id"}},
         "for": {
           "type": "array",

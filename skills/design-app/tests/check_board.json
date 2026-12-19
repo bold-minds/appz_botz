@@ -74,7 +74,7 @@
       "files": {
         "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}, {"word": "W5", "quote": "grey is too dark"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]},
         "words.json": [{"id": "W1", "kind": "said", "words": "I want a page that shows today's chores for everyone"}, {"id": "W2", "kind": "said", "words": "Please make the done ones grey"}, {"id": "W3", "kind": "said", "words": "Also a list of people with phone numbers"}, {"id": "W4", "kind": "said", "words": "Maybe show a map"}, {"id": "W5", "kind": "comment", "step": "design-app", "words": "The grey is too dark"}],
-        "design/whiteboard.json": {"made-from": "149ad333ef415b279481c252898aa2a596db6efaa22016a14fab294f4c162fb5"}
+        "design/whiteboard.json": {"made-from": "2fd1cd639dd77d67bccdabfb10db2fb7f9ea5648c8fbc6c7275851152a3d74c7"}
       }
     },
     "sorting that goes further than it has to, into a comment on this design": {
@@ -82,7 +82,8 @@
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {
         "words.json": [{"id": "W1", "kind": "said", "words": "I want a page that shows today's chores for everyone"}, {"id": "W2", "kind": "said", "words": "Please make the done ones grey"}, {"id": "W3", "kind": "said", "words": "Also a list of people with phone numbers"}, {"id": "W4", "kind": "said", "words": "Maybe show a map"}, {"id": "W5", "kind": "comment", "step": "design-app", "words": "The grey is too dark"}],
-        "sorted.json": {"through": "W5", "asked": []}
+        "sorted.json": {"through": "W5", "asked": []},
+        "design/whiteboard.json": {"made-from": "19eb5a1499f262c1eee5e5976b223c5c0ac9df98f373fc56598b174ece4b54f9"}
       }
     },
     "a missing line for wants because the sorting is behind, with questions still open from before: the folder isn't checked against the reply": {
@@ -402,6 +403,18 @@
       "inputs": {"wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"design/screens/today-phone.html": "<html><body><input placeholder=\"Pick from calendar\"></body></html>"},
       "breaks": [["no-ruled-out", "today: calendar"]]
+    },
+    "a ruled-out term in an idea put to the owner": {
+      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json\nQ1: Show the chores on a calendar? Pick: No",
+      "inputs": {"wants": "<root>/wants.json", "out": "<root>/design"},
+      "files": {"design/open-board.json": {"title": "Chores: the design", "questions": [{"id": "Q1", "question": "Show the chores on a calendar?", "pick": "No", "why": "Nobody asked for it"}]}},
+      "breaks": [["no-ruled-out", "Q1: calendar"]]
+    },
+    "a ruled-out term in the reason for a pick": {
+      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json\nQ1: Can a chore repeat? Pick: No",
+      "inputs": {"wants": "<root>/wants.json", "out": "<root>/design"},
+      "files": {"design/open-board.json": {"title": "Chores: the design", "questions": [{"id": "Q1", "question": "Can a chore repeat?", "pick": "No", "why": "A repeat needs a calendar"}]}},
+      "breaks": [["no-ruled-out", "Q1: calendar"]]
     },
     "a swipe on a computer screen": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",

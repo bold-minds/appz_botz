@@ -6,7 +6,7 @@
   },
   {
     "id": "inputs-ready",
-    "rule": "Every input is ready, or the reply says what it's missing. The owner's words file has to be a list of entries. The technical design's folder needs a complete system.json, an API for every service called over HTTP, and no open questions. The plan has to match its schema, have no open questions and include the milestone. The stories have to match their schema and be this milestone's, with no open questions. Milestone 0 has no stories, so they aren't given for it",
+    "rule": "Every input is ready, or the reply says what it's missing. The owner's words file has to be a list of entries, and their wants have to be sorted with nothing waiting on an answer. The requirements have to be complete, with no open questions. The technical design's folder needs a complete system.json, an API for every service called over HTTP, an interface for every service called by commands or functions, and no open questions. The plan has to match its schema, have no open questions and include the milestone. The stories have to match their schema and be this milestone's, with no open questions. Milestone 0 has no stories, so they aren't given for it",
     "fix": "Reply `Missing: <input>: <what it must hold>` for that input, and don't write any files"
   },
   {
@@ -51,8 +51,8 @@
   },
   {
     "id": "size-limit",
-    "rule": "No task changes more than 400 source lines",
-    "fix": "Cut the task again, so that each new task changes 400 source lines at most"
+    "rule": "No task changes more than 400 source lines, unless the owner's own words lift the limit for that task. Then the task gives the higher limit with their words quoted exactly, and changes no more than that",
+    "fix": "Cut the task again, so that each new task changes 400 source lines at most. Only give a task a higher limit when the owner said so, quoting their words"
   },
   {
     "id": "waits-before",
@@ -86,8 +86,23 @@
   },
   {
     "id": "chaos-per-failure",
-    "rule": "Every failure whose last arrow is added in this milestone has exactly one chaos test, and no other failure has one",
-    "fix": "Write one chaos test for each of those failures, and remove the others"
+    "rule": "No failure has more than one chaos test, and a chaos test is only in the milestone that adds the last arrow its failure can come from",
+    "fix": "Keep one chaos test for the failure, in the milestone that adds its last arrow, and remove the others"
+  },
+  {
+    "id": "chaos-named",
+    "rule": "A chaos test is only for a failure that a requirement or an accepted proposal mentions, and it says which: a requirement in the plan, or the owner's words from the answer in which they accepted the proposal, quoted exactly. The requirement's text, or the proposal and the answer, mention the failure by its id or by the words that say when it happens",
+    "fix": "Point to the requirement, or quote the owner's answer, that mentions the failure. If nothing mentions it, remove the chaos test"
+  },
+  {
+    "id": "neighbours",
+    "rule": "A task that builds more than one scenario builds neighbours of one story, one after the other in the story's order",
+    "fix": "Give the task only scenarios that come one after another in one story, in that order, and move the others to tasks of their own"
+  },
+  {
+    "id": "no-ruled-out",
+    "rule": "No task uses a word the owner ruled out, not even to say the thing is left out",
+    "fix": "Say it without that word"
   },
   {
     "id": "journeys-last",

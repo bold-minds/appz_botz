@@ -16,10 +16,12 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["action", "scenarios"],
+        "required": ["action", "shows", "changelog", "scenarios"],
         "additionalProperties": false,
         "properties": {
           "action": {"$ref": "#/$defs/text"},
+          "shows": {"type": "string", "minLength": 1, "pattern": "^[^\\n]+$"},
+          "changelog": {"type": "array", "items": {"$ref": "#/$defs/text"}},
           "scenarios": {
             "type": "array",
             "minItems": 1,
