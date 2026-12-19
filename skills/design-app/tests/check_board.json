@@ -18,6 +18,10 @@
       "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/screens/today-phone.html\nWrote: <root>/design/screens/today-computer.html\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"}
     },
+    "a screen redrawn while the map stayed the same": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/screens/today-phone.html\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"}
+    },
     "nothing to change": {
       "reply": "Nothing to change: <root>/design/board.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"}
@@ -489,8 +493,8 @@
       },
       "breaks": [["no-pronouns", "people-phone.html: him"], ["no-pronouns", "people-phone.html: hers"], ["no-pronouns", "people-phone.html: she"], ["no-pronouns", "today-computer.html: he"], ["no-pronouns", "today-computer.html: his"]]
     },
-    "no map line after the screens": {
-      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/screens/today-phone.html\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
+    "the map line before a screen line": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nWrote: <root>/design/screens/today-phone.html\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "breaks": [["wrote-lines", "<root>/design/board.json"]]
     },
     "no page line for the flows": {

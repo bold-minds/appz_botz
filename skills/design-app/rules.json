@@ -1,7 +1,7 @@
 [
   {
     "id": "reply-form",
-    "rule": "The reply takes one of three forms and never mixes them. It's either only `Missing:` lines, or only questions, or the board's `Wrote:` line followed by a `Wrote:` line for each screen file and one for the map (or the `Nothing to change:` line instead), then the three `Page:` lines with any questions under them",
+    "rule": "The reply takes one of three forms and never mixes them. It's either only `Missing:` lines, or only questions, or the board's `Wrote:` line followed by a `Wrote:` line for each screen file and one for the map when it changed (or the `Nothing to change:` line instead), then the three `Page:` lines with any questions under them",
     "fix": "Reply in one of the three forms that `## Out` describes, and remove every other line"
   },
   {
@@ -11,8 +11,8 @@
   },
   {
     "id": "wrote-lines",
-    "rule": "The first line is for board.json in the design's folder, the `Wrote:` lines after it are for the board's screen files and then map.json, and the `Page:` lines are for whiteboard.json, features.html and flows.html, all in the same folder as the board",
-    "fix": "List `<out>/board.json` first, then each screen file you drew, then `<out>/map.json`, and put `<out>/whiteboard.json`, `<out>/features.html` and `<out>/flows.html` on the `Page:` lines, in that order"
+    "rule": "The first line is for board.json in the design's folder, the `Wrote:` lines after it are for the board's screen files and then map.json when it changed, and the `Page:` lines are for whiteboard.json, features.html and flows.html, all in the same folder as the board",
+    "fix": "List `<out>/board.json` first, then each screen file you drew, then `<out>/map.json` if you changed it, and put `<out>/whiteboard.json`, `<out>/features.html` and `<out>/flows.html` on the `Page:` lines, in that order"
   },
   {
     "id": "files-there",

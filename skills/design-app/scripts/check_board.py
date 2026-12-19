@@ -154,8 +154,8 @@ def wrote_lines(lines: list[tuple[str, Path]], board: Any, inputs: dict[str, str
     wrote = [path for _, path in head[1:]]
     right = lines[0][1].name == "board.json" and pages == [("Page", design / name) for name in PAGES]
     right = right and all(kind == "Wrote" for kind, _ in head[1:])
-    right = right and (head[0][0] != "Wrote" or wrote[-1:] == [design / "map.json"])
-    right = right and (allowed is None or set(wrote[:-1]) <= allowed)
+    screens = wrote[:-1] if wrote[-1:] == [design / "map.json"] else wrote  # map.json comes last, when it changed
+    right = right and (allowed is None or set(screens) <= allowed)
     right = right and ("out" not in inputs or Path(inputs["out"]).resolve() == design.resolve())
     return [] if right else [("wrote-lines", lines[0][1])]
 
