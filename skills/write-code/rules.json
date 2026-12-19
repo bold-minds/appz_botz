@@ -46,7 +46,7 @@
   },
   {
     "id": "messages-clean",
-    "rule": "No commit message has a link, a session line, a second author, a mention of Claude, a skill or a milestone, or an id such as `T3` or `m1`",
+    "rule": "No commit message has a link, a session line, a second author, a mention of appz, skillz, Claude or one of appz's skills by its name, such as `write-code`, or an id such as `T3` or `m1`. The words \"skill\" and \"milestone\" on their own are fine, because a task may be about them",
     "fix": "Add a commit that says in plain words what was done, without any of those, and keep the commits made before it as they are"
   },
   {

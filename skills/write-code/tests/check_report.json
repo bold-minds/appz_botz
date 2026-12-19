@@ -128,6 +128,17 @@
         "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nprintf 'module example.test/chores\\n\\ngo 1.24\\n\\nrequire github.com/google/uuid v1.6.0\\n' | w go.mod\nprintf '{\"devDependencies\":{\"vitest\":\"1.0.0\"}}\\n' | w web/package.json\nfirst\n",
         "m1/.runs/4bdf259ceebcdd9193ba9cb6145e736ec0f81ce3.json": {"commit": "4bdf259ceebcdd9193ba9cb6145e736ec0f81ce3", "slow": [], "broken": []}
       }
+    },
+    "a task about a skill, with the word in its messages": {
+      "reply": "Wrote: <root>/m1/report.json",
+      "inputs": {"tasks": "<root>/m1/tasks.json", "task": "T1", "repo": "<root>/repo", "out": "<root>/m1", "stories": "<root>/m1/stories.json"},
+      "env": {"PATH": "<root>/bin:/usr/bin:/bin"},
+      "files": {
+        "m1/tasks.json": {"app": "Chores", "milestone": "M1", "tasks": [{"id": "T1", "kind": "scenarios", "name": "Add a skill to a profile", "builds": "What the name says", "scenarios": ["A new chore shows on its day"], "own": [{"name": "An empty list shows a hint", "given": ["nobody has a chore today", "the page is open"], "when": ["someone opens today"], "then": ["the page says there is nothing to do"]}], "journeys": [{"name": "Someone adds a chore and marks it done", "flow": "add-and-finish", "scenarios": ["A new chore shows on its day"]}], "chaos": [{"name": "The page says so while the program is down", "failure": "X1"}], "parts": ["Chore list"], "fakes": [], "lines": 100, "waits": []}]},
+        "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["a93bac0c2a542f57969b733ae60441461e852366", "2c9c324f214e7421f1a9f5cb905a994a4dd9e55e"], "libraries": [], "not_new": [], "fixes": []},
+        "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst \"Add a skill to a profile\"\nsecond \"Show each skill and its milestone\"\n",
+        "m1/.runs/2c9c324f214e7421f1a9f5cb905a994a4dd9e55e.json": {"commit": "2c9c324f214e7421f1a9f5cb905a994a4dd9e55e", "slow": [], "broken": []}
+      }
     }
   },
   "fails": {
@@ -462,25 +473,25 @@
       },
       "breaks": [["messages-clean", "026d4a69e16944c706c422ae390f286d4561e950"]]
     },
-    "a commit message with a mention of a skill": {
+    "a commit message with a skill's name": {
       "reply": "Wrote: <root>/m1/report.json",
       "inputs": {"tasks": "<root>/m1/tasks.json", "task": "T1", "repo": "<root>/repo", "out": "<root>/m1", "stories": "<root>/m1/stories.json"},
       "env": {"PATH": "<root>/bin:/usr/bin:/bin"},
       "files": {
-        "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240", "9eaa480091e67b87f640ca2d192bf6270262d19e"], "libraries": [], "not_new": [], "fixes": []},
-        "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst\nsecond \"Show the hint the skill asked for\"\n"
+        "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240", "6f54211681cc1ce627e32747625ad6cb3f7875bc"], "libraries": [], "not_new": [], "fixes": []},
+        "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst\nsecond \"Show the hint write-code missed\"\n"
       },
-      "breaks": [["messages-clean", "9eaa480091e67b87f640ca2d192bf6270262d19e"]]
+      "breaks": [["messages-clean", "6f54211681cc1ce627e32747625ad6cb3f7875bc"]]
     },
-    "a commit message with a mention of a milestone": {
+    "a commit message with a mention of appz": {
       "reply": "Wrote: <root>/m1/report.json",
       "inputs": {"tasks": "<root>/m1/tasks.json", "task": "T1", "repo": "<root>/repo", "out": "<root>/m1", "stories": "<root>/m1/stories.json"},
       "env": {"PATH": "<root>/bin:/usr/bin:/bin"},
       "files": {
-        "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240", "961cee2b9d52dc4b2a263116deb27eec30ca38b1"], "libraries": [], "not_new": [], "fixes": []},
-        "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst\nsecond \"Show the hint for the milestone\"\n"
+        "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240", "dbbbcf61c904a8cc863811ea874c8d7ffef15e63"], "libraries": [], "not_new": [], "fixes": []},
+        "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst\nsecond \"Show the hint appz asked for\"\n"
       },
-      "breaks": [["messages-clean", "961cee2b9d52dc4b2a263116deb27eec30ca38b1"]]
+      "breaks": [["messages-clean", "dbbbcf61c904a8cc863811ea874c8d7ffef15e63"]]
     },
     "a commit message with an id": {
       "reply": "Wrote: <root>/m1/report.json",

@@ -50,10 +50,11 @@ GO_REQUIRE = re.compile(r"^(?:require\s+)?(\S+)\s+v\S+(\s*//\s*indirect)?")
 FAIL_CALL = re.compile(rf"\w+\.(?:{'|'.join(FAILING)})\(")
 HUNK = re.compile(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", re.MULTILINE)
 ID_NAME = re.compile(r"(?<![A-Za-z0-9])(?:[tm][0-9]+|[0-9]{1,2}-[0-9]+)(?![A-Za-z0-9])", re.IGNORECASE)
-BAD_MESSAGE = re.compile(
-    r"https?://|claude|co-authored-by|\b(?:skill|milestone)\b|(?<![A-Za-z0-9])[tm][0-9]+(?![A-Za-z0-9])", re.IGNORECASE
-)
-BAD_MERGE_MESSAGE = re.compile(r"https?://|claude|co-authored-by", re.IGNORECASE)  # git words a merge's message itself
+SKILLS = sorted(path.name for path in HERE.parent.iterdir() if (path / "SKILL.md").is_file())
+# What made the work: the plugins, Claude and the plugin's skills by name. A task may still be about a "skill".
+MAKERS = rf"\b(?:appz|skillz|claude|{'|'.join(re.escape(name) for name in SKILLS)})\b"
+BAD_MERGE_MESSAGE = re.compile(rf"https?://|co-authored-by|{MAKERS}", re.IGNORECASE)  # git writes a merge's message
+BAD_MESSAGE = re.compile(rf"{BAD_MERGE_MESSAGE.pattern}|(?<![A-Za-z0-9])[tm][0-9]+(?![A-Za-z0-9])", re.IGNORECASE)
 
 
 def run(command: list[str], where: Path | None = None) -> subprocess.CompletedProcess[str]:
@@ -405,7 +406,7 @@ def commit_records(work: Work) -> list[list[str]]:
 
 
 def messages_clean(work: Work) -> Broken:
-    """Report each commit message with a link, a second author, or a mention of Claude, a skill or an id."""
+    """Report each commit message with a link, a second author, a mention of what made it, or an id."""
     found: Broken = []
     for sha, *_, parents, message in commit_records(work):
         bad = BAD_MERGE_MESSAGE if len(parents.split()) > 1 else BAD_MESSAGE
