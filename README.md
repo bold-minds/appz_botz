@@ -101,11 +101,11 @@ If you change the App's permissions later, GitHub asks you to accept them on the
 
 ## Checks
 
-`task validate` runs the same checks as CI. You need [Task](https://taskfile.dev) and [uv](https://docs.astral.sh/uv/); uv fetches the pinned versions of Python, ruff and coverage. You can also run each step on its own:
+`task validate` runs the same checks as CI: `task lint`, then `task coverage`, which runs the unit tests once and measures them as they run. You need [Task](https://taskfile.dev) and [uv](https://docs.astral.sh/uv/); uv fetches the pinned versions of Python, ruff and coverage. You can also run each step on its own:
 
 - `task lint`: ruff with every rule on, preview rules included (`ruff.toml`). The only rules turned off are ones that clash with another rule or with unittest, or that cost more than they're worth, and each has its reason written beside it.
-- `task unit`: the unit tests for the tools in `tools/tests/test_*.py`, then each skill's tests. The tests of `bot` and `pull-request` run against a stand-in for GitHub and need git and curl; nothing reaches the network. A check that runs on skillz's `skill_check` has its cases in `tests/check_<output>.json`; otherwise it has `tests/test_check_<output>.py`, next to the tests for the skill's other scripts. A check script with neither fails.
-- `task coverage`: line and branch coverage of the tools and the skills' scripts by their unit tests, which has to be at least 80%.
+- `task unit`: the unit tests for the tools in `tools/tests/test_*.py`, then each skill's tests. The tests of `bot` and `pull-request` run against a stand-in for GitHub and need git; nothing reaches the network. A check that runs on skillz's `skill_check` has its cases in `tests/check_<output>.json`; otherwise it has `tests/test_check_<output>.py`, next to the tests for the skill's other scripts. A check script with neither fails.
+- `task coverage`: the same tests as `task unit`, measuring line and branch coverage of the tools and the skills' scripts, which has to be at least 80%.
 
 When a script needs a package, the version is pinned in the script's own header, and again in the Taskfile's single line of test packages.
 
