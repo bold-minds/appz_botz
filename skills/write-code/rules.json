@@ -76,7 +76,7 @@
   },
   {
     "id": "units-own",
-    "rule": "Each file of code the task adds or changes has unit tests of its own. A Go file's are the `_test.go` files in its folder without a build tag, a script's are its `<name>.test.<ext>` or `<name>.spec.<ext>` beside it or under `tests/` where it sits under `src/`, and a component's is its test beside it. Test files, settings files known by their name (`*.config.*`, `.*rc*`, `tsconfig*`), the starter's files and `.gitignore` need none",
+    "rule": "Each file of code the task adds or changes has unit tests of its own. A Go file's are the `_test.go` files in its folder without a build tag, a script's are its `<name>.test.ts` beside it or under `tests/` where it sits under `src/`, and a component's is its test beside it. Test files, settings files known by their name (`*.config.*`, `.*rc*`, `tsconfig*`), the starter's files and `.gitignore` need none",
     "fix": "Write the unit tests of that file, seen failing before its code, in its own package or test file, and never rename a file to leave it out"
   },
   {
@@ -100,24 +100,9 @@
     "fix": "Rename the test by its parts, mark its three parts, move a case that needs an `if` into a `With<Arrangement>` test of its own, and fold a second test of one name into the first one's table"
   },
   {
-    "id": "main-thin",
-    "rule": "A Go `main` package's `func main()` has at most three lines that aren't blank, and its logic is in a tested function",
-    "fix": "Move the logic into a function such as `run(args, ...) error`, test it, and have `main()` only call it"
-  },
-  {
     "id": "no-id-names",
     "rule": "No file the task adds is named after an id, such as `t3`, `m1` or `01-3`",
     "fix": "Rename the file for what it holds, such as `topic-feeds.feature`, and its step definitions after it"
-  },
-  {
-    "id": "no-makefile",
-    "rule": "No file in the last commit's tree is named Makefile, makefile or GNUmakefile",
-    "fix": "Delete it and use the starter's `Taskfile.yml`"
-  },
-  {
-    "id": "readme-there",
-    "rule": "The repo has a README.md at the last commit",
-    "fix": "Write the README, saying what the app is and how to start it"
   },
   {
     "id": "fixes-made",

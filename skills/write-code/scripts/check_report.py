@@ -31,13 +31,11 @@ TASKS = HERE.parent / "plan-tasks" / "tasks.schema.json"
 STORIES = HERE.parent / "write-stories" / "stories.schema.json"
 STARTER_URL = "https://github.com/bold-minds/starter"
 MOST_LINES = 400
-MOST_MAIN_LINES = 3  # the call that starts the program, and what it needs
 CODE = {
     *(".go", ".ts", ".mts", ".cts", ".tsx", ".js", ".mjs", ".cjs", ".jsx", ".svelte", ".astro"),
     *(".py", ".rs", ".java", ".kt", ".rb", ".php", ".c", ".h", ".cc", ".cpp", ".cs", ".swift"),
 }
 SETTINGS = ("*.config.*", ".*rc*", "tsconfig*")  # a settings file is known by its name, whatever its extension
-TEST_WORDS = {"test", "tests", "spec", "specs", "e2e", "flow", "flows", "feature", "features"}
 LOCKS = {"package-lock.json", "go.sum", "pnpm-lock.yaml", "yarn.lock", "Cargo.lock", "poetry.lock", "uv.lock"}
 FAILING = ["Error", "Errorf", "Fatal", "Fatalf", "Fail", "FailNow", "Skip", "Skipf", "SkipNow"]
 MARKS = ["// Arrange", "// Act", "// Assert"]
@@ -86,8 +84,9 @@ def tree_at(where: Path, commit: str) -> dict[str, str]:
 
 
 def is_test_path(path: str) -> bool:
-    """Return whether a word of the path, set off by `/`, `_`, `.` or `-`, says it is a test's."""
-    return bool(set(re.split(r"[/_.\-]", path.lower())) & TEST_WORDS)
+    """Return whether a file is a test's: under `tests/` or a `testdata/` folder, or a `_test.go` or `.test.ts` file."""
+    where = PurePosixPath(path)
+    return path.startswith("tests/") or where.name.endswith(("_test.go", ".test.ts")) or "testdata" in where.parts
 
 
 def is_settings(path: str) -> bool:
@@ -464,8 +463,7 @@ def has_unit_tests(work: Work, tree: dict[str, str], path: str) -> bool:
     if where.suffix == ".go":
         beside = [each for each in tree if each.endswith("_test.go") and PurePosixPath(each).parent == where.parent]
         return any("//go:build" not in read_at(work.tree_path, work.head, each) for each in beside)
-    tests = (f"{where.stem}.{kind}." for kind in ("test", "spec"))
-    wanted = (*tests, *(f"_{each}" for each in tests))
+    wanted = tuple(f"{mark}{name}.test." for name in {where.stem, where.name} for mark in ("", "_"))
     inside = (where.parent, where.parent / "tests", where.parent / "__tests__")
     if "src" in where.parts:
         at = where.parts.index("src")
@@ -483,9 +481,8 @@ def units_own(work: Work) -> Broken:
 def is_source(path: str, tree: dict[str, str], starter: dict[str, str]) -> bool:
     """Return whether a changed file's lines count against the size limit."""
     name = PurePosixPath(path).name
-    tests = is_test_path(path) or "testdata" in PurePosixPath(path).parts
     from_starter = path in starter and starter[path] == tree.get(path)
-    return not (tests or name in LOCKS or name == "README.md" or from_starter)
+    return not (is_test_path(path) or name in LOCKS or name == "README.md" or from_starter)
 
 
 def size_limit(work: Work) -> Broken:
@@ -550,40 +547,11 @@ def go_test_shape(work: Work) -> Broken:
     return found
 
 
-def main_thin(work: Work) -> Broken:
-    """Report a Go `main()` that holds more than the call that starts the program."""
-    found: Broken = []
-    for path in (path for path in work.changed("--diff-filter=AM") if path.endswith(".go")):
-        lines = read_at(work.tree_path, work.head, path).splitlines()
-        start = next((place for place, line in enumerate(lines) if line.startswith("func main()")), None)
-        if start is None:
-            continue
-        inside, _ = block_after(lines, start)
-        code = [line for line in inside if line.strip() and not line.strip().startswith("//")]
-        found += [("main-thin", path)] if len(code) > MOST_MAIN_LINES else []
-    return found
-
-
 def no_id_names(work: Work) -> Broken:
     """Report each file the task adds that is named after an id."""
     return [
         ("no-id-names", path) for path in work.changed("--diff-filter=A") if ID_NAME.search(PurePosixPath(path).name)
     ]
-
-
-def no_makefile(work: Work) -> Broken:
-    """Report each Makefile in the last commit's tree."""
-    names = {"makefile", "gnumakefile"}
-    return [
-        ("no-makefile", path)
-        for path in tree_at(work.tree_path, work.head)
-        if PurePosixPath(path).name.lower() in names
-    ]
-
-
-def readme_there(work: Work) -> Broken:
-    """Report a last commit with no README.md."""
-    return [] if "README.md" in tree_at(work.tree_path, work.head) else [("readme-there", "README.md")]
 
 
 def fix_items(held: Any) -> list[dict[str, Any]]:  # ruff: ignore[any-type]: whatever JSON the file contains
@@ -618,7 +586,7 @@ def fast(work: Work) -> Broken:
         return found
     for rule in (first_commit, messages_clean, identity_kept, tests_placed, journeys_placed, units_own, size_limit):
         found += rule(work)
-    for rule in (libraries_listed, go_test_shape, main_thin, no_id_names, no_makefile, readme_there, fixes_made):
+    for rule in (libraries_listed, go_test_shape, no_id_names, fixes_made):
         found += rule(work)
     return found
 
@@ -720,7 +688,7 @@ def after_run(work: Work, last: Path) -> Broken:
 def tests_copied(last: Path, base: Path) -> None:
     """Copy the last commit's tests into the other copy: `tests/`, `_test.go` and `.test.ts` files, and `testdata/`."""
     for path in tree_at(last, "HEAD"):
-        if path.startswith("tests/") or path.endswith(("_test.go", ".test.ts")) or "testdata/" in path:
+        if is_test_path(path):
             (base / path).parent.mkdir(parents=True, exist_ok=True)
             (base / path).write_bytes((last / path).read_bytes())
 
