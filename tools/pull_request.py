@@ -44,6 +44,8 @@ GRACE = 300.0  # seconds after a push during which no check yet means waiting, n
 HOUR = 3600.0  # how long --settled waits for the checks to finish
 POLL = 30.0  # seconds between looks while --settled waits for a check to start
 UNKNOWN = (2.0, 5.0, 10.0)  # waits while GitHub works out whether it can be merged
+LISTED = 5.0  # seconds to wait for GitHub's list of issues to show one opened a moment ago
+RECORD = "tracked.json"  # next to pull.json: the address of each later's issue, by its mark, written once it's opened
 clock, sleep = time.time, time.sleep  # the tests replace these, so they never wait
 # the kinds of arguments on the command line, for argparse
 KINDS = {"path": {"type": Path}, "paths": {"type": Path, "nargs": "+"}, "flag": {"action": "store_true"}}
@@ -385,13 +387,37 @@ def answers_of(
     return texts
 
 
-def tracked(pull: Pull, args: argparse.Namespace, item: dict[str, Any], said: dict[str, str] | None) -> tuple[int, str]:
-    """Find a later's issue by its mark, or open it as the bot, and put it on the board. Return it, and any problem."""
+def known(pull: Pull, item: dict[str, Any], there: str) -> str | None:
+    """Return the address of the later's issue, if the record next to pull.json or its posted answer gives it.
+
+    GitHub's list of issues lags a few seconds behind an issue opened, so a run right after another could miss it.
+    """
+    record = pull.path.with_name(RECORD)
+    made = load(record).get(f"#{pull.number} {item['id']}") if record.exists() else None
+    answered = re.search(rf"Tracked in #(\d+)\.\s*{re.escape(mark(item['id']))}", there)
+    return made or (f"https://github.com/{pull.gh.repo}/issues/{answered[1]}" if answered else None)
+
+
+def listed(pull: Pull, tag: str) -> str | None:
+    """Return the address of the issue with this mark in GitHub's list, looking again after a wait when it isn't.
+
+    An issue opened a moment ago, by a run cut off before it knew the issue's number, may not be listed yet.
+    """
+    path = f"repos/{pull.gh.repo}/issues?state=all&per_page=100"
+    there = [each["html_url"] for each in pull.gh.pages(path) if tag in (each["body"] or "")]
+    if not there:
+        sleep(LISTED)
+        there = [each["html_url"] for each in pull.gh.pages(path) if tag in (each["body"] or "")]
+    return there[0] if there else None
+
+
+def tracked(
+    pull: Pull, args: argparse.Namespace, item: dict[str, Any], said: dict[str, str] | None, there: str
+) -> tuple[int, str]:
+    """Find a later's issue, or open it as the bot, and put it on the board. Return it, and any problem."""
     tag = mark(f"#{pull.number} {item['id']}")  # a finding's id repeats from task to task, so the number comes too
-    issues = pull.gh.pages(f"repos/{pull.gh.repo}/issues?state=all&per_page=100")
-    if there := [each for each in issues if tag in (each["body"] or "")]:
-        number, url = there[0]["number"], there[0]["html_url"]
-    else:
+    url = known(pull, item, there) or listed(pull, tag)
+    if url is None:
         found = pull.view("milestone,labels")
         body = item["issue"]["why"]
         if said and on_github(said):  # only a comment from GitHub is quoted: what was said in private stays private
@@ -400,7 +426,11 @@ def tracked(pull: Pull, args: argparse.Namespace, item: dict[str, Any], said: di
         given = ["--title", item["issue"]["title"], "--body-file", "-", *marks]
         url = pull.gh.gh("issue", "create", "--repo", pull.gh.repo, *given, bot=True, stdin=f"{body}\n\n{tag}\n")
         url = url.split()[-1]
-        number = int(url.rpartition("/")[2])
+    record = pull.path.with_name(RECORD)  # written before anything else, so a run right after this finds the issue
+    made = load(record) if record.exists() else {}
+    if made.get(f"#{pull.number} {item['id']}") != url:
+        github.write_json(record, made | {f"#{pull.number} {item['id']}": url})
+    number = int(url.rpartition("/")[2])
     board = BOARD.search(load(args.issues, "project")["project"]["url"]) if args.issues else None
     try:  # with the owner's own sign-in, because an App can't reach a person's own projects
         if board:
@@ -417,13 +447,13 @@ def reply(args: argparse.Namespace) -> tuple[list[str], int]:
     kept = {each["id"]: each for each in load(args.words)}
     items = load(args.review, "items")["items"]
     texts, numbers, problems = answers_of(args, kept, items), [], []
+    lines, _, talk = pull.comments()
+    there = "\n".join(comment["body"] for comment in lines + talk)  # the answers posted already have their marks
     for item in [item for item in items if item["kind"] == "later"]:
-        number, problem = tracked(pull, args, item, kept.get(item["id"]))
+        number, problem = tracked(pull, args, item, kept.get(item["id"]), there)
         numbers.append(number)
         problems += [problem] * bool(problem)
         texts[item["id"]] += f" Tracked in #{number}."
-    lines, _, talk = pull.comments()
-    there = "\n".join(comment["body"] for comment in lines + talk)  # the answers posted already have their marks
     posted, chat = [], []
     for item in [item for item in items if item["id"] in kept]:  # a finding is never posted
         if not on_github(kept[item["id"]]):  # what was said in private stays private, for whoever runs it to answer

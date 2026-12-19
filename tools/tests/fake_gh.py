@@ -194,6 +194,7 @@ def issue_create(call: Call) -> str:
     number = call.number()
     made = {"title": call.flag("--title"), "body": call.stdin, "by": call.who, "milestone": call.flag("--milestone")}
     call.state["issues"][number] = made | {"labels": call.given.get("--label", [])}
+    call.state["hidden"] = [*call.state.get("hidden", []), *[number] * bool(call.state.get("lags"))]
     return address(call.state, number) + "\n"
 
 
@@ -279,9 +280,15 @@ def branch_head(state: dict[str, Any], branch: str) -> str:
 
 
 def issues(state: dict[str, Any]) -> list[dict[str, Any]]:
-    """Return the repository's issues and pull requests, as GitHub's API lists them."""
+    """Return the repository's issues and pull requests, as GitHub's API lists them.
+
+    When GitHub's side `lags`, an issue opened since the last read of the list isn't in it this one time.
+    """
+    hidden = state.pop("hidden", [])
     listed = [
-        {"number": int(n), "body": each["body"], "html_url": address(state, n)} for n, each in state["issues"].items()
+        {"number": int(n), "body": each["body"], "html_url": address(state, n)}
+        for n, each in state["issues"].items()
+        if n not in hidden
     ]
     return listed + [
         {"number": int(n), "body": each["body"], "html_url": address(state, n), "pull_request": {}}

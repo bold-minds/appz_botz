@@ -265,8 +265,8 @@ class GitHub(contextlib.ExitStack):
         self.state, self.log = copy.deepcopy(held), []
 
     def held(self) -> dict[str, Any]:
-        """Return GitHub's side as it is now."""
-        return copy.deepcopy(self.state)
+        """Return GitHub's side as it is now, less the issues its list doesn't show yet, which is how it lags."""
+        return copy.deepcopy({key: held for key, held in self.state.items() if key != "hidden"})
 
     def calls(self) -> list[dict[str, Any]]:
         """Return each call made to gh and words since the state was set, in order."""

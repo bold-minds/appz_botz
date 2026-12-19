@@ -916,7 +916,51 @@ REPLIED: list[dict[str, Any]] = [
             "next_id": 501,
             "clock": 3601,
         },
+        "files_after": {"tracked.json": {"#14 W2": ISSUE_URL}},
         "writes": ["issue create as bot", "project item-add as owner", "pr comment as bot"],
+        "waits": [5.0],
+    },
+    {
+        "name": "a later whose issue GitHub's list doesn't show for a moment after it's opened",
+        "github": {"comments": [TALK_102], "lags": True},
+        "files": {
+            "words.json": [ON_LINE, IN_TALK],
+            "review.json": {"items": [LATER]},
+            "report.json": REPORT,
+            "issues.json": ISSUES,
+        },
+        "args": [*REPLY, "--issues", "<work>/issues.json"],
+        "prints": "Replied: W2\nIssues: #15\n",
+        "after": {
+            "issues": stand_in.state()["issues"]
+            | {
+                "15": new_issue(
+                    f"On a busy day it's hard to find your own.\n\n> {TALK_WORDS}\n\nFrom {URL}#issuecomment-102\n\n"
+                    "<!-- #14 W2 -->\n"
+                )
+            },
+            "board": {"3": [ISSUE_URL]},
+            "comments": [TALK_102, answered(500, f"{QUOTED}Yes, after this milestone. Tracked in #15.\n\n<!-- W2 -->")],
+            "next": 16,
+            "next_id": 501,
+            "clock": 3601,
+        },
+        "files_after": {"tracked.json": {"#14 W2": ISSUE_URL}},
+        "writes": ["issue create as bot", "project item-add as owner", "pr comment as bot"],
+        "waits": [5.0],
+    },
+    {
+        "name": "a later whose issue the answer posted says, while GitHub's list doesn't show it yet",
+        "github": {
+            "comments": [TALK_102, answered(500, f"{QUOTED}Yes, after this milestone. Tracked in #15.\n\n<!-- W2 -->")],
+            "issues": stand_in.state()["issues"] | {"15": new_issue("Opened a moment ago.\n\n<!-- #14 W2 -->\n")},
+            "hidden": ["15"],
+            "next": 16,
+            "next_id": 501,
+        },
+        "files": {"words.json": [ON_LINE, IN_TALK], "review.json": {"items": [LATER]}, "report.json": REPORT},
+        "prints": "Replied: W2\nIssues: #15\n",
+        "files_after": {"tracked.json": {"#14 W2": ISSUE_URL}},
     },
     {
         "name": "a question asked in chat, answered there and not on GitHub",
@@ -938,7 +982,9 @@ REPLIED: list[dict[str, Any]] = [
             | {"15": new_issue("On a busy day it's hard to find your own.\n\n<!-- #14 W3 -->\n")},
             "next": 16,
         },
+        "files_after": {"tracked.json": {"#14 W3": ISSUE_URL}},
         "writes": ["issue create as bot"],
+        "waits": [5.0],
     },
     {
         "name": "findings, never posted, and a later one with its issue",
@@ -958,7 +1004,9 @@ REPLIED: list[dict[str, Any]] = [
             | {"15": new_issue("On a busy day it's hard to find your own.\n\n<!-- #14 F2 -->\n")},
             "next": 16,
         },
+        "files_after": {"tracked.json": {"#14 F2": ISSUE_URL}},
         "writes": ["issue create as bot"],
+        "waits": [5.0],
     },
     {
         "name": "a comment answered already",
@@ -1033,7 +1081,9 @@ NOT_REPLIED: list[dict[str, Any]] = [
             "next_id": 501,
             "clock": 3601,
         },
+        "files_after": {"tracked.json": {"#14 W2": ISSUE_URL}},
         "writes": ["issue create as bot", "pr comment as bot"],
+        "waits": [5.0],
     },
     {
         "name": "an answer GitHub made but answered with a 502, which isn't made again",
@@ -1161,7 +1211,8 @@ class Commands(unittest.TestCase):
         """Return all that the case should leave."""
         before = filled(case.get("files", self.files), values)
         files = before | filled(case.get("files_after", {}), values)
-        github = stand_in.state(**case.get("github", {})) | case.get("after", {})
+        made = stand_in.state(**case.get("github", {})) | case.get("after", {})
+        github = {key: held for key, held in made.items() if key != "hidden"}  # how it lags isn't GitHub's side
         return {
             "code": case.get("code", code),
             "prints": filled(case["prints"], values),
@@ -1228,8 +1279,9 @@ class Commands(unittest.TestCase):
                     result = self.act(values, case)
 
                     # Assert
-                    outcome = self.outcome(gh, result) | {"writes": None}
-                    expected = self.expected(case, values, 0) | {"writes": None}
+                    # the waits are both runs', and a run cut off may wait again for GitHub's list to show its issue
+                    outcome = self.outcome(gh, result) | {"writes": None, "waits": None}
+                    expected = self.expected(case, values, 0) | {"writes": None, "waits": None}
                     self.assertEqual((stopped[0], outcome), (1, expected))
 
     @staticmethod
