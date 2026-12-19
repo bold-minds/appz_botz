@@ -3,7 +3,9 @@
     "open": ["open", "<work>/clone", "task/m1-t3", "milestone/m1", "<work>/pr.json", "<work>/pull.json"],
     "status": ["status", "<work>/pull.json", "<work>/checks.json"],
     "settled": ["status", "<work>/pull.json", "<work>/checks.json", "--settled"],
-    "ask": ["ask", "<work>/pull.json"]
+    "ask": ["ask", "<work>/pull.json"],
+    "read": ["read", "<work>/pull.json", "<work>/words.json", "--step", "review-m1-t3", "--sorted", "<work>/review.json"],
+    "reply": ["reply", "<work>/pull.json", "<work>/words.json", "<work>/review.json", "<work>/report.json"]
   },
   "calls": {
     "remote": {"run": "git -C <work>/clone ls-remote --exit-code origin refs/heads/task/m1-t3", "out": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/task/m1-t3\n"},
@@ -31,7 +33,22 @@
     "watch": {"run": "gh pr checks 14 --repo example/chores --watch"},
     "reviews": {"run": "gh pr view 14 --repo example/chores --json state,headRefOid,reviewRequests,reviews", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "reviewRequests": [], "reviews": [], "state": "OPEN"}},
     "branch": {"run": "gh api repos/example/chores/git/ref/heads/task/m1-t3", "out": {"ref": "refs/heads/task/m1-t3", "node_id": "REF_kwDOAAAAAc8", "url": "https://api.github.com/repos/example/chores/git/refs/heads/task/m1-t3", "object": {"sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "type": "commit", "url": "https://api.github.com/repos/example/chores/git/commits/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}},
-    "ask": {"run": "gh pr edit 14 --repo example/chores --add-reviewer the-owner", "as": "bot", "out": "https://github.com/example/chores/pull/14\n"}
+    "ask": {"run": "gh pr edit 14 --repo example/chores --add-reviewer the-owner", "as": "bot", "out": "https://github.com/example/chores/pull/14\n"},
+    "decision": {"run": "gh pr view 14 --repo example/chores --json state,headRefOid,mergeCommit,mergedBy,reviewDecision", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "mergeCommit": null, "mergedBy": null, "reviewDecision": "REVIEW_REQUIRED", "state": "OPEN"}},
+    "approved": {"run": "gh pr view 14 --repo example/chores --json state,headRefOid,mergeCommit,mergedBy,reviewDecision", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "mergeCommit": null, "mergedBy": null, "reviewDecision": "APPROVED", "state": "OPEN"}},
+    "on lines": {"run": "gh api --paginate --slurp repos/example/chores/pulls/14/comments", "out": [[]]},
+    "on line 10": {"run": "gh api --paginate --slurp repos/example/chores/pulls/14/comments", "out": [[{"id": 101, "user": {"login": "the-owner", "type": "User"}, "body": "Say what to do next when it fails.", "path": "chores.go", "line": 10, "original_line": 10, "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "original_commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "created_at": "2000-01-01T10:00:00Z", "html_url": "https://github.com/example/chores/pull/14#discussion_r101"}]]},
+    "review list": {"run": "gh api --paginate --slurp repos/example/chores/pulls/14/reviews", "out": [[]]},
+    "approval": {"run": "gh api --paginate --slurp repos/example/chores/pulls/14/reviews", "out": [[{"id": 201, "node_id": "PRR_kwDOAAAAAc8AAAABAAAAyQ", "user": {"login": "the-owner", "type": "User"}, "body": "", "state": "APPROVED", "html_url": "https://github.com/example/chores/pull/14#pullrequestreview-201", "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "submitted_at": "2000-01-01T11:00:00Z"}]]},
+    "talk": {"run": "gh api --paginate --slurp repos/example/chores/issues/14/comments", "out": [[]]},
+    "sorting": {"run": "gh api --paginate --slurp repos/example/chores/issues/14/comments", "out": [[{"id": 102, "user": {"login": "the-owner", "type": "User"}, "body": "Can the list be sorted by person?", "created_at": "2000-01-01T10:01:00Z", "html_url": "https://github.com/example/chores/pull/14#issuecomment-102"}]]},
+    "add W1": {"run": "words add <work>/words.json /dev/stdin", "stdin": [{"where": "https://github.com/example/chores/pull/14#discussion_r101", "step": "review-m1-t3", "kind": "comment", "about": "chores.go:10", "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "words": "Say what to do next when it fails."}], "out": "W1\n"},
+    "version": {"run": "words version <work>/words.json <work>/pull.json", "out": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n"},
+    "approve": {"run": "words approve <work>/words.json --step review-m1-t3 --where https://github.com/example/chores/pull/14#pullrequestreview-201 --words /dev/stdin --shown e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 <work>/pull.json", "out": "Approved: W2\n"},
+    "issues": {"run": "gh api --paginate --slurp repos/example/chores/issues?state=all&per_page=100", "out": [[{"number": 14, "title": "Add a chore and see it on its day", "user": {"login": "chores-bot[bot]", "type": "Bot"}, "body": "## Why\n\nNobody can add a chore yet.\n", "html_url": "https://github.com/example/chores/pull/14", "pull_request": {"url": "https://api.github.com/repos/example/chores/pulls/14"}}, {"number": 12, "title": "Add a chore and see it on its day", "user": {"login": "chores-bot[bot]", "type": "Bot"}, "body": null, "html_url": "https://github.com/example/chores/issues/12"}]]},
+    "labels": {"run": "gh pr view 14 --repo example/chores --json state,headRefOid,milestone,labels", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "labels": [{"id": "LA_kwDOAAAAAc8AAAABAAAAAQ", "name": "story: Add a chore", "description": "", "color": "ededed"}], "milestone": {"number": 1, "title": "Today's chores on one page", "description": "", "dueOn": null}, "state": "OPEN"}},
+    "open the issue": {"run": "gh issue create --repo example/chores --title Sort a day's chores by person --body-file - --milestone Today's chores on one page --label story: Add a chore", "as": "bot", "stdin": "On a busy day it's hard to find your own.\n\n> Can the list be sorted by person?\n\nFrom https://github.com/example/chores/pull/14#issuecomment-102\n\n<!-- #14 W2 -->\n", "out": "https://github.com/example/chores/issues/15\n"},
+    "tracked": {"run": "gh pr comment 14 --repo example/chores --body-file -", "as": "bot", "stdin": "> Can the list be sorted by person?\n\nYes, after this milestone. Tracked in #15.\n\n<!-- W2 -->", "out": "https://github.com/example/chores/pull/14#issuecomment-501\n"}
   },
   "succeeds": {
     "open: a branch with no pull request yet, which gets the milestone and labels of the issue it closes": {
@@ -267,6 +284,399 @@
       "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
       "calls": [{"like": "reviews", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "reviewRequests": [], "reviews": [], "state": "MERGED"}}],
       "prints": "Merged already: https://github.com/example/chores/pull/14\n"
+    },
+    "read: the owner's comments kept as they were written, on the line they were made on; others' counted; the bot's answers and an unsent review left out": {
+      "args": "read",
+      "files": {
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        "words.json": [
+          {"id": "W1", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#discussion_r101", "step": "review-m1-t3", "kind": "comment", "about": "chores.go:10", "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "words": "Say what to do next when it fails."},
+          {"id": "W2", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#issuecomment-102", "step": "review-m1-t3", "kind": "comment", "about": "", "version": "", "words": "Can the list be sorted by person?"}
+        ]
+      },
+      "calls": [
+        "decision",
+        {"like": "on lines", "out": [[
+          {"id": 101, "user": {"login": "the-owner", "type": "User"}, "body": "Say what to do next when it fails.", "path": "chores.go", "line": 14, "original_line": 10, "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "original_commit_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "created_at": "2000-01-01T10:00:00Z", "html_url": "https://github.com/example/chores/pull/14#discussion_r101"},
+          {"id": 500, "user": {"login": "chores-bot[bot]", "type": "Bot"}, "body": "It says so now.\n\n<!-- W1 -->", "path": "chores.go", "line": 14, "original_line": 10, "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "original_commit_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "created_at": "2000-01-01T10:30:00Z", "html_url": "https://github.com/example/chores/pull/14#discussion_r500", "in_reply_to_id": 101}
+        ]]},
+        {"like": "review list", "out": [[{"id": 202, "node_id": "PRR_kwDOAAAAAc8AAAABAAAAyg", "user": {"login": "the-owner", "type": "User"}, "body": "Still writing this one", "state": "PENDING", "html_url": "https://github.com/example/chores/pull/14#pullrequestreview-202", "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}]]},
+        {"like": "talk", "out": [[
+          {"id": 102, "user": {"login": "the-owner", "type": "User"}, "body": "Can the list be sorted by person?", "created_at": "2000-01-01T10:01:00Z", "html_url": "https://github.com/example/chores/pull/14#issuecomment-102"},
+          {"id": 103, "user": {"login": "someone-else", "type": "User"}, "body": "Nice work!", "created_at": "2000-01-01T10:02:00Z", "html_url": "https://github.com/example/chores/pull/14#issuecomment-103"}
+        ]]},
+        "owner",
+        {"like": "add W1", "stdin": [
+          {"where": "https://github.com/example/chores/pull/14#discussion_r101", "step": "review-m1-t3", "kind": "comment", "about": "chores.go:10", "version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "words": "Say what to do next when it fails."},
+          {"where": "https://github.com/example/chores/pull/14#issuecomment-102", "step": "review-m1-t3", "kind": "comment", "about": "", "version": "", "words": "Can the list be sorted by person?"}
+        ], "out": "W1\nW2\n"}
+      ],
+      "prints": "Kept: W1, W2\nNot kept: 1 comment by others, at https://github.com/example/chores/pull/14\nNot approved: GitHub's review decision is REVIEW_REQUIRED\n"
+    },
+    "read: an approval that stands": {
+      "args": "read",
+      "files": {
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        "words.json": [{"id": "W1", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#discussion_r101", "step": "review-m1-t3", "kind": "comment", "about": "chores.go:10", "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "words": "Say what to do next when it fails."}],
+        "review.json": {"items": [{"id": "W1", "kind": "fix"}]}
+      },
+      "calls": ["approved", "on line 10", "approval", "talk", "owner", "add W1", "version", "approve"],
+      "prints": "Kept: W1\nApproved: W2\n"
+    },
+    "read: an approval kept already, as after a run cut off after keeping it": {
+      "args": "read",
+      "files": {
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        "words.json": [
+          {"id": "W1", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#discussion_r101", "step": "review-m1-t3", "kind": "comment", "about": "chores.go:10", "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "words": "Say what to do next when it fails."},
+          {"id": "W2", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#pullrequestreview-201", "step": "review-m1-t3", "kind": "approval", "about": "pull.json", "version": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "words": ""}
+        ],
+        "review.json": {"items": [{"id": "W1", "kind": "fix"}]}
+      },
+      "calls": ["approved", "on line 10", "approval", "talk", "owner", "add W1"],
+      "prints": "Kept: W1\nApproved: W2\n"
+    },
+    "read: a question after the approval, which doesn't undo it once it's sorted": {
+      "args": "read",
+      "files": {
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        "words.json": [
+          {"id": "W1", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#discussion_r101", "step": "review-m1-t3", "kind": "comment", "about": "chores.go:10", "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "words": "Say what to do next when it fails."},
+          {"id": "W2", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#pullrequestreview-201", "step": "review-m1-t3", "kind": "approval", "about": "pull.json", "version": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "words": ""},
+          {"id": "W3", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#issuecomment-102", "step": "review-m1-t3", "kind": "comment", "about": "", "version": "", "words": "Can the list be sorted by person?"}
+        ],
+        "review.json": {"items": [{"id": "W1", "kind": "fix"}, {"id": "W3", "kind": "question", "reply": "Not yet."}]}
+      },
+      "calls": [
+        "approved", "on line 10", "approval",
+        {"like": "sorting", "out": [[{"id": 102, "user": {"login": "the-owner", "type": "User"}, "body": "Can the list be sorted by person?", "created_at": "2000-01-01T11:30:00Z", "html_url": "https://github.com/example/chores/pull/14#issuecomment-102"}]]},
+        "owner",
+        {"like": "add W1", "stdin": [
+          {"where": "https://github.com/example/chores/pull/14#discussion_r101", "step": "review-m1-t3", "kind": "comment", "about": "chores.go:10", "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "words": "Say what to do next when it fails."},
+          {"where": "https://github.com/example/chores/pull/14#issuecomment-102", "step": "review-m1-t3", "kind": "comment", "about": "", "version": "", "words": "Can the list be sorted by person?"}
+        ], "out": "W1\nW3\n"},
+        "version",
+        {"like": "approve", "out": "Approved: W4\n"}
+      ],
+      "prints": "Kept: W1, W3\nApproved: W4\n"
+    },
+    "read: an approval with words, which are a comment too": {
+      "args": "read",
+      "files": {
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        "words.json": [{"id": "W1", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#pullrequestreview-201", "step": "review-m1-t3", "kind": "comment", "about": "", "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "words": "Looks good"}],
+        "review.json": {"items": [{"id": "W1", "kind": "question", "reply": "Thanks."}]}
+      },
+      "calls": [
+        "approved", "on lines",
+        {"like": "approval", "out": [[{"id": 201, "node_id": "PRR_kwDOAAAAAc8AAAABAAAAyQ", "user": {"login": "the-owner", "type": "User"}, "body": "Looks good", "state": "APPROVED", "html_url": "https://github.com/example/chores/pull/14#pullrequestreview-201", "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "submitted_at": "2000-01-01T11:00:00Z"}]]},
+        "talk", "owner",
+        {"like": "add W1", "stdin": [{"where": "https://github.com/example/chores/pull/14#pullrequestreview-201", "step": "review-m1-t3", "kind": "comment", "about": "", "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "words": "Looks good"}]},
+        "version",
+        {"like": "approve", "stdin": "Looks good"}
+      ],
+      "prints": "Kept: W1\nApproved: W2\n"
+    },
+    "read: an approval followed by a reply in a thread, which doesn't count as a review": {
+      "args": "read",
+      "files": {
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        "words.json": [
+          {"id": "W1", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#discussion_r101", "step": "review-m1-t3", "kind": "comment", "about": "chores.go:10", "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "words": "Say what to do next when it fails."},
+          {"id": "W2", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#discussion_r104", "step": "review-m1-t3", "kind": "comment", "about": "chores.go:10", "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "words": "Thanks, that's it."}
+        ],
+        "review.json": {"items": [{"id": "W1", "kind": "fix"}, {"id": "W2", "kind": "question", "reply": "Good."}]}
+      },
+      "calls": [
+        "approved",
+        {"like": "on lines", "out": [[
+          {"id": 101, "user": {"login": "the-owner", "type": "User"}, "body": "Say what to do next when it fails.", "path": "chores.go", "line": 10, "original_line": 10, "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "original_commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "created_at": "2000-01-01T10:00:00Z", "html_url": "https://github.com/example/chores/pull/14#discussion_r101"},
+          {"id": 104, "user": {"login": "the-owner", "type": "User"}, "body": "Thanks, that's it.", "path": "chores.go", "line": 10, "original_line": 10, "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "original_commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "created_at": "2000-01-01T11:30:00Z", "html_url": "https://github.com/example/chores/pull/14#discussion_r104", "in_reply_to_id": 101}
+        ]]},
+        {"like": "approval", "out": [[
+          {"id": 201, "node_id": "PRR_kwDOAAAAAc8AAAABAAAAyQ", "user": {"login": "the-owner", "type": "User"}, "body": "", "state": "APPROVED", "html_url": "https://github.com/example/chores/pull/14#pullrequestreview-201", "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "submitted_at": "2000-01-01T11:00:00Z"},
+          {"id": 203, "node_id": "PRR_kwDOAAAAAc8AAAABAAAAyw", "user": {"login": "the-owner", "type": "User"}, "body": "", "state": "COMMENTED", "html_url": "https://github.com/example/chores/pull/14#pullrequestreview-203", "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "submitted_at": "2000-01-01T11:30:00Z"}
+        ]]},
+        "talk", "owner",
+        {"like": "add W1", "stdin": [
+          {"where": "https://github.com/example/chores/pull/14#discussion_r101", "step": "review-m1-t3", "kind": "comment", "about": "chores.go:10", "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "words": "Say what to do next when it fails."},
+          {"where": "https://github.com/example/chores/pull/14#discussion_r104", "step": "review-m1-t3", "kind": "comment", "about": "chores.go:10", "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "words": "Thanks, that's it."}
+        ], "out": "W1\nW2\n"},
+        "version",
+        {"like": "approve", "out": "Approved: W3\n"}
+      ],
+      "prints": "Kept: W1, W2\nApproved: W3\n"
+    },
+    "read: an approval with a comment that isn't sorted, which is something to act on": {
+      "args": "read",
+      "files": {
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        "words.json": [{"id": "W1", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#discussion_r101", "step": "review-m1-t3", "kind": "comment", "about": "chores.go:10", "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "words": "Say what to do next when it fails."}]
+      },
+      "calls": ["approved", "on line 10", "approval", "talk", "owner", "add W1"],
+      "prints": "Kept: W1\nNot approved: W1 not sorted yet\n"
+    },
+    "read: an approval of an earlier commit, which nothing dismisses when the branch moves": {
+      "args": "read",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}, "words.json": []},
+      "calls": [
+        "approved", "on lines",
+        {"like": "approval", "out": [[{"id": 201, "node_id": "PRR_kwDOAAAAAc8AAAABAAAAyQ", "user": {"login": "the-owner", "type": "User"}, "body": "", "state": "APPROVED", "html_url": "https://github.com/example/chores/pull/14#pullrequestreview-201", "commit_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "submitted_at": "2000-01-01T11:00:00Z"}]]},
+        "talk", "owner"
+      ],
+      "prints": "Kept: none\nNot approved: the approval is of aaaaaaa, not bbbbbbb\n",
+      "code": 3
+    },
+    "read: an approval made before the bot's answer to a call": {
+      "args": "read",
+      "files": {
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        "words.json": [{"id": "W1", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#discussion_r101", "step": "review-m1-t3", "kind": "comment", "about": "chores.go:10", "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "words": "Say what to do next when it fails."}],
+        "review.json": {"items": [{"id": "W1", "kind": "call", "reply": "Do you mean the button or its words? Pick: the words."}]}
+      },
+      "calls": [
+        "approved",
+        {"like": "on lines", "out": [[
+          {"id": 101, "user": {"login": "the-owner", "type": "User"}, "body": "Say what to do next when it fails.", "path": "chores.go", "line": 10, "original_line": 10, "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "original_commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "created_at": "2000-01-01T10:00:00Z", "html_url": "https://github.com/example/chores/pull/14#discussion_r101"},
+          {"id": 501, "user": {"login": "chores-bot[bot]", "type": "Bot"}, "body": "Do you mean the button or its words? Pick: the words.\n\n<!-- W1 -->", "path": "chores.go", "line": 10, "original_line": 10, "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "original_commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "created_at": "2000-01-01T11:30:00Z", "html_url": "https://github.com/example/chores/pull/14#discussion_r501", "in_reply_to_id": 101}
+        ]]},
+        "approval", "talk", "owner", "add W1"
+      ],
+      "prints": "Kept: W1\nNot approved: it came before the answer to W1\n",
+      "code": 3
+    },
+    "read: an approval made after the bot's answer to a call": {
+      "args": "read",
+      "files": {
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        "words.json": [{"id": "W1", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#discussion_r101", "step": "review-m1-t3", "kind": "comment", "about": "chores.go:10", "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "words": "Say what to do next when it fails."}],
+        "review.json": {"items": [{"id": "W1", "kind": "call", "reply": "Do you mean the button or its words? Pick: the words."}]}
+      },
+      "calls": [
+        "approved",
+        {"like": "on lines", "out": [[
+          {"id": 101, "user": {"login": "the-owner", "type": "User"}, "body": "Say what to do next when it fails.", "path": "chores.go", "line": 10, "original_line": 10, "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "original_commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "created_at": "2000-01-01T10:00:00Z", "html_url": "https://github.com/example/chores/pull/14#discussion_r101"},
+          {"id": 501, "user": {"login": "chores-bot[bot]", "type": "Bot"}, "body": "Do you mean the button or its words? Pick: the words.\n\n<!-- W1 -->", "path": "chores.go", "line": 10, "original_line": 10, "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "original_commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "created_at": "2000-01-01T11:30:00Z", "html_url": "https://github.com/example/chores/pull/14#discussion_r501", "in_reply_to_id": 101}
+        ]]},
+        {"like": "approval", "out": [[{"id": 201, "node_id": "PRR_kwDOAAAAAc8AAAABAAAAyQ", "user": {"login": "the-owner", "type": "User"}, "body": "", "state": "APPROVED", "html_url": "https://github.com/example/chores/pull/14#pullrequestreview-201", "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "submitted_at": "2000-01-01T12:00:00Z"}]]},
+        "talk", "owner", "add W1", "version", "approve"
+      ],
+      "prints": "Kept: W1\nApproved: W2\n"
+    },
+    "read: a call whose mark is only in someone else's comment, which isn't the bot's answer": {
+      "args": "read",
+      "files": {
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        "words.json": [{"id": "W1", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#discussion_r101", "step": "review-m1-t3", "kind": "comment", "about": "chores.go:10", "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "words": "Say what to do next when it fails."}],
+        "review.json": {"items": [{"id": "W1", "kind": "call", "reply": "Do you mean the button or its words? Pick: the words."}]}
+      },
+      "calls": [
+        "approved", "on line 10", "approval",
+        {"like": "talk", "out": [[{"id": 103, "user": {"login": "someone-else", "type": "User"}, "body": "Done.\n\n<!-- W1 -->", "created_at": "2000-01-01T10:30:00Z", "html_url": "https://github.com/example/chores/pull/14#issuecomment-103"}]]},
+        "owner", "add W1"
+      ],
+      "prints": "Kept: W1\nNot kept: 1 comment by others, at https://github.com/example/chores/pull/14\nNot approved: W1 has no answer yet\n",
+      "code": 3
+    },
+    "read: a call made in chat, whose answer in chat has no time to compare": {
+      "args": "read",
+      "files": {
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        "words.json": [{"id": "W1", "at": "2000-01-01T12:00:00Z", "where": "chat", "step": "review-m1-t3", "kind": "comment", "about": "", "version": "", "words": "Make it bigger"}],
+        "review.json": {"items": [{"id": "W1", "kind": "call", "reply": "The button or the words? Pick: the words."}]}
+      },
+      "calls": ["approved", "on lines", "approval", "talk", "owner", "version", "approve"],
+      "prints": "Kept: none\nApproved: W2\n"
+    },
+    "read: GitHub's decision that changes are asked for": {
+      "args": "read",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}, "words.json": []},
+      "calls": [
+        {"like": "approved", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "mergeCommit": null, "mergedBy": null, "reviewDecision": "CHANGES_REQUESTED", "state": "OPEN"}},
+        "on lines",
+        {"like": "approval", "out": [[
+          {"id": 201, "node_id": "PRR_kwDOAAAAAc8AAAABAAAAyQ", "user": {"login": "the-owner", "type": "User"}, "body": "", "state": "APPROVED", "html_url": "https://github.com/example/chores/pull/14#pullrequestreview-201", "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "submitted_at": "2000-01-01T10:30:00Z"},
+          {"id": 202, "node_id": "PRR_kwDOAAAAAc8AAAABAAAAyg", "user": {"login": "the-owner", "type": "User"}, "body": "", "state": "CHANGES_REQUESTED", "html_url": "https://github.com/example/chores/pull/14#pullrequestreview-202", "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "submitted_at": "2000-01-01T11:00:00Z"}
+        ]]},
+        "talk", "owner"
+      ],
+      "prints": "Kept: none\nNot approved: GitHub's review decision is CHANGES_REQUESTED\n",
+      "code": 3
+    },
+    "read: someone else's approval, which isn't the owner's": {
+      "args": "read",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}, "words.json": []},
+      "calls": [
+        "approved", "on lines",
+        {"like": "approval", "out": [[{"id": 201, "node_id": "PRR_kwDOAAAAAc8AAAABAAAAyQ", "user": {"login": "someone-else", "type": "User"}, "body": "", "state": "APPROVED", "html_url": "https://github.com/example/chores/pull/14#pullrequestreview-201", "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "submitted_at": "2000-01-01T11:00:00Z"}]]},
+        "talk", "owner"
+      ],
+      "prints": "Kept: none\nNot approved: the owner hasn't approved it\n",
+      "code": 3
+    },
+    "read: a comment in chat that isn't sorted, which is something to act on": {
+      "args": "read",
+      "files": {
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        "words.json": [{"id": "W1", "at": "2000-01-01T12:00:00Z", "where": "chat", "step": "review-m1-t3", "kind": "comment", "about": "", "version": "", "words": "Make it bigger"}]
+      },
+      "calls": ["decision", "on lines", "review list", "talk"],
+      "prints": "Kept: none\nNot approved: GitHub's review decision is REVIEW_REQUIRED\n"
+    },
+    "read: a pull request the owner merged, which is their approval of the commit it became": {
+      "args": "read",
+      "files": {
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        "words.json": [{"id": "W1", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#discussion_r101", "step": "review-m1-t3", "kind": "comment", "about": "chores.go:10", "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "words": "Say what to do next when it fails."}]
+      },
+      "calls": [
+        {"like": "decision", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "mergeCommit": {"oid": "cccccccccccccccccccccccccccccccccccccccc"}, "mergedBy": {"id": "U_kgDOAAAD6Q", "is_bot": false, "login": "the-owner", "name": ""}, "reviewDecision": "", "state": "MERGED"}},
+        "on line 10", "review list", "talk", "owner", "add W1"
+      ],
+      "prints": "Kept: W1\nMerged: cccccccccccccccccccccccccccccccccccccccc\n",
+      "files_after": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merged": "cccccccccccccccccccccccccccccccccccccccc"}}
+    },
+    "read: a pull request someone else merged, with no rule asking for a review, so GitHub gives no decision": {
+      "args": "read",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}, "words.json": []},
+      "calls": [
+        {"like": "decision", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "mergeCommit": {"oid": "cccccccccccccccccccccccccccccccccccccccc"}, "mergedBy": {"id": "U_kgDOAAAD6g", "is_bot": false, "login": "someone-else", "name": ""}, "reviewDecision": "", "state": "MERGED"}},
+        "on lines", "approval", "talk", "owner"
+      ],
+      "prints": "Kept: none\nNot approved: GitHub's review decision is empty, because no rule asks for a review\n",
+      "code": 3
+    },
+    "reply: a fix on a line answered in its thread, and a question in the conversation, quoted, though someone else copied its mark": {
+      "args": "reply",
+      "files": {
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        "words.json": [
+          {"id": "W1", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#discussion_r101", "step": "review-m1-t3", "kind": "comment", "about": "chores.go:10", "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "words": "Say what to do next when it fails."},
+          {"id": "W2", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#issuecomment-102", "step": "review-m1-t3", "kind": "comment", "about": "", "version": "", "words": "Can the list be sorted by person?"}
+        ],
+        "review.json": {"items": [{"id": "W1", "kind": "fix"}, {"id": "W2", "kind": "question", "reply": "Yes, after this milestone."}]},
+        "report.json": {"task": "T3", "branch": "task/m1-t3", "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "commits": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "cccccccccccccccccccccccccccccccccccccccc"], "libraries": [], "not_new": [], "fixes": [{"for": "W1", "did": "Each error message now says what to do next."}]}
+      },
+      "calls": [
+        "view", "on line 10", "review list",
+        {"like": "sorting", "out": [[
+          {"id": 102, "user": {"login": "the-owner", "type": "User"}, "body": "Can the list be sorted by person?", "created_at": "2000-01-01T10:01:00Z", "html_url": "https://github.com/example/chores/pull/14#issuecomment-102"},
+          {"id": 103, "user": {"login": "someone-else", "type": "User"}, "body": "Copied: <!-- W2 -->", "created_at": "2000-01-01T10:02:00Z", "html_url": "https://github.com/example/chores/pull/14#issuecomment-103"}
+        ]]},
+        {"run": "gh api --method POST repos/example/chores/pulls/14/comments/101/replies --input -", "as": "bot", "stdin": {"body": "Each error message now says what to do next. (ccccccc)\n\n<!-- W1 -->"}, "out": {"id": 500, "html_url": "https://github.com/example/chores/pull/14#discussion_r500", "in_reply_to_id": 101}},
+        {"like": "tracked", "stdin": "> Can the list be sorted by person?\n\nYes, after this milestone.\n\n<!-- W2 -->"}
+      ],
+      "prints": "Replied: W1, W2\nIssues: none\n"
+    },
+    "reply: a later, whose issue is opened with the pull request's milestone and labels, quoting the comment, and recorded next to pull.json": {
+      "args": "reply",
+      "files": {
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        "words.json": [{"id": "W2", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#issuecomment-102", "step": "review-m1-t3", "kind": "comment", "about": "", "version": "", "words": "Can the list be sorted by person?"}],
+        "review.json": {"items": [{"id": "W2", "kind": "later", "reply": "Yes, after this milestone.", "issue": {"title": "Sort a day's chores by person", "why": "On a busy day it's hard to find your own."}}]},
+        "report.json": {"task": "T3", "commits": ["cccccccccccccccccccccccccccccccccccccccc"], "fixes": []}
+      },
+      "calls": ["view", "on lines", "review list", "sorting", "issues", "labels", "open the issue", "tracked"],
+      "prints": "Replied: W2\nIssues: #15\n",
+      "files_after": {"tracked.json": {"#14 W2": "https://github.com/example/chores/issues/15"}}
+    },
+    "reply: a later whose issue the record next to pull.json gives, as after a run cut off before it answered": {
+      "args": "reply",
+      "files": {
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        "words.json": [{"id": "W2", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#issuecomment-102", "step": "review-m1-t3", "kind": "comment", "about": "", "version": "", "words": "Can the list be sorted by person?"}],
+        "review.json": {"items": [{"id": "W2", "kind": "later", "reply": "Yes, after this milestone.", "issue": {"title": "Sort a day's chores by person", "why": "On a busy day it's hard to find your own."}}]},
+        "report.json": {"task": "T3", "commits": ["cccccccccccccccccccccccccccccccccccccccc"], "fixes": []},
+        "tracked.json": {"#14 W2": "https://github.com/example/chores/issues/15"}
+      },
+      "calls": ["view", "on lines", "review list", "sorting", "tracked"],
+      "prints": "Replied: W2\nIssues: #15\n"
+    },
+    "reply: a later whose issue is found among the bot's by its mark, past someone else's issue with the same mark, as after a run cut off before it recorded the issue": {
+      "args": "reply",
+      "files": {
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        "words.json": [{"id": "W2", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#issuecomment-102", "step": "review-m1-t3", "kind": "comment", "about": "", "version": "", "words": "Can the list be sorted by person?"}],
+        "review.json": {"items": [{"id": "W2", "kind": "later", "reply": "Yes, after this milestone.", "issue": {"title": "Sort a day's chores by person", "why": "On a busy day it's hard to find your own."}}]},
+        "report.json": {"task": "T3", "commits": ["cccccccccccccccccccccccccccccccccccccccc"], "fixes": []}
+      },
+      "calls": [
+        "view", "on lines", "review list", "sorting",
+        {"like": "issues", "out": [[
+          {"number": 13, "title": "Me too", "user": {"login": "someone-else", "type": "User"}, "body": "<!-- #14 W2 -->", "html_url": "https://github.com/example/chores/issues/13"},
+          {"number": 15, "title": "Sort a day's chores by person", "user": {"login": "chores-bot[bot]", "type": "Bot"}, "body": "On a busy day it's hard to find your own.\n\n<!-- #14 W2 -->\n", "html_url": "https://github.com/example/chores/issues/15"}
+        ]]},
+        "tracked"
+      ],
+      "prints": "Replied: W2\nIssues: #15\n"
+    },
+    "reply: answers posted already, as after a run cut off after it posted them": {
+      "args": "reply",
+      "files": {
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        "words.json": [
+          {"id": "W1", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#discussion_r101", "step": "review-m1-t3", "kind": "comment", "about": "chores.go:10", "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "words": "Say what to do next when it fails."},
+          {"id": "W2", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#issuecomment-102", "step": "review-m1-t3", "kind": "comment", "about": "", "version": "", "words": "Can the list be sorted by person?"}
+        ],
+        "review.json": {"items": [{"id": "W1", "kind": "question", "reply": "It says so."}, {"id": "W2", "kind": "question", "reply": "Yes, after this milestone."}]},
+        "report.json": {"task": "T3", "commits": ["cccccccccccccccccccccccccccccccccccccccc"], "fixes": []}
+      },
+      "calls": [
+        "view",
+        {"like": "on lines", "out": [[
+          {"id": 101, "user": {"login": "the-owner", "type": "User"}, "body": "Say what to do next when it fails.", "path": "chores.go", "line": 10, "original_line": 10, "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "original_commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "created_at": "2000-01-01T10:00:00Z", "html_url": "https://github.com/example/chores/pull/14#discussion_r101"},
+          {"id": 500, "user": {"login": "chores-bot[bot]", "type": "Bot"}, "body": "It says so.\n\n<!-- W1 -->", "path": "chores.go", "line": 10, "original_line": 10, "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "original_commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "created_at": "2000-01-01T13:00:00Z", "html_url": "https://github.com/example/chores/pull/14#discussion_r500", "in_reply_to_id": 101}
+        ]]},
+        "review list",
+        {"like": "sorting", "out": [[
+          {"id": 102, "user": {"login": "the-owner", "type": "User"}, "body": "Can the list be sorted by person?", "created_at": "2000-01-01T10:01:00Z", "html_url": "https://github.com/example/chores/pull/14#issuecomment-102"},
+          {"id": 501, "user": {"login": "chores-bot[bot]", "type": "Bot"}, "body": "> Can the list be sorted by person?\n\nYes, after this milestone.\n\n<!-- W2 -->", "created_at": "2000-01-01T13:00:01Z", "html_url": "https://github.com/example/chores/pull/14#issuecomment-501"}
+        ]]}
+      ],
+      "prints": "Replied: W1, W2\nIssues: none\n"
+    },
+    "reply: an answer to a reply in a thread, which goes to the thread's first comment": {
+      "args": "reply",
+      "files": {
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        "words.json": [{"id": "W1", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#discussion_r104", "step": "review-m1-t3", "kind": "comment", "about": "chores.go:10", "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "words": "And when it's slow?"}],
+        "review.json": {"items": [{"id": "W1", "kind": "question", "reply": "It says so."}]},
+        "report.json": {"task": "T3", "commits": ["cccccccccccccccccccccccccccccccccccccccc"], "fixes": []}
+      },
+      "calls": [
+        "view",
+        {"like": "on lines", "out": [[
+          {"id": 101, "user": {"login": "the-owner", "type": "User"}, "body": "Say what to do next when it fails.", "path": "chores.go", "line": 10, "original_line": 10, "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "original_commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "created_at": "2000-01-01T10:00:00Z", "html_url": "https://github.com/example/chores/pull/14#discussion_r101"},
+          {"id": 104, "user": {"login": "the-owner", "type": "User"}, "body": "And when it's slow?", "path": "chores.go", "line": 10, "original_line": 10, "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "original_commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "created_at": "2000-01-01T10:05:00Z", "html_url": "https://github.com/example/chores/pull/14#discussion_r104", "in_reply_to_id": 101}
+        ]]},
+        "review list", "talk",
+        {"run": "gh api --method POST repos/example/chores/pulls/14/comments/101/replies --input -", "as": "bot", "stdin": {"body": "It says so.\n\n<!-- W1 -->"}, "out": {"id": 500, "html_url": "https://github.com/example/chores/pull/14#discussion_r500", "in_reply_to_id": 101}}
+      ],
+      "prints": "Replied: W1\nIssues: none\n"
+    },
+    "reply: a fix that's a task of its own": {
+      "args": ["reply", "<work>/pull.json", "<work>/words.json", "<work>/review.json", "<work>/report.json", "<work>/tasks.json"],
+      "files": {
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        "words.json": [{"id": "W2", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#issuecomment-102", "step": "review-m1-t3", "kind": "comment", "about": "", "version": "", "words": "Can the list be sorted by person?"}],
+        "review.json": {"items": [{"id": "W2", "kind": "fix"}]},
+        "report.json": {"task": "T3", "commits": ["cccccccccccccccccccccccccccccccccccccccc"], "fixes": []},
+        "tasks.json": {"app": "Chores", "milestone": "M1", "tasks": [{"id": "T4", "kind": "change", "name": "Sort a day's chores by person", "for": ["W2"]}]}
+      },
+      "calls": ["view", "on lines", "review list", "sorting", {"like": "tracked", "stdin": "> Can the list be sorted by person?\n\nA task of its own: Sort a day's chores by person.\n\n<!-- W2 -->"}],
+      "prints": "Replied: W2\nIssues: none\n"
+    },
+    "reply: a later asked in chat, whose issue doesn't quote what was said in private, and a finding, which is never posted": {
+      "args": "reply",
+      "files": {
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        "words.json": [{"id": "W2", "at": "2000-01-01T12:00:00Z", "where": "chat", "step": "review-m1-t3", "kind": "comment", "about": "", "version": "", "words": "Sort it by person?"}],
+        "review.json": {"items": [{"id": "W2", "kind": "later", "reply": "Yes, after this milestone.", "issue": {"title": "Sort a day's chores by person", "why": "On a busy day it's hard to find your own."}}, {"id": "F1", "kind": "question", "reply": "No."}]},
+        "report.json": {"task": "T3", "commits": ["cccccccccccccccccccccccccccccccccccccccc"], "fixes": []}
+      },
+      "calls": ["view", "on lines", "review list", "talk", "issues", "labels", {"like": "open the issue", "stdin": "On a busy day it's hard to find your own.\n\n<!-- #14 W2 -->\n"}],
+      "prints": "Replied: none\nIssues: #15\nChat: W2: Yes, after this milestone. Tracked in #15.\n",
+      "files_after": {"tracked.json": {"#14 W2": "https://github.com/example/chores/issues/15"}}
     }
   },
   "fails": {
@@ -338,6 +748,45 @@
       "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
       "calls": ["reviews", {"like": "branch", "out": {"ref": "refs/heads/task/m1-t3", "object": {"sha": "dddddddddddddddddddddddddddddddddddddddd", "type": "commit"}}}],
       "prints": "The branch moved: https://github.com/example/chores/pull/14 is at ddddddd, not bbbbbbb. Run pull-request open again\n"
+    },
+    "read: a words.json that isn't JSON, in words' own words": {
+      "args": "read",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}, "words.json": "not JSON"},
+      "calls": ["decision", "on line 10", "review list", "talk", "owner", {"like": "add W1", "code": 1, "out": "words: <work>/words.json: isn't JSON: Expecting value: line 1 column 1 (char 0)\n"}],
+      "prints": "words: <work>/words.json: isn't JSON: Expecting value: line 1 column 1 (char 0)\n"
+    },
+    "reply: a fix that isn't made yet, which posts nothing": {
+      "args": "reply",
+      "files": {
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        "words.json": [{"id": "W1", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#discussion_r101", "step": "review-m1-t3", "kind": "comment", "about": "chores.go:10", "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "words": "Say what to do next when it fails."}],
+        "review.json": {"items": [{"id": "W1", "kind": "fix"}]},
+        "report.json": {"task": "T3", "commits": ["cccccccccccccccccccccccccccccccccccccccc"], "fixes": []}
+      },
+      "calls": ["view"],
+      "prints": "W1 has no reply and no fix that was made, so nothing was posted\n"
+    },
+    "reply: an item that isn't the owner's words or a finding, which posts nothing": {
+      "args": "reply",
+      "files": {
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        "words.json": [],
+        "review.json": {"items": [{"id": "W9", "kind": "question", "reply": "Yes."}]},
+        "report.json": {"task": "T3", "commits": ["cccccccccccccccccccccccccccccccccccccccc"], "fixes": []}
+      },
+      "calls": ["view"],
+      "prints": "W9 isn't in <work>/words.json, so nothing was posted\n"
+    },
+    "reply: GitHub refusing an answer, in gh's words": {
+      "args": "reply",
+      "files": {
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        "words.json": [{"id": "W2", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#issuecomment-102", "step": "review-m1-t3", "kind": "comment", "about": "", "version": "", "words": "Can the list be sorted by person?"}],
+        "review.json": {"items": [{"id": "W2", "kind": "question", "reply": "Yes, after this milestone."}]},
+        "report.json": {"task": "T3", "commits": ["cccccccccccccccccccccccccccccccccccccccc"], "fixes": []}
+      },
+      "calls": ["view", "on lines", "review list", "sorting", {"like": "tracked", "stdin": "> Can the list be sorted by person?\n\nYes, after this milestone.\n\n<!-- W2 -->", "code": 1, "out": "", "err": "HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}],
+      "prints": "HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"
     }
   }
 }

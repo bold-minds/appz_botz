@@ -6,10 +6,10 @@ for the bot's token with the next of its `app` answers. It keeps what was asked,
 command made, as whom, and what it sent. Nothing runs and nothing reaches the network.
 
 A call is kept as `run`, the command line joined by spaces; `as: bot` when it ran with the bot's token and nothing else
-added to its environment, or else `env`, what was added; and `stdin`, when it was given any. Its answer is `out` (text,
-or JSON written as gh prints it), `err` and `code`, which is 0 unless it says. `timeout: true` instead stops it as if
-its time ran out, and moves the clock on by the time it was given. A tool's own clock reads `now`, and each wait it
-makes is kept in `waits` instead of being waited.
+added to its environment, or else `env`, what was added; and `stdin`, when it was given any, as JSON when it's JSON.
+Its answer is `out` (text, or JSON written as gh prints it), `err` and `code`, which is 0 unless it says.
+`timeout: true` instead stops it as if its time ran out, and moves the clock on by the time it was given. A tool's own
+clock reads `now`, and each wait it makes is kept in `waits` instead of being waited.
 """
 
 import contextlib
@@ -98,6 +98,8 @@ class Recorded(contextlib.ExitStack):
         added = {key: held for key, held in (given.get("env") or os.environ).items() if os.environ.get(key) != held}
         who = {"as": "bot"} if added == {"GH_TOKEN": TOKEN} else {"env": added} if added else {}
         stdin = {"stdin": given["input"]} if given.get("input") else {}
+        if (given.get("input") or "")[:1] in {"[", "{"}:  # JSON is kept as JSON, so a case can write it as JSON
+            stdin["stdin"] = json.loads(given["input"])
         self.calls.append({"run": " ".join(command)} | who | stdin)
         answer = self.answers.pop(0) if self.answers else {"err": "no answer recorded", "code": 1}
         if answer.get("timeout"):
