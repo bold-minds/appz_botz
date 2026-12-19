@@ -35,6 +35,8 @@ CSS_LOADS = (  # what a style element or attribute loads: whatever `@import` and
     r"""\burl\(\s*["']?\s*([^"'\s)]+)""",
 )
 ADDRESS = re.compile(r"[\s,]*(\S+)")  # the next address in a srcset, which runs up to a space
+GESTURES = re.compile(r"(?<!\w)(swip(?:e|es|ed|ing)|tap(?:s|ped|ping)?|pinch(?:es|ed|ing)?)(?!\w)", re.IGNORECASE)
+PRONOUNS = re.compile(r"(?<!\w)(he|she|him|her|his|hers)(?!\w)", re.IGNORECASE)
 
 
 class Visible(HTMLParser):
@@ -254,6 +256,16 @@ def ruled_out(design: Path, board: dict[str, Any], wants: dict[str, Any]) -> Bro
     return found
 
 
+def flagged(design: Path, board: dict[str, Any], side: str, words: re.Pattern[str], rule: str) -> Broken:
+    """Find each word from `words` in the text shown on one side of every screen, once per file, in lower case."""
+    found: Broken = []
+    for screen in board["screens"]:
+        path = design / "screens" / f"{screen['id']}-{side}.html"
+        seen = dict.fromkeys(each.lower() for each in words.findall(visible(checks.text_of(path) or "")))
+        found.extend((rule, f"{path.name}: {each}") for each in seen)
+    return found
+
+
 def drawing(
     design: Path,
     board: dict[str, Any],
@@ -263,7 +275,8 @@ def drawing(
 ) -> Broken:
     """Check the screens as far as the given inputs allow. `words` is passed only when it can be read."""
     found = screen_files(design, board) + screens_offline(design, board) + whiteboard_fresh(design, board, words)
-    found += from_asked(design, board)
+    found += from_asked(design, board) + flagged(design, board, "computer", GESTURES, "no-phone-gestures")
+    found += [each for side in SIDES for each in flagged(design, board, side, PRONOUNS, "no-pronouns")]
     if held is not None and wants is not None:
         found += good_pairs(board, held, wants)
     if wants is not None:

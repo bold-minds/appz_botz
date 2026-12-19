@@ -41,7 +41,8 @@ The same questions also go in `<out>/open-board.json`, each with the reason for 
 
 - `id`: lower-case words joined by hyphens. Each screen has its own id, and an id is never reused for a different screen later.
 - `name`: each screen has its own name.
-- `group`: `asked` for a screen the owner asked for, `needed` for a screen the asked-for ones can't work without, and `accepted` for an idea the owner agreed to that needs a screen of its own.
+- `shows`: what the screen shows and what it's for. A note for whoever builds the app goes here, never on the screen itself.
+- `group`: `asked` for a screen the owner asked for, `needed` for a screen or email the asked-for ones can't work without, and `accepted` for an idea the owner agreed to that needs a screen of its own.
 - `from`: the owner's words the screen is based on, with at least one entry. Each entry gives the id of an entry in `words.json` and quotes the shortest exact words from it that say so.
 - Each quote has to be one of the wants in `wants.json`, or come from a comment or answer on this design. It can't be one that `wants.json` lists as replaced by later words.
 - While the owner is being asked whether to remove a screen, that screen's `from` includes the question's id, and the question itself is in `open-board.json`.
@@ -52,6 +53,8 @@ Each screen has two files: `<out>/screens/<id>-phone.html` at 390 by 844 with a 
 - A screen doesn't load anything from outside its own file. Every `src`, `srcset`, link `href`, `@import` and `url()` is either a `data:` address or a `#` link to somewhere on the same page.
 - Nothing else goes in `screens/`.
 - No term that `wants.json` rules out may appear anywhere people can read it: in a screen's name, its description, or the text on it, including placeholders, values, labels and alt text.
+- A computer screen is used with a mouse and keyboard, so nothing people can read on it says swipe, tap or pinch.
+- A screen never guesses a person's pronoun, so nothing people can read on it says he, she, him, her, his or hers.
 
 `make-whiteboard` builds `<out>/whiteboard.json`, and it has to run after the last change to the board, the screens or the owner's answers on the design.
 
@@ -80,7 +83,7 @@ Each screen has two files: `<out>/screens/<id>-phone.html` at 390 by 844 with a 
    | Comments arrive after an approval | Redraw. The approval covered the old version, so the owner has to approve again |
    | The last run stopped partway through | When it's run again, look at what's already in `out`, read the answers to the questions in `open-board.json` from `words.json`, and carry on |
 
-3. List the screens before you draw any. Start with a screen for each thing people said they would do or see, then add each screen those can't work without, such as a waiting screen, the screen a list item opens, or an empty list. The first screen is the first thing they said they would do.
+3. List the screens before you draw any. Start with a screen for each thing people said they would do or see, then add each screen those can't work without, such as a waiting screen, the screen a list item opens, an empty list, or an email the app sends. The first screen is the first thing they said they would do.
 4. Don't draw anything nobody asked for. In particular, don't add accounts, sign-in, or an outside service that no one mentioned.
 5. Ignore anything the owner said about how or where the app is built or runs. Don't draw it or ask about it, because the technical design deals with it later.
 6. Ask the owner these questions directly, each with a pick:
@@ -102,10 +105,16 @@ Each screen has two files: `<out>/screens/<id>-phone.html` at 390 by 844 with a 
    - `returned`: add what its `Lacks:` line says is missing, and run it once more. If it comes back with a `New question:` that the screens depend on, settle that one too, but don't settle any new questions that one raises.
    - If it can't run, or hands the question back twice, ask the owner yourself with your own pick.
 8. Don't ask how or where the app is built or runs, anything the owner's words already answer, anything the owner has approved, or a choice of layout, colour or wording that a comment can change.
-9. Make each screen look finished. Give it the app's name, one brand colour, real type sizes, icons drawn in the page itself, and sample entries like the ones these people would really make. Don't use grey placeholder boxes. Text wraps instead of being cut off with "…". The phone and the computer versions show the same entries.
-10. Draw both files of the first screen yourself, before anything else, because they set the look. Then draw the rest at the same time, with one subagent per screen (sonnet, medium effort). Give each subagent `wants.json`, the list of screens with their ids, the screen it's drawing, the first screen's two files to match, and step 11.
+9. Make each screen look finished. Give it the app's name, one brand colour, real type sizes, icons drawn in the page itself, and sample entries like the ones these people would really make. Don't use grey placeholder boxes. Text wraps instead of being cut off with "…". Then make sure of these too:
+   - Every screen, on the phone and on the computer, uses the same sample data: the same people, entries, counts and times. A count on one screen matches the list it counts on another, and a screen never says the last chore was done yesterday next to one done today.
+   - Each of the owner's wants holds on both the phone and the computer version. If the owner wants the add button at the bottom, it's at the bottom on both.
+   - A computer screen uses what a mouse and keyboard can do. Anything the phone does with a gesture, such as a swipe, has a button or a key on the computer.
+   - Each screen shows only what the person it's for would see. Something only the owner sees never goes on the page another person gets, even as a note. A note for whoever builds the app goes in the screen's description on the board.
+   - A screen never guesses a person's pronoun from their name. Use the name, or "they" and "them": "Open Alex's list", not "Open her list".
+10. Settle the sample data before drawing anything: the people, their entries, and the counts and times every screen will show. Draw both files of the first screen yourself next, because they set the look. Then draw the rest at the same time, with one subagent per screen (sonnet, medium effort). Give each subagent `wants.json`, the list of screens with their ids, the screen it's drawing, the sample data, the first screen's two files to match, and steps 9 and 11.
 11. Render each file without opening a window, into a folder outside `<out>`. Look at the image and keep fixing the screen until it looks finished: `google-chrome --headless=new --hide-scrollbars --window-size=390,844 --screenshot=<png> file://<file>`, with `1280,800` for the computer file.
-12. When revising, change only what a comment, a new want or a `needs` line asks for, plus whatever that change forces. Leave every other file exactly as it was, byte for byte, and keep every name. Draw a new or changed screen as steps 9 to 11 describe, matching it to a screen that didn't change.
-13. Write `board.json` and the screens, and `open-board.json` too while anything is being asked.
-14. Run `make-whiteboard <out> <words>`. It lays out the board, lists the owner's decisions, writes `<out>/whiteboard.json` and prints the `Page:` line. Don't lay out the board or write up the decisions yourself. If it stops because a screen's file is missing, draw that file and run it again.
-15. Write the reply to a new file made with `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_board.py <the file> <input>=<value> ...` directly, not through `python`, because its first line says how to run it. Quote each value so the shell passes it on unchanged, including any apostrophes, backticks and `$`. Fix whatever it reports until it prints `FAILS: 0`. Then reply with the file's contents word for word, with no code fence and nothing else.
+12. Once every screen is drawn, follow each button, link and promise on every screen to where it leads. An "Invite" button leads to the screen the invited person opens, "We'll remind you on Sunday" leads to that reminder, and a chore that couldn't be saved leads to a way to save it again. If that place isn't drawn yet, add it to the list as a `needed` screen and draw it as steps 9 to 11 describe. Draw an email as it looks when the person opens it, on a phone and on a computer. Then follow the new screen's buttons and promises too, until every path ends on a screen that's drawn.
+13. When revising, change only what a comment, a new want or a `needs` line asks for, plus whatever that change forces. Leave every other file exactly as it was, byte for byte, and keep every name. Draw a new or changed screen as steps 9 to 11 describe, matching it to a screen that didn't change, and follow its buttons and promises as step 12 says.
+14. Write `board.json` and the screens, and `open-board.json` too while anything is being asked.
+15. Run `make-whiteboard <out> <words>`. It lays out the board, lists the owner's decisions, writes `<out>/whiteboard.json` and prints the `Page:` line. Don't lay out the board or write up the decisions yourself. If it stops because a screen's file is missing, draw that file and run it again.
+16. Write the reply to a new file made with `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_board.py <the file> <input>=<value> ...` directly, not through `python`, because its first line says how to run it. Quote each value so the shell passes it on unchanged, including any apostrophes, backticks and `$`. Fix whatever it reports until it prints `FAILS: 0`. Then reply with the file's contents word for word, with no code fence and nothing else.
