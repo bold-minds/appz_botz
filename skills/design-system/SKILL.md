@@ -117,7 +117,7 @@ The drawings are SVG, drawn by hand:
 19. Each of the owner's wants that the requirements set aside for `system` is something they said about how or where the app is built or runs. Base a choice on it, and quote it word for word. If it settles a choice, don't ask about that choice. If it leaves a choice open, ask about it, with a pick that follows what the owner said.
 20. Record what each choice is based on. When a question is answered, write the answer into every entry that was based on it.
 21. Read `repo` to fill in `start`. Never change the repo.
-22. Only ask about things that are hard to undo and that nothing already settles. Say what the pick gets you and what the other way costs. These always go to the owner as questions, never as defaults:
+22. Only ask about things that are hard to undo and that nothing already settles. Ask in the owner's terms and in plain words, with an example from their app, never in a platform's or a library's terms: "Should a chore you tick off on your phone show as done on your computer?", not "Do we need a sync server?". Name the other ways, and say what the pick gets you and what each other way costs. These always go to the owner as questions, never as defaults:
     - where the app runs, and whether it needs a server or sign-in;
     - where the data it keeps is stored;
     - an outside service that costs money or sees people's data.
