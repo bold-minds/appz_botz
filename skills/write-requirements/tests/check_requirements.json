@@ -12,6 +12,10 @@
       "reply": "Wrote: <root>/requirements/requirements.json\nTook: Yes. Why: People would expect it.",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "out": "<root>/requirements"}
     },
+    "a revision that says what an answer changed": {
+      "reply": "Wrote: <root>/requirements/requirements.json\nChanged: W5 \"use blue\": rewrote A1\nTook: Yes. Why: People would expect it.",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "out": "<root>/requirements"}
+    },
     "nothing to change": {
       "reply": "Nothing to change: <root>/requirements/requirements.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "out": "<root>/requirements"}
@@ -97,6 +101,23 @@
   },
   "fails": {
     "a line of prose next to the Wrote line": {"reply": "Wrote: <root>/requirements/requirements.json\nDone.", "breaks": [["reply-form", "reply"]]},
+    "a Changed line under Nothing to change": {"reply": "Nothing to change: <root>/requirements/requirements.json\nChanged: W5 \"use blue\": nothing", "breaks": [["reply-form", "reply"]]},
+    "a Changed line for words that aren't a comment or answer on the requirements": {
+      "reply": "Wrote: <root>/requirements/requirements.json\nChanged: W1 \"today's chores\": rewrote A1",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "out": "<root>/requirements"},
+      "breaks": [["changed-lines", "W1"]]
+    },
+    "a Changed line whose quote isn't the answer's words": {
+      "reply": "Wrote: <root>/requirements/requirements.json\nChanged: W5 \"use green\": rewrote A1",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "out": "<root>/requirements"},
+      "breaks": [["changed-lines", "W5"]]
+    },
+    "a requirement based on a want about how the app is built": {
+      "reply": "Wrote: <root>/requirements/requirements.json",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "out": "<root>/requirements"},
+      "files": {"requirements/requirements.json": {"app": "Chores", "last_id": 3, "requirements": [{"id": "A1", "area": "Today", "text": "Everyone sees the chores for today.", "from": [{"word": "W1", "quote": "a list of today's chores"}], "screens": ["today"]}, {"id": "A2", "area": "Texts", "text": "Whoever has not finished gets a text at 7 in the evening.", "from": [{"word": "W2", "quote": "text people at 7 in the evening"}], "screens": []}, {"id": "A3", "area": "People", "text": "Everyone has a name, and it all stays at home.", "from": [{"word": "W3", "quote": "it runs at home only"}], "screens": ["people"]}], "set_aside": [{"word": "W3", "quote": "it runs at home only", "for": "system"}, {"word": "W4", "quote": "maybe points for the kids later", "for": "later"}]}},
+      "breaks": [["set-aside-apart", "A3: W3"]]
+    },
     "a Wrote line together with a Missing line": {
       "reply": "Wrote: <root>/requirements/requirements.json\nMissing: design: the screens",
       "breaks": [["reply-form", "reply"]]

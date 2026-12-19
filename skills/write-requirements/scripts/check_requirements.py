@@ -23,6 +23,7 @@ SHARED.loader.exec_module(checks)
 REQUIREMENTS, OPEN = HERE / "requirements.schema.json", HERE / "open-requirements.schema.json"
 STEP = "write-requirements"  # the step name that marks the owner's comments and answers about these requirements
 LINE = re.compile(r"(Wrote|Nothing to change): (\S.*)")
+CHANGED = re.compile(r'Changed: (W[0-9]+) "([^"]+)": (\S.*)')  # a comment or answer worked in, and what it changed
 
 
 def reply_form(output: list[str], asks: list[str]) -> Broken:
@@ -31,8 +32,21 @@ def reply_form(output: list[str], asks: list[str]) -> Broken:
     if not output:
         right = bool(asks) and len(missing) in {0, len(asks)}
     else:
-        right = len(output) == 1 and bool(LINE.fullmatch(output[0])) and not missing
+        changed = all(CHANGED.fullmatch(line) for line in output[1:])
+        changed = changed and (len(output) == 1 or output[0].startswith("Wrote: "))
+        right = bool(LINE.fullmatch(output[0])) and changed and not missing
     return [] if right else [("reply-form", "reply")]
+
+
+def changed_lines(output: list[str], held: list[dict[str, str]]) -> Broken:
+    """Find a `Changed:` line whose id isn't a comment or answer on the requirements, or whose quote isn't in it."""
+    notes = {each["id"]: each["words"] for each in held if checks.about(each, STEP)}
+    found: Broken = []
+    for line in output[1:]:
+        match = CHANGED.fullmatch(line)  # broken() has already checked that every line after the first matches
+        if match[2] not in notes.get(match[1], ""):
+            found.append(("changed-lines", match[1]))
+    return found
 
 
 def wrote_line(output: list[str], inputs: dict[str, str]) -> Broken:
@@ -90,6 +104,16 @@ def wants_covered(requirements: dict[str, Any], wants: dict[str, Any]) -> Broken
     return [("wants-covered", each["word"]) for each in wants["wants"] if (each["word"], each["quote"]) not in held]
 
 
+def set_aside_apart(requirements: dict[str, Any]) -> Broken:
+    """Find a requirement based on a want that's set aside, for how the app is built or for later."""
+    aside = {(each["word"], each["quote"]) for each in requirements["set_aside"]}
+    return [
+        ("set-aside-apart", f"{where}: {each['word']}")
+        for where, each in pairs_of(requirements)
+        if where != "set_aside" and (each["word"], each["quote"]) in aside
+    ]
+
+
 def ruled_out(requirements: dict[str, Any], wants: dict[str, Any]) -> Broken:
     """Find a requirement whose `text` or `area` contains a term that wants.json rules out."""
     terms = [term for each in wants["ruled_out"] for term in each["terms"]]
@@ -118,7 +142,8 @@ def written(out: Path, given: checks.Given) -> Broken:
         return [("files-there", path)]
     if not checks.fits(REQUIREMENTS, requirements):
         return [("requirements-form", path)]
-    found = ids(requirements) + from_asked(out, requirements) + listed(requirements, given)
+    found = ids(requirements) + from_asked(out, requirements) + set_aside_apart(requirements)
+    found += listed(requirements, given)
     if "design" in given.inputs and checks.design_ready(Path(given.inputs["design"])):
         found += screens_named(Path(given.inputs["design"]), requirements)
     return found
@@ -132,8 +157,10 @@ def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken
     if out is None or any(line.startswith("Missing:") for line in asks):
         return found
     found += checks.open_form(asks, out / "open-requirements.json", OPEN)
-    if len(output) != 1 or not LINE.fullmatch(output[0]):
+    if reply_form(output, []) or not LINE.fullmatch(output[0]):
         return found
+    if given.words is not None:
+        found += changed_lines(output, given.words)
     return found + wrote_line(output, inputs) + written(out, given)
 
 
