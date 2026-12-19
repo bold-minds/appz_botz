@@ -51,6 +51,7 @@ GO_TEST_NAME = re.compile(
 )
 LICENSES = {"license", "license.md", "license.txt", "copying"}  # the names a license file has at the repo's root
 CLOSER = ".github/workflows/close-issues.yml"  # the workflow that closes a task's issues when its pull request merges
+EMPTY = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"  # git's blob of an empty file, which any task may write
 GO_TEST = re.compile(r"^func (Test\w*)\(", re.MULTILINE)
 GO_REQUIRE = re.compile(r"^(?:require\s+)?(\S+)\s+v\S+(\s*//\s*indirect)?")
 FAIL_CALL = re.compile(rf"\w+\.(?:{'|'.join(FAILING)})\(")
@@ -259,10 +260,15 @@ def libraries_of(where: Path, commit: str, tree: dict[str, str]) -> set[str]:
 
 @dataclass
 class Starter:
-    """The starter at a tag, cloned into a folder of its own: the folder, and each of its files with its blob."""
+    """The starter at a tag, cloned into a folder of its own: the folder, and each of its files with its blob.
+
+    `others` has the blob of each file the starter's other tags have and this tag doesn't, so a file copied from
+    another tag can be told apart from one copied from this tag.
+    """
 
     folder: Path
     tree: dict[str, str]
+    others: set[str] = field(default_factory=set)
     texts: dict[str, str] = field(default_factory=dict)
 
     def text(self, path: str) -> str:
@@ -289,11 +295,19 @@ class Starter:
 
 @cache
 def starter_at(tag: str) -> Starter | None:
-    """Clone the starter at a tag into a temporary folder, which is removed when the check ends."""
+    """Clone the starter at a tag into a temporary folder, which is removed when the check ends.
+
+    The clone is whole, with every tag, because the starter is small and its other tags show what the tag lacks.
+    """
     folder = Path(tempfile.mkdtemp(prefix="starter-"))
     atexit.register(shutil.rmtree, folder, ignore_errors=True)
-    done = run(["git", "clone", "--quiet", "--depth", "1", "--branch", tag, STARTER_URL, str(folder)])
-    return Starter(folder, tree_at(folder, "HEAD")) if done.returncode == 0 else None
+    done = run(["git", "clone", "--quiet", "--branch", tag, STARTER_URL, str(folder)])
+    if done.returncode != 0:
+        return None
+    tree = tree_at(folder, "HEAD")
+    tags = [each for each in lines_of(git(folder, "tag", "--list")) if each != tag]
+    others = {blob for each in tags for blob in tree_at(folder, each).values()}
+    return Starter(folder, tree, others - set(tree.values()) - {EMPTY})
 
 
 def fix_ready(path: Path) -> bool:
@@ -697,6 +711,17 @@ def issues_closed(work: Work) -> Broken:
     return [] if there else [("issues-closed", CLOSER)]
 
 
+def one_tag(work: Work) -> Broken:
+    """In the foundation, report each file it adds or changes that is a file of another tag of the starter.
+
+    A file the same as one that only another tag has came from that tag, and not from the tag the design names.
+    """
+    if work.starter is None:
+        return []
+    tree = tree_at(work.tree_path, work.head)
+    return [("one-tag", path) for path in work.changed("--diff-filter=AM") if tree[path] in work.starter.others]
+
+
 def no_id_names(work: Work) -> Broken:
     """Report each file the task adds that is named after an id."""
     return [
@@ -737,9 +762,9 @@ def fast(work: Work) -> Broken:
         return found
     for rule in (first_commit, messages_clean, identity_kept, tests_placed, journeys_placed, units_own, size_limit):
         found += rule(work)
-    for rule in (libraries_listed, go_test_shape, no_id_names, no_makefile, license_there, issues_closed, fixes_made):
+    for rule in (libraries_listed, go_test_shape, no_id_names, no_makefile, license_there, issues_closed, one_tag):
         found += rule(work)
-    return found
+    return found + fixes_made(work)
 
 
 @dataclass
