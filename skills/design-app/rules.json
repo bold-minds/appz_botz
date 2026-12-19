@@ -86,7 +86,7 @@
   },
   {
     "id": "pages-needed",
-    "rule": "Every page on the board has a short name, has a feature on it, and has a flow going through it, unless the owner is being asked whether to remove it",
+    "rule": "Every page on the board has a short name, has a feature on it, and has a flow going through it, unless the owner is being asked whether to remove it or chose to keep it",
     "fix": "Give the page a short name in the map, then list the feature that's on it and add the flow that goes through it, or ask the owner whether to remove the page"
   },
   {

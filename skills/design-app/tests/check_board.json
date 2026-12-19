@@ -131,6 +131,14 @@
         "design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": ["today"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "Opens today's chores", "page": "today"}], "ends": "Sasha sees the dishes are waiting."}]}
       }
     },
+    "a page with no short name, feature or flow that the owner chose to keep": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
+      "inputs": {"out": "<root>/design"},
+      "files": {
+        "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}, {"word": "W5", "quote": "Keep it", "kept": true}]}]},
+        "design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": ["today"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "opens today's chores", "page": "today"}], "ends": "Sasha sees the dishes are waiting."}]}
+      }
+    },
     "a ruled-out word only in the owner's words a feature quotes": {
       "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},

@@ -328,7 +328,7 @@ def features_placed(the_map: dict[str, Any]) -> Broken:
 
 
 def pages_needed(design: Path, the_map: dict[str, Any], board: dict[str, Any]) -> Broken:
-    """Find each page with no short name, no feature or no flow, unless an open question asks whether to remove it."""
+    """Find each page with no short name, feature or flow, unless the owner is asked about removing it or kept it."""
     on = {page for each in features_of(the_map) for page in each["pages"]}
     walked = {step.get("page") for flow in the_map["flows"] for step in flow["steps"]}
     asked = checks.read(design / "open-board.json")
@@ -337,6 +337,7 @@ def pages_needed(design: Path, the_map: dict[str, Any], board: dict[str, Any]) -
     for screen in board["screens"]:
         removal = f'Remove "{screen["name"]}"'
         asking = any(questions.get(each.get("question"), "").startswith(removal) for each in screen["from"])
+        asking = asking or any(each.get("kept") for each in screen["from"])
         if not asking and not (screen["id"] in the_map["pages"] and screen["id"] in on and screen["id"] in walked):
             found.append(("pages-needed", screen["id"]))
     return found
