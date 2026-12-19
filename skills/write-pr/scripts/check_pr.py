@@ -25,6 +25,7 @@ checks = importlib.util.module_from_spec(SHARED)  # the code the plugin's checks
 SHARED.loader.exec_module(checks)
 SCHEMA = HERE / "pr.schema.json"
 REPORT = HERE.parent / "write-code" / "report.schema.json"
+FILES = ("milestones", "stories", "tasks", "report")  # the inputs that are files
 MOST_WORDS = 12
 SHORTEST_NAME = 3  # a shorter author name or email would match ordinary words
 EXTENSIONS = "go|py|md|js|jsx|ts|tsx|json|yml|yaml|sh|toml|txt|html|css|sql|mod|sum|lock|cfg|ini|rs|rb|java|c|h"
@@ -195,6 +196,17 @@ def reply_form(output: list[str], asks: list[str], *, took: bool) -> Broken:
     return [] if right else [("reply-form", "reply")]
 
 
+def written_anyway(inputs: dict[str, str]) -> Broken:
+    """Report a pr.json that a reply of `Missing:` lines wrote anyway, which shows as one written after every input."""
+    given = [Path(inputs[name]) for name in FILES if name in inputs]
+    times = [path.stat().st_mtime_ns for path in given if path.is_file()]
+    written = Path(inputs["out"]) / "pr.json" if "out" in inputs else None
+    if not (times and written and written.is_file()):
+        return []
+    # a file written right after another can have the same time, so a tie counts as written after
+    return [("nothing-written", written)] if written.stat().st_mtime_ns >= max(times) else []
+
+
 def code_like(word: str) -> bool:
     """Return whether a word is a path, a file name, a name from code or has a backtick."""
     bare = word.strip(".,;:!?\"'")
@@ -259,7 +271,7 @@ def broken(output: list[str], asks: list[str], inputs: dict[str, str], *, took: 
     given = Given(inputs)
     found = checks.inputs_ready(asks, given)
     if not output:
-        return found
+        return found + written_anyway(inputs)
     path = checks.written_by(output)
     if (path.parent / "open-pr.json").exists():
         found.append(("open-form", path.parent / "open-pr.json"))

@@ -10,6 +10,11 @@
     "fix": "Reply `Missing: <input>: <what it must hold>` for that input, and don't write anything"
   },
   {
+    "id": "nothing-written",
+    "rule": "A reply of `Missing:` lines writes nothing, so there's no pr.json in `out` written after every input",
+    "fix": "Put pr.json back as it was before this run, or delete it if it wasn't there, and write it only once every input is ready"
+  },
+  {
     "id": "files-there",
     "rule": "The file the reply names is `pr.json` in the folder given as `out`, and it exists and can be read as JSON",
     "fix": "Write `<out>/pr.json` and name it in the reply"

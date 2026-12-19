@@ -97,5 +97,5 @@ It doesn't revise its wording from comments. A comment on the description is a c
 
 3. For a task, read what it does from the diff (`git -C <repo> diff <the report's base> task/m<N>-t<n>`), its scenarios and the report, not from the task's plan. Cut any statement or line with nothing in the inputs behind it.
 4. For a milestone, take the why from the milestone's `after`, saying what people can do now. Write one line of `what` for each thing people can do, not one for each task, and make `check` walk through one of its journeys.
-5. Write `<out>/pr.json`. If there's one already and nothing in it has to change, leave it as it is.
+5. Once every input is ready, write `<out>/pr.json`. A reply with `Missing:` lines writes nothing, not even part of the file. If there's one already and nothing in it has to change, leave it as it is.
 6. Write your reply to a new file made with `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_pr.py <the file> <input>=<value> ...` directly, never through `python`, because its first line starts it. Quote each value so the shell passes it exactly as written, including any apostrophes, backticks and `$`. Fix whatever it prints until it prints `FAILS: 0`. Then reply with exactly what the file contains, with no code fence around it and nothing else.
