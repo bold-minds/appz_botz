@@ -308,8 +308,8 @@ def drawing_marks(system: dict[str, Any], roots: dict[str, Element]) -> Broken:
 def page_fresh(out: Path, system: dict[str, Any], inputs: dict[str, str]) -> Broken:
     """Find any file the page is made from that is newer than it, and any API or interface nothing calls that way.
 
-    An API belongs to a service a numbered HTTP arrow reaches, and an interface to one a numbered arrow calls by
-    command or by function.
+    An API belongs to a service a numbered HTTP arrow reaches, and an interface to one that a numbered arrow with
+    `calls` reaches some other way.
     """
     page = out / "system.html"
     if not page.is_file():

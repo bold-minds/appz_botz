@@ -122,7 +122,7 @@
           "to": {"$ref": "#/$defs/text"},
           "to_parts": {"$ref": "#/$defs/texts"},
           "how": {"$ref": "#/$defs/text"},
-          "calls": {"enum": ["commands", "functions"]},
+          "calls": {"$ref": "#/$defs/text"},
           "what": {"$ref": "#/$defs/text"},
           "failures": {"$ref": "#/$defs/failure_ids"}
         }

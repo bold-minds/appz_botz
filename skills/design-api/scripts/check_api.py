@@ -34,7 +34,7 @@ STEP = "design-system"  # the step whose comments and answers are about the tech
 LINE = checks.LINE
 resolve, responses, named_examples = checks.resolve, checks.responses, checks.named_examples  # these follow `$ref`s
 operations = checks.operations  # lists every operation with its path and method
-# an API, for a service called over HTTP, or an interface, for one called by commands or functions
+# an API, for a service called over HTTP, or an interface, for one reached any other way
 FILE = re.compile(r"(api|interface)-([a-z0-9]+(?:-[a-z0-9]+)*)\.json")
 SERVICE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 SNAKE = re.compile(r"[a-z0-9]+(?:_[a-z0-9]+)*")
@@ -164,8 +164,8 @@ def wrote_lines(output: list[str], inputs: dict[str, str]) -> Broken:
 def numbered_into(system: dict[str, Any], service: str, *, http: bool = True) -> tuple[str, set[str]] | None:
     """Return the service's box name and the parts numbered arrows point to; None if there is no such arrow.
 
-    With `http`, those are the arrows over HTTP, which the API covers. Otherwise they're the arrows that call the
-    service by commands or functions, which the interface covers.
+    With `http`, those are the arrows over HTTP, which the API covers. Otherwise they're the arrows with `calls`,
+    which reach the service some other way and which the interface covers.
     """
     boxes = [
         box
@@ -194,7 +194,7 @@ class Given(checks.Given):
     def called(self, service: str) -> bool:
         """Tell whether the service is a folder name and, when `system` is given, a numbered arrow points to it.
 
-        The arrow goes over HTTP, or calls the service by commands or functions.
+        The arrow goes over HTTP, or has `calls` because it reaches the service some other way.
         """
         if not SERVICE.fullmatch(service):
             return False
@@ -227,10 +227,11 @@ def api_form(doc: Any, twice: list[str], path: Path) -> Broken:  # ruff: ignore[
 def service_parts(
     title: str, used: set[str], service: str, system: dict[str, Any] | None, *, http: bool = True
 ) -> Broken:
-    """Find a title that isn't the service's name, a part no arrow of the right kind points to, or one with no call.
+    """Find a title that isn't the service's name, or a part that no arrow of the right kind points to.
 
-    `used` is the parts the API's operations or the interface's calls name. With `http`, the arrows are the ones over
-    HTTP; otherwise they're the ones that call the service by commands or functions.
+    `used` is the parts the API's operations or the interface's entries name. With `http`, the arrows are the ones over
+    HTTP, and every part they point to must handle an operation. Otherwise they're the arrows with `calls`, and an
+    entry doesn't have to name its part, so a part they point to may have no entry.
     """
     found: Broken = []
     into = numbered_into(system, service, http=http) if system is not None else None
@@ -238,8 +239,9 @@ def service_parts(
         found.append(("service-parts", f"title: {title}"))
     if into is None:
         return found
-    found += [("service-parts", f"x-part: {each}") for each in sorted(used - into[1])]
-    return found + [("service-parts", f"no operation: {each}") for each in sorted(into[1] - used)]
+    field = "x-part" if http else "part"
+    found += [("service-parts", f"{field}: {each}") for each in sorted(used - into[1])]
+    return found + ([("service-parts", f"no operation: {each}") for each in sorted(into[1] - used)] if http else [])
 
 
 def rests_of(doc: dict[str, Any]) -> list[dict[str, str]]:
@@ -261,11 +263,11 @@ def failure_ids(doc: dict[str, Any]) -> list[str]:
 def ids_there(doc: dict[str, Any], given: Given) -> Broken:
     """Find requirement ids missing from the requirements, and failure ids missing from the system's failures.
 
-    The ids come from the API's operations and examples, or from the interface's calls, and from the choices.
+    The ids come from the API's operations and examples, or from the interface's entries, and from the choices.
     """
     if "calls" in doc:
-        requirements = {req for call in doc["calls"] for req in call["requirements"]}
-        failures = {each["failure"] for call in doc["calls"] for each in call["failures"] if "failure" in each}
+        requirements = {req for call in doc["calls"] for req in call.get("requirements", [])}
+        failures = {each["failure"] for call in doc["calls"] for each in call.get("failures", []) if "failure" in each}
     else:
         requirements = {req for _, _, op in operations(doc) for req in op["x-requirements"]}
         failures = set(failure_ids(doc))
@@ -517,7 +519,7 @@ def against_doc(doc: dict[str, Any], service: str, given: Given) -> Broken:
 
 def against_interface(doc: dict[str, Any], service: str, given: Given) -> Broken:
     """Find problems in a well-formed interface, as far as the given inputs make it possible to tell."""
-    used = {call["part"] for call in doc["calls"]}
+    used = {call["part"] for call in doc["calls"] if "part" in call}
     found = service_parts(doc["title"], used, service, given.system, http=False)
     found += ids_there(doc, given) + rests_good(doc, given)
     return found + (ruled_out(doc, given.wants) if given.wants is not None else [])

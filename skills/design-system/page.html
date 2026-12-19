@@ -100,26 +100,30 @@
 {% endcall %}
 {% endmacro %}
 
-{# The card for one command or function of a service's interface #}
+{# The card for one entry of a service's interface, such as a command, a function, an event or a file. Only the name, what it does, its inputs and what it returns are always there #}
 {% macro interface_call(service, call, place) %}
-{% call card(service.name ~ (" command: " if call.kind == "command" else " function: ") ~ call.name, "call-" ~ service.name | lower | replace(" ", "-") ~ "-" ~ call.name | lower | replace(" ", "-"), place) %}
+{% call card(service.name ~ (" " ~ call.kind if call.kind is defined else "") ~ ": " ~ call.name, "call-" ~ service.name | lower | replace(" ", "-") ~ "-" ~ call.name | lower | replace(" ", "-"), place) %}
 <p>{{ call.summary }}</p>
+{% if call.requirements is defined %}
 {% set wants = [] %}{% for id in call.requirements %}{% set _ = wants.append(needed.get(id, id)) %}{% endfor %}
 {{ facts([["What it is for", wants | join(" ")]]) }}
+{% endif %}
 <h4>What is given</h4>
 {% set rows = [] %}
-{% for each in call.inputs %}{% set _ = rows.append([each.name, each.kind, each.what, "Yes" if each.required else "No"]) %}{% endfor %}
+{% for each in call.inputs %}{% set _ = rows.append([each.name, each.kind | default(""), each.what, ("Yes" if each.required else "No") if each.required is defined else ""]) %}{% endfor %}
 {% if rows %}{{ table(["Input", "Kind", "What it contains", "Always given"], rows) }}{% else %}<p class="none">Nothing.</p>{% endif %}
 <h4>What comes back</h4>
 <p>{{ call.returns }}</p>
-{{ code(call.example.call ~ "\n" ~ call.example.result, "Example") }}
+{% if call.example is defined %}{{ code(call.example.call ~ "\n" ~ call.example.result, "Example") }}{% endif %}
+{% if call.failures is defined and call.failures %}
 <h4>When it fails</h4>
 {% set rows = [] %}
 {% for each in call.failures %}
 {% set cause = failed[each.failure] if each.failure is defined and each.failure in failed else none %}
-{% set _ = rows.append([each.code, each.sees, (cause.when ~ ": " ~ cause.then) if cause else ""]) %}
+{% set _ = rows.append([each.code, each.sees | default(""), (cause.when ~ ": " ~ cause.then) if cause else ""]) %}
 {% endfor %}
-{{ table(["Code", "What the person sees", "What went wrong, and what the other side sees"], rows) }}
+{{ table(["Code", "What the caller sees", "What went wrong, and what the other side sees"], rows) }}
+{% endif %}
 {% endcall %}
 {% endmacro %}
 
@@ -177,12 +181,19 @@
 {% endfor %}
 {% set own_interfaces = interface_list | selectattr("title", "equalto", service.name) | list %}
 {% for interface in own_interfaces if interface.choices %}
-{% call card(service.name ~ " commands and functions: what every call shares", "calls-shared-" ~ service.name | lower | replace(" ", "-"), place) %}
+{% call card(service.name ~ " interface: what all of it shares", "calls-shared-" ~ service.name | lower | replace(" ", "-"), place) %}
 {% for choice in interface.choices %}
 <p>{{ choice.choice }}</p>
 {{ because(choice.rests, api_asked.get(service.name, {})) }}
 {% endfor %}
 {% endcall %}
+{% endfor %}
+{# An entry that doesn't say which part handles it is shown before the parts #}
+{% set part_names = service.parts | map(attribute="name") | list %}
+{% for interface in own_interfaces %}
+{% for call in interface.calls if call.part is not defined or call.part not in part_names %}
+{{ interface_call(service, call, place) }}
+{% endfor %}
 {% endfor %}
 {% for part in service.parts %}
 {% call card(part.name, "part-" ~ loop.index ~ "-" ~ service.name | lower | replace(" ", "-"), place) %}
@@ -205,7 +216,7 @@
 {% endfor %}
 {% endfor %}
 {% for interface in own_interfaces %}
-{% for call in interface.calls if call.part == part.name %}
+{% for call in interface.calls if call.part is defined and call.part == part.name %}
 {{ interface_call(service, call, place) }}
 {% endfor %}
 {% endfor %}

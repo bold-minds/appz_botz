@@ -76,7 +76,7 @@
   },
   {
     "id": "page-fresh",
-    "rule": "The page was made after the last change to anything it shows: the system, the drawings, the APIs and interfaces, the open questions and the requirements. No service has an API unless a numbered arrow over HTTP ends at it, and none has an interface unless a numbered arrow ends at it that calls it by commands or by functions",
+    "rule": "The page was made after the last change to anything it shows: the system, the drawings, the APIs and interfaces, the open questions and the requirements. No service has an API unless a numbered arrow over HTTP ends at it, and none has an interface unless a numbered arrow with `calls` ends at it",
     "fix": "Make the page again with `make-page`, and remove the API or interface of any service that nothing calls that way"
   },
   {

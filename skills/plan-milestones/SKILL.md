@@ -21,7 +21,7 @@ hooks:
 | `words` | `words.json`, the list of everything the owner has said |
 | `wants` | `wants.json`. The `sorted.json` next to it must show that all of the owner's words have been sorted, apart from comments and answers about the plan itself, and that nothing is still waiting for an answer |
 | `requirements` | `requirements.json`, with no `open-requirements.json` next to it |
-| `system` | The technical design's folder. It contains `system.json`, the drawings, an `api-<service>.json` for each service that a numbered HTTP arrow points to, and an `interface-<service>.json` for each service a numbered arrow calls by commands or functions. It has no `open-*.json` files, and the owner has approved the design as it is now |
+| `system` | The technical design's folder. It contains `system.json`, the drawings, an `api-<service>.json` for each service that a numbered HTTP arrow points to, and an `interface-<service>.json` for each service a numbered arrow with `calls` points to. It has no `open-*.json` files, and the owner has approved the design as it is now |
 | `notes` | The owner's comments and answers about the plan, from `words notes <words.json> --step plan-milestones`. There are none on the first run |
 | `needs` | A file of `Missing: milestones:` lines that a later step sent back. Usually there are none |
 | `out` | `plan/`. Anything already in it is the previous version |
