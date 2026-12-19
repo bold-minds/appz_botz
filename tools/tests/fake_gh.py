@@ -267,8 +267,15 @@ def api(call: Call) -> Any:  # ruff: ignore[any-type]: whatever JSON GitHub's AP
         "issues": lambda: pages(issues(state) if not number else talk(state, number)),
         "reviews": lambda: pages([review(state, each) for each in state["reviews"] if f"{each['on']}" == number]),
         "comments": lambda: pages(lines(state, number)),
+        "git": lambda: {"object": {"sha": branch_head(state, path.partition("/git/ref/heads/")[2])}},
     }
     return found[parts[0] if parts[0] == "users" else parts[5] if parts[3] == "pulls" else parts[3]]()
+
+
+def branch_head(state: dict[str, Any], branch: str) -> str:
+    """Return the commit a branch is at: as `branches` has it, or else the head of its pull request."""
+    heads = {each["head"]: each["commit"] for each in state["pulls"].values()} | state["branches"]
+    return heads[branch]
 
 
 def issues(state: dict[str, Any]) -> list[dict[str, Any]]:

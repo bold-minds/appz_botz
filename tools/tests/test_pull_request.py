@@ -25,6 +25,7 @@ if TYPE_CHECKING:
 
 OWNER, BOT, URL, REPO = stand_in.OWNER, stand_in.BOT, stand_in.URL, stand_in.REPO
 OLD, HEAD, MERGE = "a" * 40, "b" * 40, "c" * 40
+PUSHED_SINCE = "d" * 40  # a commit pushed to the branch after pull.json was written
 STEP = "review-m1-t3"
 PULL = {"number": 14, "url": URL, "repo": REPO, "branch": "task/m1-t3", "base": "milestone/m1", "commit": HEAD}
 MILESTONE, LABELS = "Today's chores on one page", ["story: Add a chore"]
@@ -510,6 +511,11 @@ NOT_ASKED: list[dict[str, Any]] = [
         "prints": f"The branch moved: {URL} is at aaaaaaa, not bbbbbbb. Run pull-request open again\n",
     },
     {
+        "name": "a push the pull request hasn't caught up with yet",
+        "github": {"branches": {"task/m1-t3": PUSHED_SINCE}},
+        "prints": f"The branch moved: {URL} is at ddddddd, not bbbbbbb. Run pull-request open again\n",
+    },
+    {
         "name": "a pull request closed without being merged",
         "github": {"pulls": {"14": stand_in.pull(state="CLOSED")}},
         "prints": f"Closed on GitHub: {URL}\n",
@@ -741,6 +747,12 @@ NOT_KEPT: list[dict[str, Any]] = [
         "github": {"pulls": {"14": stand_in.pull(commit=OLD)}, "comments": [LINE_101]},
         "files": {"words.json": []},
         "prints": f"The branch moved: {URL} is at aaaaaaa, not bbbbbbb. Run pull-request open again\n",
+    },
+    {
+        "name": "an approval of the head the pull request shows, after a push it hasn't caught up with yet",
+        "github": {"branches": {"task/m1-t3": PUSHED_SINCE}, "reviews": [review(201, "APPROVED")]},
+        "files": {"words.json": []},
+        "prints": f"The branch moved: {URL} is at ddddddd, not bbbbbbb. Run pull-request open again\n",
     },
     {
         "name": "a pull request closed without being merged",

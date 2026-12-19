@@ -105,9 +105,13 @@ class Pull:
         """Ask GitHub about it as the owner; closed without being merged, or moved when `same`, is a GitHubError."""
         found = self.gh.json("pr", "view", self.number, "--repo", self.gh.repo, "--json", f"state,headRefOid,{fields}")
         message = f"Closed on GitHub: {self.url}" if found["state"] == "CLOSED" else ""
-        if same and found["state"] == "OPEN" and found["headRefOid"] != self.commit:
-            message = f"The branch moved: {self.url} is at {found['headRefOid'][:7]}, not {self.commit[:7]}. "
-            message += "Run pull-request open again"
+        if same and found["state"] == "OPEN":
+            # a pull request's head catches up with a push a little after it, while the branch's own ref moves at once
+            ref = self.gh.json("api", f"repos/{self.gh.repo}/git/ref/heads/{self.held['branch']}")["object"]["sha"]
+            head = ref if ref != self.commit else found["headRefOid"]
+            if head != self.commit:
+                message = f"The branch moved: {self.url} is at {head[:7]}, not {self.commit[:7]}. "
+                message += "Run pull-request open again"
         if message:
             raise GitHubError(message)
         return found
