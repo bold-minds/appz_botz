@@ -51,7 +51,7 @@ It writes one file, `<out>/pr.json`, such as `m1/t3/pr.json` for a task or `m1/p
 - `why`: one sentence saying what people or the app would lack without it, which is what the task gives the milestone. For example, "The page shows nothing until someone can add a chore." It has no list of the milestone's tasks, because the milestone's issues hold them, and no line for the milestone, because GitHub shows the milestone next to the description.
 - `what`: one to eight lines saying what it does, never how it's built or why, with at most twelve words in a line. For example, "Anyone can add a chore for a person and a day." and "A chore with no words is turned down."
 - `check`: one or two sentences saying what a person runs or does, and what they should see. This is the only place a command may appear. For example, "Run `task run`, open the page, add a chore for Sam, and see it under Sam's name."
-- `closes`: the number of this task's issue only, such as 12, or `null` when there's no issue. For a part of a task, it's the part's issue.
+- `closes`: the number of this task's issue only, such as 12, or `null` when there's no issue.
 
 Write it for someone who isn't an engineer, to be read once. The title, the why and the what have no backticks, path, file name or name from code (`a()`, `a_b`, `aB`, `a.B`), though a word of capitals and slashes, such as CI/CD, is fine. Give no line counts, and name a library only when the library is the point.
 
