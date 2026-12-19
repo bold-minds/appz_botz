@@ -8,9 +8,10 @@ vars:
   COVERAGE_VERSION: 7.16.2
   COVERAGE_MIN: 80          # you can override it on the command line: task validate COVERAGE_MIN=90
   # The packages the scripts pin in their own headers, so their tests can run: skill_check as it is in skillz 2.0.0,
-  # plus the packages it depends on.
+  # plus the packages it depends on, and PyJWT with cryptography, which bot and pull-request sign the bot's key with.
   TOOLS_WITH: >-
     --with pyyaml==6.0.3 --with jsonschema==4.26.0 --with defusedxml==0.7.1 --with openapi-spec-validator==0.9.0
+    --with "pyjwt[crypto]==2.15.1" --with cryptography==51.0.1
     --with "skill-check @ git+https://github.com/bold-minds/skillz_botz@0c926ec54ec7a42676c9a7aed18299c0e35198a2#subdirectory=skill_check"
   RUN: uv run --no-project --python {{.PYTHON}} {{.TOOLS_WITH}}
 
