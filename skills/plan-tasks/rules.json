@@ -6,7 +6,7 @@
   },
   {
     "id": "inputs-ready",
-    "rule": "Every input is ready, or the reply says what it's missing. The owner's words file has to be a list of entries, and their wants have to be sorted with nothing waiting on an answer. The technical design's folder needs a complete system.json, an API for every service called over HTTP, an interface for every service called by commands or functions, and no open questions. The plan has to match its schema, have no open questions and include the milestone. The stories have to match their schema and be this milestone's, with no open questions. Milestone 0 has no stories, so they aren't given for it",
+    "rule": "Every input is ready, or the reply says what it's missing. The owner's words file has to be a list of entries, and their wants have to be sorted with nothing waiting on an answer. The requirements have to be complete, with no open questions. The technical design's folder needs a complete system.json, an API for every service called over HTTP, an interface for every service called by commands or functions, and no open questions. The plan has to match its schema, have no open questions and include the milestone. The stories have to match their schema and be this milestone's, with no open questions. Milestone 0 has no stories, so they aren't given for it",
     "fix": "Reply `Missing: <input>: <what it must hold>` for that input, and don't write any files"
   },
   {
@@ -91,8 +91,8 @@
   },
   {
     "id": "chaos-named",
-    "rule": "A chaos test is only for a failure that a requirement or an accepted proposal names, and it says which: a requirement in the plan, or the owner's words from the answer in which they accepted the proposal, quoted exactly",
-    "fix": "Name the requirement or quote the owner's answer that names the failure. If nothing names it, remove the chaos test"
+    "rule": "A chaos test is only for a failure that a requirement or an accepted proposal mentions, and it says which: a requirement in the plan, or the owner's words from the answer in which they accepted the proposal, quoted exactly. The requirement's text, or the proposal and the answer, mention the failure by its id or by the words that say when it happens",
+    "fix": "Point to the requirement, or quote the owner's answer, that mentions the failure. If nothing mentions it, remove the chaos test"
   },
   {
     "id": "neighbours",

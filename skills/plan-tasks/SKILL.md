@@ -1,7 +1,7 @@
 ---
 name: plan-tasks
 description: Cut one milestone into tasks, each a pull request small enough to review, with every scenario in exactly one task, and end with the journeys and chaos tests that finish the milestone. Use when a milestone has its stories and no tasks, or when a comment, a changed story or a review of the milestone affects them.
-arguments: [words, wants, system, milestones, milestone, stories, notes, needs, out]
+arguments: [words, wants, requirements, system, milestones, milestone, stories, notes, needs, out]
 model: sonnet
 effort: high
 hooks:
@@ -20,6 +20,7 @@ hooks:
 | --- | --- |
 | `words` | `words.json`, the file of everything the owner has said |
 | `wants` | `wants.json`. The `sorted.json` next to it must show that everything the owner said has been sorted, apart from comments and answers on these tasks, and that nothing is waiting on an answer |
+| `requirements` | `requirements.json`, with no `open-requirements.json` next to it |
 | `system` | The technical design's folder, with `system.json`, each `api-<service>.json` and each `interface-<service>.json`, and no `open-*.json` file. The owner must have approved it in its current state |
 | `milestones` | `milestones.json`. The owner must have approved it in its current state |
 | `milestone` | The milestone's id, such as `M1` |
@@ -28,7 +29,7 @@ hooks:
 | `needs` | A file of `Missing: tasks:` lines that a later step reported. Usually empty |
 | `out` | The milestone's folder, such as `m1/`. If it already has a `tasks.json`, that is the latest version |
 
-Typed: `/appz:plan-tasks words=words.json wants=wants.json system=system milestones=plan/milestones.json milestone=M1 stories=m1/stories.json notes= needs= out=m1`
+Typed: `/appz:plan-tasks words=words.json wants=wants.json requirements=requirements/requirements.json system=system milestones=plan/milestones.json milestone=M1 stories=m1/stories.json notes= needs= out=m1`
 
 ## Out
 
@@ -50,7 +51,7 @@ Every file the skill reads or writes is JSON, and nothing is read out of markdow
 - `scenarios`: the names of the scenarios in `stories.json` that the task builds. Every scenario in `stories.json` is in a task, and in only one task that isn't merged yet. Every scenario that an unmerged task lists is in `stories.json`. A behaviour test takes its scenario's name, so the plan doesn't name tests or test files separately.
 - `own`: scenarios that don't come from a story, each with a name and Given, When and Then steps like a story's scenario. The foundation has one, such as "The app opens at its address". A piece or a change has one for what it proves by itself.
 - `journeys`: each has a name, the flow of the plan it follows, and the names of the scenarios it walks through, in the order a person does them.
-- `chaos`: each chaos test has a name, the id of the failure in `system.json` that it tests, such as `X1`, and `named_by`, which says what names that failure: a `requirement` in the plan, or the `word` and exact `quote` of the owner's answer accepting a proposal that names it. The failure says what to break and what people should see then.
+- `chaos`: each chaos test has a name, the id of the failure in `system.json` that it tests, such as `X1`, and `named_by`, which points to where the failure is asked for. That's either a `requirement` in the plan, or the `word` and exact `quote` of the owner's answer accepting a proposal. The requirement's text, or the proposal and the answer, must mention the failure by its id or by the words `system.json` uses for when it happens. The failure says what to break and what people should see then.
 - `parts`: the parts of the technical design the task touches, named the way `system.json` names them. Every part a task lists is in `system.json`, and is added in this milestone or an earlier one.
 - `fakes`: each part that a later task builds and that this task mocks until then, with the id of that later task. Usually there are none.
 - `lines`: how many source lines the task will change. Aim for about 300, and never go over 400. Tests, test data, lock files and the files every app starts with don't count, and a task is never cut because of the tests it needs: the limit is there to keep too many features out of one review, not to limit tests.
@@ -63,7 +64,7 @@ Every task has a test: a scenario from the stories, one of its own, a journey or
 
 A task counts as merged when the `t<k>/pull.json` next to `tasks.json` says `merged`, where `<k>` is the number in the task's id. That file is written right after the merge. The title of the task's pull request is in `t<k>/pr.json`.
 
-For example, part of Chores' first milestone: "Add a chore" builds the Add a chore screen and keeps the chore, with the scenarios "A new chore shows on its day" and "A chore with no words is turned down". Last comes "Journeys through the first milestone", which waits on it. Its journey, "Someone forgets to say what the chore is, then adds it", follows the flow `add-and-finish` and walks the second scenario, then the first. Its chaos test, "The page says so while the program is down, and works once it is back", tests `X1`, which a requirement names: the page says so when it can't reach the program.
+For example, part of Chores' first milestone: "Add a chore" builds the Add a chore screen and keeps the chore, with the scenarios "A new chore shows on its day" and "A chore with no words is turned down". Last comes "Journeys through the first milestone", which waits on it. Its journey, "Someone forgets to say what the chore is, then adds it", follows the flow `add-and-finish` and walks the second scenario, then the first. Its chaos test, "The page says so while the program is down, and works once it is back", tests `X1`, because a requirement mentions it: "The page says so when the program is down."
 
 ## Think
 
@@ -71,7 +72,7 @@ For example, part of Chores' first milestone: "Add a chore" builds the Add a cho
 
 ## Act
 
-1. Check each input against `## In`, running `words approved <words> --step design-system <system>` and then `words approved <words> --step plan-milestones <milestones>` first. The milestones must include the milestone, the stories must have at least one scenario (milestone 0 has no stories, so they aren't given for it), and nothing can be open in the stories or the technical design. If an input is missing or not ready, or the owner hasn't approved the technical design or the plan as they are now, don't write anything. Reply with a `Missing:` line for every problem. This applies when revising too.
+1. Check each input against `## In`, running `words approved <words> --step design-system <system>` and then `${CLAUDE_SKILL_DIR}/../plan-milestones/scripts/check_milestones.py --approved <words> <milestones> <system>` first. The second one says whether the owner's approval of the plan stands, including one that carries over to a plan that only took the technical design's names and answers. The milestones must include the milestone, the stories must have at least one scenario (milestone 0 has no stories, so they aren't given for it), and nothing can be open in the stories or the technical design. If an input is missing or not ready, or the owner hasn't approved the technical design or the plan as they are now, don't write anything. Reply with a `Missing:` line for every problem. This applies when revising too.
 2. When something is missing or has changed, do what the table below says, and reply with every line that applies.
 
    | What happens | What the skill does |
@@ -107,7 +108,7 @@ For example, part of Chores' first milestone: "Add a chore" builds the Add a cho
     - Every flow has a journey, and as many focused journeys as it needs. Each journey has a point no other journey has, no scenario is the point of two journeys, and no journey is one long walk through everything. One journey's walk is never part of another's.
     - Every scenario that shows a failure is walked by a journey. It's never the journey's last step unless it's the only one, because after it the journey shows people getting on.
     - Every failure that the requirements, the stories or the technical design name, and that people can hit, needs a way on, so nobody is left stuck. When one has no way on, don't make one up: ask the owner, as step 12 says, with a pick that proposes one. For example: `Q1: A chore added while the program is down is lost, and the page can't keep it. Keep it on the phone until the program is back? Pick: Yes`.
-    - A chaos test is only for a failure that a requirement or an accepted proposal names. Give such a failure one chaos test, in the milestone that adds the last arrow it can come from, and say in its `named_by` what names it. A failure that nothing names gets no chaos test.
+    - A chaos test is only for a failure that a requirement or an accepted proposal mentions. Give such a failure one chaos test, in the milestone that adds the last arrow it can come from, and point its `named_by` to that requirement or answer. A failure that nothing mentions gets no chaos test.
 12. Only ask the owner about two kinds of thing. One is a choice that's hard to undo and that the stories, the technical design, the milestones and the code don't settle. If a choice is easy to undo, or one of those settles it, don't ask about it. The other is content only the owner can give, or a failure with no way on. For example: `Q1: Which chores should a new house start with? Pick: Dishes, laundry and the bins, the chores on the design's sample screens`. Merge questions that are about the same choice.
 13. A comment that only asks something is a question back to the owner. It changes nothing, and goes straight to them as a question. Never ask about the order of the tasks, which scenarios share a task, how big a task is, or which tests there are. Never ask which tools to test with, and never name one, because they're the same for every app.
 14. Before asking any other question, try to settle it with `/skillz:settle-question`, starting them all at once. Give each one these lines:
@@ -129,5 +130,5 @@ For example, part of Chores' first milestone: "Add a chore" builds the Add a cho
     ```
 
 17. The owner comments on the page or approves it when the workflow shows it to them. The approval is for the step `plan-tasks-m1`, where `m1` is the milestone's id in lower case. It covers `<stories>`, if there are any, and then `<out>/tasks.json`, because the page shows both. The workflow shows the page and records the approval. This skill never does.
-    - Once the owner approves, the workflow tracks the tasks on the app's GitHub repository, so no pull request has to list them: a GitHub milestone for the milestone, an issue for each task, and one project for the app that holds the issues. Each issue carries a marker with its task's id, so after a re-cut the workflow finds and updates the issue instead of making another one, and closes an open issue whose task is gone as not planned. Each task's pull request closes its issue, with `Closes #<n>`. Publishing is an outward action, so it's the workflow's step after the approval, never this skill's.
+    - The approved tasks are what the workflow tracks on the app's GitHub repository once appz_botz #38 is built: a GitHub milestone for the milestone, an issue for each task and a project for the app. For that, this skill gives every task an id that stays the same across revisions, so an issue can be matched to its task after a re-cut, and a name that serves as the title of its issue and its pull request. Tracking is an outward action, so it belongs to the workflow, never to this skill.
 18. Write the reply to a new file made with `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_tasks.py <the file> <input>=<value> ...` directly, not through `python`, because its first line tells the shell how to run it. Quote each value so the shell passes it through unchanged, including apostrophes, backticks and `$`. Fix whatever it reports until it prints `FAILS: 0`. Then reply with the file's contents, word for word, with no code fence and nothing else.

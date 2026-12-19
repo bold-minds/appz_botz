@@ -331,21 +331,41 @@ def chaos_per_failure(plan: Plan, system: dict[str, Any], milestones: dict[str, 
     return found + [("chaos-per-failure", name) for name in sorted(set(others))]
 
 
+def mentions(text: str, failure: dict[str, Any] | None) -> bool:
+    """Return whether a text mentions a failure, by its id, such as `X1`, or by the words that say when it happens.
+
+    When the design doesn't have the failure, there's nothing to compare with, so the text counts as mentioning it.
+    """
+    if failure is None:
+        return True
+    when = str(failure.get("when", "")).strip().rstrip(".").lower()
+    return checks.holds(text, str(failure.get("id"))) or (bool(when) and when in text.lower())
+
+
 def chaos_named(plan: Plan, given: Given) -> Broken:
-    """Report a chaos test whose failure no requirement of the plan, and no answer of the owner, names.
+    """Report a chaos test whose failure isn't mentioned by what its `named_by` points to.
 
     Each entry of its `named_by` is a requirement in the plan, or a quote from an answer in which the owner accepted a
-    proposal. Only what the given inputs can show is checked.
+    proposal. The requirement's text, or the answer's proposal and words, must mention the failure by its id or by the
+    words that say when it happens. Only what the given inputs can show is checked.
     """
     known = {each for one in listed(given.milestones, "milestones") for each in texts_of(one, "requirements")}
-    answers = {each["id"]: each["words"] for each in given.words or [] if each["kind"] == "answer"}
+    texts = {each["id"]: str(each.get("text", "")) for each in listed(given.requirements, "requirements")}
+    answers = {each["id"]: each for each in given.words or [] if each["kind"] == "answer"}
+    failures = {str(each.get("id")): each for each in listed(given.system, "failures")}
     found: Broken = []
     for test in (test for each in plan.live for test in each["chaos"]):
+        failure = failures.get(test["failure"])
         for named in test["named_by"]:
             if "requirement" in named:
                 wrong = given.milestones is not None and named["requirement"] not in known
+                text = texts.get(named["requirement"])
+                wrong = wrong or (text is not None and not mentions(text, failure))
             else:
-                wrong = given.words is not None and named["quote"] not in answers.get(named["word"], "")
+                answer = answers.get(named["word"], {})
+                proposal = f"{answer.get('about', '')} {answer.get('words', '')}"
+                wrong = given.words is not None and named["quote"] not in answer.get("words", "")
+                wrong = wrong or (bool(answer) and not mentions(proposal, failure))
             if wrong:
                 found.append(("chaos-named", f"{test['name']}: {named.get('requirement', named.get('word'))}"))
     return found
