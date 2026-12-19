@@ -85,7 +85,12 @@ def https(method: str, path: str, key: str, body: dict[str, Any] | None = None) 
             return json.loads(answer.read())
     except urllib.error.HTTPError as error:
         with error:
-            message = f"{method} {path}: HTTP {error.code}: {json.loads(error.read() or b'{}').get('message', '')}"
+            said = error.read().decode(errors="replace")
+        try:
+            said = json.loads(said)["message"]
+        except ValueError, KeyError, TypeError:  # GitHub's page for a 502 is HTML, so its reason says it instead
+            said = error.reason
+        message = f"{method} {path}: HTTP {error.code}: {said}"
     except OSError as error:  # no answer at all
         message = f"{method} {path}: {error}"
         raise BusyError(message) from error

@@ -17,6 +17,7 @@ github = bot.github
 INSTALLED = "/repos/example/chores/installation"
 TOKENS = f"/app/installations/{stand_in.INSTALLATION}/access_tokens"
 BUSY = (502, '{"message": "Server Error"}')  # GitHub's answer while it's down
+PAGE = (502, "<!DOCTYPE html><html><head><title>Unicorn!</title></head></html>")  # GitHub's page while it's down
 
 GOT = [
     {
@@ -39,9 +40,26 @@ GOT = [
         ],
         "waits": [5.0, 20.0],
     },
+    {
+        "name": "after GitHub answered with its page for a 502",
+        "busy": [PAGE],
+        "requests": [
+            {"method": "GET", "path": INSTALLED, "body": None, "signed": True},
+            {"method": "GET", "path": INSTALLED, "body": None, "signed": True},
+            {"method": "POST", "path": TOKENS, "body": {"repositories": ["chores"]}, "signed": True},
+        ],
+        "waits": [5.0],
+    },
 ]
 
 NOT_GOT: list[dict[str, Any]] = [
+    {
+        "name": "GitHub's page for a 502 every time",
+        "busy": [PAGE] * 3,
+        "says": f"GET {INSTALLED}: HTTP 502: Bad Gateway",
+        "requests": 3,
+        "waits": [5.0, 20.0],
+    },
     {
         "name": "no config",
         "config": None,
