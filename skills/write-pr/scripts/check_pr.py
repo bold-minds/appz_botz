@@ -173,12 +173,6 @@ def reply_form(output: list[str], asks: list[str]) -> Broken:
     return [] if right else [("reply-form", "reply")]
 
 
-def inputs_ready(asks: list[str], given: Given) -> Broken:
-    """Report each input that can't be used and has no `Missing:` line."""
-    said = {line.split(":")[1].strip() for line in asks if line.startswith("Missing:")}
-    return [("inputs-ready", name) for name in given.unready() if name not in said]
-
-
 def code_like(word: str) -> bool:
     """Return whether a word is a path, a file name, a name from code or has a backtick."""
     bare = word.strip(".,;:!?\"'")
@@ -241,7 +235,7 @@ def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken
     if found:
         return found
     given = Given(inputs)
-    found = inputs_ready(asks, given)
+    found = checks.inputs_ready(asks, given)
     if not output:
         return found
     path = checks.written_by(output)
