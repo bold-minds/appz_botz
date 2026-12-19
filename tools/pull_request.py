@@ -313,7 +313,7 @@ def standing(
 def read(args: argparse.Namespace) -> tuple[list[str], int]:
     """Keep the owner's comments, and their approval when it stands."""
     pull = Pull(args.pull)
-    found = pull.view("mergeCommit", same=True)
+    found = pull.view("mergeCommit,mergedBy", same=True)
     comments = pull.comments()
     said, others = owners(pull, args.step, comments)
     with tempfile.TemporaryDirectory() as folder:
@@ -321,7 +321,8 @@ def read(args: argparse.Namespace) -> tuple[list[str], int]:
         ids = github.run([WORDS, "add", f"{args.words}", f"{folder}/said.json"]).stdout.split() if said else []
         lines = [f"Kept: {', '.join(dict.fromkeys(ids)) or 'none'}"]
         lines += [f"Not kept: {others} comment{'s' * (others != 1)} by others, at {pull.url}"] * bool(others)
-        if found["state"] == "MERGED":  # the owner merged it, which is their approval of the commit that was merged
+        # the owner merging it is their approval of the commit that was merged; anyone else's merge isn't
+        if found["state"] == "MERGED" and (found["mergedBy"] or {}).get("login") == pull.gh.owner():
             if "merged" not in pull.held:
                 github.write_json(pull.path, pull.held | {"merged": found["mergeCommit"]["oid"]})
             return [*lines, f"Merged: {found['mergeCommit']['oid']}"], 0

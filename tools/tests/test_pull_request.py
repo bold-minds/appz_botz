@@ -512,6 +512,7 @@ CALL = line(
     reply_to=101,
     at=at("11:30:00"),
 )
+MERGED_BY_OWNER = stand_in.pull(state="MERGED", merged=MERGE, merged_by=OWNER)
 UNAPPROVED = "Not approved: the owner hasn't approved it\n"
 
 KEPT: list[dict[str, Any]] = [
@@ -691,17 +692,24 @@ KEPT: list[dict[str, Any]] = [
     },
     {
         "name": "a pull request the owner merged",
-        "github": {"pulls": {"14": stand_in.pull(state="MERGED", merged=MERGE)}, "comments": [LINE_101]},
+        "github": {"pulls": {"14": MERGED_BY_OWNER}, "comments": [LINE_101]},
         "files": {"words.json": []},
         "prints": f"Kept: W1\nMerged: {MERGE}\n",
         "files_after": {"words.json": [ON_LINE], "pull.json": PULL | {"merged": MERGE}},
         "writes": ["words add as owner"],
     },
     {
-        "name": "a merged pull request that pull.json says is merged",
-        "github": {"pulls": {"14": stand_in.pull(state="MERGED", merged=MERGE)}},
+        "name": "a pull request the owner merged that pull.json says is merged",
+        "github": {"pulls": {"14": MERGED_BY_OWNER}},
         "files": {"words.json": [], "pull.json": PULL | {"merged": MERGE}},
         "prints": f"Kept: none\nMerged: {MERGE}\n",
+    },
+    {
+        "name": "a pull request someone else merged, which isn't the owner's approval",
+        "github": {"pulls": {"14": MERGED_BY_OWNER | {"merged_by": "someone-else"}}},
+        "files": {"words.json": []},
+        "prints": f"Kept: none\n{UNAPPROVED}",
+        "code": 3,
     },
 ]
 

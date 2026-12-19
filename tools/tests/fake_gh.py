@@ -110,6 +110,7 @@ def pr_view(call: Call) -> dict[str, Any]:
         "headRefOid": pull["commit"],
         "mergeable": mergeable,
         "mergeCommit": {"oid": pull["merged"]} if pull.get("merged") else None,
+        "mergedBy": {"login": pull["merged_by"]} if pull.get("merged_by") else None,
         "milestone": {"title": pull["milestone"]} if pull.get("milestone") else None,
         "labels": [{"name": name} for name in pull.get("labels", [])],
         "reviewRequests": [{"login": login} for login in pull.get("asked", [])],
