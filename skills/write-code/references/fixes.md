@@ -1,9 +1,5 @@
 # Fixes
 
-## Commits
-
-- Add one more commit for each round of fixes, whose message says in plain words what was fixed, and never change a commit that's already made.
-
 ## From a review
 
 - Fix each `fix` item of `review.json` that isn't in `fixes` yet, the way its `change` says, and nothing more.
