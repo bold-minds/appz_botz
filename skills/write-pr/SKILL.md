@@ -57,7 +57,7 @@ Write it for someone who isn't an engineer, to be read once. The title, the why 
 
 Call nothing a change that the change leaves alone. When a reader is likely to assume it does something it doesn't, a line of `what` says so, and the last line may say what didn't change when that's the point.
 
-Nothing in the file is a link, except that `check` may give an address on the reader's own machine. It also has no attribution or session link, home-folder or worktree path, email, or id such as `T3`, `A4` or `W12`. It has no name or email of anyone who made a commit on the task's branch since its base, or on the milestone's branch. It doesn't mention Claude or a skill by name, and it has no dated ruling or quote of the owner.
+Nothing in the file is a link, except that `check` may give an address on the reader's own machine. It also has no attribution or session link, home-folder or worktree path, email, or id such as `T3`, `A4` or `W12`. It has no name or email of anyone who made a commit on the task's branch since its base, or on the milestone's branch, except in the title, which is the name exactly even when a committer's name is part of it. It doesn't mention Claude or a skill by name, and it has no dated ruling or quote of the owner.
 
 A later step builds the pull request's description from the file:
 

@@ -61,16 +61,25 @@ class Given:
         self.repo = inputs.get("repo")
 
     @cached_property
+    def plan_file(self) -> dict[str, Any] | None:
+        """Read milestones.json."""
+        return checks.plan_at(Path(self.inputs["milestones"])) if "milestones" in self.inputs else None
+
+    @cached_property
+    def tasks_file(self) -> dict[str, Any] | None:
+        """Read the milestone's tasks.json."""
+        return checks.tasks_at(Path(self.inputs["tasks"]), self.milestone) if "tasks" in self.inputs else None
+
+    @cached_property
     def plan(self) -> dict[str, Any] | None:
-        """Read the milestone from milestones.json."""
-        held = checks.plan_at(Path(self.inputs["milestones"])) if "milestones" in self.inputs else None
-        return next((each for each in checks.listed(held, "milestones") if each["id"] == self.milestone), None)
+        """Find the milestone in milestones.json."""
+        milestones = checks.listed(self.plan_file, "milestones")
+        return next((each for each in milestones if each["id"] == self.milestone), None)
 
     @cached_property
     def tasks(self) -> list[dict[str, Any]] | None:
-        """Read the milestone's tasks."""
-        held = checks.tasks_at(Path(self.inputs["tasks"]), self.milestone) if "tasks" in self.inputs else None
-        return None if held is None else held["tasks"]
+        """List the milestone's tasks."""
+        return None if self.tasks_file is None else self.tasks_file["tasks"]
 
     @cached_property
     def entry(self) -> dict[str, Any] | None:
@@ -142,6 +151,12 @@ class Given:
         # GitHub is the committer of anything merged on its site, and isn't a person
         return sorted(each for each in found - {"GitHub"} if len(each) >= SHORTEST_NAME)
 
+    def names(self) -> list[str]:
+        """List the task's or the milestone's name and the app's name, which a committer's name may be part of."""
+        named = self.entry if self.task else self.plan
+        apps = [held["app"] for held in (self.plan_file, self.tasks_file) if held is not None]
+        return apps + ([named["name"]] if named else [])
+
     def worktree(self) -> str | None:
         """Return the path of the task's worktree, next to the repo."""
         number = re.fullmatch(r"task/m([0-9]+)-t([0-9]+)", self.branch or "")
@@ -186,14 +201,18 @@ def texts(doc: dict[str, Any]) -> list[tuple[str, str]]:
 def wording(doc: dict[str, Any], given: Given) -> Broken:
     """Report each text that breaks a rule about its wording."""
     found: Broken = []
-    authors, worktree = given.authors(), given.worktree()
+    authors, worktree, names = given.authors(), given.worktree(), given.names()
+    # The title has to be the name exactly, so a committer's name that is part of the name, or of the app's, can't be
+    # checked there. It's still checked everywhere else.
+    shared = {one for one in authors if any(checks.holds(name, one) for name in names)}
     for where, text in texts(doc):
+        committers = [one for one in authors if where != "title" or one not in shared]
         if where.startswith("what") and len(text.split()) > MOST_WORDS:
             found.append(("what-length", where))
         if where != "check" and any(map(code_like, text.split())):
             found.append(("plain-words", where))
         said = LOCAL.sub("", text) if where == "check" else text
-        private = any(pattern.search(said) for pattern in PRIVATE) or any(checks.holds(said, one) for one in authors)
+        private = any(pattern.search(said) for pattern in PRIVATE) or any(checks.holds(said, one) for one in committers)
         if private or (worktree and worktree in said):
             found.append(("nothing-private", where))
         if MAKERS.search(text):

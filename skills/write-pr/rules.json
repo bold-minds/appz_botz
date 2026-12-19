@@ -46,7 +46,7 @@
   },
   {
     "id": "nothing-private",
-    "rule": "Nothing in pr.json is a link, an attribution or session link, a path on someone's computer, an email, the name of anyone who made a commit on the branch, or an id such as `T3`, `A4` or `W12`. `check` may give an address on the reader's own machine",
+    "rule": "Nothing in pr.json is a link, an attribution or session link, a path on someone's computer, an email, the name of anyone who made a commit on the branch, or an id such as `T3`, `A4` or `W12`. `check` may give an address on the reader's own machine. A committer's name that is part of the task's name, the milestone's or the app's isn't checked in the title, because the title has to be the name exactly",
     "fix": "Take it out, and say what you mean in plain words"
   },
   {
