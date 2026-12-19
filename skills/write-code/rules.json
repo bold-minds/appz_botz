@@ -102,7 +102,7 @@
   {
     "id": "no-id-names",
     "rule": "No file the task adds is named after an id, such as `t3`, `m1` or `01-3`",
-    "fix": "Rename the file for what it holds, such as `topic-feeds.feature`, and its step definitions after it"
+    "fix": "Rename the file for what it contains, such as `marking-done.feature`, and name its step definitions after it"
   },
   {
     "id": "fixes-made",
