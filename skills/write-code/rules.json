@@ -96,7 +96,7 @@
   },
   {
     "id": "go-test-shape",
-    "rule": "A Go unit test the task adds or changes is named `Test_[<Type>_]<Function>_[With<Arrangement>_]<Succeeds|Fails>`, marks `// Arrange`, `// Act` and `// Assert` on lines of their own in that order, has no `if` that does anything but fail or skip the test, and has a name no other test in its folder has. The starter's own tests that the foundation copies aren't the task's",
+    "rule": "A Go unit test the task adds or changes is named the way the starter names its tests, `Test[<Type>_]<Function>_<Succeeds|Fails>[_With<Arrangement>]`, such as `TestNew_Succeeds` or `TestServe_Fails_WithABrokenListener`, marks `// Arrange`, `// Act` and `// Assert` on lines of their own in that order, has no `if` that does anything but fail or skip the test, and has a name no other test in its folder has. The starter's own tests that the foundation copies aren't the task's",
     "fix": "Rename the test by its parts, mark its three parts, move a case that needs an `if` into a `With<Arrangement>` test of its own, and fold a second test of one name into the first one's table"
   },
   {

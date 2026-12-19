@@ -47,8 +47,9 @@ MARKS = ["// Arrange", "// Act", "// Assert"]
 FIELDS = "%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%P%x1f%B%x1e"
 STEP = re.compile(r"(?:Given|When|Then|And|But|\*)\s+(\S.*)")
 HEADING = re.compile(r"Scenario(?: Outline)?: (\S.*)")
+# How the starter names its tests: Test[<Type>_]<Function>_<Succeeds|Fails>[_With<Arrangement>]
 GO_TEST_NAME = re.compile(
-    r"Test_(?:[A-Za-z][A-Za-z0-9]*_)?[A-Za-z][A-Za-z0-9]*_(?:With[A-Z0-9][A-Za-z0-9]*_)?(?:Succeeds|Fails)"
+    r"Test(?:[A-Z][A-Za-z0-9]*_)?[A-Z][A-Za-z0-9]*_(?:Succeeds|Fails)(?:_With[A-Z0-9][A-Za-z0-9]*)?"
 )
 GO_TEST = re.compile(r"^func (Test\w*)\(", re.MULTILINE)
 GO_REQUIRE = re.compile(r"^(?:require\s+)?(\S+)\s+v\S+(\s*//\s*indirect)?")
