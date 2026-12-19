@@ -7,6 +7,7 @@
 """Check write-requirements' reply and the files it writes against the skill's `## Out` section."""
 
 import importlib.util
+import json
 import re
 import sys
 from pathlib import Path
@@ -47,6 +48,24 @@ def changed_lines(output: list[str], held: list[dict[str, str]]) -> Broken:
         if match[2] not in notes.get(match[1], ""):
             found.append(("changed-lines", match[1]))
     return found
+
+
+def noted(inputs: dict[str, str]) -> list[str]:
+    """Return the ids in the `notes` input, which is the JSON that `words notes` prints, or none if it's not that."""
+    try:
+        held = json.loads(inputs.get("notes", "[]"))
+    except ValueError:
+        return []
+    ok = isinstance(held, list) and all(isinstance(each, dict) and isinstance(each.get("id"), str) for each in held)
+    return [each["id"] for each in held] if ok else []
+
+
+def changes_said(output: list[str], inputs: dict[str, str]) -> Broken:
+    """Find each comment or answer in `notes` that a revision worked in, but that no `Changed:` line is about."""
+    if not output[0].startswith("Wrote: "):
+        return []
+    said = {CHANGED.fullmatch(line)[1] for line in output[1:]}  # broken() has already checked that each line matches
+    return [("changes-said", each) for each in noted(inputs) if each not in said]
 
 
 def wrote_line(output: list[str], inputs: dict[str, str]) -> Broken:
@@ -161,6 +180,7 @@ def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken
         return found
     if given.words is not None:
         found += changed_lines(output, given.words)
+    found += changes_said(output, inputs)
     return found + wrote_line(output, inputs) + written(out, given)
 
 

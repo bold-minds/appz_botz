@@ -1,6 +1,6 @@
 {
   "files": {
-    "words.json": [{"id": "W1", "kind": "said", "words": "I want a list of today's chores"}, {"id": "W2", "kind": "said", "words": "Also text people at 7 in the evening"}, {"id": "W3", "kind": "said", "words": "it runs at home only"}, {"id": "W4", "kind": "said", "words": "maybe points for the kids later"}, {"id": "W5", "kind": "answer", "step": "write-requirements", "words": "Yes, use blue"}],
+    "words.json": [{"id": "W1", "kind": "said", "words": "I want a list of today's chores"}, {"id": "W2", "kind": "said", "words": "Also text people at 7 in the evening"}, {"id": "W3", "kind": "said", "words": "it runs at home only"}, {"id": "W4", "kind": "said", "words": "maybe points for the kids later"}, {"id": "W5", "kind": "answer", "step": "write-requirements", "words": "Yes, use blue"}, {"id": "W6", "kind": "comment", "step": "write-requirements", "words": "guests can't add chores"}],
     "wants.json": {"wants": [{"word": "W1", "quote": "a list of today's chores"}, {"word": "W2", "quote": "text people at 7 in the evening"}, {"word": "W3", "quote": "it runs at home only"}, {"word": "W4", "quote": "maybe points for the kids later"}], "replaced": [], "ruled_out": [{"terms": ["calendar"]}]},
     "sorted.json": {"through": "W4", "asked": []},
     "requirements/requirements.json": {"app": "Chores", "last_id": 3, "requirements": [{"id": "A1", "area": "Today", "text": "Everyone sees the chores for today.", "from": [{"word": "W1", "quote": "a list of today's chores"}], "screens": ["today"]}, {"id": "A2", "area": "Texts", "text": "Whoever has not finished gets a text at 7 in the evening.", "from": [{"word": "W2", "quote": "text people at 7 in the evening"}], "screens": []}, {"id": "A3", "area": "People", "text": "Everyone has a name.", "from": [], "screens": ["people"]}], "set_aside": [{"word": "W3", "quote": "it runs at home only", "for": "system"}, {"word": "W4", "quote": "maybe points for the kids later", "for": "later"}]},
@@ -15,6 +15,18 @@
     "a revision that says what an answer changed": {
       "reply": "Wrote: <root>/requirements/requirements.json\nChanged: W5 \"use blue\": rewrote A1\nTook: Yes. Why: People would expect it.",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "out": "<root>/requirements"}
+    },
+    "a revision that says what each comment and answer in its notes changed": {
+      "reply": "Wrote: <root>/requirements/requirements.json\nChanged: W5 \"use blue\": rewrote A1\nChanged: W6 \"guests can't add chores\": rewrote A3",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "notes": "[{\"id\": \"W5\", \"kind\": \"answer\", \"step\": \"write-requirements\", \"words\": \"Yes, use blue\"}, {\"id\": \"W6\", \"kind\": \"comment\", \"step\": \"write-requirements\", \"words\": \"guests can't add chores\"}]", "out": "<root>/requirements"}
+    },
+    "nothing to change after a comment the list already meets": {
+      "reply": "Nothing to change: <root>/requirements/requirements.json",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "notes": "[{\"id\": \"W6\", \"kind\": \"comment\", \"step\": \"write-requirements\", \"words\": \"guests can't add chores\"}]", "out": "<root>/requirements"}
+    },
+    "notes that aren't the JSON words notes prints ask for no Changed lines": {
+      "reply": "Wrote: <root>/requirements/requirements.json",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "notes": "W6", "out": "<root>/requirements"}
     },
     "nothing to change": {
       "reply": "Nothing to change: <root>/requirements/requirements.json",
@@ -111,6 +123,11 @@
       "reply": "Wrote: <root>/requirements/requirements.json\nChanged: W5 \"use green\": rewrote A1",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "out": "<root>/requirements"},
       "breaks": [["changed-lines", "W5"]]
+    },
+    "a revision with no Changed line for a comment in its notes": {
+      "reply": "Wrote: <root>/requirements/requirements.json\nChanged: W5 \"use blue\": rewrote A1",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "design": "<root>/design", "notes": "[{\"id\": \"W5\", \"kind\": \"answer\", \"step\": \"write-requirements\", \"words\": \"Yes, use blue\"}, {\"id\": \"W6\", \"kind\": \"comment\", \"step\": \"write-requirements\", \"words\": \"guests can't add chores\"}]", "out": "<root>/requirements"},
+      "breaks": [["changes-said", "W6"]]
     },
     "a requirement based on a want about how the app is built": {
       "reply": "Wrote: <root>/requirements/requirements.json",
