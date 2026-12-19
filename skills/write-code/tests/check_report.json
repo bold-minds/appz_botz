@@ -261,6 +261,30 @@
       },
       "breaks": [["inputs-ready", "stories"]]
     },
+    "stories with an open question next to them": {
+      "reply": "Missing: fix: the review to fix\n",
+      "inputs": {"stories": "<root>/m1/stories.json"},
+      "files": {
+        "m1/open-stories.json": {"title": "Chores: the stories", "questions": [{"id": "Q1", "question": "Is a chore for one day only?", "pick": "Yes", "why": "Nothing says it repeats"}]}
+      },
+      "breaks": [["inputs-ready", "stories"]]
+    },
+    "stories of another milestone than the tasks": {
+      "reply": "Missing: fix: the review to fix\n",
+      "inputs": {"tasks": "<root>/m1/tasks.json", "task": "T1", "stories": "<root>/m2/stories.json"},
+      "files": {
+        "m2/stories.json": {"app": "Chores", "milestone": "M2", "stories": [{"action": "Keep today's chores", "scenarios": [{"name": "A new chore shows on its day", "screen": "today", "requirements": ["A1"], "failures": [], "rests": [], "given": ["Sam lives in the house"], "when": ["someone adds Feed the cat for Sam today"], "then": ["Feed the cat shows on Sam's list for today"]}]}]}
+      },
+      "breaks": [["inputs-ready", "stories"]]
+    },
+    "tasks with an open question next to them": {
+      "reply": "Missing: fix: the review to fix\n",
+      "inputs": {"tasks": "<root>/m1/tasks.json", "task": "T1"},
+      "files": {
+        "m1/open-tasks.json": {"title": "Chores: the tasks", "questions": [{"id": "Q1", "question": "Which chores should a new house start with?", "pick": "None", "why": "Nothing says"}]}
+      },
+      "breaks": [["inputs-ready", "tasks"]]
+    },
     "a technical design with an open question": {
       "reply": "Missing: fix: the review to fix\n",
       "inputs": {"system": "<root>/system"},

@@ -215,6 +215,21 @@
     {"name": "an id with another letter", "items": [{"id": "M1"}], "letter": "T", "files": {"t1/pull.json": {"state": "merged"}, "m1/pull.json": {"state": "merged"}}, "gives": []},
     {"name": "an id that isn't the letter and a number", "items": [{"id": "task-1"}, {"id": 1}, {}], "letter": "T", "files": {"t1/pull.json": {"state": "merged"}}, "gives": []}
   ],
+  "milestone_files": {
+    "stories.json": {"app": "Chores", "milestone": "M1", "stories": [{"action": "Keep today's chores", "scenarios": [{"name": "A new chore shows on its day", "screen": "today", "requirements": ["A1"], "failures": [], "rests": [], "given": ["Sam lives in the house"], "when": ["someone adds Feed the cat for Sam today"], "then": ["Feed the cat shows on Sam's list for today"]}]}]},
+    "tasks.json": {"app": "Chores", "milestone": "M1", "tasks": [{"id": "T1", "kind": "scenarios", "name": "Add a chore", "builds": "What the name says", "scenarios": ["A new chore shows on its day"], "own": [], "journeys": [], "chaos": [], "parts": ["Chore list"], "fakes": [], "lines": 100, "waits": []}]}
+  },
+  "milestone_file": [
+    {"name": "the milestone's stories", "file": "stories.json", "milestone": "M1", "files": {}, "gives": true},
+    {"name": "the milestone's tasks", "file": "tasks.json", "milestone": "M1", "files": {}, "gives": true},
+    {"name": "stories read for no milestone in particular", "file": "stories.json", "milestone": null, "files": {}, "gives": true},
+    {"name": "another milestone's stories", "file": "stories.json", "milestone": "M2", "files": {}, "gives": false},
+    {"name": "another milestone's tasks", "file": "tasks.json", "milestone": "M2", "files": {}, "gives": false},
+    {"name": "stories with an open-stories.json next to them", "file": "stories.json", "milestone": "M1", "files": {"open-stories.json": {}}, "gives": false},
+    {"name": "tasks with an open-tasks.json next to them", "file": "tasks.json", "milestone": "M1", "files": {"open-tasks.json": {}}, "gives": false},
+    {"name": "stories that don't fit their schema", "file": "stories.json", "milestone": "M1", "files": {"stories.json": {"milestone": "M1"}}, "gives": false},
+    {"name": "tasks that aren't JSON", "file": "tasks.json", "milestone": null, "files": {"tasks.json": "T1, T2"}, "gives": false}
+  ],
   "design_ready": [
     {"name": "a board with screens, and a screens folder", "files": {"board.json": {"screens": [{"id": "today"}]}, "screens/today-phone.html": "<p>Today</p>"}, "gives": true},
     {"name": "no board", "files": {"screens/today-phone.html": "<p>Today</p>"}, "gives": false},

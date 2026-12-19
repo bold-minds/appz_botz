@@ -29,8 +29,11 @@ METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace") 
 # An id or a count in a name, such as `A4`, `T3`, `01-3`, `part 2` or `scenario 5`. Scenarios and tasks are named in
 # plain words, because later steps and the tests refer to them by name.
 NUMBERED = re.compile(r"\b[A-Z][0-9]+\b|\b[0-9]+-[0-9]+\b|\b(?:part|scenario) [0-9]+\b", re.IGNORECASE)
-# The schema of the plan that plan-milestones writes, which the skills after it read
-PLAN = Path(__file__).resolve().parents[1] / "skills" / "plan-milestones" / "milestones.schema.json"
+SKILLS = Path(__file__).resolve().parents[1] / "skills"
+# The schemas of the plan, a milestone's stories and its tasks, which the skills after the ones that write them read
+PLAN = SKILLS / "plan-milestones" / "milestones.schema.json"
+STORIES = SKILLS / "write-stories" / "stories.schema.json"
+TASKS = SKILLS / "plan-tasks" / "tasks.schema.json"
 
 
 @cache
@@ -316,6 +319,27 @@ def plan_at(path: Path) -> dict[str, Any] | None:
     held = read(path)
     ok = fits(PLAN, held) and not (path.parent / "open-milestones.json").exists()
     return held if ok else None
+
+
+def milestone_file(path: Path, schema: Path, milestone: str | None) -> dict[str, Any] | None:
+    """Read a milestone's stories.json or tasks.json, or return None if it can't be used.
+
+    It can't be used when it doesn't fit its schema, it's another milestone's (when `milestone` is given), or its
+    `open-` file, such as open-stories.json, is next to it.
+    """
+    held = read(path)
+    mine = milestone is None or (isinstance(held, dict) and held.get("milestone") == milestone)
+    return held if fits(schema, held) and mine and not (path.parent / f"open-{path.name}").exists() else None
+
+
+def stories_at(path: Path, milestone: str | None = None) -> dict[str, Any] | None:
+    """Read a milestone's stories.json as write-stories wrote it, or return None if it can't be used."""
+    return milestone_file(path, STORIES, milestone)
+
+
+def tasks_at(path: Path, milestone: str | None = None) -> dict[str, Any] | None:
+    """Read a milestone's tasks.json as plan-tasks wrote it, or return None if it can't be used."""
+    return milestone_file(path, TASKS, milestone)
 
 
 def merged_in(folder: Path, items: list[dict[str, Any]], letter: str) -> set[str]:

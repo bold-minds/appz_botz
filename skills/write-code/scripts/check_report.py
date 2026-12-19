@@ -31,8 +31,6 @@ SHARED = importlib.util.spec_from_file_location("checks", HERE.parents[1] / "too
 checks = importlib.util.module_from_spec(SHARED)  # the code the plugin's checks share, loaded by its path
 SHARED.loader.exec_module(checks)
 REPORT, OPEN = HERE / "report.schema.json", HERE / "open-report.schema.json"
-TASKS = HERE.parent / "plan-tasks" / "tasks.schema.json"
-STORIES = HERE.parent / "write-stories" / "stories.schema.json"
 STARTER_URL = "https://github.com/bold-minds/starter"
 MOST_LINES = 400
 ALIKE = 0.5  # how alike a file must be to one of the starter's to be that file moved, as git's rename finder has it
@@ -317,16 +315,14 @@ class Given(checks.Given):
         return checks.system_folder(path, drawings=False)
 
     def tasks_at(self, path: Path) -> dict[str, Any] | None:
-        """Read tasks.json, or return None if it doesn't match its schema or lacks the task."""
-        held = checks.read(path)
-        ids = [each["id"] for each in checks.listed(held, "tasks")] if checks.fits(TASKS, held) else []
-        return held if self.inputs.get("task") in ids else None
+        """Read tasks.json as plan-tasks' check does, or return None if it can't be used or lacks the task."""
+        tasks = checks.tasks_at(path)
+        ids = [each["id"] for each in checks.listed(tasks, "tasks")]
+        return tasks if self.inputs.get("task") in ids else None
 
-    @staticmethod
-    def stories_at(path: Path) -> dict[str, Any] | None:
-        """Read stories.json, or return None if it doesn't match its schema."""
-        held = checks.read(path)
-        return held if checks.fits(STORIES, held) else None
+    def stories_at(self, path: Path) -> dict[str, Any] | None:
+        """Read stories.json as plan-tasks' check does, or return None if it can't be used or is another milestone's."""
+        return checks.stories_at(path, self.tasks["milestone"] if self.tasks else None)
 
     def unready(self) -> list[str]:
         """List each input that was given but can't be used the way `## In` says."""

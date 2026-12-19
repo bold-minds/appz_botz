@@ -6,7 +6,7 @@
   },
   {
     "id": "inputs-ready",
-    "rule": "Every input that was given is ready, or the reply says what is missing from it. The owner's words file has to be a list of entries, the tasks have to match their schema and include the task, the stories have to match their schema, the technical design needs a complete system.json with no open questions, and a `fix` file has to be a review, with its list of items, or a checks file, with the commit it was about",
+    "rule": "Every input that was given is ready, or the reply says what is missing from it. The owner's words file has to be a list of entries, the tasks have to match their schema and include the task, the stories have to match their schema and be the tasks' milestone's, neither may have its open- file of questions next to it, the technical design needs a complete system.json with no open questions, and a `fix` file has to be a review, with its list of items, or a checks file, with the commit it was about",
     "fix": "Reply `Missing: <input>: <what it must hold>` for that input, and don't commit anything"
   },
   {

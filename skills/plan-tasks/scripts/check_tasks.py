@@ -20,7 +20,6 @@ SHARED = importlib.util.spec_from_file_location("checks", HERE.parents[1] / "too
 checks = importlib.util.module_from_spec(SHARED)  # the code the plugin's checks share, loaded by its path
 SHARED.loader.exec_module(checks)
 TASKS, OPEN = HERE / "tasks.schema.json", HERE / "open-tasks.schema.json"
-STORIES = HERE.parent / "write-stories" / "stories.schema.json"
 LINE = checks.LINE
 listed = checks.listed
 MOST_LINES = 400
@@ -91,10 +90,7 @@ class Given(checks.Given):
         It can't be used when it doesn't fit write-stories' schema, the stories are another milestone's, or there's an
         open-stories.json next to it.
         """
-        held = checks.read(path)
-        mine = self.milestone is None or (isinstance(held, dict) and held.get("milestone") == self.milestone)
-        whole = checks.fits(STORIES, held) and mine
-        return held if whole and not (path.parent / "open-stories.json").exists() else None
+        return checks.stories_at(path, self.milestone)
 
     def unready(self) -> list[str]:
         """List each input that was given but can't be used the way `## In` says."""
