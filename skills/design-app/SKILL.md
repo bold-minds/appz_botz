@@ -45,18 +45,19 @@ The same questions also go in `<out>/open-board.json`, each with the reason for 
 - `group`: `asked` for a screen the owner asked for, `needed` for a screen or email the asked-for ones can't work without, and `accepted` for an idea the owner agreed to that needs a screen of its own.
 - `from`: the owner's words the screen is based on, with at least one entry. Each entry gives the id of an entry in `words.json` and quotes the shortest exact words from it that say so.
 - Each quote has to be one of the wants in `wants.json`, or come from a comment or answer on this design. It can't be one that `wants.json` lists as replaced by later words.
-- While the owner is being asked whether to remove a screen, that screen's `from` includes the question's id, and the question itself is in `open-board.json`.
+- When an idea the owner accepted changes a screen that's already on the board, add their answer to that screen's `from` as well, so the board shows the screen was changed by an accepted idea. Quote `Agree` when that's all they said.
+- While the owner is being asked whether to remove a screen, that screen's `from` includes the question's id, and the question itself is in `open-board.json`. If they keep the screen, quote their answer in its `from` in place of the question, so the board shows they kept it.
 
 Each screen has two files: `<out>/screens/<id>-phone.html` at 390 by 844 with a status bar, and `<out>/screens/<id>-computer.html` at 1280 by 800.
 
 - Each file is self-contained and under 14,000 characters, so the board can be published.
 - A screen doesn't load anything from outside its own file. Every `src`, `srcset`, link `href`, `@import` and `url()` is either a `data:` address or a `#` link to somewhere on the same page.
 - Nothing else goes in `screens/`.
-- No term that `wants.json` rules out may appear anywhere people can read it: in a screen's name, its description, or the text on it, including placeholders, values, labels and alt text.
+- No term that `wants.json` rules out may appear anywhere people can read it: in a screen's name, its description, or the text on it, including placeholders, values, labels and alt text. The same goes for the questions in `open-board.json`, so never draw or put to the owner an idea that something they ruled out would bring back, not even to say it's left out.
 - A computer screen is used with a mouse and keyboard, so nothing people can read on it says swipe, tap or pinch.
 - A screen never guesses a person's pronoun, so nothing people can read on it says he, she, him, her, his or hers.
 
-`make-whiteboard` builds `<out>/whiteboard.json`, and it has to run after the last change to the board, the screens or the owner's answers on the design.
+`make-whiteboard` builds `<out>/whiteboard.json`, and it has to run after the last change to the board, the screens or the owner's comments and answers on the design. The whiteboard invites the owner to comment on any part to agree, disagree or ask for something else. Under "Your calls" it lists each comment and answer the owner gave on the design, each saying what was decided and ending with their words in quotes. Each screen's quotes say "You said", "Needed for", "You accepted" or "You kept". Once the design's questions page has an address, the last line of the board links to it.
 
 ## Think
 
@@ -116,5 +117,5 @@ Each screen has two files: `<out>/screens/<id>-phone.html` at 390 by 844 with a 
 12. Once every screen is drawn, follow each button, link and promise on every screen to where it leads. An "Invite" button leads to the screen the invited person opens, "We'll remind you on Sunday" leads to that reminder, and a chore that couldn't be saved leads to a way to save it again. If that place isn't drawn yet, add it to the list as a `needed` screen and draw it as steps 9 to 11 describe. Draw an email as it looks when the person opens it, on a phone and on a computer. Then follow the new screen's buttons and promises too, until every path ends on a screen that's drawn.
 13. When revising, change only what a comment, a new want or a `needs` line asks for, plus whatever that change forces. Leave every other file exactly as it was, byte for byte, and keep every name. Draw a new or changed screen as steps 9 to 11 describe, matching it to a screen that didn't change, and follow its buttons and promises as step 12 says.
 14. Write `board.json` and the screens, and `open-board.json` too while anything is being asked.
-15. Run `make-whiteboard <out> <words>`. It lays out the board, lists the owner's decisions, writes `<out>/whiteboard.json` and prints the `Page:` line. Don't lay out the board or write up the decisions yourself. If it stops because a screen's file is missing, draw that file and run it again.
+15. Run `make-whiteboard <out> <words>`. It lays out the board, lists the owner's decisions, links to the questions page, writes `<out>/whiteboard.json` and prints the `Page:` line. Don't lay out the board or write up the decisions yourself. If it stops because a screen's file is missing, draw that file and run it again.
 16. Write the reply to a new file made with `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_board.py <the file> <input>=<value> ...` directly, not through `python`, because its first line says how to run it. Quote each value so the shell passes it on unchanged, including any apostrophes, backticks and `$`. Fix whatever it reports until it prints `FAILS: 0`. Then reply with the file's contents word for word, with no code fence and nothing else.

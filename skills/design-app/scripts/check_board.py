@@ -246,13 +246,19 @@ def good_pairs(board: dict[str, Any], held: list[dict[str, str]], wants: dict[st
 
 
 def ruled_out(design: Path, board: dict[str, Any], wants: dict[str, Any]) -> Broken:
-    """Find a screen whose name, `shows` or visible text contains a term that wants.json rules out."""
+    """Find a screen whose name, `shows` or visible text, or a question in open-board.json, has a ruled-out term."""
     terms = [term for each in wants["ruled_out"] for term in each["terms"]]
     found: Broken = []
     for screen in board["screens"]:
         pages = [checks.text_of(design / "screens" / f"{screen['id']}-{side}.html") or "" for side in SIDES]
         shown = " ".join([screen["name"], screen["shows"], *map(visible, pages)])
         found.extend(("no-ruled-out", f"{screen['id']}: {term}") for term in terms if checks.holds(shown, term))
+    asked = checks.read(design / "open-board.json")
+    if not checks.fits(OPEN, asked):  # open-form reports a file in the wrong form, or one that shouldn't be there
+        return found
+    for question in asked["questions"]:
+        said = " ".join([question["question"], question["pick"], question["why"]])
+        found.extend(("no-ruled-out", f"{question['id']}: {term}") for term in terms if checks.holds(said, term))
     return found
 
 
