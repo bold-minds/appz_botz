@@ -1,0 +1,42 @@
+[
+  {
+    "id": "reply-form",
+    "rule": "The reply is either only `Missing:` lines, one `Wrote:` line, or one `Nothing to change:` line followed by a `Took: <what already meets it>. Why: <how it meets it>` line, and it never asks a question",
+    "fix": "Use one of the forms in `## Out`, and remove every other line. After `Nothing to change:`, add the `Took:` line"
+  },
+  {
+    "id": "inputs-ready",
+    "rule": "Every input that was given is ready, or the reply says what is missing from it. The plan, the stories and the tasks have to match their schemas, be the milestone's and have no open questions, and the task has to be one of the tasks. The report has to be the task's, with no open-report.json next to it. A milestone's tasks all have to be merged into its branch on GitHub. The issue is a number, and the repo is a clone that has the branch",
+    "fix": "Reply `Missing: <input>: <what it must hold>` for that input, and don't write anything"
+  },
+  {
+    "id": "files-there",
+    "rule": "The file the reply names is `pr.json` in the folder given as `out`, and it exists and can be read as JSON",
+    "fix": "Write `<out>/pr.json` and name it in the reply"
+  },
+  {
+    "id": "pr-schema",
+    "rule": "pr.json matches pr.schema.json: a title, a why that isn't a checklist, at least one line of what, a check and `closes`, each text on one line",
+    "fix": "Write pr.json in the form `${CLAUDE_SKILL_DIR}/pr.schema.json` sets out"
+  },
+  {
+    "id": "title-name",
+    "rule": "The title is the task's `name`, or the milestone's, and nothing else",
+    "fix": "Copy the name into `title`, with no id or part in front of it or after it"
+  },
+  {
+    "id": "closes-issue",
+    "rule": "`closes` is the issue that was given, or `null` when none was",
+    "fix": "Set `closes` to the number given as `issue`, or to `null`"
+  },
+  {
+    "id": "nothing-private",
+    "rule": "Nothing in pr.json is a link, a path in someone's home folder, an email, or the name of anyone who made a commit on the branch. `check` may give an address on the reader's own machine. A committer's name that is part of the task's name, the milestone's or the app's isn't checked in the title, because the title has to be the name exactly",
+    "fix": "Take it out, and say what you mean in plain words"
+  },
+  {
+    "id": "no-makers",
+    "rule": "Nothing in pr.json mentions Claude or a skill by name",
+    "fix": "Take the name out, and say only what the change does"
+  }
+]
