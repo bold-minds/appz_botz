@@ -14,12 +14,8 @@
         "font": {"type": "string", "pattern": "^[^;{}<>]+$"}
       }
     },
-    "who": {"type": "string", "minLength": 1},
-    "pages": {
-      "type": "object",
-      "propertyNames": {"pattern": "^[a-z]+(-[a-z]+)*$"},
-      "additionalProperties": {"type": "string", "minLength": 1}
-    },
+    "who": {"$ref": "#/$defs/text"},
+    "pages": {"type": "object", "propertyNames": {"$ref": "#/$defs/id"}, "additionalProperties": {"$ref": "#/$defs/text"}},
     "groups": {
       "type": "array",
       "minItems": 1,
@@ -28,21 +24,22 @@
         "required": ["name", "features"],
         "additionalProperties": false,
         "properties": {
-          "name": {"type": "string", "minLength": 1},
+          "name": {"$ref": "#/$defs/text"},
           "features": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/feature"}}
         }
       }
     },
     "tags": {
       "type": "object",
-      "propertyNames": {"$ref": "#/$defs/tag", "not": {"enum": ["gap", "part"]}},
-      "additionalProperties": {"type": "string", "minLength": 1}
+      "propertyNames": {"$ref": "#/$defs/id", "not": {"enum": ["gap", "part"]}},
+      "additionalProperties": {"$ref": "#/$defs/text"}
     },
     "flows": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/flow"}}
   },
   "$defs": {
-    "tag": {"type": "string", "pattern": "^[a-z]+(-[a-z]+)*$"},
-    "names": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "text": {"type": "string", "minLength": 1},
+    "id": {"type": "string", "pattern": "^[a-z]+(-[a-z]+)*$"},
+    "names": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/text"}},
     "quotes": {
       "type": "array",
       "minItems": 1,
@@ -50,10 +47,7 @@
         "type": "object",
         "required": ["word", "quote"],
         "additionalProperties": false,
-        "properties": {
-          "word": {"type": "string", "pattern": "^W[0-9]+$"},
-          "quote": {"type": "string", "minLength": 1}
-        }
+        "properties": {"word": {"type": "string", "pattern": "^W[0-9]+$"}, "quote": {"$ref": "#/$defs/text"}}
       }
     },
     "feature": {
@@ -61,12 +55,12 @@
       "required": ["name", "does", "from", "pages", "flows", "tags"],
       "additionalProperties": false,
       "properties": {
-        "name": {"type": "string", "minLength": 1},
-        "does": {"type": "string", "minLength": 1},
+        "name": {"$ref": "#/$defs/text"},
+        "does": {"$ref": "#/$defs/text"},
         "from": {"$ref": "#/$defs/quotes"},
         "pages": {"$ref": "#/$defs/names"},
         "flows": {"$ref": "#/$defs/names"},
-        "tags": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/tag"}},
+        "tags": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
         "later": {"$ref": "#/$defs/quotes"}
       }
     },
@@ -75,27 +69,24 @@
       "required": ["name", "starts", "steps", "ends"],
       "additionalProperties": false,
       "properties": {
-        "name": {"type": "string", "minLength": 1},
-        "starts": {"type": "string", "minLength": 1},
-        "steps": {
-          "type": "array",
-          "minItems": 1,
-          "items": {
-            "type": "object",
-            "required": ["who", "does"],
-            "additionalProperties": false,
-            "properties": {
-              "who": {"type": "string", "minLength": 1},
-              "does": {"type": "string", "minLength": 1},
-              "page": {"type": "string", "minLength": 1},
-              "tag": {"const": "gap"}
-            },
-            "if": {"required": ["tag"]},
-            "then": {"not": {"required": ["page"]}}
-          }
-        },
-        "ends": {"type": "string", "minLength": 1}
+        "name": {"$ref": "#/$defs/text"},
+        "starts": {"$ref": "#/$defs/text"},
+        "steps": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/step"}},
+        "ends": {"$ref": "#/$defs/text"}
       }
+    },
+    "step": {
+      "type": "object",
+      "required": ["who", "does"],
+      "additionalProperties": false,
+      "properties": {
+        "who": {"$ref": "#/$defs/text"},
+        "does": {"$ref": "#/$defs/text"},
+        "page": {"$ref": "#/$defs/text"},
+        "tag": {"const": "gap"}
+      },
+      "if": {"required": ["tag"]},
+      "then": {"not": {"required": ["page"]}}
     }
   }
 }

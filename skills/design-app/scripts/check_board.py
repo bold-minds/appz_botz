@@ -21,7 +21,9 @@ HERE = Path(__file__).resolve().parents[1]
 SHARED = importlib.util.spec_from_file_location("checks", HERE.parents[1] / "tools" / "checks.py")
 checks = importlib.util.module_from_spec(SHARED)  # the checks the plugin's skills share, loaded by path
 SHARED.loader.exec_module(checks)
-BOARD, OPEN = HERE / "board.schema.json", HERE / "open-board.schema.json"
+BOARD, OPEN, MAP = HERE / "board.schema.json", HERE / "open-board.schema.json", HERE / "map.schema.json"
+PAGES = ("whiteboard.json", "features.html", "flows.html")  # the files on the reply's `Page:` lines, in their order
+TAGS = {"gap", "part"}  # the tags every app has; an app adds its own in the map's `tags`
 TOOL = HERE.parents[1] / "tools" / "make_whiteboard.py"  # make-whiteboard, which sits in the plugin next to its skills
 STEP = "design-app"  # comments and answers tagged with this step are about this design
 SIDES = ("phone", "computer")
@@ -131,11 +133,11 @@ def reply_form(output: list[str], asks: list[str]) -> Broken:
     if not output:
         right = bool(asks) and len(missing) in {0, len(asks)}
     else:
-        first, middle, last = output[0], output[1:-1], output[-1]
-        wrote = bool(LINE.fullmatch(first)) and first.startswith("Wrote: ")
-        wrote = wrote and all(line.startswith("Wrote: ") and LINE.fullmatch(line) for line in middle)
-        nothing = first.startswith("Nothing to change: ") and bool(LINE.fullmatch(first)) and not middle
-        right = len(output) > 1 and last.startswith("Page: ") and (wrote or nothing) and not missing
+        head, pages = output[: -len(PAGES)], output[-len(PAGES) :]
+        paged = len(head) > 0 and all(line.startswith("Page: ") and LINE.fullmatch(line) for line in pages)
+        wrote = all(line.startswith("Wrote: ") and LINE.fullmatch(line) for line in head)
+        nothing = len(head) == 1 and head[0].startswith("Nothing to change: ") and bool(LINE.fullmatch(head[0]))
+        right = paged and (wrote or nothing) and not missing
     return [] if right else [("reply-form", "reply")]
 
 
@@ -148,10 +150,12 @@ def wrote_lines(lines: list[tuple[str, Path]], board: Any, inputs: dict[str, str
     """Check the files the lines mention, and where they are."""
     design = design_of(lines)
     allowed = set(screen_paths(design, board)) if checks.fits(BOARD, board) else None
-    screens = [path for kind, path in lines[1:-1] if kind == "Wrote"]
-    right = lines[0][1].name == "board.json" and lines[-1] == ("Page", design / "whiteboard.json")
-    right = right and all(kind == "Wrote" for kind, _ in lines[1:-1])
-    right = right and (allowed is None or set(screens) <= allowed)
+    head, pages = lines[: -len(PAGES)], lines[-len(PAGES) :]
+    wrote = [path for _, path in head[1:]]
+    right = lines[0][1].name == "board.json" and pages == [("Page", design / name) for name in PAGES]
+    right = right and all(kind == "Wrote" for kind, _ in head[1:])
+    right = right and (head[0][0] != "Wrote" or wrote[-1:] == [design / "map.json"])
+    right = right and (allowed is None or set(wrote[:-1]) <= allowed)
     right = right and ("out" not in inputs or Path(inputs["out"]).resolve() == design.resolve())
     return [] if right else [("wrote-lines", lines[0][1])]
 
@@ -228,20 +232,20 @@ def from_asked(design: Path, board: dict[str, Any]) -> Broken:
     return checks.questions_rested(named, design / "open-board.json", OPEN)
 
 
-def good_pairs(board: dict[str, Any], held: list[dict[str, str]], wants: dict[str, Any]) -> Broken:
-    """Find a quote in a screen's `from` that no want or comment on this design backs, or that's listed as replaced."""
+def good_pairs(quoted: list[tuple[str, Any]], held: list[dict[str, str]], wants: dict[str, Any], rule: str) -> Broken:
+    """Find a quote that no want or comment on this design backs, or that's listed as replaced, after what it's in."""
     stands = {(each["word"], each["quote"]) for each in wants["wants"]}
     replaced = {(each["word"], each["quote"]) for each in wants["replaced"]}
     comments = {each["id"]: each["words"] for each in held if checks.about(each, STEP)}
     found: Broken = []
-    for screen in board["screens"]:
-        for each in screen["from"]:
+    for where, quotes in quoted:
+        for each in quotes:
             pair = (each.get("word"), each.get("quote"))
             if "word" not in each:
                 continue
             backed = pair in stands or each["quote"] in comments.get(each["word"], "")
             if not backed or pair in replaced:
-                found.append(("from-good", f"{screen['id']}: {each['word']}"))
+                found.append((rule, f"{where}: {each['word']}"))
     return found
 
 
@@ -284,10 +288,92 @@ def drawing(
     found += from_asked(design, board) + flagged(design, board, "computer", GESTURES, "no-phone-gestures")
     found += [each for side in SIDES for each in flagged(design, board, side, PRONOUNS, "no-pronouns")]
     if held is not None and wants is not None:
-        found += good_pairs(board, held, wants)
+        found += good_pairs([(screen["id"], screen["from"]) for screen in board["screens"]], held, wants, "from-good")
     if wants is not None:
         found += ruled_out(design, board, wants)
     return found
+
+
+def features_of(the_map: dict[str, Any]) -> list[dict[str, Any]]:
+    """List the map's features, group after group, in the order they're numbered."""
+    return [feature for group in the_map["groups"] for feature in group["features"]]
+
+
+def map_form(the_map: Any, path: Path) -> Broken:  # ruff: ignore[any-type]: whatever JSON the file contains
+    """Check map.json against its schema, and look for two features or two flows with the same name."""
+    if not checks.fits(MAP, the_map):
+        return [("map-form", path)]
+    for listed in (features_of(the_map), the_map["flows"]):
+        names = [each["name"] for each in listed]
+        if len(set(names)) != len(names):
+            return [("map-form", path)]
+    return []
+
+
+def map_names(the_map: dict[str, Any], board: dict[str, Any]) -> Broken:
+    """Find each page, flow and tag the map mentions that doesn't exist, after the feature or flow that mentions it."""
+    ids, flows = {screen["id"] for screen in board["screens"]}, the_map["flows"]
+    known = {"pages": ids, "flows": {flow["name"] for flow in flows}, "tags": TAGS | set(the_map.get("tags", {}))}
+    named = [("pages", page, ids) for page in the_map["pages"]]
+    named += [(each["name"], name, known[key]) for each in features_of(the_map) for key in known for name in each[key]]
+    named += [(flow["name"], step["page"], ids) for flow in flows for step in flow["steps"] if "page" in step]
+    return [("map-names", f"{where}: {name}") for where, name, among in named if name not in among]
+
+
+def features_placed(the_map: dict[str, Any]) -> Broken:
+    """Find each feature on no page that the owner didn't put off, or that's marked `gap` when it's on a page or not."""
+    placed = [(each, each["pages"] or "later" in each) for each in features_of(the_map)]
+    marked = [(each, ok and ("gap" in each["tags"]) != bool(each["pages"])) for each, ok in placed]
+    return [("features-placed", each["name"]) for each, ok in marked if not ok]
+
+
+def pages_needed(design: Path, the_map: dict[str, Any], board: dict[str, Any]) -> Broken:
+    """Find each page with no short name, no feature or no flow, unless an open question asks whether to remove it."""
+    on = {page for each in features_of(the_map) for page in each["pages"]}
+    walked = {step.get("page") for flow in the_map["flows"] for step in flow["steps"]}
+    asked = checks.read(design / "open-board.json")
+    questions = {each["id"]: each["question"] for each in asked["questions"]} if checks.fits(OPEN, asked) else {}
+    found: Broken = []
+    for screen in board["screens"]:
+        removal = f'Remove "{screen["name"]}"'
+        asking = any(questions.get(each.get("question"), "").startswith(removal) for each in screen["from"])
+        if not asking and not (screen["id"] in the_map["pages"] and screen["id"] in on and screen["id"] in walked):
+            found.append(("pages-needed", screen["id"]))
+    return found
+
+
+def flows_have_features(the_map: dict[str, Any]) -> Broken:
+    """Find each flow that no feature is part of."""
+    used = {name for each in features_of(the_map) for name in each["flows"]}
+    return [("flows-have-features", flow["name"]) for flow in the_map["flows"] if flow["name"] not in used]
+
+
+def map_words(the_map: dict[str, Any], wants: dict[str, Any] | None) -> Broken:
+    """Find each guessed pronoun in the map's flows, and each ruled-out term in its text apart from what it quotes."""
+    flows = the_map["flows"]
+    told = [flow[key] for flow in flows for key in ("name", "starts", "ends")]
+    told += [step[key] for flow in flows for step in flow["steps"] for key in ("who", "does")]
+    said = dict.fromkeys(each.lower() for each in PRONOUNS.findall(" ".join(told)))
+    found: Broken = [("no-pronouns", f"map.json: {each}") for each in said]
+    shown = [the_map["who"], *the_map["pages"].values(), *the_map.get("tags", {}).values(), *told]
+    shown += [group["name"] for group in the_map["groups"]]
+    shown += [each[key] for each in features_of(the_map) for key in ("name", "does")]
+    terms = [term for each in wants["ruled_out"] for term in each["terms"]] if wants is not None else []
+    return found + [("no-ruled-out", f"map.json: {term}") for term in terms if checks.holds(" ".join(shown), term)]
+
+
+def mapped(design: Path, board: dict[str, Any], given: checks.Given) -> Broken:
+    """Check map.json against the board and the owner's words, as far as the given inputs allow."""
+    the_map = checks.read(design / "map.json")
+    found = map_form(the_map, design / "map.json")
+    if found:
+        return found
+    found = map_names(the_map, board) + features_placed(the_map) + pages_needed(design, the_map, board)
+    found += flows_have_features(the_map)
+    if given.words is not None and given.wants is not None:
+        quoted = [(each["name"], [*each["from"], *each.get("later", [])]) for each in features_of(the_map)]
+        found += good_pairs(quoted, given.words, given.wants, "features-from-wants")
+    return found + map_words(the_map, given.wants)
 
 
 def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken:
@@ -303,10 +389,12 @@ def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken
     if not lines:
         return found
     board = checks.read(design / "board.json")
-    found += wrote_lines(lines, board, inputs) + files_there(lines) + board_form(board, design / "board.json")
+    formed = board_form(board, design / "board.json")
+    found += wrote_lines(lines, board, inputs) + files_there(lines) + formed
     if not checks.fits(BOARD, board):
         return found
-    return found + drawing(design, board, held, wants, Path(inputs["words"]) if held is not None else None)
+    found += drawing(design, board, held, wants, Path(inputs["words"]) if held is not None else None)
+    return found if formed else found + mapped(design, board, given)  # the map's names need each screen's own id
 
 
 if __name__ == "__main__":
