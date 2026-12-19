@@ -296,6 +296,12 @@ def starter_at(tag: str) -> Starter | None:
     return Starter(folder, tree_at(folder, "HEAD")) if done.returncode == 0 else None
 
 
+def fix_ready(path: Path) -> bool:
+    """Return whether the `fix` file is a review, with its list of items, or a checks file, with its commit."""
+    fix = checks.read(path)
+    return isinstance(fix, dict) and (isinstance(fix.get("items"), list) or "commit" in fix)
+
+
 class Given(checks.Given):
     """The inputs the check was given, read in: the tasks, the stories and the design's folder."""
 
@@ -328,7 +334,7 @@ class Given(checks.Given):
         found += ["tasks"] if "tasks" in self.inputs and self.tasks is None else []
         found += ["stories"] if "stories" in self.inputs and self.stories is None else []
         found += ["repo"] if "repo" in self.inputs and not Path(self.inputs["repo"]).is_dir() else []
-        return found + (["fix"] if self.inputs.get("fix") and checks.read(Path(self.inputs["fix"])) is None else [])
+        return found + (["fix"] if self.inputs.get("fix") and not fix_ready(Path(self.inputs["fix"])) else [])
 
 
 @dataclass
@@ -660,14 +666,11 @@ def no_id_names(work: Work) -> Broken:
     ]
 
 
-def fix_items(held: Any) -> list[dict[str, Any]]:  # ruff: ignore[any-type]: whatever JSON the file contains
+def fix_items(review: Any) -> list[dict[str, Any]]:  # ruff: ignore[any-type]: whatever JSON the file contains
     """Return the items of review.json that ask for a fix, or an empty list for anything else."""
-    items = held.get("items") if isinstance(held, dict) else held
-    return (
-        [each for each in items if isinstance(each, dict) and each.get("kind") == "fix"]
-        if isinstance(items, list)
-        else []
-    )
+    items = review.get("items") if isinstance(review, dict) else None
+    items = items if isinstance(items, list) else []
+    return [each for each in items if isinstance(each, dict) and each.get("kind") == "fix"]
 
 
 def fixes_made(work: Work) -> Broken:
