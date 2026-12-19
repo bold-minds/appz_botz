@@ -1,0 +1,32 @@
+{#
+  The flows page, made by make-page from map.json with board=board.json, phones[]= each screen's phone file in the
+  board's order, and links=pages.json once it exists. Every colour is mixed from the map's brand colour, except the
+  fixed warning colour of whatever is on no page.
+#}
+{% set app = board.app %}
+{% set ids = board.screens | map(attribute="id") | list %}
+{% set ns = namespace(features="", missing=0) %}
+{% for path, page in (links if links is defined else {}).get("design-app", {}).get("pages", {}).items() if path.rpartition("/")[2] == "features.html" %}{% set ns.features = page.address %}{% endfor %}
+{% for f in flows if "gap" in f.steps | map(attribute="tag", default="") %}{% set ns.missing = ns.missing + 1 %}{% endfor %}
+{% macro pic(id) %}<span class="pic"><iframe srcdoc="{{ phones[ids.index(id)] }}" title="{{ pages[id] }}" sandbox tabindex="-1"></iframe></span>{% endmacro %}
+<!DOCTYPE html>
+<html lang="en" style="--o:{{ look.brand }};--font:{{ look.font }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ app }}: every flow</title>
+<meta name="made-from" content="{{ made_from }}">
+<meta name="claude:search" content="The flows people go through in {{ app }}, step by step with a small picture of each page: what starts it, who does what, and how it ends. Steps with no page yet are marked. To look through, not to fill in.">
+<style>
+:root{color-scheme:light;--warn:#c2410c;--ink:color-mix(in oklab,var(--o) 14%,#140d09);--soft:color-mix(in oklab,var(--o) 22%,#57504b);--d:color-mix(in oklab,var(--o) 75%,#000);--bg:color-mix(in oklab,var(--o) 6%,#fff);--tint:color-mix(in oklab,var(--o) 14%,#fff);--line:color-mix(in oklab,var(--o) 24%,#fff)}*{box-sizing:border-box;min-width:0;margin:0}body{background:var(--bg);color:var(--ink);font:500 16px/1.45 var(--font);overflow-x:clip}section{padding:32px max(18px,calc(50vw - 620px))}h1{font-size:clamp(30px,5vw,46px);line-height:1.06;letter-spacing:-.03em;font-weight:800}h2{font-size:clamp(23px,3.4vw,30px);line-height:1.15;letter-spacing:-.02em;font-weight:800}.lead{font-size:19px;margin-top:8px;max-width:66ch}a{color:var(--d);font-weight:700;text-underline-offset:3px}.pic{display:block;position:relative;overflow:hidden;aspect-ratio:390/844;background:#fff;border:1.5px solid var(--line)}.pic iframe{position:absolute;top:0;left:0;width:390px;height:844px;border:0;transform:scale(var(--s,.4));transform-origin:0 0;pointer-events:none}.t{display:inline-block;font-size:13.5px;font-weight:800;border-radius:99px;padding:2px 11px;white-space:nowrap}.gap{background:var(--warn);color:#fff}
+section:nth-of-type(odd){background:var(--tint)}section:first-of-type{background:linear-gradient(150deg,color-mix(in oklab,var(--o) 45%,#fff),color-mix(in oklab,var(--o) 22%,#fff));color:var(--ink)}section:first-of-type a{color:var(--ink)}
+.ix{columns:3 240px;padding:0;list-style:none;margin-top:18px;font-weight:700}.ix li{padding:4px 0;break-inside:avoid}.ix a{text-decoration-thickness:1.5px}
+.st{color:var(--soft);font-size:17.5px;margin-top:3px}.s{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:22px 16px;margin-top:18px;counter-reset:n;padding:0;list-style:none}
+.s li{counter-increment:n}.s .pic{border-radius:18px}.o{aspect-ratio:390/844;border-radius:18px;border:2px dashed color-mix(in oklab,var(--o) 40%,#fff);display:grid;place-content:center;text-align:center;padding:14px;font-weight:800;color:var(--soft);line-height:1.25;gap:8px;justify-items:center}.o.gap{border:0;color:#fff}
+.s p{margin-top:9px;line-height:1.3;font-size:15.5px}.s p b{font-weight:800}.s p b:before{content:counter(n) ". "}
+.end{margin-top:18px;font-weight:800;font-size:18px;line-height:1.35}
+@media(max-width:480px){.s{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body><div id="r">
+<section><h1>{{ flows | length }} flow{{ "" if flows | length == 1 else "s" }}</h1><p class="lead">What starts each one, who does what, and how it ends. {{ who }} {% if ns.missing %}{{ "1 of them has" if ns.missing == 1 else ns.missing ~ " of them have" }} a step with no page. {% endif %}{% if ns.features %}<a href="{{ ns.features }}">See the features</a>{% endif %}</p><ul class="ix">{% for f in flows %}<li><a href="#{{ f.name | lower | replace(' ', '-') | urlencode }}">{{ f.name }}</a>{% if "gap" in f.steps | map(attribute="tag", default="") %} <span class="t gap">Missing a page</span>{% endif %}</li>{% endfor %}</ul></section>
+{% for f in flows %}<section id="{{ f.name | lower | replace(' ', '-') }}"><h2>{{ f.name }}</h2><p class="st">{{ f.starts }}{{ "" if f.starts[-1:] in ".!?" else "." }}</p><ol class="s">{% for s in f.steps %}<li>{% if s.page is defined %}{{ pic(s.page) }}{% else %}<div class="o{{ ' gap' if s.tag is defined }}">{{ "No page for this" if s.tag is defined else "By itself" if s.who == app else "Outside " ~ app }}</div>{% endif %}<p><b>{{ s.who }}</b> {{ s.does }}</p></li>{% endfor %}</ol><p class="end">{{ f.ends }}</p></section>
+{% endfor %}</div>
+<script>{
+const fit=()=>{for(const p of document.querySelectorAll('.pic'))p.style.setProperty('--s',p.clientWidth/390)};fit();addEventListener('resize',fit);
+}</script></body></html>
