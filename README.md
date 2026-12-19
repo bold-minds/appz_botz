@@ -52,13 +52,43 @@ claude --plugin-dir <skillz> --plugin-dir <appz>
 
 The skills' checks share `tools/checks.py`, which reads the files a check is given and applies the rules that work the same way in every skill. Each check loads it by its path in the plugin.
 
+## bot
+
+`bot` works on GitHub as the bot, a GitHub App you make once, rather than as you. GitHub doesn't let anyone approve their own pull request, so the bot pushes and opens what you approve. It needs [uv](https://docs.astral.sh/uv/) and the [GitHub CLI](https://cli.github.com), `gh`, signed in as you. It exits 0 when it's done, 1 when it can't, with one line saying why, and 2 when it's used wrongly. When `gh` or git fails, it passes on what they said, and when GitHub is down or busy, it tries three times, waiting longer each time. A `<clone>` is a local copy of a repo whose `origin` is on GitHub.
+
+| Command | What it does |
+|---|---|
+| `bot check <owner>/<name>` | Makes sure the bot can work on that repo, and prints `Bot: <slug>[bot] can work on <owner>/<name>`. If it can't, it says why and which page fixes it: there's no config, the App isn't installed on the repo, or a permission is missing |
+| `bot identity <clone>` | Sets the clone's own git name and email to the bot's, so commits made in it, and in its worktrees, are the bot's. Run it once for each clone |
+| `bot push <clone> <branch>` | Pushes the branch to `origin` as the bot. A branch that's already there is fine. It never forces: if the branch can't go forward, git refuses and the command exits 1 |
+
+The bot's token only ever goes into the environment of the one call that needs it. When git asks for a password, `gh` hands it over, so it's never on a command line, in a file or in a saved address, and nothing prints it.
+
+### Making the bot
+
+You do this once, and the same bot works on every repo you install it on.
+
+1. On GitHub, open **Settings**, then **Developer settings**, then **GitHub Apps**, and click **New GitHub App**. To make it for an organization, start from the organization's settings instead.
+2. Give it a name, such as `yourname-bot`. GitHub turns the name into the App's slug, which you'll see in its address, `https://github.com/apps/<slug>`.
+3. For **Homepage URL**, any address will do, such as your repo's.
+4. Under **Webhook**, clear **Active**. The bot doesn't listen for events.
+5. Under **Repository permissions**, set **Contents**, **Issues**, **Pull requests** and **Workflows** to **Read and write**. Leave the rest as they are. Without **Workflows**, the bot can't push a branch that changes your app's GitHub checks.
+6. Under **Where can this GitHub App be installed?**, pick **Only on this account**, and click **Create GitHub App**.
+7. On the App's page, note its **App ID** and **Client ID**. Further down, under **Private keys**, click **Generate a private key**. Your browser downloads a `.pem` file.
+8. Move the key to `~/.config/appz/`, and let only you read it: `chmod 600 ~/.config/appz/<the key>.pem`.
+9. Make `~/.config/appz/app.json`, with your App's values: `{"id": 123456, "slug": "yourname-bot", "client_id": "Iv23li...", "key": "<the key>.pem"}`. The key's path can be relative to that folder. To keep the config somewhere else, set `APPZ_APP` to its path.
+10. On the App's page, click **Install App**, pick your account, choose **Only select repositories**, and select the repos the bot works on. You can add more later in the same place.
+11. Run `bot check <owner>/<name>` for one of them. It prints `Bot: <slug>[bot] can work on <owner>/<name>`, or tells you what's missing and where to fix it.
+
+If you change the App's permissions later, GitHub asks you to accept them on the installation's page before they take effect. `bot check` gives that page's address.
+
 ## Checks
 
-`task validate` runs the same checks as CI. You need [Task](https://taskfile.dev) and [uv](https://docs.astral.sh/uv/); uv fetches the pinned versions of Python, ruff and coverage. You can also run each step on its own:
+`task validate` runs the same checks as CI: `task lint`, then `task coverage`, which runs the unit tests once and measures them as they run. You need [Task](https://taskfile.dev) and [uv](https://docs.astral.sh/uv/); uv fetches the pinned versions of Python, ruff and coverage. You can also run each step on its own:
 
 - `task lint`: ruff with every rule on, preview rules included (`ruff.toml`). The only rules turned off are ones that clash with another rule or with unittest, or that cost more than they're worth, and each has its reason written beside it.
-- `task unit`: the unit tests for the tools in `tools/tests/test_*.py`, then each skill's tests. A check that runs on skillz's `skill_check` has its cases in `tests/check_<output>.json`; otherwise it has `tests/test_check_<output>.py`, next to the tests for the skill's other scripts. A check script with neither fails.
-- `task coverage`: line and branch coverage of the tools and the skills' scripts by their unit tests, which has to be at least 80%.
+- `task unit`: the unit tests for the tools in `tools/tests/test_*.py`, then each skill's tests. The tests of the commands that work on GitHub run against a stand-in for GitHub and need git; nothing reaches the network. A check that runs on skillz's `skill_check` has its cases in `tests/check_<output>.json`; otherwise it has `tests/test_check_<output>.py`, next to the tests for the skill's other scripts. A check script with neither fails.
+- `task coverage`: the same tests as `task unit`, measuring line and branch coverage of the tools and the skills' scripts, which has to be at least 80%.
 
 When a script needs a package, the version is pinned in the script's own header, and again in the Taskfile's single line of test packages.
 
