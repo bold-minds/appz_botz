@@ -20,10 +20,9 @@ import contextlib
 import importlib.util
 import json
 import re
-import subprocess  # ruff: ignore[suspicious-subprocess-import]: it runs gh, with an argument list
+import subprocess  # ruff: ignore[suspicious-subprocess-import]: for its TimeoutExpired, when --settled's wait runs out
 import sys
 import time
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -34,10 +33,8 @@ GitHubError = github.GitHubError
 
 CLOSES = "Closes #"  # the template's line that gets the issue's number
 FINDING = re.compile(r"F\d+")  # a finding of the fresh review
-GRACE = 300.0  # seconds after a push during which no check yet means waiting, not red
 HOUR = 3600.0  # how long --settled waits for the checks to finish
 POLL = 30.0  # seconds between looks while --settled waits for a check to start
-UNKNOWN = (2.0, 5.0, 10.0)  # waits while GitHub works out whether it can be merged
 clock, sleep = time.time, time.sleep  # the tests replace these, so they never wait
 KINDS = {"path": {"type": Path}, "flag": {"action": "store_true"}}  # the kinds of arguments, for argparse
 
@@ -56,11 +53,6 @@ def load(path: Path, *needs: str) -> Any:  # ruff: ignore[any-type]: whatever JS
         message = f"{path}: needs {', '.join(needs)}"
         raise GitHubError(message)
     return held
-
-
-def when(stamp: str) -> datetime:
-    """Read one of GitHub's times."""
-    return datetime.fromisoformat(stamp)
 
 
 def flags(milestone: str | None, labels: list[str], label: str = "--label") -> list[str]:
@@ -161,25 +153,17 @@ def open_pull(args: argparse.Namespace) -> tuple[list[str], int]:
     return [f"Pull request: {url}"], 0
 
 
-def checked(pull: Pull) -> dict[str, Any]:
-    """Look at whether the pull request can be merged, and at its checks, now."""
+def checked(pull: Pull) -> tuple[dict[str, Any], bool]:
+    """Look at whether the pull request can be merged, and at its checks, now; and say whether any check started."""
     found = pull.view("mergeable")
-    for wait in UNKNOWN:  # GitHub may still be working out whether it can be merged
-        if found["state"] == "MERGED" or found["mergeable"] != "UNKNOWN":
-            break
-        sleep(wait)
-        found = pull.view("mergeable")
     state = {"commit": found["headRefOid"], "state": "waiting", "failed": []}
-    if found["state"] != "MERGED" and found["mergeable"] != "MERGEABLE":  # GitHub starts no check on a conflict
-        return state | {"state": "conflict"} if found["mergeable"] == "CONFLICTING" else state
+    # GitHub starts no check on a conflict, and while it says UNKNOWN, it's still working out whether there is one
+    if found["state"] != "MERGED" and found["mergeable"] != "MERGEABLE":
+        return (state | {"state": "conflict"} if found["mergeable"] == "CONFLICTING" else state), True
     command = ["gh", "pr", "checks", pull.number, "--repo", pull.gh.repo, "--json", "name,bucket,link"]
     done = github.run(command, ok=(0, 1, 8))  # gh exits 1 when a check failed and 8 when one is pending
     if "no checks reported" in done.stderr:  # right after a push, GitHub may not have started one yet
-        path = f"repos/{pull.gh.repo}/activity?ref=refs/heads/{pull.held['branch']}&activity_type=push&per_page=100"
-        pushed = [when(push["timestamp"]) for push in pull.gh.json("api", path) if push["after"] == state["commit"]]
-        if pushed and clock() - pushed[0].timestamp() < GRACE:
-            return state
-        return state | {"state": "red", "failed": [{"name": "no check started", "url": "", "log": ""}]}
+        return state, False
     if not done.stdout:
         raise GitHubError(" ".join(done.stderr.split()))
     checks = json.loads(done.stdout)
@@ -191,21 +175,24 @@ def checked(pull: Pull) -> dict[str, Any]:
             log = f"{error}"
         state["failed"].append({"name": each["name"], "url": each["link"], "log": "\n".join(log.splitlines()[-200:])})
     pending = any(each["bucket"] == "pending" for each in checks)
-    return state | {"state": "red" if state["failed"] else "waiting" if pending else "green"}
+    return state | {"state": "red" if state["failed"] else "waiting" if pending else "green"}, True
 
 
 def status(args: argparse.Namespace) -> tuple[list[str], int]:
     """Write checks.json, after the checks have finished with --settled, and say what they are and where."""
     pull = Pull(args.pull)
     deadline = clock() + HOUR
-    checks = checked(pull)
+    checks, started = checked(pull)
     while args.settled and checks["state"] == "waiting" and clock() < deadline:
-        # gh waits for every check to finish, and exits at once when none has started yet
+        # gh waits for every check to finish, and stops at once when none has started yet
         with contextlib.suppress(subprocess.TimeoutExpired):
             watch = ["gh", "pr", "checks", pull.number, "--repo", pull.gh.repo, "--watch"]
-            subprocess.run(watch, capture_output=True, timeout=deadline - clock(), check=False)  # ruff: ignore[subprocess-without-shell-equals-true]: an argument list
-        if (checks := checked(pull))["state"] == "waiting" and clock() < deadline:
+            github.run(watch, ok=(0, 1, 8), timeout=deadline - clock())
+        if (got := checked(pull))[0]["state"] == "waiting" and clock() < deadline:
             sleep(POLL)
+        checks, started = got
+    if args.settled and not started:  # the wait ran out, and still no check has started
+        checks |= {"state": "red", "failed": [{"name": "no check started", "url": "", "log": ""}]}
     github.write_json(args.checks, checks)
     line = f"{checks['state'].capitalize()}: {pull.url}/checks"
     if checks["state"] == "conflict":
