@@ -10,11 +10,6 @@
     "fix": "Reply `Missing: <input>: <what it must hold>` for that input, and don't write anything"
   },
   {
-    "id": "nothing-written",
-    "rule": "A reply of `Missing:` lines writes nothing, so there's no pr.json in `out` written after every input",
-    "fix": "Put pr.json back as it was before this run, or delete it if it wasn't there, and write it only once every input is ready"
-  },
-  {
     "id": "files-there",
     "rule": "The file the reply names is `pr.json` in the folder given as `out`, and it exists and can be read as JSON",
     "fix": "Write `<out>/pr.json` and name it in the reply"
@@ -26,7 +21,7 @@
   },
   {
     "id": "pr-schema",
-    "rule": "pr.json matches pr.schema.json: a title, a why that isn't a checklist, one to eight lines of what, a check and `closes`, each text on one line",
+    "rule": "pr.json matches pr.schema.json: a title, a why that isn't a checklist, at least one line of what, a check and `closes`, each text on one line",
     "fix": "Write pr.json in the form `${CLAUDE_SKILL_DIR}/pr.schema.json` sets out"
   },
   {
@@ -40,18 +35,8 @@
     "fix": "Set `closes` to the number given as `issue`, or to `null`"
   },
   {
-    "id": "what-length",
-    "rule": "No line of `what` has more than twelve words",
-    "fix": "Say it in fewer words, or split it into two lines"
-  },
-  {
-    "id": "plain-words",
-    "rule": "The title, the why and the what have no backticks, path, file name or name from code, such as `a()`, `a_b`, `aB` or `a.B`. A product's name, such as GitHub or Node.js, is fine, and so is a word with a slash that isn't a path, such as CI/CD, on/off or 24/7",
-    "fix": "Say what it does in everyday words, and put any command in `check`"
-  },
-  {
     "id": "nothing-private",
-    "rule": "Nothing in pr.json is a link, an attribution or session link, a path on someone's computer, an email, the name of anyone who made a commit on the branch, or an id such as `T3`, `A4` or `W12`. `check` may give an address on the reader's own machine. A committer's name that is part of the task's name, the milestone's or the app's isn't checked in the title, because the title has to be the name exactly",
+    "rule": "Nothing in pr.json is a link, a path in someone's home folder, an email, or the name of anyone who made a commit on the branch. `check` may give an address on the reader's own machine. A committer's name that is part of the task's name, the milestone's or the app's isn't checked in the title, because the title has to be the name exactly",
     "fix": "Take it out, and say what you mean in plain words"
   },
   {
@@ -60,8 +45,18 @@
     "fix": "Take the name out, and say only what the change does"
   },
   {
-    "id": "no-review-line",
-    "rule": "Nothing in pr.json is the fresh review's line, which starts `Fresh review:`, because code adds it later",
-    "fix": "Take the line out"
+    "id": "files-in-diff",
+    "rule": "Every file pr.json names is one the branch changes, so a reviewer who looks for it finds it in the diff",
+    "fix": "Name a file the diff shows, by its path in the repo, or leave the file out"
+  },
+  {
+    "id": "tests-exist",
+    "rule": "Every scenario, test or journey pr.json names in double quotes is one the stories, the tasks or the report contain",
+    "fix": "Copy the name exactly as the stories, the tasks or the report write it, or leave it out"
+  },
+  {
+    "id": "numbers-match",
+    "rule": "A number of commits, fixes or libraries in pr.json is the number the report lists",
+    "fix": "Count them in the report and give that number, or leave the number out"
   }
 ]

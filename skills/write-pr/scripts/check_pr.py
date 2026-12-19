@@ -4,7 +4,10 @@
 # requires-python = "==3.14.*"
 # dependencies = ["jsonschema==4.26.0", "skill-check @ git+https://github.com/bold-minds/skillz_botz@0c926ec54ec7a42676c9a7aed18299c0e35198a2#subdirectory=skill_check"]
 # ///
-"""Check write-pr's reply and its pr.json against the skill's `## Out` section."""
+"""Check write-pr's reply and its pr.json against the skill's `## Out` section.
+
+The check looks only at what would mislead a reviewer if it were wrong, never at the description's style.
+"""
 
 import importlib.util
 import io
@@ -25,27 +28,27 @@ checks = importlib.util.module_from_spec(SHARED)  # the code the plugin's checks
 SHARED.loader.exec_module(checks)
 SCHEMA = HERE / "pr.schema.json"
 REPORT = HERE.parent / "write-code" / "report.schema.json"
-FILES = ("milestones", "stories", "tasks", "report")  # the inputs that are files
-MOST_WORDS = 12
 SHORTEST_NAME = 3  # a shorter author name or email would match ordinary words
-EXTENSIONS = "go|py|md|js|jsx|ts|tsx|json|yml|yaml|sh|toml|txt|html|css|sql|mod|sum|lock|cfg|ini|rs|rb|java|c|h"
-# A path that starts at a folder (`./a`, `../a` or `/a`), or a file name, on its own or at the end of a path. A word
-# such as on/off or 24/7 has a slash but isn't a path.
-PATH = re.compile(rf"\.{{0,2}}/\S*|(?:\S*/)?[\w.-]*\w\.(?:{EXTENSIONS})", re.IGNORECASE)
+EXTENSIONS = "go|py|md|js|jsx|ts|tsx|json|yml|yaml|sh|toml|txt|html|css|sql|mod|sum|lock|cfg|ini|rs|rb|java|c|h|feature"
+FILE = re.compile(rf"(?:\.{{1,2}}/)*(?:[\w.-]+/)*[\w-][\w.-]*\.(?:{EXTENSIONS})", re.IGNORECASE)  # a file or its path
 PRODUCT = re.compile(r"[A-Z][A-Za-z0-9]*\.js")  # a product's name, such as Node.js, rather than a file
-# f(), fooBar (a word that starts in lower case and has a capital), a_b and obj.Field. GitHub and PostgreSQL pass.
-CODE_NAME = re.compile(r"\w\(\)|\b[a-z][a-z0-9]*[A-Z]|[A-Za-z0-9]_[A-Za-z0-9]|[a-z]\.[A-Z]")
+LINK = re.compile(r"https?://\S*|\bwww\.\S*", re.IGNORECASE)
 LOCAL = re.compile(r"https?://(?:localhost|127\.0\.0\.1|\[::1\])(?![\w.-])\S*")  # the reader's own machine
 PRIVATE = [
     re.compile(r"https?://|\bwww\.", re.IGNORECASE),
-    re.compile(r"claude\.ai/|session_[a-z0-9]|claude-session|co-authored-by|generated with|🤖", re.IGNORECASE),
     re.compile(r"(?<![\w.])(?:/home/|/Users/|/root/|/tmp/|~/|[A-Z]:\\)"),
     re.compile(r"[\w.+-]+@[\w-]+\.\w+"),
-    re.compile(r"\b[AMQTWX][0-9]+\b"),
 ]
 SKILLS = "|".join(re.escape(path.parent.name) for path in sorted(HERE.parent.glob("*/SKILL.md")))
 MAKERS = re.compile(rf"\bclaude\b|\b(?:appz|skillz):[\w-]+|\b(?:{SKILLS})\b", re.IGNORECASE)
-REVIEW = re.compile(r"\bFresh review:", re.IGNORECASE)
+# A scenario, test or journey named in double quotes, with the word before or after the name
+NAMED = re.compile(
+    r"\b(?:scenario|test|journey)s?\s+[\"“]([^\"”]+)[\"”]|[\"“]([^\"”]+)[\"”]\s+(?:scenario|test|journey)s?\b",
+    re.IGNORECASE,
+)
+NUMBERS = ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")
+COUNT = re.compile(rf"\b([0-9]+|{'|'.join(NUMBERS)})\s+(commit|fix|librar)(?:s|es|y|ies)?\b", re.IGNORECASE)
+COUNTED = {"commit": "commits", "fix": "fixes", "librar": "libraries"}  # what a count is of, and the report's list
 
 type Broken = list[tuple[str, object]]
 
@@ -71,6 +74,11 @@ class Given:
     def plan_file(self) -> dict[str, Any] | None:
         """Read milestones.json."""
         return checks.plan_at(Path(self.inputs["milestones"])) if "milestones" in self.inputs else None
+
+    @cached_property
+    def stories(self) -> dict[str, Any] | None:
+        """Read the milestone's stories.json."""
+        return checks.stories_at(Path(self.inputs["stories"]), self.milestone) if "stories" in self.inputs else None
 
     @cached_property
     def tasks_file(self) -> dict[str, Any] | None:
@@ -119,6 +127,12 @@ class Given:
         ref = self.branch or "HEAD"
         return git(self.repo, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}") is not None
 
+    def span(self) -> str | None:
+        """Return the commits the description is about: a task's since its base, or a milestone's since main."""
+        if not (self.repo and self.branch) or (self.task and self.report is None):
+            return None
+        return f"{self.report['base']}..{self.branch}" if self.task else f"origin/main...{self.branch}"
+
     def commits_listed(self) -> bool:
         """Return whether the report lists every commit on the task's branch since its base."""
         if not (self.report and self.repo and self.task and self.branch and self.has_branch()):
@@ -137,10 +151,9 @@ class Given:
 
     def unready(self) -> list[str]:
         """List each input that was given but can't be used the way `## In` says."""
-        stories = self.inputs.get("stories")
         right = {
             "milestones": lambda: self.plan is not None or self.milestone is None,
-            "stories": lambda: checks.stories_at(Path(stories), self.milestone) is not None,
+            "stories": lambda: self.stories is not None,
             "tasks": lambda: self.tasks is not None and self.all_merged(),
             "task": lambda: self.tasks is None or self.entry is not None,
             "report": lambda: self.report is not None and self.commits_listed(),
@@ -164,10 +177,21 @@ class Given:
         apps = [held["app"] for held in (self.plan_file, self.tasks_file) if held is not None]
         return apps + ([named["name"]] if named else [])
 
-    def worktree(self) -> str | None:
-        """Return the path of the task's worktree, next to the repo."""
-        number = re.fullmatch(r"task/m([0-9]+)-t([0-9]+)", self.branch or "")
-        return f"{Path(self.repo).resolve()}-m{number[1]}-t{number[2]}" if number and self.repo else None
+    def changed(self) -> list[str] | None:
+        """List the files the branch changes, or None if the repo can't say."""
+        span = self.span()
+        return git(self.repo, "diff", "--name-only", span) if span else None
+
+    def tests(self) -> set[str] | None:
+        """List the scenarios, tests and journeys in the stories, the tasks and the report, or None if none is given."""
+        if self.stories is None and self.tasks is None and self.report is None:
+            return None
+        found = {each["name"] for story in checks.listed(self.stories, "stories") for each in story["scenarios"]}
+        for task in self.tasks or []:
+            found |= set(task["scenarios"])
+            found |= {each["name"] for key in ("own", "journeys", "chaos") for each in task[key]}
+        found |= {each["test"] for each in (self.report or {}).get("not_new", [])}
+        return {name.casefold() for name in found}
 
 
 def reply_given(argv: list[str]) -> str:
@@ -196,28 +220,6 @@ def reply_form(output: list[str], asks: list[str], *, took: bool) -> Broken:
     return [] if right else [("reply-form", "reply")]
 
 
-def written_anyway(inputs: dict[str, str]) -> Broken:
-    """Report a pr.json that a reply of `Missing:` lines wrote anyway, which shows as one written after every input."""
-    given = [Path(inputs[name]) for name in FILES if name in inputs]
-    times = [path.stat().st_mtime_ns for path in given if path.is_file()]
-    written = Path(inputs["out"]) / "pr.json" if "out" in inputs else None
-    if not (times and written and written.is_file()):
-        return []
-    # a file written right after another can have the same time, so a tie counts as written after
-    return [("nothing-written", written)] if written.stat().st_mtime_ns >= max(times) else []
-
-
-def code_like(word: str) -> bool:
-    """Return whether a word is a path, a file name, a name from code or has a backtick."""
-    bare = word.strip(".,;:!?\"'")
-    inner = bare.strip("()[]")
-    if "`" in word:
-        return True
-    if PRODUCT.fullmatch(inner):
-        return False
-    return bool(PATH.fullmatch(inner) or CODE_NAME.search(bare))
-
-
 def texts(doc: dict[str, Any]) -> list[tuple[str, str]]:
     """List every text in pr.json with the name of where it is."""
     found = [(key, doc[key]) for key in ("title", "why", "check") if isinstance(doc.get(key), str)]
@@ -226,27 +228,55 @@ def texts(doc: dict[str, Any]) -> list[tuple[str, str]]:
     return found + [(f"what[{place}]", line) for place, line in enumerate(lines) if isinstance(line, str)]
 
 
-def wording(doc: dict[str, Any], given: Given) -> Broken:
-    """Report each text that breaks a rule about its wording."""
+def files_named(text: str) -> list[str]:
+    """List the files a text names, each as a path from the repo's root or a file's name, without `./` or `../`."""
+    found = []
+    for word in LINK.sub("", text).split():
+        bare = word.strip("`\"'()[]“”").rstrip(".,;:!?").strip("`\"'()[]“”")
+        if FILE.fullmatch(bare) and not PRODUCT.fullmatch(bare):
+            found.append(re.sub(r"^(?:\.{1,2}/)+", "", bare))
+    return found
+
+
+def miscounted(text: str, report: dict[str, Any]) -> bool:
+    """Return whether a text gives a number of commits, fixes or libraries that isn't what the report lists."""
+    for number, thing in COUNT.findall(text):
+        said = int(number) if number.isdecimal() else NUMBERS.index(number.lower()) + 1
+        if said != len(report[COUNTED[thing.lower()]]):
+            return True
+    return False
+
+
+def shared(doc: dict[str, Any], given: Given) -> Broken:
+    """Report each text that gives away something private, or says who or what made the change."""
     found: Broken = []
-    authors, worktree, names = given.authors(), given.worktree(), given.names()
+    authors, names = given.authors(), given.names()
     # The title has to be the name exactly, so a committer's name that is part of the name, or of the app's, can't be
     # checked there. It's still checked everywhere else.
-    shared = {one for one in authors if any(checks.holds(name, one) for name in names)}
+    in_names = {one for one in authors if any(checks.holds(name, one) for name in names)}
     for where, text in texts(doc):
-        committers = [one for one in authors if where != "title" or one not in shared]
-        if where.startswith("what") and len(text.split()) > MOST_WORDS:
-            found.append(("what-length", where))
-        if where != "check" and any(map(code_like, text.split())):
-            found.append(("plain-words", where))
+        committers = [one for one in authors if where != "title" or one not in in_names]
         said = LOCAL.sub("", text) if where == "check" else text
-        private = any(pattern.search(said) for pattern in PRIVATE) or any(checks.holds(said, one) for one in committers)
-        if private or (worktree and worktree in said):
+        if any(pattern.search(said) for pattern in PRIVATE) or any(checks.holds(said, one) for one in committers):
             found.append(("nothing-private", where))
         if MAKERS.search(text):
             found.append(("no-makers", where))
-        if REVIEW.search(text):
-            found.append(("no-review-line", where))
+    return found
+
+
+def facts(doc: dict[str, Any], given: Given) -> Broken:
+    """Report each file, scenario or count the description gives that the branch or the inputs don't back up."""
+    found: Broken = []
+    changed, known = given.changed(), given.tests()
+    for where, text in texts(doc):
+        named = files_named(text)
+        if changed is not None and any(not any(f"/{path}".endswith(f"/{one}") for path in changed) for one in named):
+            found.append(("files-in-diff", where))
+        tests = [first or second for first, second in NAMED.findall(text)]
+        if known is not None and any(name.strip().casefold() not in known for name in tests):
+            found.append(("tests-exist", where))
+        if given.report is not None and miscounted(text, given.report):
+            found.append(("numbers-match", where))
     return found
 
 
@@ -271,7 +301,7 @@ def broken(output: list[str], asks: list[str], inputs: dict[str, str], *, took: 
     given = Given(inputs)
     found = checks.inputs_ready(asks, given)
     if not output:
-        return found + written_anyway(inputs)
+        return found
     path = checks.written_by(output)
     if (path.parent / "open-pr.json").exists():
         found.append(("open-form", path.parent / "open-pr.json"))
@@ -283,7 +313,7 @@ def broken(output: list[str], asks: list[str], inputs: dict[str, str], *, took: 
         found.append(("pr-schema", path))
     if not isinstance(doc, dict):
         return found
-    return found + matches_inputs(doc, given) + wording(doc, given)
+    return found + matches_inputs(doc, given) + shared(doc, given) + facts(doc, given)
 
 
 if __name__ == "__main__":
