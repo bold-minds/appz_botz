@@ -44,6 +44,23 @@
   "properties": {
     "app": {"$ref": "#/$defs/text"},
     "milestones": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/milestone"}},
+    "settled": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["word", "changes"],
+        "additionalProperties": false,
+        "properties": {
+          "word": {"type": "string", "pattern": "^W[0-9]+$"},
+          "changes": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {"type": "string", "pattern": "^(M[0-9]+|waiting)$"}
+          }
+        }
+      }
+    },
     "waiting": {
       "type": "object",
       "required": ["requirements", "parts", "arrows"],

@@ -12,18 +12,26 @@ Usage (the first line runs it with uv, which fetches the pinned Python version):
     make_whiteboard.py <design folder> <words.json>
 
 It reads the design folder's `board.json`, each screen's `screens/<id>-phone.html` and `screens/<id>-computer.html`,
-and the answers in `<words.json>` whose step is `design-app`. It writes `whiteboard.json` in the design folder with
-three fields. `made-from` is a stamp: the sha256 of board.json, the screens and the calls. `title` is the board's
-title. `ops` is the list of operations the whiteboard's store accepts: an element for each section, then the text and
-pictures on top of them, then a delete for each element the previous whiteboard.json had that this one doesn't, and
-last `board/meta` with the order of the elements.
+the comments and answers in `<words.json>` whose step is `design-app`, and the address of the design's questions page
+in the `pages.json` next to words.json, if there is one. It writes `whiteboard.json` in the design folder with three
+fields. `made-from` is a stamp: the sha256 of board.json, the screens, the calls and the questions page's address.
+`title` is the board's title. `ops` is the list of operations the whiteboard's store accepts: an element for each
+section, then the text and pictures on top of them, then a delete for each element the previous whiteboard.json had
+that this one doesn't, and last `board/meta` with the order of the elements.
 
-The whiteboard starts with the title and a line saying what to do. Next comes "Your calls", the owner's last answer to
-each question, which is left out when there are no answers. Then there's a white section for each group that has a
-screen, with a row for each of its screens: the number, name, what the screen shows and the owner's words on the left,
-then the phone, then the computer. Each element's id comes from its group's or screen's id, so it stays the same from
-one version to the next. A changed screen keeps its element and gets the new file, and a screen removed from the board
-is removed from the whiteboard. The same files always produce the same whiteboard.json.
+The whiteboard starts with the title and a line inviting the owner to comment to agree, disagree or ask for something
+else. Next comes "Your calls", a line for each decision the owner made on the design: what was decided, then their
+words in quotes. An answer, or a comment that answers a question, says the question and what was picked, and only a
+question's latest answer is shown. Any other comment says which part of the design it's about. A note the owner wrote
+on the questions form without agreeing or disagreeing leaves its question open, so it isn't a call. "Your calls" is
+left out when there are none. Then there's a white section for each group that has a screen, with a row for each of
+its screens: the number, name, what the screen shows and the owner's words on the left, then the phone, then the
+computer. A quote from an answer is labelled "You accepted", or "You kept" when board.json marks it `kept`, whatever
+the screen's group. When the quote is only Agree or Disagree, the line also says the question and what was picked.
+Last comes a line linking to the questions page, while `open-board.json` is in the design folder and the page has an
+address. Each element's id comes from its group's or screen's id, so it stays the same from one version to the next.
+A changed screen keeps its element and gets the new file, and a screen removed from the board is removed from the
+whiteboard. The same files always produce the same whiteboard.json.
 
 On success it prints `Page: <design folder>/whiteboard.json` and exits 0. Otherwise it prints one line saying what's
 wrong, writes nothing, and exits 1.
@@ -37,16 +45,24 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-STEP = "design-app"  # the step whose answers are shown as "Your calls"
+STEP = "design-app"  # the step whose comments and answers are shown as "Your calls"
 # the groups in board.json, in the order their sections appear: each section's title, and the label for quotes in it
 GROUPS = {
     "asked": ("What you asked for", "You said"),
     "needed": ("Needed for those to work", "Needed for"),
     "accepted": ("You accepted", "You accepted"),
 }
-INTRO = "Every screen on a phone and on a computer, with your words beside it. Comment on any part you want changed."
+ACCEPTED, KEPT = "You accepted", "You kept"  # the labels for a quote from an answer, and from one that kept a screen
+FORM = "page"  # the `where` of everything the owner wrote on the questions form
+INTRO = (
+    "Every screen on a phone and on a computer, with your words beside it. "
+    "Comment on any part to agree, disagree or ask for something else."
+)
 CALLS = "**Your calls**"
+WHOLE = "The whole design"  # what a comment with no `about` is on
+QUESTIONS = "**Questions for you** are on their own page: "
 PICK = " Pick: "  # an answer's `about` ends with this and the pick the question was asked with
+AGREE, DISAGREE = "Agree", "Disagree"  # how an answer from the questions form starts
 
 LINE_H, CHAR_W = 32, 10  # the height of a line of text on the board, and the width of a character
 INTRO_Y, GAP, TEXT_WRAP = 84, 24, 1600  # where the intro sits under the title, the gap below it, and the text width
@@ -77,32 +93,77 @@ def read(path: Path, kind: type) -> Any:  # ruff: ignore[any-type]: whatever JSO
     return held
 
 
-def calls(words: Path) -> dict[str, str]:
-    """Find each question the owner answered about the design (without its pick) and their last answer to it.
+def decided(about: str, said: str) -> str:
+    """Say in one line what an answer decided: the question, then the pick, or what the owner turned down instead.
+
+    A comment that answers a question is said the same way, and any other comment is left as the part it's about.
+    """
+    question, _, pick = about.rpartition(PICK)
+    if not question:
+        return about
+    if said.startswith(DISAGREE):
+        return f"{question} Instead of {pick}"
+    if said.startswith(AGREE):
+        return f"{question} {pick}"
+    return question
+
+
+def owner_words(words: Path) -> tuple[dict[str, dict[str, Any]], list[tuple[str, str]]]:
+    """Read the owner's words: their design answers by id, and each call on the design with the owner's words for it.
+
+    A call is a comment on the design, or the last answer to a question about it, which keeps the place of the first.
+    A comment from the questions form is a note the owner wrote without agreeing or disagreeing. It leaves the question
+    open, so it isn't a call.
 
     Raises:
-        TypeError: An answer's `about` or `words` is missing or isn't a string. The message gives the file and the
-            entry's position in it.
+        TypeError: An answer's `about` or a comment's or answer's `words` is missing or isn't a string, or a comment's
+            `about` isn't a string. The message gives the file and the entry's position in it.
 
     """
-    found: dict[str, str] = {}
+    answers: dict[str, dict[str, Any]] = {}
+    found: dict[str, tuple[str, str]] = {}
     for number, entry in enumerate(read(words, list), 1):
-        if not isinstance(entry, dict) or entry.get("kind") != "answer" or entry.get("step") != STEP:
+        if not isinstance(entry, dict) or entry.get("kind") not in {"comment", "answer"} or entry.get("step") != STEP:
             continue
         about, said = entry.get("about"), entry.get("words")
+        if entry["kind"] == "comment":
+            if not isinstance(said, str) or not isinstance(about, str | None):
+                message = f"{words}: entry {number} is a comment with no words, or with an about that isn't a string"
+                raise TypeError(message)
+            # a note on the questions form isn't a call, and a comment that isn't on any one part is on the whole design
+            if entry.get("where") != FORM:
+                found[f"{number}"] = (decided(about or WHOLE, said), said)
+            continue
         if not isinstance(about, str) or not isinstance(said, str):
             message = f"{words}: entry {number} is an answer with no about or words"
             raise TypeError(message)
-        # a question answered twice keeps its first position but takes the latest answer
-        found[about.rsplit(PICK, 1)[0]] = said
-    return found
+        answers[f"{entry.get('id')}"] = entry
+        found[about.rpartition(PICK)[0] or about] = (decided(about, said), said)
+    return answers, list(found.values())
+
+
+def questions_page(design: Path, words: Path) -> str | None:
+    """Find the address of the design's questions page in the pages.json next to words.json, if it has one.
+
+    The board links to the page only while a question is open, which is while the design folder has an
+    open-board.json. If pages.json isn't a JSON object, read() raises and its message says which file it is.
+    """
+    pages = words.parent / "pages.json"
+    if not (design / "open-board.json").is_file() or not pages.is_file():
+        return None
+    step = read(pages, dict).get(STEP)
+    shown = step.get("pages") if isinstance(step, dict) else None
+    page = shown.get(f"pages/{STEP}-questions.html") if isinstance(shown, dict) else None
+    address = page.get("address") if isinstance(page, dict) else None
+    return address if isinstance(address, str) and address else None
 
 
 def screens(board: Path) -> tuple[str, list[dict[str, Any]]]:
     """Read board.json and return the app's name and its screens, sorted by group but in board order within a group.
 
-    Each screen has its id, name, what it shows, its group, and the quotes of the owner's words it's based on. A
-    question in its `from` isn't the owner's words, so it isn't included as a quote.
+    Each screen has its id, name, what it shows, its group, and the quotes of the owner's words it's based on. Each
+    quote comes with the id of the entry it's from and whether it's marked `kept`. A question in the screen's `from`
+    isn't the owner's words, so it isn't included.
 
     Raises:
         TypeError: There's no `app` string or no `screens` list. The message gives the file. For a screen that's
@@ -141,8 +202,9 @@ def screen_of(board: Path, number: int, screen: object) -> dict[str, Any]:
         message = f"{board}: the screen {given['id']!r} has the group {given['group']!r}, which isn't one of "
         message += ", ".join(GROUPS)
         raise ValueError(message)
+    quotes = [each for each in sources if "question" not in each]
     return {key: given[key] for key in TEXTS} | {
-        "quotes": [each["quote"] for each in sources if "question" not in each]
+        "quotes": [(f"{each.get('word')}", each["quote"], each.get("kept") is True) for each in quotes]
     }
 
 
@@ -181,33 +243,64 @@ def text(words: str, wrap: int, x: int, y: int) -> dict[str, Any]:
     return {"type": "text", "text": words, "wrap": wrap, "x": x, "y": y}
 
 
-def caption(number: int, screen: dict[str, Any]) -> str:
+def trace(group: str, quote: tuple[str, str, bool], answers: dict[str, dict[str, Any]]) -> str:
+    """Write one of the owner's quotes behind a screen, with a label that says where it came from.
+
+    A quote marked `kept` is "You kept", because design-app marks the answer that kept a screen the owner was asked
+    about removing. Any other quote from an answer on the design is "You accepted". When the quote is only the word
+    Agree or Disagree, the line goes on to say the question and what was picked, so the reader knows what was agreed.
+    """
+    word, said, kept = quote
+    answer = answers.get(word)
+    label = KEPT if kept else ACCEPTED if answer else GROUPS[group][1]
+    if answer and said in {AGREE, DISAGREE}:
+        return f'{label} "{said}" to: {decided(answer["about"], answer["words"])}'
+    return f'{label}: "{said}"'
+
+
+def caption(number: int, screen: dict[str, Any], answers: dict[str, dict[str, Any]]) -> str:
     """Write a row's caption: the screen's number and name, what it shows, and each of the owner's quotes behind it."""
-    label = GROUPS[screen["group"]][1]
-    quotes = [f'{label}: "{quote}"' for quote in screen["quotes"]]
+    quotes = [trace(screen["group"], quote, answers) for quote in screen["quotes"]]
     return "\n".join([f"**{number}. {screen['name']}**", screen["shows"], *quotes])
 
 
-def layout(
-    app: str, listed: list[dict[str, Any]], files: dict[str, str], answered: dict[str, str], before: list[str]
-) -> list[Any]:
+@dataclass(frozen=True)
+class Design:
+    """Everything a whiteboard is made from.
+
+    That's the app's name, its screens and their files, the owner's answers on the design by id, the calls, the
+    questions page's address, and the stamp.
+    """
+
+    app: str
+    listed: list[dict[str, Any]]
+    files: dict[str, str]
+    answers: dict[str, dict[str, Any]]
+    calls: list[tuple[str, str]]
+    questions: str | None
+    stamp: str
+
+
+def layout(made: Design, before: list[str]) -> list[Any]:
     """Lay out the whiteboard as ops: set each element by its id, sections first, then any deletes, then board/meta.
 
     `before` lists the elements the previous whiteboard.json set, and any of them this layout doesn't have is deleted.
     """
-    title = f"{app}: the design"
+    title = f"{made.app}: the design"
     sections: dict[str, dict[str, Any]] = {}
     over = {
         "title": {"type": "text", "text": title, "size": "title", "x": 0, "y": 0},
         "intro": text(INTRO, TEXT_WRAP, 0, INTRO_Y),
     }
     y = INTRO_Y + lines_in(INTRO, TEXT_WRAP) * LINE_H + GAP
-    if answered:
-        listing = "\n".join([CALLS, *(f'- {question} "{said}"' for question, said in answered.items())])
+    if made.calls:
+        # a call that's only a question is followed by the owner's words, and any other call by a colon and their words
+        lines = (f'- {what}{" " if what.endswith("?") else ": "}"{said}"' for what, said in made.calls)
+        listing = "\n".join([CALLS, *lines])
         over["calls"] = text(listing, TEXT_WRAP, 0, y)
         y += lines_in(listing, TEXT_WRAP) * LINE_H
     y += SECTION_GAP
-    for number, screen in enumerate(listed, 1):
+    for number, screen in enumerate(made.listed, 1):
         group, row = screen["group"], f"r-{screen['id']}"
         if f"s-{group}" not in sections:  # a new section starts below the previous one
             if sections:
@@ -217,14 +310,16 @@ def layout(
             y += ROW_TOP
         else:
             y += ROW_GAP
-        words = caption(number, screen)
+        words = caption(number, screen, made.answers)
         over[f"{row}-caption"] = text(words, CAPTION_WRAP, 0, y)
         for kind, (x, w, h) in PICTURES.items():
             name = f"{screen['id']}-{kind}.html"
-            over[f"{row}-{kind}"] = {"type": "html", "title": f"{screen['name']}, {kind}", "html": files[name]}
+            over[f"{row}-{kind}"] = {"type": "html", "title": f"{screen['name']}, {kind}", "html": made.files[name]}
             over[f"{row}-{kind}"] |= {"x": x, "y": y, "w": w, "h": h}
         y += max(lines_in(words, CAPTION_WRAP) * LINE_H, *(h for _, _, h in PICTURES.values()))
         sections[f"s-{group}"]["h"] = y + ROW_BOTTOM - sections[f"s-{group}"]["y"]
+    if made.questions:  # the link to the questions page goes below the last section
+        over["questions"] = text(f"{QUESTIONS}{made.questions}", TEXT_WRAP, 0, y + ROW_BOTTOM + SECTION_GAP)
     elements = sections | over
     ops = [{"op": "set", "path": f"elements/{name}", "data": data} for name, data in elements.items()]
     gone = [{"op": "delete", "path": f"elements/{name}"} for name in dict.fromkeys(before) if name not in elements]
@@ -252,20 +347,10 @@ def elements_of(out: Path) -> list[str]:
     ]
 
 
-@dataclass(frozen=True)
-class Design:
-    """Everything a whiteboard is made from: the app's name, its screens, their files, the calls and the stamp."""
-
-    app: str
-    listed: list[dict[str, Any]]
-    files: dict[str, str]
-    answered: dict[str, str]
-    stamp: str
-
-
 def design_of(design: Path, words: Path) -> Design:
-    """Read the design folder and the owner's words. The stamp is the sha256 of board.json, the screens and the calls.
+    """Read the design folder and the owner's words.
 
+    The stamp is the sha256 of board.json, the screens, the calls, and the questions page's address when there is one.
     The functions it calls raise an OSError for a missing file, and a TypeError or ValueError for a file that isn't in
     the right form. Each error says which file it was.
     """
@@ -273,11 +358,14 @@ def design_of(design: Path, words: Path) -> Design:
     app, listed = screens(board)
     names = [f"{screen['id']}-{kind}.html" for screen in listed for kind in PICTURES]
     files = {name: source(design / "screens" / name) for name in names}
-    answered = calls(words)
-    made = {"board.json": source(board), "calls": list(answered.items())}
+    answers, calls = owner_words(words)
+    questions = questions_page(design, words)
+    made: dict[str, Any] = {"board.json": source(board), "calls": calls}
     made |= {f"screens/{name}": files[name] for name in names}
+    if questions:
+        made["questions"] = questions
     stamp = hashlib.sha256(json.dumps(made, sort_keys=True).encode()).hexdigest()
-    return Design(app, listed, files, answered, stamp)
+    return Design(app, listed, files, answers, calls, questions, stamp)
 
 
 def stamp(design: Path, words: Path) -> str:
@@ -289,7 +377,7 @@ def whiteboard(design: Path, words: Path) -> dict[str, Any]:
     """Build the content of whiteboard.json from the design folder and the owner's words."""
     made = design_of(design, words)
     before = elements_of(design / "whiteboard.json")
-    ops = layout(made.app, made.listed, made.files, made.answered, before)
+    ops = layout(made, before)
     return {"made-from": made.stamp, "title": f"{made.app}: the design", "ops": ops}
 
 

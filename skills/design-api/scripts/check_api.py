@@ -29,11 +29,13 @@ SHARED = importlib.util.spec_from_file_location("checks", HERE.parents[1] / "too
 checks = importlib.util.module_from_spec(SHARED)  # the plugin's shared check helpers, loaded by path
 SHARED.loader.exec_module(checks)
 API, OPEN = HERE / "api.schema.json", HERE / "open-api.schema.json"
+INTERFACE = HERE / "interface.schema.json"
 STEP = "design-system"  # the step whose comments and answers are about the technical design and its APIs
 LINE = checks.LINE
 resolve, responses, named_examples = checks.resolve, checks.responses, checks.named_examples  # these follow `$ref`s
 operations = checks.operations  # lists every operation with its path and method
-FILE = re.compile(r"api-([a-z0-9]+(?:-[a-z0-9]+)*)\.json")
+# an API, for a service called over HTTP, or an interface, for one called by commands or functions
+FILE = re.compile(r"(api|interface)-([a-z0-9]+(?:-[a-z0-9]+)*)\.json")
 SERVICE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 SNAKE = re.compile(r"[a-z0-9]+(?:_[a-z0-9]+)*")
 SUCCESS = {"get": "200", "put": "200", "patch": "200", "post": "201", "delete": "204"}  # what statuses-fit expects
@@ -136,17 +138,21 @@ def reply_form(output: list[str], asks: list[str]) -> Broken:
 
 
 def service_of(output: list[str], inputs: dict[str, str]) -> str | None:
-    """Return the service from the name of the reply's API file, or else from the `service` input."""
+    """Return the service from the name of the reply's API or interface file, or else from the `service` input."""
     path = checks.written_by(output)
     named = FILE.fullmatch(path.name) if path else None
-    return named[1] if named else inputs.get("service")
+    return named[2] if named else inputs.get("service")
 
 
 def wrote_lines(output: list[str], inputs: dict[str, str]) -> Broken:
-    """Find an API file other than `api-<service>.json` in `out`, and a page other than `system.html` next to it."""
+    """Find a file in the wrong place or with the wrong name, and a page other than `system.html` next to it.
+
+    The file is `api-<service>.json` or `interface-<service>.json`, in `out`.
+    """
     api, page = Path(LINE.fullmatch(output[0])[2]), LINE.fullmatch(output[-1])  # reply_form checked both
+    named = FILE.fullmatch(api.name)
     found: Broken = []
-    if not FILE.fullmatch(api.name) or ("service" in inputs and api.name != f"api-{inputs['service']}.json"):
+    if not named or ("service" in inputs and named[2] != inputs["service"]):
         found.append(("wrote-lines", output[0]))
     if "out" in inputs and Path(inputs["out"]).resolve() != api.parent.resolve():
         found.append(("wrote-lines", output[0]))
@@ -155,8 +161,12 @@ def wrote_lines(output: list[str], inputs: dict[str, str]) -> Broken:
     return found
 
 
-def numbered_into(system: dict[str, Any], service: str) -> tuple[str, set[str]] | None:
-    """Return the service's box name and the parts numbered HTTP arrows point to; None if there is no such arrow."""
+def numbered_into(system: dict[str, Any], service: str, *, http: bool = True) -> tuple[str, set[str]] | None:
+    """Return the service's box name and the parts numbered arrows point to; None if there is no such arrow.
+
+    With `http`, those are the arrows over HTTP, which the API covers. Otherwise they're the arrows that call the
+    service by commands or functions, which the interface covers.
+    """
     boxes = [
         box
         for box in system.get("boxes", [])
@@ -165,12 +175,16 @@ def numbered_into(system: dict[str, Any], service: str) -> tuple[str, set[str]] 
     if not boxes:
         return None
     name = boxes[0]["name"]
-    arrows = [each for each in system.get("arrows", []) if each.get("to") == name and checks.over_http(each)]
+    arrows = [
+        each
+        for each in system.get("arrows", [])
+        if each.get("to") == name and (checks.over_http(each) if http else "calls" in each)
+    ]
     return (name, {part for each in arrows for part in each.get("to_parts", [])}) if arrows else None
 
 
 class Given(checks.Given):
-    """The inputs given to the check, read in, plus the service, which a numbered HTTP arrow must point to."""
+    """The inputs given to the check, read in, plus the service, which a numbered arrow must point to."""
 
     def unready(self) -> list[str]:
         """List each given input that can't be used the way `## In` describes."""
@@ -178,10 +192,15 @@ class Given(checks.Given):
         return [*found, "service"] if "service" in self.inputs and not self.called(self.inputs["service"]) else found
 
     def called(self, service: str) -> bool:
-        """Tell whether the service is a folder name and, when `system` is given, a numbered HTTP arrow points to it."""
+        """Tell whether the service is a folder name and, when `system` is given, a numbered arrow points to it.
+
+        The arrow goes over HTTP, or calls the service by commands or functions.
+        """
         if not SERVICE.fullmatch(service):
             return False
-        return self.system is None or numbered_into(self.system, service) is not None
+        if self.system is None:
+            return True
+        return any(numbered_into(self.system, service, http=http) is not None for http in (True, False))
 
 
 def api_problems(doc: Any, twice: list[str]) -> list[str]:  # ruff: ignore[any-type]: whatever JSON the file holds
@@ -205,23 +224,27 @@ def api_form(doc: Any, twice: list[str], path: Path) -> Broken:  # ruff: ignore[
     return [("api-form", f"{path.name}: {each}") for each in api_problems(doc, twice)]
 
 
-def service_parts(doc: dict[str, Any], service: str, system: dict[str, Any] | None) -> Broken:
-    """Find a title that isn't the service's name, an `x-part` no HTTP arrow points to, or a part with no operation."""
-    title = doc["info"]["title"]
+def service_parts(
+    title: str, used: set[str], service: str, system: dict[str, Any] | None, *, http: bool = True
+) -> Broken:
+    """Find a title that isn't the service's name, a part no arrow of the right kind points to, or one with no call.
+
+    `used` is the parts the API's operations or the interface's calls name. With `http`, the arrows are the ones over
+    HTTP; otherwise they're the ones that call the service by commands or functions.
+    """
     found: Broken = []
-    into = numbered_into(system, service) if system is not None else None
+    into = numbered_into(system, service, http=http) if system is not None else None
     if checks.slug(title) != service or (into is not None and title != into[0]):
         found.append(("service-parts", f"title: {title}"))
     if into is None:
         return found
-    used = {op["x-part"] for _, _, op in operations(doc)}
     found += [("service-parts", f"x-part: {each}") for each in sorted(used - into[1])]
     return found + [("service-parts", f"no operation: {each}") for each in sorted(into[1] - used)]
 
 
 def rests_of(doc: dict[str, Any]) -> list[dict[str, str]]:
-    """List every entry of every `rests` in the document."""
-    return [rest for choice in doc["x-choices"] for rest in choice["rests"]]
+    """List every entry of every `rests` in the API's `x-choices` or the interface's `choices`."""
+    return [rest for choice in doc.get("x-choices", doc.get("choices", [])) for rest in choice["rests"]]
 
 
 def failure_ids(doc: dict[str, Any]) -> list[str]:
@@ -236,16 +259,24 @@ def failure_ids(doc: dict[str, Any]) -> list[str]:
 
 
 def ids_there(doc: dict[str, Any], given: Given) -> Broken:
-    """Find requirement ids missing from the requirements, and `x-failure` ids missing from the system's failures."""
+    """Find requirement ids missing from the requirements, and failure ids missing from the system's failures.
+
+    The ids come from the API's operations and examples, or from the interface's calls, and from the choices.
+    """
+    if "calls" in doc:
+        requirements = {req for call in doc["calls"] for req in call["requirements"]}
+        failures = {each["failure"] for call in doc["calls"] for each in call["failures"] if "failure" in each}
+    else:
+        requirements = {req for _, _, op in operations(doc) for req in op["x-requirements"]}
+        failures = set(failure_ids(doc))
+    requirements |= {rest["requirement"] for rest in rests_of(doc) if "requirement" in rest}
     found: Broken = []
     if given.requirements is not None:
         known = {each["id"] for each in given.requirements["requirements"]}
-        named = {req for _, _, op in operations(doc) for req in op["x-requirements"]}
-        named |= {rest["requirement"] for rest in rests_of(doc) if "requirement" in rest}
-        found += [("names-there", each) for each in sorted(named - known)]
+        found += [("names-there", each) for each in sorted(requirements - known)]
     if given.system is not None:
         known = {each.get("id") for each in given.system.get("failures", []) if isinstance(each.get("id"), str)}
-        found += [("names-there", each) for each in sorted(set(failure_ids(doc)) - known)]
+        found += [("names-there", each) for each in sorted(failures - known)]
     return found
 
 
@@ -469,19 +500,35 @@ def page_fresh(out: Path, inputs: dict[str, str]) -> Broken:
     page = out / "system.html"
     if not page.is_file():
         return []
-    names = ("system.json", "open-system.json", "open-api-*.json", "api-*.json", "level-*.svg")
+    names = ("system.json", "open-system.json", "open-api-*.json", "api-*.json", "interface-*.json", "level-*.svg")
     sources = [path for name in names for path in out.glob(name)]
     sources += [Path(inputs["requirements"])] if "requirements" in inputs else []
     return [("page-fresh", path) for path in sources if path.is_file() and path.stat().st_mtime > page.stat().st_mtime]
 
 
 def against_doc(doc: dict[str, Any], service: str, given: Given) -> Broken:
-    """Find problems in a well-formed document, as far as the given inputs make it possible to tell."""
+    """Find problems in a well-formed API, as far as the given inputs make it possible to tell."""
     found = path_names(doc) + methods_fit(doc) + statuses_fit(doc) + error_shape(doc) + examples_fit(doc)
-    found += (
-        snake_case(doc) + service_parts(doc, service, given.system) + ids_there(doc, given) + rests_good(doc, given)
-    )
+    used = {op["x-part"] for _, _, op in operations(doc)}
+    found += snake_case(doc) + service_parts(doc["info"]["title"], used, service, given.system)
+    found += ids_there(doc, given) + rests_good(doc, given)
     return found + (ruled_out(doc, given.wants) if given.wants is not None else [])
+
+
+def against_interface(doc: dict[str, Any], service: str, given: Given) -> Broken:
+    """Find problems in a well-formed interface, as far as the given inputs make it possible to tell."""
+    used = {call["part"] for call in doc["calls"]}
+    found = service_parts(doc["title"], used, service, given.system, http=False)
+    found += ids_there(doc, given) + rests_good(doc, given)
+    return found + (ruled_out(doc, given.wants) if given.wants is not None else [])
+
+
+def interface_form(doc: Any, twice: list[str], path: Path) -> Broken:  # ruff: ignore[any-type]: whatever JSON it holds
+    """Find a repeated key, or an interface that doesn't match its schema."""
+    found = [("api-form", f"{path.name}: key twice: {key}") for key in twice]
+    if not checks.fits(INTERFACE, doc):
+        found.append(("api-form", f"{path.name}: does not fit {INTERFACE.name}"))
+    return found
 
 
 def written(output: list[str], inputs: dict[str, str], given: Given) -> Broken:
@@ -490,17 +537,19 @@ def written(output: list[str], inputs: dict[str, str], given: Given) -> Broken:
     if api is None:
         return []
     doc, twice = load(api)
+    named = FILE.fullmatch(api.name)
+    interface = bool(named) and named[1] == "interface"
     found: Broken = []
     if doc is None:
         found.append(("files-there", api))
     else:
-        found += api_form(doc, twice, api)
+        found += interface_form(doc, twice, api) if interface else api_form(doc, twice, api)
     if checks.text_of(api.parent / "system.html") is None:
         found.append(("files-there", api.parent / "system.html"))
     found += page_fresh(api.parent, inputs)
     if doc is not None and not any(rule == "api-form" for rule, _ in found):
         service = service_of(output, inputs) or ""
-        found += against_doc(doc, service, given)
+        found += against_interface(doc, service, given) if interface else against_doc(doc, service, given)
         found += checks.questions_rested(rests_of(doc), api.parent / f"open-api-{service}.json", OPEN)
     return found
 

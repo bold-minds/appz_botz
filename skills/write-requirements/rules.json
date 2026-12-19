@@ -1,8 +1,23 @@
 [
   {
     "id": "reply-form",
-    "rule": "The reply takes one of three forms and never mixes them: only `Missing:` lines, only questions, or the `Wrote:` or `Nothing to change:` line with any questions below it",
+    "rule": "The reply takes one of three forms and never mixes them: only `Missing:` lines, only questions, or the `Wrote:` or `Nothing to change:` line with any questions below it. Only a `Wrote:` line can have `Changed:` lines under it",
     "fix": "Use one of the three reply forms described in `## Out`, and remove every other line"
+  },
+  {
+    "id": "changed-lines",
+    "rule": "Each `Changed:` line gives the id of one of the owner's comments or answers on the requirements, and quotes words from it exactly",
+    "fix": "Write `Changed: <id> \"<quote>\": <what changed>`, with the quote copied exactly from that comment or answer"
+  },
+  {
+    "id": "changes-said",
+    "rule": "A revision has a `Changed:` line for every comment and answer in `notes`, because the owner needs to see what each one changed",
+    "fix": "Add `Changed: <id> \"<quote>\": <what changed>` for that comment or answer, and say which requirements it added, rewrote or dropped, or which question it asked back"
+  },
+  {
+    "id": "set-aside-apart",
+    "rule": "A want that's set aside, for how the app is built or for later, is never what a requirement is based on as well",
+    "fix": "Take the want out of the requirement's `from`. A want about how the app is built is for the technical design, and one for later waits until the owner asks for it"
   },
   {
     "id": "inputs-ready",

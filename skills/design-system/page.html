@@ -13,6 +13,7 @@
 {% set colours = {} %}
 {% for service in services %}{% set _ = colours.update({service.name: [service.name]}) %}{% endfor %}
 {% set api_list = apis if apis is defined else [] %}
+{% set interface_list = interfaces if interfaces is defined else [] %}
 {#
   Group each API's open questions under its service. The file's title starts with the service's name or folder name,
   followed by ": the API". A file whose title matches no service is shown under its own title, so an odd title can't
@@ -99,6 +100,29 @@
 {% endcall %}
 {% endmacro %}
 
+{# The card for one command or function of a service's interface #}
+{% macro interface_call(service, call, place) %}
+{% call card(service.name ~ (" command: " if call.kind == "command" else " function: ") ~ call.name, "call-" ~ service.name | lower | replace(" ", "-") ~ "-" ~ call.name | lower | replace(" ", "-"), place) %}
+<p>{{ call.summary }}</p>
+{% set wants = [] %}{% for id in call.requirements %}{% set _ = wants.append(needed.get(id, id)) %}{% endfor %}
+{{ facts([["What it is for", wants | join(" ")]]) }}
+<h4>What is given</h4>
+{% set rows = [] %}
+{% for each in call.inputs %}{% set _ = rows.append([each.name, each.kind, each.what, "Yes" if each.required else "No"]) %}{% endfor %}
+{% if rows %}{{ table(["Input", "Kind", "What it contains", "Always given"], rows) }}{% else %}<p class="none">Nothing.</p>{% endif %}
+<h4>What comes back</h4>
+<p>{{ call.returns }}</p>
+{{ code(call.example.call ~ "\n" ~ call.example.result, "Example") }}
+<h4>When it fails</h4>
+{% set rows = [] %}
+{% for each in call.failures %}
+{% set cause = failed[each.failure] if each.failure is defined and each.failure in failed else none %}
+{% set _ = rows.append([each.code, each.sees, (cause.when ~ ": " ~ cause.then) if cause else ""]) %}
+{% endfor %}
+{{ table(["Code", "What the person sees", "What went wrong, and what the other side sees"], rows) }}
+{% endcall %}
+{% endmacro %}
+
 {% macro crossing(arrows) %}
 {% set rows = [] %}
 {% for arrow in arrows %}
@@ -151,6 +175,15 @@
 {{ table(["Field", "Kind", "What it contains", "Always there"], rows) }}
 {% endcall %}
 {% endfor %}
+{% set own_interfaces = interface_list | selectattr("title", "equalto", service.name) | list %}
+{% for interface in own_interfaces if interface.choices %}
+{% call card(service.name ~ " commands and functions: what every call shares", "calls-shared-" ~ service.name | lower | replace(" ", "-"), place) %}
+{% for choice in interface.choices %}
+<p>{{ choice.choice }}</p>
+{{ because(choice.rests, api_asked.get(service.name, {})) }}
+{% endfor %}
+{% endcall %}
+{% endfor %}
 {% for part in service.parts %}
 {% call card(part.name, "part-" ~ loop.index ~ "-" ~ service.name | lower | replace(" ", "-"), place) %}
 {% set rules = [] %}
@@ -169,6 +202,11 @@
 {% for method in methods if method in item and item[method]['x-part'] == part.name %}
 {{ operation(api, service, path, method, item[method], place) }}
 {% endfor %}
+{% endfor %}
+{% endfor %}
+{% for interface in own_interfaces %}
+{% for call in interface.calls if call.part == part.name %}
+{{ interface_call(service, call, place) }}
 {% endfor %}
 {% endfor %}
 {% endfor %}

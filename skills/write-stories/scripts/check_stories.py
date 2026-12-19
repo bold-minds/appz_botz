@@ -10,9 +10,12 @@ import importlib.util
 import re
 import sys
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import skill_check
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 type Broken = list[tuple[str, object]]
 
@@ -24,6 +27,9 @@ STORIES, OPEN = HERE / "stories.schema.json", HERE / "open-stories.schema.json"
 LINE = checks.LINE
 listed = checks.listed
 KEYWORD = re.compile(r"(given|when|then|and|but)\b", re.IGNORECASE)
+NUMBER = re.compile(r"(?<![\w.,:])\d+(?:[.,:]\d+)*")  # a number on its own, such as 7, 2,000, 7:30 or 1.5
+HIDDEN = re.compile(r"<(style|script)\b.*?</\1\s*>", re.IGNORECASE | re.DOTALL)  # what a screen doesn't show
+TAG = re.compile(r"<[^>]*>")
 
 
 def reply_form(output: list[str], asks: list[str]) -> Broken:
@@ -276,6 +282,66 @@ def rests_good(doc: dict[str, Any], given: Given) -> Broken:
     return found
 
 
+def screen_text(design: Path) -> str:
+    """Return the text of every screen in the design, without its styles, scripts and tags."""
+    pages = [checks.text_of(path) or "" for path in sorted((design / "screens").glob("*.html"))]
+    return " ".join(TAG.sub(" ", HIDDEN.sub(" ", page)) for page in pages)
+
+
+def values_in(held: Any) -> Iterator[str]:  # ruff: ignore[any-type]: whatever JSON the file contains
+    """Go through every value inside a JSON value as text, numbers included, leaving out object keys.
+
+    Yields:
+        Each string, number or other plain value, written as text.
+
+    """
+    if isinstance(held, list):
+        for each in held:
+            yield from values_in(each)
+    elif isinstance(held, dict):
+        for each in held.values():
+            yield from values_in(each)
+    else:
+        yield str(held)
+
+
+def api_text(system: Path) -> str:
+    """Return the values in the paths and components of every API in the technical design folder, as one text.
+
+    The version and title in `info` describe the file rather than the app, so they are left out.
+    """
+    apis = [api for path in sorted(system.glob("api-*.json")) if isinstance(api := checks.read(path), dict)]
+    return " ".join(text for api in apis for text in values_in([api.get("paths"), api.get("components")]))
+
+
+def numbers_given(doc: dict[str, Any], given: Given) -> Broken:
+    """Report a number in a story's `shows` or a scenario that no requirement, screen, API or quote of the owner gives.
+
+    `2,000` and `2000` are the same number. A default can't give a number, because numbers and limits nobody gave
+    stay out of the stories.
+    """
+    if given.requirements is None:
+        return []
+    sources = [each["text"] for each in given.requirements["requirements"]]
+    if "design" in given.inputs and checks.design_ready(Path(given.inputs["design"])):
+        sources.append(screen_text(Path(given.inputs["design"])))
+    if given.system is not None:
+        sources.append(api_text(Path(given.inputs["system"])))
+    found: Broken = []
+    for story in doc["stories"]:
+        allowed = {each.replace(",", "") for each in NUMBER.findall(" ".join(sources))}
+        texts = [story["shows"]]
+        for scenario in story["scenarios"]:
+            quotes = [rest["quote"] for rest in scenario["rests"] if "word" in rest]
+            scenario_allowed = allowed | {each.replace(",", "") for each in NUMBER.findall(" ".join(quotes))}
+            said = " ".join([scenario["name"], *scenario["given"], *scenario["when"], *scenario["then"]])
+            loose = sorted({each for each in NUMBER.findall(said) if each.replace(",", "") not in scenario_allowed})
+            found += [("numbers-given", f"{scenario['name']}: {each}") for each in loose]
+        loose = sorted({each for each in NUMBER.findall(" ".join(texts)) if each.replace(",", "") not in allowed})
+        found += [("numbers-given", f"{story['action']}: {each}") for each in loose]
+    return found
+
+
 def no_ruled_out(doc: dict[str, Any], wants: dict[str, Any]) -> Broken:
     """Report each term ruled out in `wants` that appears in the stories."""
     terms = [term for each in wants["ruled_out"] for term in each["terms"]]
@@ -291,7 +357,7 @@ def against_files(doc: dict[str, Any], given: Given) -> Broken:
         found.append(("stories-form", f"app: {doc['app']}"))
     if "milestone" in given.inputs and doc["milestone"] != given.inputs["milestone"]:
         found.append(("stories-form", f"milestone: {doc['milestone']}"))
-    found += screens_good(doc, given) + rests_good(doc, given)
+    found += screens_good(doc, given) + rests_good(doc, given) + numbers_given(doc, given)
     found += failures_shown(doc, given) if given.plan is not None else []
     found += requirements_shown(doc, given) if given.plan is not None else []
     return found + (no_ruled_out(doc, given.wants) if given.wants is not None else [])
