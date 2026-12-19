@@ -7,6 +7,7 @@
 """Check plan-tasks' reply and the files it writes against the skill's `## Out` section."""
 
 import importlib.util
+import itertools
 import sys
 from pathlib import Path
 from typing import Any
@@ -192,8 +193,22 @@ def task_tested(plan: Plan) -> Broken:
 
 
 def size_limit(plan: Plan) -> Broken:
-    """Report each unmerged task that changes more than 400 source lines."""
-    return [("size-limit", each["id"]) for each in plan.live if each["lines"] > MOST_LINES]
+    """Report each unmerged task that changes more than 400 source lines, or more than the owner's higher limit."""
+    return [
+        ("size-limit", each["id"])
+        for each in plan.live
+        if each["lines"] > each.get("limit", {}).get("lines", MOST_LINES)
+    ]
+
+
+def limit_said(plan: Plan, held: list[dict[str, str]]) -> Broken:
+    """Report a task whose higher limit doesn't quote the owner's words exactly."""
+    said = {each["id"]: each["words"] for each in held}
+    return [
+        ("size-limit", f"{each['id']}: {each['limit']['word']}")
+        for each in plan.live
+        if "limit" in each and each["limit"]["quote"] not in said.get(each["limit"]["word"], "")
+    ]
 
 
 def waits_before(plan: Plan) -> Broken:
@@ -296,24 +311,51 @@ def last_places(system: dict[str, Any], milestones: dict[str, Any]) -> dict[str,
 
 
 def chaos_per_failure(plan: Plan, system: dict[str, Any], milestones: dict[str, Any]) -> Broken:
-    """Report each failure that doesn't have the number of chaos tests it should.
+    """Report a failure with more than one chaos test, and a chaos test in a milestone that isn't the failure's own.
 
-    A failure whose last arrow is added in this milestone should have exactly one chaos test, and no task that isn't
-    merged yet should have a chaos test for any other failure.
+    A failure's own milestone is the one that adds the last arrow it can come from. Only a failure that a requirement
+    or an accepted proposal names gets a chaos test at all, which chaos_named() checks.
     """
     ids = [one["id"] for one in listed(milestones, "milestones")]
     if plan.doc["milestone"] not in ids:
         return []
     last = last_places(system, milestones)
-    owed = {
+    here = {
         str(each.get("id"))
         for each in listed(system, "failures")
         if last.get(str(each.get("id"))) == ids.index(plan.doc["milestone"])
     }
     tests = [test["failure"] for each in plan.tasks for test in each["chaos"]]
-    found: Broken = [("chaos-per-failure", name) for name in sorted(owed) if tests.count(name) != 1]
-    others = [test["failure"] for each in plan.live for test in each["chaos"] if test["failure"] not in owed]
+    found: Broken = [("chaos-per-failure", name) for name in sorted(set(tests)) if tests.count(name) > 1]
+    others = [test["failure"] for each in plan.live for test in each["chaos"] if test["failure"] not in here]
     return found + [("chaos-per-failure", name) for name in sorted(set(others))]
+
+
+def chaos_named(plan: Plan, given: Given) -> Broken:
+    """Report a chaos test whose failure no requirement of the plan, and no answer of the owner, names.
+
+    Each entry of its `named_by` is a requirement in the plan, or a quote from an answer in which the owner accepted a
+    proposal. Only what the given inputs can show is checked.
+    """
+    known = {each for one in listed(given.milestones, "milestones") for each in texts_of(one, "requirements")}
+    answers = {each["id"]: each["words"] for each in given.words or [] if each["kind"] == "answer"}
+    found: Broken = []
+    for test in (test for each in plan.live for test in each["chaos"]):
+        for named in test["named_by"]:
+            if "requirement" in named:
+                wrong = given.milestones is not None and named["requirement"] not in known
+            else:
+                wrong = given.words is not None and named["quote"] not in answers.get(named["word"], "")
+            if wrong:
+                found.append(("chaos-named", f"{test['name']}: {named.get('requirement', named.get('word'))}"))
+    return found
+
+
+def no_ruled_out(plan: Plan, wants: dict[str, Any]) -> Broken:
+    """Report each term ruled out in `wants` that a task that isn't merged yet uses anywhere."""
+    terms = [term for each in wants["ruled_out"] for term in each["terms"]]
+    texts = [text for each in plan.live for text in checks.strings(each)]
+    return [("no-ruled-out", term) for term in terms if any(checks.holds(text, term) for text in texts)]
 
 
 def journeys_last(plan: Plan) -> Broken:
@@ -359,6 +401,23 @@ def page_fresh(out: Path, inputs: dict[str, str]) -> Broken:
     return [("page-fresh", path) for path in sources if path.is_file() and path.stat().st_mtime > page.stat().st_mtime]
 
 
+def neighbours(plan: Plan, stories: dict[str, Any]) -> Broken:
+    """Report a task that shares out scenarios other than neighbours of one story, in the story's order."""
+    order = {
+        scene["name"]: (place, step)
+        for place, story in enumerate(listed(stories, "stories"))
+        for step, scene in enumerate(listed(story, "scenarios"))
+    }
+    found: Broken = []
+    for each in plan.live:
+        places = [order[name] for name in each["scenarios"] if name in order]
+        one_story = len({place for place, _ in places}) <= 1
+        in_a_row = all(after[1] == before[1] + 1 for before, after in itertools.pairwise(places))
+        if not (one_story and in_a_row):
+            found.append(("neighbours", each["id"]))
+    return found
+
+
 def of_stories(plan: Plan, given: Given) -> Broken:
     """Check the tasks against the milestone's stories, and report what's wrong."""
     if given.stories is None:
@@ -366,7 +425,7 @@ def of_stories(plan: Plan, given: Given) -> Broken:
     scenes = [scene for story in listed(given.stories, "stories") for scene in listed(story, "scenarios")]
     names = {scene["name"] for scene in scenes}
     failing = {scene["name"] for scene in scenes if texts_of(scene, "failures")}
-    return scenarios_placed(plan, names) + failures_walked(plan, failing)
+    return scenarios_placed(plan, names) + failures_walked(plan, failing) + neighbours(plan, given.stories)
 
 
 def of_design(plan: Plan, given: Given) -> Broken:
@@ -378,7 +437,9 @@ def of_design(plan: Plan, given: Given) -> Broken:
 
 def against_files(plan: Plan, given: Given) -> Broken:
     """Check tasks that match their schema against whichever inputs were given, and report what's wrong."""
-    found = of_stories(plan, given) + of_design(plan, given)
+    found = of_stories(plan, given) + of_design(plan, given) + chaos_named(plan, given)
+    found += no_ruled_out(plan, given.wants) if given.wants is not None else []
+    found += limit_said(plan, given.words) if given.words is not None else []
     flows = names = None
     if given.milestones is not None and given.milestone is not None:
         mine = next(one for one in listed(given.milestones, "milestones") if one["id"] == given.milestone)

@@ -96,7 +96,9 @@ h4 { margin: 18px 0 6px; font-size: 16px }
 {% for test in task.chaos %}
 {% set failure = failures.get(test.failure) %}
 <h4>{{ test.name }}</h4>
-{{ facts([["What breaks", failure.when if failure else test.failure], ["What people see then", failure.then if failure else ""]]) }}
+{% set named = [] %}
+{% for each in test.get("named_by", []) %}{% set _ = named.append(("Requirement `" ~ each.requirement ~ "`") if each.requirement is defined else ("\"" ~ each.quote ~ "\", `" ~ each.word ~ "`")) %}{% endfor %}
+{{ facts([["What breaks", failure.when if failure else test.failure], ["What people see then", failure.then if failure else ""], ["What names it", chips(named | join("; "))]]) }}
 {% endfor %}
 {% endif %}
 {% endcall %}
