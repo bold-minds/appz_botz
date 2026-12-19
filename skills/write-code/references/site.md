@@ -15,27 +15,21 @@ The starter's ESLint, Prettier and `astro check` already check much of how the s
 
 ## API answers
 
-- Read an API's answer with `astro/zod` into a type whose fields are camelCase. The API's JSON fields are snake_case, and the lint accepts a snake_case name only where the code reads a field, as in `answer.due_on`, not in a type or an object it declares.
+- Type each answer of the API with its fields named exactly as the API names them, which is snake_case, and never rename them to camelCase. The same names go in the `astro/zod` schema that checks the answer as the site reads it.
 Good:
 ```ts
 import { z } from "astro/zod";
 
-const bill = z.object({ name: z.string(), dueOn: z.string() });
-
-export type Bill = z.infer<typeof bill>;
-
-// Reads the API's answer, whose fields are snake_case, into the site's own names.
-export const readBill = async (res: Response): Promise<Bill> => {
-  const answer = z.record(z.string(), z.unknown()).parse(await res.json());
-  return bill.parse({ name: answer.name, dueOn: answer.due_on });
-};
-```
-Bad:
-```ts
+// A bill as the API answers it, each field named as the API names it.
 export interface Bill {
   name: string;
   due_on: string;
 }
+
+const bill = z.object({ name: z.string(), due_on: z.string() });
+
+export const readBill = async (res: Response): Promise<Bill> =>
+  bill.parse(await res.json());
 ```
 
 ## Calling the API
