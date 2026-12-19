@@ -5,7 +5,8 @@
 - Copy bold-minds/starter at the tag in `start`'s `starter` field with `git archive <tag>`, and never retype its files. Then fit it to the app.
 - Rename the program in `cmd/server/` and the site in `site/` to the names in `start`'s `programs` and `site`, everywhere the starter uses them, including `compose.yaml` and the addresses in `tests/programs.ts`.
 - Add only what `start`'s `lacks` lists when the repo already has code.
-- Build only what the task's `builds` says: the app's name, its colours and type in the one place the starter keeps them, and a first page that opens.
+- Set the app's colours and type from the design's screens in the one place the starter keeps them, the `@theme` block of `site/src/styles/global.css`. Do this in every foundation, whether or not the task's `builds` mentions it.
+- Build nothing else but what the task's `builds` says, such as the app's name and a first page that opens.
 
 ## The test
 
