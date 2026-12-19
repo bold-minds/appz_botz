@@ -1,0 +1,72 @@
+{
+  "succeeds": {
+    "an App installed on the repository": {
+      "app": [
+        {"call": "GET /repos/example/chores/installation", "status": 200, "out": {"id": 8, "html_url": "https://github.com/settings/installations/8", "permissions": {"contents": "write", "pull_requests": "write", "issues": "write", "workflows": "write", "metadata": "read"}}},
+        {"call": "POST /app/installations/8/access_tokens", "status": 201, "out": {"token": "ghs_thebotstoken0123456789", "expires_at": "2000-01-01T13:00:00Z", "repository_selection": "selected"}}
+      ],
+      "requests": [
+        {"call": "GET /repos/example/chores/installation", "by": "Iv1.chores", "lasts": 600},
+        {"call": "POST /app/installations/8/access_tokens", "body": {"repositories": ["chores"]}, "by": "Iv1.chores", "lasts": 600}
+      ]
+    }
+  },
+  "fails": {
+    "no config where APPZ_APP says": {
+      "env": {"APPZ_APP": "<root>/none.json"},
+      "files": {},
+      "app": [],
+      "says": "No bot: <root>/none.json isn't there. Make one as appz's README says",
+      "requests": []
+    },
+    "no APPZ_APP, and no config in appz's folder in the home folder": {
+      "env": {"APPZ_APP": "", "HOME": "<root>"},
+      "files": {},
+      "app": [],
+      "says": "No bot: <root>/.config/appz/app.json isn't there. Make one as appz's README says",
+      "requests": []
+    },
+    "a config that isn't JSON": {
+      "env": {},
+      "files": {"app.json": "id: 1"},
+      "app": [],
+      "says": "<root>/app.json isn't a bot's config: it needs id, slug, client_id and key (JSONDecodeError('Expecting value: line 1 column 1 (char 0)'))",
+      "requests": []
+    },
+    "a key that isn't a private key": {
+      "env": {},
+      "files": {"app.json": "{\"id\": 1, \"slug\": \"chores-bot\", \"client_id\": \"Iv1.chores\", \"key\": \"app.json\"}"},
+      "app": [],
+      "says": "The bot's private key <root>/app.json can't be used: Could not parse the provided public key.",
+      "requests": []
+    },
+    "a key GitHub doesn't take, in GitHub's words": {
+      "env": {},
+      "files": {"app.json": "{\"id\": 1, \"slug\": \"chores-bot\", \"client_id\": \"Iv1.someone-else\", \"key\": \"bot.pem\"}"},
+      "app": [{"call": "GET /repos/example/chores/installation", "status": 401, "reason": "Unauthorized", "out": {"message": "A JSON web token could not be decoded", "documentation_url": "https://docs.github.com/rest", "status": "401"}}],
+      "says": "GET /repos/example/chores/installation: HTTP 401: A JSON web token could not be decoded",
+      "requests": [{"call": "GET /repos/example/chores/installation", "by": "Iv1.someone-else", "lasts": 600}]
+    },
+    "an App that isn't installed there": {
+      "env": {},
+      "files": {},
+      "app": [{"call": "GET /repos/example/chores/installation", "status": 404, "reason": "Not Found", "out": {"message": "Not Found", "documentation_url": "https://docs.github.com/rest/apps/apps#get-a-repository-installation-for-the-authenticated-app", "status": "404"}}],
+      "says": "The bot isn't installed on example/chores: install it at https://github.com/apps/chores-bot/installations/new",
+      "requests": [{"call": "GET /repos/example/chores/installation", "by": "Iv1.chores", "lasts": 600}]
+    },
+    "GitHub down, with its page for a 502, which isn't JSON": {
+      "env": {},
+      "files": {},
+      "app": [{"call": "GET /repos/example/chores/installation", "status": 502, "reason": "Bad Gateway", "out": "<!DOCTYPE html>\n<html>\n  <head>\n    <title>Unicorn! &middot; GitHub</title>\n  </head>\n</html>\n"}],
+      "says": "GET /repos/example/chores/installation: HTTP 502: Bad Gateway",
+      "requests": [{"call": "GET /repos/example/chores/installation", "by": "Iv1.chores", "lasts": 600}]
+    },
+    "no answer at all": {
+      "env": {},
+      "files": {},
+      "app": [{"call": "GET /repos/example/chores/installation", "down": "[Errno 111] Connection refused"}],
+      "says": "GET /repos/example/chores/installation: <urlopen error [Errno 111] Connection refused>",
+      "requests": [{"call": "GET /repos/example/chores/installation", "by": "Iv1.chores", "lasts": 600}]
+    }
+  }
+}

@@ -54,7 +54,7 @@ The skills' checks share `tools/checks.py`, which reads the files a check is giv
 
 ## bot
 
-`bot` works on GitHub as the bot, a GitHub App you make once, rather than as you. GitHub doesn't let anyone approve their own pull request, so the bot pushes and opens what you approve. It needs [uv](https://docs.astral.sh/uv/) and the [GitHub CLI](https://cli.github.com), `gh`, signed in as you. It exits 0 when it's done, 1 when it can't, with one line saying why, and 2 when it's used wrongly. When `gh` or git fails, it passes on what they said, and when GitHub is down or busy, it tries three times, waiting longer each time. A `<clone>` is a local copy of a repo whose `origin` is on GitHub.
+`bot` works on GitHub as the bot, a GitHub App you make once, rather than as you. GitHub doesn't let anyone approve their own pull request, so the bot pushes and opens what you approve. It needs [uv](https://docs.astral.sh/uv/) and the [GitHub CLI](https://cli.github.com), `gh`, signed in as you. It exits 0 when it's done, 1 when it can't, with one line saying why, and 2 when it's used wrongly. When `gh`, git or GitHub fails, it passes on what they said and tries nothing again, because running the same command again is safe. A `<clone>` is a local copy of a repo whose `origin` is on GitHub.
 
 | Command | What it does |
 |---|---|
@@ -87,7 +87,7 @@ If you change the App's permissions later, GitHub asks you to accept them on the
 `task validate` runs the same checks as CI: `task lint`, then `task coverage`, which runs the unit tests once and measures them as they run. You need [Task](https://taskfile.dev) and [uv](https://docs.astral.sh/uv/); uv fetches the pinned versions of Python, ruff and coverage. You can also run each step on its own:
 
 - `task lint`: ruff with every rule on, preview rules included (`ruff.toml`). The only rules turned off are ones that clash with another rule or with unittest, or that cost more than they're worth, and each has its reason written beside it.
-- `task unit`: the unit tests for the tools in `tools/tests/test_*.py`, then each skill's tests. The tests of the commands that work on GitHub run against a stand-in for GitHub and need git; nothing reaches the network. A check that runs on skillz's `skill_check` has its cases in `tests/check_<output>.json`; otherwise it has `tests/test_check_<output>.py`, next to the tests for the skill's other scripts. A check script with neither fails.
+- `task unit`: the unit tests for the tools in `tools/tests/test_*.py`, then each skill's tests. In the tests of the commands that work on GitHub, each call to `gh`, git or GitHub gets the answer its case recorded, in the JSON they really give, so nothing runs and nothing reaches the network. A check that runs on skillz's `skill_check` has its cases in `tests/check_<output>.json`; otherwise it has `tests/test_check_<output>.py`, next to the tests for the skill's other scripts. A check script with neither fails.
 - `task coverage`: the same tests as `task unit`, measuring line and branch coverage of the tools and the skills' scripts, which has to be at least 80%.
 
 When a script needs a package, the version is pinned in the script's own header, and again in the Taskfile's single line of test packages.

@@ -5,40 +5,27 @@ gh can't sign in as a GitHub App, so getting the bot's token is ours: PyJWT sign
 private key, and two HTTPS calls trade it for a token that works on one repository. They're made from Python because
 `gh api` would need the signed key on its command line, where any process could read it. As the bot, a call gets the
 token as GH_TOKEN in its own environment and nowhere else; as the owner, gh uses the owner's own sign-in.
+
+Nothing is tried again. Every command is safe to run again instead, so when GitHub fails, it says so in its own words.
 """
 
 import json
 import os
-import re
 import subprocess  # ruff: ignore[suspicious-subprocess-import]: it runs gh and git, with argument lists
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import jwt
 
-if TYPE_CHECKING:
-    from collections.abc import Callable
-
-API = "https://api.github.com"  # the tests point it at their stand-in
-WAITS = (5.0, 20.0)  # seconds before the second and the third try, while GitHub is busy
-sleep = time.sleep  # the tests replace it, so they never wait
+API = "https://api.github.com"
 NEEDS = ("contents", "pull_requests", "issues", "workflows")  # what the bot has to be able to write
-# what gh, git or GitHub say when GitHub is down or busy, as against a request it refuses
-BUSY = re.compile(
-    r"(HTTP|returned error:) (5\d\d|429)|rate limit|timed? ?out|connection (reset|refused)|could not resolve host",
-    re.IGNORECASE,
-)
 
 
 class GitHubError(Exception):
     """A call that can't be made, or that GitHub refused, with one line saying why."""
-
-
-class BusyError(GitHubError):
-    """GitHub is down or busy, so the same call may work if it's tried again."""
 
 
 def app() -> dict[str, Any]:
@@ -61,41 +48,28 @@ def app() -> dict[str, Any]:
         raise GitHubError(message) from error
 
 
-def tried[T](attempt: Callable[[], T]) -> T:
-    """Run an attempt, and again while GitHub is busy, three times in all, each wait longer than the last."""
-    for wait in WAITS:
-        try:
-            return attempt()
-        except BusyError:
-            sleep(wait)
-    return attempt()
-
-
 def https(method: str, path: str, key: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
     """Make one call to GitHub's API with the App's signed key, and return GitHub's answer.
 
     Raises:
-        BusyError: GitHub is down or busy.
+        GitHubError: GitHub refused the call, or didn't answer at all.
 
     """
     data = None if body is None else json.dumps(body).encode()
     headers = {"Accept": "application/vnd.github+json", "Authorization": f"Bearer {key}"}
-    request = urllib.request.Request(f"{API}{path}", data=data, headers=headers, method=method)  # ruff: ignore[suspicious-url-open-usage]: API is https, or the tests' stand-in
+    request = urllib.request.Request(f"{API}{path}", data=data, headers=headers, method=method)  # ruff: ignore[suspicious-url-open-usage]: API is https
     try:
         with urllib.request.urlopen(request, timeout=30) as answer:  # ruff: ignore[suspicious-url-open-usage]: as above
             return json.loads(answer.read())
     except urllib.error.HTTPError as error:
         with error:
             said = error.read().decode(errors="replace")
-        try:
-            said = json.loads(said)["message"]
-        except ValueError, KeyError, TypeError:  # GitHub's page for a 502 is HTML, so its reason says it instead
-            said = error.reason
+        # GitHub explains a refusal in JSON, but its page for a 502 is HTML, so the reason says it instead
+        said = json.loads(said)["message"] if said.startswith("{") else error.reason
         message = f"{method} {path}: HTTP {error.code}: {said}"
     except OSError as error:  # no answer at all
         message = f"{method} {path}: {error}"
-        raise BusyError(message) from error
-    raise (BusyError if BUSY.search(message) else GitHubError)(message)
+    raise GitHubError(message)
 
 
 def installation(bot: dict[str, Any], repo: str) -> tuple[dict[str, Any], str]:
@@ -113,7 +87,7 @@ def installation(bot: dict[str, Any], repo: str) -> tuple[dict[str, Any], str]:
         message = f"The bot's private key {bot['key']} can't be used: {error}"
         raise GitHubError(message) from error
     try:
-        return tried(lambda: https("GET", f"/repos/{repo}/installation", key)), key
+        return https("GET", f"/repos/{repo}/installation", key), key
     except GitHubError as error:
         if "HTTP 404" not in f"{error}":
             raise
@@ -127,25 +101,21 @@ def token(bot: dict[str, Any], repo: str, found: tuple[dict[str, Any], str] | No
     """Get a token that works as the bot on this one repository, for an hour."""
     place, key = found or installation(bot, repo)
     only = {"repositories": [repo.partition("/")[2]]}
-    return tried(lambda: https("POST", f"/app/installations/{place['id']}/access_tokens", key, only))["token"]
+    return https("POST", f"/app/installations/{place['id']}/access_tokens", key, only)["token"]
 
 
-type Done = subprocess.CompletedProcess[str]
+def run(command: list[str], *, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    """Run gh or git, and return what it did.
 
+    Raises:
+        GitHubError: It failed, with what it said, on one line.
 
-def run(command: list[str], *, env: dict[str, str] | None = None) -> Done:
-    """Run gh or git, trying again while GitHub is busy; when it fails, a GitHubError passes on what it said."""
-
-    def attempt() -> Done:
-        done = subprocess.run(command, capture_output=True, text=True, env=env, check=False)  # ruff: ignore[subprocess-without-shell-equals-true]: an argument list
-        said = " ".join((done.stderr or done.stdout).split()) or f"{command[0]} exited with {done.returncode}"
-        if done.returncode and BUSY.search(done.stderr):  # gh and git say it on stderr
-            raise BusyError(said)
-        if done.returncode:
-            raise GitHubError(said)
-        return done
-
-    return tried(attempt)
+    """
+    done = subprocess.run(command, capture_output=True, text=True, env=env, check=False)  # ruff: ignore[subprocess-without-shell-equals-true]: an argument list
+    if done.returncode:
+        message = " ".join((done.stderr or done.stdout).split()) or f"{command[0]} exited with {done.returncode}"
+        raise GitHubError(message)
+    return done
 
 
 def repo_of(clone: Path) -> str:
