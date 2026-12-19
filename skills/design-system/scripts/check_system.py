@@ -306,18 +306,25 @@ def drawing_marks(system: dict[str, Any], roots: dict[str, Element]) -> Broken:
 
 
 def page_fresh(out: Path, system: dict[str, Any], inputs: dict[str, str]) -> Broken:
-    """Find any file the page is made from that is newer than it, and any API of a service no HTTP arrow reaches."""
+    """Find any file the page is made from that is newer than it, and any API or interface nothing calls that way.
+
+    An API belongs to a service a numbered HTTP arrow reaches, and an interface to one a numbered arrow calls by
+    command or by function.
+    """
     page = out / "system.html"
     if not page.is_file():
         return []
     sources = [out / "system.json", *out.glob("level-*.svg"), out / "open-system.json"]
-    sources += [*out.glob("api-*.json"), *out.glob("open-api-*.json")]
+    sources += [*out.glob("api-*.json"), *out.glob("interface-*.json"), *out.glob("open-api-*.json")]
     sources += [Path(inputs["requirements"])] if "requirements" in inputs else []
     found: Broken = [
         ("page-fresh", path) for path in sources if path.is_file() and path.stat().st_mtime > page.stat().st_mtime
     ]
     called = checks.called_over_http(system)
-    return found + [("page-fresh", path) for path in sorted(out.glob("api-*.json")) if path.stem[4:] not in called]
+    found += [("page-fresh", path) for path in sorted(out.glob("api-*.json")) if path.stem[4:] not in called]
+    called = checks.called_by_calls(system)
+    found += [("page-fresh", path) for path in sorted(out.glob("interface-*.json")) if path.stem[10:] not in called]
+    return list(dict.fromkeys(found))  # a file that's both newer than the page and not called is reported once
 
 
 def structure(system: dict[str, Any]) -> Broken:

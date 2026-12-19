@@ -104,6 +104,17 @@ def called_over_http(system: dict[str, Any]) -> set[str]:
     return {slug(arrow["to"]) for arrow in system.get("arrows", []) if over_http(arrow) and arrow.get("to") in names}
 
 
+def called_by_calls(system: dict[str, Any]) -> set[str]:
+    """Return the folder names of the services that a numbered arrow calls by command or by function.
+
+    Those arrows have a `calls` field, and each of those services has an interface that design-api designs.
+    """
+    boxes = [box for box in system.get("boxes", []) if isinstance(box, dict) and box.get("kind") == "service"]
+    names = {box.get("name") for box in boxes}
+    arrows = [arrow for arrow in system.get("arrows", []) if isinstance(arrow, dict) and "calls" in arrow]
+    return {slug(arrow["to"]) for arrow in arrows if arrow.get("to") in names}
+
+
 def texts(held: object) -> bool:
     """Return whether a JSON value is a list of strings."""
     return isinstance(held, list) and all(isinstance(each, str) for each in held)
@@ -361,13 +372,14 @@ def system_folder(path: Path, *, drawings: bool) -> dict[str, Any] | None:
     """Read the system.json in a technical design's folder, or return None if the folder isn't complete.
 
     The folder is complete when its system.json is, when there's no `open-*.json` file in it, and when it has an API
-    file for each service called over HTTP. With `drawings`, it also needs the Level 1 drawing and each service's Level
-    2 drawing.
+    file for each service called over HTTP and an interface file for each service called by command or by function.
+    With `drawings`, it also needs the Level 1 drawing and each service's Level 2 drawing.
     """
     held = system_of(path / "system.json")
     if held is None or any(path.glob("open-*.json")):
         return None
     needed = [path / f"api-{name}.json" for name in called_over_http(held)]
+    needed += [path / f"interface-{name}.json" for name in called_by_calls(held)]
     if drawings:
         services = [slug(box["name"]) for box in listed(held, "boxes") if box.get("kind") == "service"]
         needed += [path / "level-1.svg", *(path / f"level-2-{name}.svg" for name in services)]

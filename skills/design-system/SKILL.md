@@ -49,6 +49,7 @@ The same questions also go in `<out>/open-system.json`, each with the reason for
 - Boxes and parts share one set of names, so no name is used twice.
 - `arrows`: the arrows between boxes. Each one has a number as its id, the box it starts from and the box it goes to, how the two connect, what passes between them, and the failures it can have.
 - `from_parts` and `to_parts` list the parts where a numbered arrow starts and ends. When that end of the arrow isn't a service, its list is empty.
+- `calls`: on a numbered arrow that ends at a service we build and calls it by `commands` or by `functions` rather than over HTTP. Leave it out on every other arrow.
 - An arrow inside a service has a letter as its id, and its `how` is either `call` or `event`.
 - No two arrows share an id.
 - `failures`: each failure has an id (`X1`, `X2` and so on), when it happens, and what the other side sees when it does. Every arrow lists at least one failure.
@@ -107,7 +108,7 @@ The drawings are SVG, drawn by hand:
 9. Each failure says what the other side sees.
 10. In Level 2, give each service one part per job. Each part lists the rules it decides, each with the requirements it serves. A screen belongs to the part that shows it. Each rule is decided in one part only.
 11. Say what each part offers to others: functions, commands or screens.
-12. A service has an API only when a numbered arrow ends at it whose `how` mentions HTTP or HTTPS. The part that arrow arrives at handles the API, and that part's `offers` says in plain words what the API offers. The endpoints themselves are design-api's job. A site that people open has no API.
+12. Every way in that a numbered arrow ends at gets an interface: HTTP routes, commands, or functions. A service has an API when a numbered arrow ends at it whose `how` mentions HTTP or HTTPS. When a numbered arrow instead calls a service by commands that someone or something types, or by functions another program calls, as with a command-line tool or a library, set the arrow's `calls` to `commands` or `functions`. The part the arrow arrives at handles those calls, and its `offers` says in plain words what it offers. Designing the routes, commands and functions themselves is design-api's job. A site that people open has no API.
 13. Give each pair of parts that talk to each other one lettered arrow, with the calls or events that pass between them and what happens when it fails. In `from_parts` and `to_parts`, list the part where each numbered arrow starts or ends.
 14. For each kind of data the app keeps, give its fields, the one part that keeps it, and the requirements that need it.
 15. Don't add anything out of habit. There is no checklist of concerns to fill in: something is in the design only because a requirement or the design needs it.
@@ -135,16 +136,16 @@ The drawings are SVG, drawn by hand:
 24. The owner talks the design through in the session until they approve it. A change to the design affects a lot else, so each change is talked through first. What they agree to comes back in `notes` as an `answer`, and its `about` says everything it changes.
 25. A comment on a box changes that box. A comment on a drawing changes the drawing and what it draws. A comment that only asks something changes nothing: ask it back to the owner, with your pick.
 26. When revising, keep every name as it was. Leave alone everything that no comment, `needs` line or new requirement touches, but do change whatever those force elsewhere. An open question keeps its id, and new questions take the next ids.
-27. Write `<out>/system.json`. While any question is open, write `<out>/open-system.json` as well. If no numbered HTTP arrow ends at a service any more, delete that service's `api-<service>.json`.
+27. Write `<out>/system.json`. While any question is open, write `<out>/open-system.json` as well. If no numbered HTTP arrow ends at a service any more, delete that service's `api-<service>.json`, and if no numbered arrow with `calls` ends at it, delete its `interface-<service>.json`.
 28. Draw each level by hand as `## Out` describes. Leave space around text, draw outside things with dashed outlines, keep words off the lines, and make sure nothing is cut off.
 29. Make the page, and give its path in the line `Page: <out>/system.html`:
 
     ```
-    make-page ${CLAUDE_SKILL_DIR}/page.html <out>/system.json <out>/system.html requirements=<requirements> drawings[]=<out>/level-1.svg drawings[]=<out>/level-2-<service>.svg apis[]=<out>/api-<service>.json api_questions[]=<out>/open-api-<service>.json
+    make-page ${CLAUDE_SKILL_DIR}/page.html <out>/system.json <out>/system.html requirements=<requirements> drawings[]=<out>/level-1.svg drawings[]=<out>/level-2-<service>.svg apis[]=<out>/api-<service>.json interfaces[]=<out>/interface-<service>.json api_questions[]=<out>/open-api-<service>.json
     ```
 
     - Add `questions=<out>/open-system.json` while that file exists.
     - List the drawings with Level 1 first, then one per service, in the order the services appear in `system.json`.
-    - Pass each `api-*.json` in the folder as `apis[]=`, and each `open-api-*.json` as `api_questions[]=`, so the APIs stay on the page when the design is made again. design-api runs the same command.
+    - Pass each `api-*.json` in the folder as `apis[]=`, each `interface-*.json` as `interfaces[]=`, and each `open-api-*.json` as `api_questions[]=`, so the APIs and interfaces stay on the page when the design is made again. design-api runs the same command.
 30. Don't show the page to anyone. The workflow shows it, and the owner talks it through there.
 31. Write the reply to a new file made with `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_system.py <the file> <input>=<value> ...` directly, never through `python`, because its first line says how to run it. Quote each value so the shell passes it on exactly as written, apostrophes, backticks and `$` included. Fix whatever it reports until it prints `FAILS: 0`, and run it again after any change to `system.json`, a drawing or `open-system.json`. Then reply with exactly what the file contains, with no code fence and nothing else.

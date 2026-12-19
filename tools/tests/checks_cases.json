@@ -18,6 +18,9 @@
     "called_over_http": [
       {"name": "the services an HTTP arrow points to", "args": [{"boxes": [{"name": "Chores program", "kind": "service"}, {"name": "Chores site", "kind": "service"}, {"name": "Text service", "kind": "outside"}, "not a box"], "arrows": [{"to": "Chores program", "how": "HTTP"}, {"to": "Chores site", "how": "Web pages"}, {"to": "Text service", "how": "HTTPS"}, "not an arrow"]}], "gives": ["chores-program"]}
     ],
+    "called_by_calls": [
+      {"name": "the services an arrow calls by command or by function", "args": [{"boxes": [{"name": "Chores program", "kind": "service"}, {"name": "Chore rules", "kind": "service"}, {"name": "Chores tool", "kind": "service"}, {"name": "Text service", "kind": "outside"}, "not a box"], "arrows": [{"to": "Chores program", "how": "HTTP"}, {"to": "Chore rules", "how": "Go function calls", "calls": "functions"}, {"to": "Chores tool", "how": "Typed in a terminal", "calls": "commands"}, {"to": "Text service", "how": "A library", "calls": "functions"}, "not an arrow"]}], "gives": ["chore-rules", "chores-tool"]}
+    ],
     "holds": [
       {"name": "a word", "args": ["Open the calendar", "calendar"], "gives": true},
       {"name": "a lower-case term in any case", "args": ["Open the CALENDAR", "calendar"], "gives": true},
@@ -173,17 +176,18 @@
   "ready_step": "the-step",
   "system_folder": {
     "reads": [
-      {"name": "a complete system and its API", "drawings": false, "files": {"api-chores-program.json": {}}},
-      {"name": "every drawing, when drawings are needed", "drawings": true, "files": {"api-chores-program.json": {}, "level-1.svg": "<svg/>", "level-2-chores-program.svg": "<svg/>"}}
+      {"name": "a complete system, its API and its interface", "drawings": false, "files": {"api-chores-program.json": {}, "interface-chore-rules.json": {}}},
+      {"name": "every drawing, when drawings are needed", "drawings": true, "files": {"api-chores-program.json": {}, "interface-chore-rules.json": {}, "level-1.svg": "<svg/>", "level-2-chores-program.svg": "<svg/>", "level-2-chore-rules.svg": "<svg/>"}}
     ],
     "refuses": [
-      {"name": "no API for a service called over HTTP", "drawings": false, "files": {}},
-      {"name": "an open question in the folder", "drawings": false, "files": {"api-chores-program.json": {}, "open-api-chores-program.json": {}}},
-      {"name": "a system.json that isn't complete", "drawings": false, "files": {"system.json": {"boxes": 3}, "api-chores-program.json": {}}},
-      {"name": "a service's drawing missing, when drawings are needed", "drawings": true, "files": {"api-chores-program.json": {}, "level-1.svg": "<svg/>"}}
+      {"name": "no API for a service called over HTTP", "drawings": false, "files": {"interface-chore-rules.json": {}}},
+      {"name": "no interface for a service called by function", "drawings": false, "files": {"api-chores-program.json": {}}},
+      {"name": "an open question in the folder", "drawings": false, "files": {"api-chores-program.json": {}, "interface-chore-rules.json": {}, "open-api-chores-program.json": {}}},
+      {"name": "a system.json that isn't complete", "drawings": false, "files": {"system.json": {"boxes": 3}, "api-chores-program.json": {}, "interface-chore-rules.json": {}}},
+      {"name": "a service's drawing missing, when drawings are needed", "drawings": true, "files": {"api-chores-program.json": {}, "interface-chore-rules.json": {}, "level-1.svg": "<svg/>", "level-2-chores-program.svg": "<svg/>"}}
     ]
   },
-  "system_folder_system": {"boxes": [{"name": "Chores program", "kind": "service"}, {"name": "Phone", "kind": "outside"}], "arrows": [{"from": "Phone", "to": "Chores program", "how": "HTTP"}]},
+  "system_folder_system": {"boxes": [{"name": "Chores program", "kind": "service"}, {"name": "Chore rules", "kind": "service"}, {"name": "Phone", "kind": "outside"}], "arrows": [{"from": "Phone", "to": "Chores program", "how": "HTTP"}, {"from": "Chores program", "to": "Chore rules", "how": "Go function calls", "calls": "functions"}]},
   "ready_files": {
     "words.json": [{"id": "W1", "kind": "said", "words": "A list"}, {"id": "W2", "kind": "said", "words": "Texts"}],
     "wants/wants.json": {"wants": [{"word": "W1", "quote": "A list"}], "replaced": [], "ruled_out": []},

@@ -1,6 +1,6 @@
 ---
 name: design-api
-description: Write the OpenAPI document for one service - every call it accepts, what each returns and how each can fail, with examples - working from the technical design, the requirements and the screens. Use it for each service in the technical design that something else calls, and again when that service changes or someone comments on its API.
+description: Design the interface of one service - its HTTP routes as an OpenAPI document, or the commands or functions others call it by - with every call it accepts, what each returns and how each can fail, with examples, working from the technical design, the requirements and the screens. Use it for each service in the technical design that something else calls, and again when that service changes or someone comments on its interface.
 arguments: [words, wants, design, requirements, system, service, notes, needs, out]
 model: sonnet
 effort: medium
@@ -23,7 +23,7 @@ hooks:
 | `design` | The design folder, approved by the owner in its current state. The API's fields come from what each screen shows and sends |
 | `requirements` | `requirements.json`, with no `open-requirements.json` next to it |
 | `system` | `system.json`, with no `open-system.json` next to it. Give the file rather than its folder, because this skill writes into that folder |
-| `service` | The service's folder name, such as `chores-program`. A numbered arrow over HTTP must point to it, which means the arrow's `how` mentions HTTP or HTTPS |
+| `service` | The service's folder name, such as `chores-program`. A numbered arrow must point to it, either over HTTP, which means the arrow's `how` mentions HTTP or HTTPS, or calling it by commands or functions, which means the arrow has `calls` |
 | `notes` | The same notes design-system gets, from `words notes <words.json> --step design-system`, because both skills share one page |
 | `needs` | A file with the same `Missing: system:` lines design-system gets. Usually there are none |
 | `out` | `system/`. If an `api-<service>.json` is already there, it is the latest version |
@@ -34,12 +34,24 @@ Typed: `/appz:design-api words=words.json wants=wants.json design=design require
 
 The skill replies in one of these ways and says nothing else:
 
-- `Wrote: <out>/api-<service>.json`, then `Page: <out>/system.html`, then a `Took: <what it chose>. Why: <why>` line for each default it chose.
-- `Nothing to change: <out>/api-<service>.json`, then the `Page:` line, when nothing needs to change. The page is still rebuilt, and the API is still checked as usual.
+- `Wrote: <out>/api-<service>.json`, or `Wrote: <out>/interface-<service>.json` for a service called by commands or functions, then `Page: <out>/system.html`, then a `Took: <what it chose>. Why: <why>` line for each default it chose.
+- `Nothing to change: <out>/api-<service>.json`, or the interface's file, then the `Page:` line, when nothing needs to change. The page is still rebuilt, and the API or interface is still checked as usual.
 - `Missing: <input>: <what it must hold>`, one line per problem. Nothing is written.
 - `Q<n>: <question> Pick: <pick>`, one line per question. Questions come either on their own or after the `Page:` line.
 
 The same questions also go in `<out>/open-api-<service>.json`, each with the reason for its pick. The file must match `${CLAUDE_SKILL_DIR}/open-api.schema.json`, and its title is the service's name followed by `: the API`. It contains exactly the questions in the reply. Delete it once they are all answered; when nothing is being asked, the file shouldn't exist.
+
+An interface is whatever a numbered arrow reaches a service by: HTTP routes, commands, or functions. A service a numbered arrow reaches over HTTP gets `<out>/api-<service>.json`. A service a numbered arrow calls by commands or functions, such as a command-line tool or a library, gets `<out>/interface-<service>.json`, which follows `${CLAUDE_SKILL_DIR}/interface.schema.json`:
+
+- `title` is the service's name, spelled exactly as it is on the service's box in `system.json`.
+- `choices` are the choices that apply to every call, each with what it's based on, in the same form as the API's `x-choices`.
+- `calls` has one entry for each command or function. Each gives its `kind`, `command` or `function`, its `name` as it's typed or called, a `summary`, the `part` that handles it, the `requirements` it serves, its `inputs`, what it `returns`, its `failures`, and an `example` call with what comes back.
+- Each input has its name, what kind of value it is, what it contains, and whether it's always given.
+- Each failure has a `code` and what the person `sees`. A failure that comes from one of the technical design's failures gives its id as `failure`.
+- Every part that a numbered arrow with `calls` points to handles at least one call, and every call is handled by one of those parts.
+- The interface never uses a term that `wants.json` rules out.
+
+The rest of this section is about the API.
 
 `<out>/api-<service>.json` is an OpenAPI 3.1 document in JSON. Our own fields, the ones that start with `x-`, must match `${CLAUDE_SKILL_DIR}/api.schema.json`.
 
@@ -92,20 +104,20 @@ The same questions also go in `<out>/open-api-<service>.json`, each with the rea
    | A `needs` line that the API already satisfies | `Nothing to change: <out>/api-<service>.json`, `Page: <out>/system.html` and `Took: <the endpoint that meets it>. Why: <how it meets it>` |
    | A `needs` line about another service, or about a part or a box | Leave it alone |
    | A question is still open in the technical design | `Missing: system: an answer to Q1` |
-   | Nothing calls the service | `Missing: service: one that a numbered HTTP arrow ends at; chores-site has none` |
+   | Nothing calls the service | `Missing: service: one that a numbered arrow over HTTP or by commands or functions ends at; chores-site has none` |
    | The design hasn't been approved in its current state | `Missing: design: the owner's approval of it as it is now; changed since W7: design/board.json` |
    | A screen shows something that no requirement or part covers | `Missing: requirements: <what the screen shows>` |
    | A comment on an endpoint could mean two things | `Q1: "too much" on GET /chores: fewer fields, or fewer chores at once? Pick: Fewer chores at once` |
    | A comment on something that isn't an endpoint | Leave it alone, because design-system answers it |
 
-3. Start from the screens. Whatever each screen shows or sends that this service stores becomes a field.
+3. Start from the screens. Whatever each screen shows or sends that this service stores becomes a field. For an interface, start from the numbered arrows with `calls` that end at the service: each thing that passes along them becomes a command or a function, named the way that kind of tool or library usually names them, and steps 4 to 6 don't apply.
 4. Name the things first. Each one is a collection, a single item in a collection, or a thing that stands on its own. The path names the thing, and the method says what is done to it.
 5. When an action on many things has to be undoable, make it a thing of its own, such as a batch, and let a DELETE remove it.
 6. Filtering and sorting a list are done with query parameters on that list.
 7. Each failure describes what the person sees, not what went wrong internally.
 8. Only list a failure when something a person or the app does can cause it, or when a part breaks. For example, if nothing in the app can delete a chore, there is no "that chore is gone" failure.
 9. Fill the examples with believable made-up data.
-10. Only ask about a choice that is hard to undo, that nothing already settles, and that the owner would care about. A choice is hard to undo when changing it later means changing every caller or moving people's data. Also ask a question when a comment asks something. For example: `Q1: Will anyone else's app use this? Then its paths need a version from the start. Pick: No`.
+10. Only ask about a choice that is hard to undo, that nothing already settles, and that the owner would care about. A choice is hard to undo when changing it later means changing every caller or moving people's data. Also ask a question when a comment asks something. Ask in the owner's terms and in plain words, with an example from their app, never in the terms of HTTP, a library or a tool. For example: `Q1: Will anyone else's app use this? Then its paths need a version from the start. Pick: No`.
 11. Never ask about the shape of a path, a status, a field's name, or how filtering and sorting a list work.
 12. Before asking anything, try to settle each question with `/skillz:settle-question`, starting them all at the same time. Give each one these lines:
     - `question=`: what needs to be chosen, and what the work can't do until it is.
@@ -119,8 +131,8 @@ The same questions also go in `<out>/open-api-<service>.json`, each with the rea
     - `returned`: add what its `Lacks:` line lists, and run it once more. If it comes back with a `New question:` that the API depends on, settle that one too, but don't settle any further new questions it raises.
     - If it can't run, or returns the question twice, ask the question yourself with your own pick.
 13. When revising, change only what a comment or a change asks for, plus anything that change requires. Leave every other endpoint, field and code as it was.
-14. Write `<out>/api-<service>.json`. While any question is open, also write `<out>/open-api-<service>.json`.
-15. Rebuild the page with design-system's `page.html`, and report it on the line `Page: <out>/system.html`. Pass in every service's drawing and every API in `<out>`, not just this service's: the Level 1 drawing first, then one drawing per service in the order `system.json` lists them, each `api-*.json` as `apis[]=`, and each `open-api-*.json` as `api_questions[]=`. For an app with two services, `site` and `program`:
+14. Write `<out>/api-<service>.json`, or `<out>/interface-<service>.json` for a service called by commands or functions. While any question is open, also write `<out>/open-api-<service>.json`.
+15. Rebuild the page with design-system's `page.html`, and report it on the line `Page: <out>/system.html`. Pass in every service's drawing and every API and interface in `<out>`, not just this service's: the Level 1 drawing first, then one drawing per service in the order `system.json` lists them, each `api-*.json` as `apis[]=`, each `interface-*.json` as `interfaces[]=`, and each `open-api-*.json` as `api_questions[]=`. For an app with two services, `site` and `program`:
 
     ```
     make-page ${CLAUDE_SKILL_DIR}/../design-system/page.html <system> <out>/system.html requirements=<requirements> drawings[]=<out>/level-1.svg drawings[]=<out>/level-2-site.svg drawings[]=<out>/level-2-program.svg apis[]=<out>/api-program.json
