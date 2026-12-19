@@ -19,7 +19,7 @@
       "files": {
         "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240"], "libraries": [], "not_new": [], "fixes": []},
         "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst\n",
-        "m1/.runs/5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240.json": {"commit": "5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240", "slow": [], "broken": []}
+        "m1/.runs/5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240.json": {"commit": "5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240", "report": "3a40b358657d2536cc38887a8c5463b20449a7cf580723917b6a4b3351bf2b75", "slow": [], "broken": []}
       }
     },
     "nothing to change, with what already meets it": {
@@ -29,7 +29,7 @@
       "files": {
         "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240"], "libraries": [], "not_new": [], "fixes": []},
         "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst\n",
-        "m1/.runs/5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240.json": {"commit": "5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240", "slow": [], "broken": []}
+        "m1/.runs/5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240.json": {"commit": "5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240", "report": "3a40b358657d2536cc38887a8c5463b20449a7cf580723917b6a4b3351bf2b75", "slow": [], "broken": []}
       }
     },
     "a reply of questions only": {
@@ -45,7 +45,7 @@
         "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240"], "libraries": [], "not_new": [], "fixes": []},
         "m1/open-report.json": {"title": "Chores: the code", "questions": [{"id": "Q1", "question": "Which port should the app use?", "pick": "8080", "why": "It is the usual default"}]},
         "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst\n",
-        "m1/.runs/5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240.json": {"commit": "5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240", "slow": [], "broken": []}
+        "m1/.runs/5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240.json": {"commit": "5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240", "report": "3a40b358657d2536cc38887a8c5463b20449a7cf580723917b6a4b3351bf2b75", "slow": [], "broken": []}
       }
     },
     "a missing line for each input that can't be used": {
@@ -63,7 +63,7 @@
         "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240", "3da226132708f09e758d465ebd1dae115c9624ce"], "libraries": [], "not_new": [], "fixes": [{"for": "R1", "did": "Showed the hint on an empty list"}]},
         "review.json": {"items": [{"id": "R1", "kind": "fix", "what": "No hint"}, {"id": "R2", "kind": "question", "what": "Why a list?"}]},
         "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst\nsecond \"Show the hint when the list is empty\"\n",
-        "m1/.runs/3da226132708f09e758d465ebd1dae115c9624ce.json": {"commit": "3da226132708f09e758d465ebd1dae115c9624ce", "slow": [], "broken": []}
+        "m1/.runs/3da226132708f09e758d465ebd1dae115c9624ce.json": {"commit": "3da226132708f09e758d465ebd1dae115c9624ce", "report": "826d2f2ecb412a7687f3afa941a3fefb3c1c446bb115a54be17270123593201c", "slow": [], "broken": []}
       }
     },
     "a new commit after the red checks": {
@@ -74,7 +74,7 @@
         "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240", "bf9ac041dd59d363b822682f4c29587a89938765"], "libraries": [], "not_new": [], "fixes": []},
         "checks.json": {"commit": "5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240", "failed": ["validate"]},
         "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst\nsecond \"Make the page load again\"\n",
-        "m1/.runs/bf9ac041dd59d363b822682f4c29587a89938765.json": {"commit": "bf9ac041dd59d363b822682f4c29587a89938765", "slow": [], "broken": []}
+        "m1/.runs/bf9ac041dd59d363b822682f4c29587a89938765.json": {"commit": "bf9ac041dd59d363b822682f4c29587a89938765", "report": "3a7e87d4c5ef82d1e5601fe72f4267868d12c9cb8da35adb2ea512f7923c36aa", "slow": [], "broken": []}
       }
     },
     "a merge made on GitHub with another committer": {
@@ -84,7 +84,7 @@
       "files": {
         "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "207573d8ddfcec3fd51000be4f83c17db82c23ad", "commits": ["5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240", "5b6624d77a62a97755e95a9b5854aa2aa645bc92"], "libraries": [], "not_new": [], "fixes": []},
         "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst\nadvance\ncd \"$ROOT/repo-m1-t1\"\n(export GIT_COMMITTER_NAME=GitHub GIT_COMMITTER_EMAIL=noreply@github.com; git merge -q --no-ff -m \"Update from the main line\" milestone/m1)\nmark merge\n",
-        "m1/.runs/5b6624d77a62a97755e95a9b5854aa2aa645bc92.json": {"commit": "5b6624d77a62a97755e95a9b5854aa2aa645bc92", "slow": [], "broken": []}
+        "m1/.runs/5b6624d77a62a97755e95a9b5854aa2aa645bc92.json": {"commit": "5b6624d77a62a97755e95a9b5854aa2aa645bc92", "report": "886bebfb68371a0418bcd8e73f740a21d80a293ba0d52dc3ad0db09075c27966", "slow": [], "broken": []}
       }
     },
     "a first commit of exactly 400 source lines": {
@@ -94,7 +94,7 @@
       "files": {
         "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["b4d40280498e1f3acf25679126c377fc6daa06ed"], "libraries": [], "not_new": [], "fixes": []},
         "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\npad internal/chores/chores.go 394\npad tests/e2e/chores.spec.ts 300\npad go.sum 100\nmkdir -p internal/chores/testdata\npad internal/chores/testdata/sample.txt 100\npad README.md 100\nfirst\n",
-        "m1/.runs/b4d40280498e1f3acf25679126c377fc6daa06ed.json": {"commit": "b4d40280498e1f3acf25679126c377fc6daa06ed", "slow": [], "broken": []}
+        "m1/.runs/b4d40280498e1f3acf25679126c377fc6daa06ed.json": {"commit": "b4d40280498e1f3acf25679126c377fc6daa06ed", "report": "0677d72b91e149d66d9249aa35d995c128620a43c011083c45de06e3e21d8bd2", "slow": [], "broken": []}
       }
     },
     "a foundation made from the starter's own files": {
@@ -106,7 +106,8 @@
         "system/system.json": {"app": "Chores", "boxes": [{"name": "Chores program", "kind": "service", "what": "The program"}], "arrows": [], "failures": [], "kept": [], "start": {"programs": ["Chores program"], "starter": "v-ok"}, "built_with": []},
         "m1/tasks.json": {"app": "Chores", "milestone": "M1", "tasks": [{"id": "T1", "kind": "foundation", "name": "Start the app", "builds": "What the name says", "scenarios": [], "own": [{"name": "The app opens at its address", "given": ["the app is started"], "when": ["someone opens its address"], "then": ["the page loads"]}], "journeys": [], "chaos": [], "parts": ["Chore list"], "fakes": [], "lines": 100, "waits": []}]},
         "build.sh": ". \"<root>/lib.sh\"\nset -e\nstarter v-ok\nstart\nbranch\ntake_starter\nw tests/behavior/start.feature <<'EOF'\nFeature: Start\n\n  Scenario: The app opens at its address\n    Given the app is started\n    When someone opens its address\n    Then the page loads\nEOF\nfirst \"Start the app\"\n",
-        "m1/.runs/1ac93e49435bbbf0a0ccff6341c2448397969c9c.json": {"commit": "1ac93e49435bbbf0a0ccff6341c2448397969c9c", "slow": [], "broken": []}
+        "results/after/behavior.json": [{"elements": [{"name": "The app opens at its address", "steps": [{"result": {"status": "passed"}}]}]}],
+        "m1/.runs/1ac93e49435bbbf0a0ccff6341c2448397969c9c.json": {"commit": "1ac93e49435bbbf0a0ccff6341c2448397969c9c", "report": "ce4fe52b940fec47396271fef94ca5a89fc41a73107cff9b1bea3bfa4bb7b0d8", "slow": [], "broken": []}
       }
     },
     "a foundation that moves the starter's files and fits them to the app": {
@@ -118,7 +119,8 @@
         "system/system.json": {"app": "Chores", "boxes": [{"name": "Chores program", "kind": "service", "what": "The program"}], "arrows": [], "failures": [], "kept": [], "start": {"programs": ["Chores program"], "starter": "v-moved"}, "built_with": []},
         "m1/tasks.json": {"app": "Chores", "milestone": "M1", "tasks": [{"id": "T1", "kind": "foundation", "name": "Start the app", "builds": "What the name says", "scenarios": [], "own": [{"name": "The app opens at its address", "given": ["the app is started"], "when": ["someone opens its address"], "then": ["the page loads"]}], "journeys": [], "chaos": [], "parts": ["Chore list"], "fakes": [], "lines": 100, "waits": []}]},
         "build.sh": ". \"<root>/lib.sh\"\nset -e\nstarter_tested v-moved\nstart\nbranch\nmove_starter\nprintf 'module example.test/chores/core\\n\\ngo 1.24\\n\\nrequire github.com/spf13/cobra v1.8.0\\n' | w core/go.mod\npad core/big.go 20\nf_start\nfirst \"Start the app\"\n",
-        "m1/.runs/9cfcd5c004daa2a1f774278c7198874182130015.json": {"commit": "9cfcd5c004daa2a1f774278c7198874182130015", "slow": [], "broken": []}
+        "results/after/behavior.json": [{"elements": [{"name": "The app opens at its address", "steps": [{"result": {"status": "passed"}}]}]}],
+        "m1/.runs/9cfcd5c004daa2a1f774278c7198874182130015.json": {"commit": "9cfcd5c004daa2a1f774278c7198874182130015", "report": "106fbb552cc8f8e53d197de2d05ade906cbb01ef76135ca8495b7f32d2d7c2ad", "slow": [], "broken": []}
       }
     },
     "units found where the rule looks for them": {
@@ -128,7 +130,7 @@
       "files": {
         "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["5cee938eea8729bf599e7be75c4b68bb2cad00e6"], "libraries": [], "not_new": [], "fixes": []},
         "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nw cmd/app/main.go <<'EOF'\npackage main\n\nfunc main() {\n\trun()\n\tprintln(\"started\")\n\tprintln(\"done\")\n}\n\nfunc run() {}\nEOF\nw cmd/app/main_test.go <<'EOF'\npackage main\n\nimport \"testing\"\n\nfunc Test_Run_Succeeds(t *testing.T) {\n\t// Arrange\n\t// Act\n\trun()\n\t// Assert\n}\nEOF\nprintf 'export const format = (n: number) => String(n);\\n' | w web/src/lib/format.ts\nprintf 'import \"../../src/lib/format\";\\n' | w web/tests/lib/format.test.ts\nprintf 'export const one = 1;\\n' | w web/src/lib/util.ts\nprintf 'import \"./util\";\\n' | w web/src/lib/util.test.ts\nprintf -- '---\\n---\\n' | w web/src/pages/index.astro\nprintf 'import \"./index.astro\";\\n' | w web/src/pages/_index.test.ts\nprintf 'export default {};\\n' | w web/vite.config.ts\nprintf 'module.exports = {};\\n' | w web/.eslintrc.cjs\nfirst\n",
-        "m1/.runs/5cee938eea8729bf599e7be75c4b68bb2cad00e6.json": {"commit": "5cee938eea8729bf599e7be75c4b68bb2cad00e6", "slow": [], "broken": []}
+        "m1/.runs/5cee938eea8729bf599e7be75c4b68bb2cad00e6.json": {"commit": "5cee938eea8729bf599e7be75c4b68bb2cad00e6", "report": "608b6efada951dec3fca6c8141a06fc84382a066993165dbcf16826ab5794017", "slow": [], "broken": []}
       }
     },
     "libraries the design or the report lists": {
@@ -138,7 +140,7 @@
       "files": {
         "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["4bdf259ceebcdd9193ba9cb6145e736ec0f81ce3"], "libraries": [{"name": "vitest", "for": "the site's tests", "why": "it runs TypeScript tests with no setup"}], "not_new": [], "fixes": []},
         "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nprintf 'module example.test/chores\\n\\ngo 1.24\\n\\nrequire github.com/google/uuid v1.6.0\\n' | w go.mod\nprintf '{\"devDependencies\":{\"vitest\":\"1.0.0\"}}\\n' | w web/package.json\nfirst\n",
-        "m1/.runs/4bdf259ceebcdd9193ba9cb6145e736ec0f81ce3.json": {"commit": "4bdf259ceebcdd9193ba9cb6145e736ec0f81ce3", "slow": [], "broken": []}
+        "m1/.runs/4bdf259ceebcdd9193ba9cb6145e736ec0f81ce3.json": {"commit": "4bdf259ceebcdd9193ba9cb6145e736ec0f81ce3", "report": "6b856d4fdd421877194486693a2675c44b405b02bfa382a57ffe1da5ef898976", "slow": [], "broken": []}
       }
     },
     "a task about a skill, with the word in its messages": {
@@ -149,7 +151,7 @@
         "m1/tasks.json": {"app": "Chores", "milestone": "M1", "tasks": [{"id": "T1", "kind": "scenarios", "name": "Add a skill to a profile", "builds": "What the name says", "scenarios": ["A new chore shows on its day"], "own": [{"name": "An empty list shows a hint", "given": ["nobody has a chore today", "the page is open"], "when": ["someone opens today"], "then": ["the page says there is nothing to do"]}], "journeys": [{"name": "Someone adds a chore and marks it done", "flow": "add-and-finish", "scenarios": ["A new chore shows on its day"]}], "chaos": [{"name": "The page says so while the program is down", "failure": "X1"}], "parts": ["Chore list"], "fakes": [], "lines": 100, "waits": []}]},
         "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["a93bac0c2a542f57969b733ae60441461e852366", "2c9c324f214e7421f1a9f5cb905a994a4dd9e55e"], "libraries": [], "not_new": [], "fixes": []},
         "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst \"Add a skill to a profile\"\nsecond \"Show each skill and its milestone\"\n",
-        "m1/.runs/2c9c324f214e7421f1a9f5cb905a994a4dd9e55e.json": {"commit": "2c9c324f214e7421f1a9f5cb905a994a4dd9e55e", "slow": [], "broken": []}
+        "m1/.runs/2c9c324f214e7421f1a9f5cb905a994a4dd9e55e.json": {"commit": "2c9c324f214e7421f1a9f5cb905a994a4dd9e55e", "report": "a015e566960c07024c19de53a2d913b7801bde9799cdd4db2c43d4288fbd2c3f", "slow": [], "broken": []}
       }
     },
     "kept results whose long run isn't a list": {
@@ -159,7 +161,17 @@
       "files": {
         "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240"], "libraries": [], "not_new": [], "fixes": []},
         "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst\n",
-        "m1/.runs/5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240.json": {"commit": "5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240", "slow": 5, "broken": []}
+        "m1/.runs/5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240.json": {"commit": "5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240", "report": "3a40b358657d2536cc38887a8c5463b20449a7cf580723917b6a4b3351bf2b75", "inputs": "c9d2f526fed73a839e1a0256943135188367f5936de8fe69f4499033645b24f3", "slow": 5, "broken": []}
+      }
+    },
+    "kept results from before the inputs changed": {
+      "reply": "Wrote: <root>/m1/report.json",
+      "inputs": {"tasks": "<root>/m1/tasks.json", "task": "T1", "repo": "<root>/repo", "out": "<root>/m1", "stories": "<root>/m1/stories.json"},
+      "env": {"PATH": "<root>/bin:/usr/bin:/bin"},
+      "files": {
+        "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240"], "libraries": [], "not_new": [], "fixes": []},
+        "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst\n",
+        "m1/.runs/5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240.json": {"commit": "5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240", "report": "3a40b358657d2536cc38887a8c5463b20449a7cf580723917b6a4b3351bf2b75", "inputs": "0000000000000000000000000000000000000000000000000000000000000000", "slow": [["tests-red", "A new chore shows on its day"]], "broken": []}
       }
     }
   },
@@ -168,7 +180,7 @@
       "reply": "Wrote: <root>/m1/report.json\nHere is what I did.\n",
       "files": {
         "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "commits": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "libraries": [], "not_new": [], "fixes": []},
-        "m1/.runs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json": {"commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "slow": [], "broken": []}
+        "m1/.runs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json": {"commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "report": "4169a0ee12cdec3c8808fcfca10ba5a042505ceba1c865acb50133134945a763", "slow": [], "broken": []}
       },
       "breaks": [["reply-form", "reply"]]
     },
@@ -176,7 +188,7 @@
       "reply": "Wrote: <root>/m1/report.json\nMissing: tasks: a tasks.json\n",
       "files": {
         "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "commits": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "libraries": [], "not_new": [], "fixes": []},
-        "m1/.runs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json": {"commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "slow": [], "broken": []}
+        "m1/.runs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json": {"commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "report": "4169a0ee12cdec3c8808fcfca10ba5a042505ceba1c865acb50133134945a763", "slow": [], "broken": []}
       },
       "breaks": [["reply-form", "reply"]]
     },
@@ -276,7 +288,7 @@
       "inputs": {"out": "<root>/m2"},
       "files": {
         "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "commits": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "libraries": [], "not_new": [], "fixes": []},
-        "m1/.runs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json": {"commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "slow": [], "broken": []}
+        "m1/.runs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json": {"commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "report": "4169a0ee12cdec3c8808fcfca10ba5a042505ceba1c865acb50133134945a763", "slow": [], "broken": []}
       },
       "breaks": [["files-there", "<root>/m1/report.json"]]
     },
@@ -284,7 +296,7 @@
       "reply": "Wrote: <root>/m1/report.json\nQ1: Which port should the app use? Pick: 8080\n",
       "files": {
         "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "commits": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "libraries": [], "not_new": [], "fixes": []},
-        "m1/.runs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json": {"commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "slow": [], "broken": []}
+        "m1/.runs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json": {"commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "report": "4169a0ee12cdec3c8808fcfca10ba5a042505ceba1c865acb50133134945a763", "slow": [], "broken": []}
       },
       "breaks": [["open-form", "<root>/m1/open-report.json"]]
     },
@@ -292,7 +304,7 @@
       "reply": "Wrote: <root>/m1/report.json\nQ1: Which port should the app use? Pick: 8080\n",
       "files": {
         "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "commits": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "libraries": [], "not_new": [], "fixes": []},
-        "m1/.runs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json": {"commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "slow": [], "broken": []},
+        "m1/.runs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json": {"commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "report": "4169a0ee12cdec3c8808fcfca10ba5a042505ceba1c865acb50133134945a763", "slow": [], "broken": []},
         "m1/open-report.json": {"title": "Chores: the code", "questions": [{"id": "Q1", "question": "Which port should the app use?", "pick": "9090", "why": "It is the usual default"}]}
       },
       "breaks": [["open-form", "<root>/m1/open-report.json"]]
@@ -301,7 +313,7 @@
       "reply": "Wrote: <root>/m1/report.json\nQ1: Which port should the app use? Pick: 8080\n",
       "files": {
         "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "commits": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "libraries": [], "not_new": [], "fixes": []},
-        "m1/.runs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json": {"commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "slow": [], "broken": []},
+        "m1/.runs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json": {"commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "report": "4169a0ee12cdec3c8808fcfca10ba5a042505ceba1c865acb50133134945a763", "slow": [], "broken": []},
         "m1/open-report.json": {"title": "Chores: the code", "questions": [{"id": "Q1", "question": "Which port should the app use?", "pick": "8080", "why": "It is the usual default"}, {"id": "Q2", "question": "Which colour?", "pick": "Blue", "why": "It reads well"}]}
       },
       "breaks": [["open-form", "<root>/m1/open-report.json"]]
@@ -310,7 +322,7 @@
       "reply": "Wrote: <root>/m1/report.json",
       "files": {
         "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "commits": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "libraries": [], "not_new": [], "fixes": []},
-        "m1/.runs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json": {"commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "slow": [], "broken": []},
+        "m1/.runs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json": {"commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "report": "4169a0ee12cdec3c8808fcfca10ba5a042505ceba1c865acb50133134945a763", "slow": [], "broken": []},
         "m1/open-report.json": {"title": "Chores: the code", "questions": [{"id": "Q1", "question": "Which port should the app use?", "pick": "8080", "why": "It is the usual default"}]}
       },
       "breaks": [["open-form", "<root>/m1/open-report.json"]]
@@ -319,7 +331,7 @@
       "reply": "Wrote: <root>/m1/report.json\nQ1: Which port should the app use? Pick: 8080\n",
       "files": {
         "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "commits": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "libraries": [], "not_new": [], "fixes": []},
-        "m1/.runs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json": {"commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "slow": [], "broken": []},
+        "m1/.runs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json": {"commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "report": "4169a0ee12cdec3c8808fcfca10ba5a042505ceba1c865acb50133134945a763", "slow": [], "broken": []},
         "m1/open-report.json": {"title": "Chores: the code", "questions": [{"id": "Q1", "question": "Which port should the app use?", "pick": "8080"}]}
       },
       "breaks": [["open-form", "<root>/m1/open-report.json"]]
@@ -328,7 +340,7 @@
       "reply": "Wrote: <root>/m1/report.json\nQ1: Which port should the app use? Pick: 8080\n",
       "files": {
         "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "commits": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "libraries": [], "not_new": [], "fixes": []},
-        "m1/.runs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json": {"commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "slow": [], "broken": []},
+        "m1/.runs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json": {"commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "report": "4169a0ee12cdec3c8808fcfca10ba5a042505ceba1c865acb50133134945a763", "slow": [], "broken": []},
         "m1/open-report.json": {"title": "Chores", "questions": [{"id": "Q1", "question": "Which port should the app use?", "pick": "8080", "why": "It is the usual default"}]}
       },
       "breaks": [["open-form", "<root>/m1/open-report.json"]]
@@ -870,9 +882,64 @@
       "reply": "Wrote: <root>/m1/report.json",
       "files": {
         "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "commits": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "libraries": [], "not_new": [], "fixes": []},
-        "m1/.runs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json": {"commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "slow": [], "broken": [["no-id-names", "docs/t3.md"]]}
+        "m1/.runs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json": {"commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "report": "4169a0ee12cdec3c8808fcfca10ba5a042505ceba1c865acb50133134945a763", "slow": [], "broken": [["no-id-names", "docs/t3.md"]]}
       },
       "breaks": [["check-ran", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]]
+    },
+    "a report changed since the check ran": {
+      "reply": "Wrote: <root>/m1/report.json",
+      "files": {
+        "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "commits": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "libraries": [], "not_new": [], "fixes": []},
+        "m1/.runs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json": {"commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "report": "0000000000000000000000000000000000000000000000000000000000000000", "slow": [], "broken": []}
+      },
+      "breaks": [["check-ran", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]]
+    },
+    "kept results that match, read instead of run again": {
+      "reply": "Wrote: <root>/m1/report.json",
+      "inputs": {"tasks": "<root>/m1/tasks.json", "task": "T1", "repo": "<root>/repo", "out": "<root>/m1", "stories": "<root>/m1/stories.json"},
+      "env": {"PATH": "<root>/bin:/usr/bin:/bin"},
+      "files": {
+        "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240"], "libraries": [], "not_new": [], "fixes": []},
+        "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst\n",
+        "m1/.runs/5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240.json": {"commit": "5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240", "report": "3a40b358657d2536cc38887a8c5463b20449a7cf580723917b6a4b3351bf2b75", "inputs": "c9d2f526fed73a839e1a0256943135188367f5936de8fe69f4499033645b24f3", "slow": [["tests-red", "A new chore shows on its day"]], "broken": [["tests-red", "A new chore shows on its day"]]}
+      },
+      "breaks": [["tests-red", "A new chore shows on its day"]]
+    },
+    "kept results from before the report changed": {
+      "reply": "Wrote: <root>/m1/report.json",
+      "inputs": {"tasks": "<root>/m1/tasks.json", "task": "T1", "repo": "<root>/repo", "out": "<root>/m1", "stories": "<root>/m1/stories.json"},
+      "env": {"PATH": "<root>/bin:/usr/bin:/bin"},
+      "files": {
+        "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240"], "libraries": [], "not_new": [], "fixes": []},
+        "results/before/behavior.json": [{"elements": [{"name": "A new chore shows on its day", "steps": [{"result": {"status": "passed"}}]}]}],
+        "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst\n",
+        "m1/.runs/5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240.json": {"commit": "5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240", "report": "0000000000000000000000000000000000000000000000000000000000000000", "inputs": "c9d2f526fed73a839e1a0256943135188367f5936de8fe69f4499033645b24f3", "slow": [], "broken": []}
+      },
+      "breaks": [["tests-red", "A new chore shows on its day"]]
+    },
+    "a kept tests-red for a scenario the report now lists as not new": {
+      "reply": "Wrote: <root>/m1/report.json",
+      "inputs": {"tasks": "<root>/m1/tasks.json", "task": "T1", "repo": "<root>/repo", "out": "<root>/m1", "stories": "<root>/m1/stories.json"},
+      "env": {"PATH": "<root>/bin:/usr/bin:/bin"},
+      "files": {
+        "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240"], "libraries": [], "not_new": [{"test": "An empty list shows a hint", "why": "the page already showed it"}], "fixes": []},
+        "results/before/behavior.json": [{"elements": [{"name": "A new chore shows on its day", "steps": [{"result": {"status": "passed"}}]}, {"name": "An empty list shows a hint", "steps": [{"result": {"status": "passed"}}]}]}],
+        "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst\n",
+        "m1/.runs/5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240.json": {"commit": "5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240", "report": "3a40b358657d2536cc38887a8c5463b20449a7cf580723917b6a4b3351bf2b75", "inputs": "c9d2f526fed73a839e1a0256943135188367f5936de8fe69f4499033645b24f3", "slow": [["tests-red", "An empty list shows a hint"]], "broken": [["tests-red", "An empty list shows a hint"]]}
+      },
+      "breaks": [["tests-red", "A new chore shows on its day"]]
+    },
+    "kept results of a long run that was skipped": {
+      "reply": "Wrote: <root>/m1/report.json",
+      "inputs": {"tasks": "<root>/m1/tasks.json", "task": "T1", "repo": "<root>/repo", "out": "<root>/m1", "stories": "<root>/m1/stories.json"},
+      "env": {"PATH": "<root>/bin:/usr/bin:/bin"},
+      "files": {
+        "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240"], "libraries": [], "not_new": [], "fixes": []},
+        "results/before/behavior.json": [{"elements": [{"name": "A new chore shows on its day", "steps": [{"result": {"status": "passed"}}]}]}],
+        "build.sh": ". \"<root>/lib.sh\"\nset -e\nstart\nbranch\nf_all\nfirst\n",
+        "m1/.runs/5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240.json": {"commit": "5bd9fdec8fe83cdf8d10297f4cd2c6f1028df240", "report": "3a40b358657d2536cc38887a8c5463b20449a7cf580723917b6a4b3351bf2b75", "inputs": "c9d2f526fed73a839e1a0256943135188367f5936de8fe69f4499033645b24f3", "slow": null, "broken": [["no-id-names", "docs/t3.md"]]}
+      },
+      "breaks": [["tests-red", "A new chore shows on its day"]]
     },
     "results that can't be written": {
       "reply": "Wrote: <root>/m1/report.json",

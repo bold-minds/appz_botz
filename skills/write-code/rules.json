@@ -111,7 +111,7 @@
   },
   {
     "id": "check-ran",
-    "rule": "This check has run on the last commit and passed, and kept its results in `<out>/.runs/<commit>.json`",
+    "rule": "This check has run on the last commit and on the report as it is now, it passed, and it kept its results in `<out>/.runs/<commit>.json`",
     "fix": "Run `${CLAUDE_SKILL_DIR}/scripts/check_report.py` with every input on the last commit, and fix what it prints"
   }
 ]

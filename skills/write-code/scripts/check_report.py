@@ -6,6 +6,7 @@
 # ///
 """Check write-code's reply, its report and the task's branch against the skill's `## Out` section."""
 
+import hashlib
 import importlib.util
 import json
 import re
@@ -209,6 +210,12 @@ def kind_of(path: str) -> str:
     return where.suffix or where.name
 
 
+def fingerprint(value: Any) -> str:  # ruff: ignore[any-type]: whatever JSON the files contain
+    """Return a hash of a JSON value that doesn't depend on how its file was laid out."""
+    text = json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
 def library_word(name: str) -> str:
     """Return the last word of a library's path, less a major version such as `/v3`."""
     return re.sub(r"/v[0-9]+$", "", name.strip()).rsplit("/", 1)[-1].lower()
@@ -370,6 +377,10 @@ class Work:
         start = (self.system or {}).get("start")
         tag = start.get("starter") if isinstance(start, dict) else None
         return tag if isinstance(tag, str) and tag else None
+
+    def inputs(self) -> dict[str, Any]:
+        """Return what the long run reads from the inputs, so that a change to any of them runs it again."""
+        return {"milestone": self.milestone, "task": self.task, "stories": self.stories, "system": self.system}
 
     def scenarios(self) -> dict[str, list[str] | None]:
         """Return each scenario of the task by its name, with its steps, or None when the stories weren't given."""
@@ -826,16 +837,21 @@ def slow(work: Work) -> Broken:
         return after_run(work, last) + before_run(work, last, base)
 
 
-def kept(work: Work) -> Path:
-    """Return the file where the results of the long run for the last commit are kept."""
-    return work.out / ".runs" / f"{work.head}.json"
+def kept(out: Path, commit: str) -> Path:
+    """Return the file where the results of the long run for a commit are kept."""
+    return out / ".runs" / f"{commit}.json"
 
 
 def slow_kept(work: Work) -> Broken:
-    """Return the long run's results for the last commit, running it first if its file isn't there yet."""
-    held = checks.read(kept(work))
-    if isinstance(held, dict) and held.get("commit") == work.head and pairs(held.get("slow")):
-        return [(rule, where) for rule, where in held["slow"]]
+    """Return the long run's kept results, or run it when nothing was kept for this commit, report and inputs."""
+    results = checks.read(kept(work.out, work.head))
+    same = isinstance(results, dict) and [results.get(key) for key in ("commit", "report", "inputs")] == [
+        work.head,
+        fingerprint(work.report),
+        fingerprint(work.inputs()),
+    ]
+    if same and pairs(results.get("slow")):
+        return [(rule, where) for rule, where in results["slow"]]
     return slow(work)
 
 
@@ -847,27 +863,38 @@ def pairs(value: object) -> bool:
     )
 
 
-def keep(work: Work, slow_found: Broken, found: Broken) -> Broken:
-    """Write what the check found for the last commit, and report it if the file can't be written."""
-    path = kept(work)
+def keep(work: Work, slow_found: Broken | None, found: Broken) -> Broken:
+    """Write what the check found for the last commit, and report it if the file can't be written.
+
+    The results are kept with a hash of the report and of the inputs, so a change to either runs the long run again.
+    When the long run was skipped, its results are kept as null, so that no later run reads them as a pass.
+    """
+    path = kept(work.out, work.head)
+    results = {
+        "commit": work.head,
+        "report": fingerprint(work.report),
+        "inputs": fingerprint(work.inputs()),
+        "slow": None if slow_found is None else [[rule, str(where)] for rule, where in slow_found],
+        "broken": [[rule, str(where)] for rule, where in found],
+    }
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(
-            json.dumps(
-                {"commit": work.head, "slow": slow_found, "broken": [list(each) for each in found]}, default=str
-            ),
-            encoding="utf-8",
-        )
+        path.write_text(json.dumps(results), encoding="utf-8")
     except OSError:
         return [("check-ran", path)]
     return []
 
 
 def check_ran(report: dict[str, Any], out: Path) -> Broken:
-    """Report a last commit that this check hasn't run on and passed."""
-    held = checks.read(out / ".runs" / f"{report['commits'][-1]}.json")
-    right = isinstance(held, dict) and held.get("commit") == report["commits"][-1] and held.get("broken") == []
-    return [] if right else [("check-ran", report["commits"][-1])]
+    """Report a last commit, or a report, that this check hasn't run on and passed."""
+    head = report["commits"][-1]
+    results = checks.read(kept(out, head))
+    right = isinstance(results, dict) and [results.get(key) for key in ("commit", "report", "broken")] == [
+        head,
+        fingerprint(report),
+        [],
+    ]
+    return [] if right else [("check-ran", head)]
 
 
 def work_of(path: Path, report: dict[str, Any], inputs: dict[str, str], given: Given) -> Work | None:
@@ -892,8 +919,8 @@ def written(path: Path, inputs: dict[str, str], given: Given) -> Broken:
     if work is None:
         return check_ran(report, path.parent)
     found = fast(work)
-    slow_found = slow_kept(work) if work.tree_path.is_dir() and not found else []
-    found += slow_found
+    slow_found = slow_kept(work) if work.tree_path.is_dir() and not found else None
+    found += slow_found or []
     return found + keep(work, slow_found, found)
 
 
