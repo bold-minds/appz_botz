@@ -1,5 +1,12 @@
 {
   "answers": {
+    "limit_quoted": [
+      {"name": "the owner's exact words, with the number", "args": [{"lines": 450, "word": "W2", "quote": "go to 450 lines"}, [{"id": "W2", "kind": "comment", "words": "Fine, go to 450 lines."}]], "gives": true},
+      {"name": "a number written with a comma", "args": [{"lines": 1000, "word": "W2", "quote": "up to 1,000 lines"}, [{"id": "W2", "kind": "comment", "words": "Let it be up to 1,000 lines."}]], "gives": true},
+      {"name": "a quote that isn't in that entry", "args": [{"lines": 450, "word": "W2", "quote": "go to 450 lines"}, [{"id": "W2", "kind": "comment", "words": "Keep it small."}]], "gives": false},
+      {"name": "an entry that isn't there", "args": [{"lines": 450, "word": "W9", "quote": "go to 450 lines"}, [{"id": "W2", "kind": "comment", "words": "Fine, go to 450 lines."}]], "gives": false},
+      {"name": "a quote without the limit's number", "args": [{"lines": 450, "word": "W2", "quote": "let it be bigger"}, [{"id": "W2", "kind": "comment", "words": "Fine, let it be bigger."}]], "gives": false}
+    ],
     "slug": [
       {"name": "a service's folder name", "args": ["Chores program"], "gives": "chores-program"},
       {"name": "each run of other characters becomes one hyphen", "args": ["  Today's -- chores!"], "gives": "today-s-chores"}
@@ -220,7 +227,7 @@
     {"name": "an id that isn't the letter and a number", "items": [{"id": "task-1"}, {"id": 1}, {}], "letter": "T", "files": {"t1/pull.json": {"state": "merged"}}, "gives": []}
   ],
   "milestone_files": {
-    "stories.json": {"app": "Chores", "milestone": "M1", "stories": [{"action": "Keep today's chores", "scenarios": [{"name": "A new chore shows on its day", "screen": "today", "requirements": ["A1"], "failures": [], "rests": [], "given": ["Sam lives in the house"], "when": ["someone adds Feed the cat for Sam today"], "then": ["Feed the cat shows on Sam's list for today"]}]}]},
+    "stories.json": {"app": "Chores", "milestone": "M1", "stories": [{"action": "Keep today's chores", "shows": "Today's chores are still there when the app opens again", "changelog": [], "scenarios": [{"name": "A new chore shows on its day", "screen": "today", "requirements": ["A1"], "failures": [], "rests": [], "given": ["Sam lives in the house"], "when": ["someone adds Feed the cat for Sam today"], "then": ["Feed the cat shows on Sam's list for today"]}]}]},
     "tasks.json": {"app": "Chores", "milestone": "M1", "tasks": [{"id": "T1", "kind": "scenarios", "name": "Add a chore", "builds": "What the name says", "scenarios": ["A new chore shows on its day"], "own": [], "journeys": [], "chaos": [], "parts": ["Chore list"], "fakes": [], "lines": 100, "waits": []}]}
   },
   "milestone_file": [

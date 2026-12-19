@@ -39,16 +39,6 @@
         "additionalProperties": false,
         "properties": {"for": {"$ref": "#/$defs/text"}, "did": {"$ref": "#/$defs/text"}}
       }
-    },
-    "limit": {
-      "type": "object",
-      "required": ["lines", "entry", "quote"],
-      "additionalProperties": false,
-      "properties": {
-        "lines": {"type": "integer", "minimum": 1},
-        "entry": {"$ref": "#/$defs/text"},
-        "quote": {"$ref": "#/$defs/text"}
-      }
     }
   }
 }

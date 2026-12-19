@@ -23,7 +23,7 @@ hooks:
 | `tasks` | The milestone's `tasks.json`. The owner approved it together with the stories, as both are now |
 | `task` | The task's id, such as `T3`. Every task it waits on is merged, which means a commit on `origin/<base>` has that task's `name` as its title |
 | `design` | The design's folder, with the screens the task's scenarios happen on |
-| `system` | The technical design's folder: `system.json` and each `api-<service>.json`. The owner approved it as it is now |
+| `system` | The technical design's folder: `system.json`, each `api-<service>.json` and each `interface-<service>.json`. The owner approved it as it is now |
 | `repo` | The app's own clone, next to the app's folder, with an `origin` on GitHub |
 | `base` | The milestone's branch on `origin`, such as `milestone/m1` |
 | `notes` | The owner's answers and remarks on this task, from `words notes <words.json> --step write-code-m1-t3`. Empty the first time |
@@ -52,7 +52,6 @@ Everything the skill reads and writes is JSON, and nothing is read out of markdo
 - `libraries`: each library it added that `system.json`'s `built_with` doesn't list and the starter doesn't come with, with its `name`, what it's `for` and `why` it was chosen. For example, `github.com/google/uuid`, for an id for each record, because it's the widely used Go library for that.
 - `not_new`: each test it added or changed that doesn't fail without the new code. `test` is its file or its scenario's name, and `why` says the test was wrong, only its form changed, or the app already did it. For example, `internal/people/people_test.go`, because it expected a phone number with spaces, which the page never sends.
 - `fixes`: one entry for each review item it fixed.
-- `limit`: only when the owner's own words lift the size limit for this task alone. It has the number of source `lines` they allow, the `entry` in `words` where they said it, and their exact words in `quote`, with the number in them. For example, 450, because they said "Let the import task go to 450 lines".
 
 The work itself comes out like this:
 
@@ -65,7 +64,7 @@ The work itself comes out like this:
 - Each file of code the task adds or changes has unit tests of its own, in its own unit: a Go package's own folder, `cmd/` and `main` packages too, a script's own test file beside it or in `tests/` where it sits under `src/`, and a component's test beside it. The unit tests it adds or changes fail without the new code, or are in `not_new`. A behavior test that covers a file, or a test in another package of the same component, isn't the file's unit tests.
 - A settings file is known by its name (`*.config.*`, `.*rc*`, `tsconfig*`), whatever its extension, and has no unit tests.
 - A clean copy of the last commit passes `task setup` and `task validate`: lint, build, the unit, integration, behavior, e2e and chaos tests, and 80% coverage.
-- The first commit changes 400 source lines or fewer. The only other limit is one the owner's own words set for this task alone, quoted in the report's `limit`. Source lines are the lines added and removed in every file except these: tests (everything under `tests/`, and every `_test.go` and `*.test.ts` file) and what only tests use, test data and mocks (everything under a `testdata/` folder), lock files and sums, and `README.md`. In the foundation, a file copied from the starter counts only the lines that differ from the starter's file at its tag, even when the copy moved or renamed it.
+- The first commit changes 400 source lines or fewer. The only other limit is the `limit` that plan-tasks gave this task in `tasks.json`, when the owner's own words lift the size limit for it alone. Its `lines` is the number they allow, `word` is the entry in `words` where they said it, and `quote` is their exact words, with the number in them, such as "Let the import task go to 450 lines". The report never sets a limit of its own. Source lines are the lines added and removed in every file except these: tests (everything under `tests/`, and every `_test.go` and `*.test.ts` file) and what only tests use, test data and mocks (everything under a `testdata/` folder), lock files and sums, and `README.md`. In the foundation, a file copied from the starter counts only the lines that differ from the starter's file at its tag, even when the copy moved or renamed it.
 - Every library it adds is in `built_with`, comes with the starter, or is in `libraries`.
 - After the foundation, the repo has a license, and the workflow `.github/workflows/close-issues.yml` that closes a task's issues when its pull request merges, as `references/foundation.md` says.
 - The repo has a Taskfile and never a Makefile. It has a README that says what the app is, what people can do with it at this commit, what to install first, and how to start it and check it. Every task keeps it true, and it never mentions a milestone or a plan. The README and the changelog say what the app does at this commit, and never what it will do: "People add a chore and see it on today's list", not "People will be able to mark a chore done" or "Reminders aren't there yet".
@@ -84,7 +83,7 @@ The work itself comes out like this:
    | --- | --- |
    | The tasks aren't approved as they are now | `Missing: tasks: the owner's approval of them as they are now; changed since <id>: <path>` |
    | A task it waits on isn't merged | `Missing: base: <the task's id>, <its name>, merged into it` |
-   | It comes out past its limit: 400 source lines, or the number the owner's words give for this task | `Missing: tasks: <the task's id> in smaller tasks; <what came to how many lines>, <what was not begun>` |
+   | It comes out past its limit: 400 source lines, or the `lines` of the task's `limit` | `Missing: tasks: <the task's id> in smaller tasks; <what came to how many lines>, <what was not begun>` |
    | The design can't serve it, because a part, a call, an answer or a failure isn't there | `Missing: system: <what the design lacks>` |
    | Two scenarios can't both be true | `Missing: stories: which holds, "<one scenario>" or "<the other>", when <the case>` |
    | A screen doesn't show what a scenario needs | `Missing: design: <what the screen lacks>` |

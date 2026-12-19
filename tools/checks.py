@@ -353,6 +353,17 @@ def tasks_at(path: Path, milestone: str | None = None) -> dict[str, Any] | None:
     return milestone_file(path, TASKS, milestone)
 
 
+def limit_quoted(limit: dict[str, Any], held: list[dict[str, str]]) -> bool:
+    """Return whether the owner's words lift a task's size limit the way the task's `limit` says.
+
+    They do when the entry in words.json that the limit points to contains its quote exactly, and the quote contains
+    the limit's number of lines. Commas in a number don't count, so `1,000` is the same as `1000`.
+    """
+    said = next((each["words"] for each in held if each["id"] == limit["word"]), "")
+    numbers = {each.replace(",", "") for each in re.findall(r"[0-9][0-9,]*", limit["quote"])}
+    return limit["quote"] in said and str(limit["lines"]) in numbers
+
+
 def merged_in(folder: Path, items: list[dict[str, Any]], letter: str) -> set[str]:
     """Return the ids of the merged milestones or tasks among the items.
 

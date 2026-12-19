@@ -583,21 +583,20 @@ def is_source(path: str) -> bool:
 
 
 def most_lines(work: Work) -> tuple[int, Broken]:
-    """Return the task's size limit: the report's `limit` when the owner's words back it, or else 400.
+    """Return the task's size limit: the `limit` plan-tasks gave the task, when the owner's words say it, or else 400.
 
-    The owner's words back a limit when the entry it points to contains its quote exactly, and the quote contains its
-    number. A limit they don't back is reported, and the limit stays 400.
+    The owner's words say a limit when the entry it points to contains its quote exactly, and the quote contains its
+    number, which plan-tasks' check tests the same way. A limit they don't say is reported, and the limit stays 400.
     """
-    limit = work.report.get("limit")
+    limit = work.task.get("limit")
     if limit is None:
         return MOST_LINES, []
-    said = next((each["words"] for each in work.words or [] if each["id"] == limit["entry"]), "")
-    backed = limit["quote"] in said and str(limit["lines"]) in re.findall(r"[0-9]+", limit["quote"])
-    return (limit["lines"], []) if backed else (MOST_LINES, [("size-limit", "limit")])
+    said = work.words is not None and checks.limit_quoted(limit, work.words)
+    return (limit["lines"], []) if said else (MOST_LINES, [("size-limit", "limit")])
 
 
 def size_limit(work: Work) -> Broken:
-    """Report a first commit that changes more source lines than the task's limit, and a limit nothing backs.
+    """Report a first commit that changes more source lines than the task's limit, and a limit the owner didn't give.
 
     In the foundation, a file copied from the starter counts only the lines that differ from the starter's file, even
     when the copy moved or renamed it.

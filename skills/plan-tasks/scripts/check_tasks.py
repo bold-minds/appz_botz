@@ -198,12 +198,15 @@ def size_limit(plan: Plan) -> Broken:
 
 
 def limit_said(plan: Plan, held: list[dict[str, str]]) -> Broken:
-    """Report a task whose higher limit doesn't quote the owner's words exactly."""
-    said = {each["id"]: each["words"] for each in held}
+    """Report a task whose higher limit the owner's words don't give.
+
+    That's when its quote isn't in the entry it points to, or doesn't contain its number. write-code reads the limit the
+    same way, with checks.limit_quoted().
+    """
     return [
         ("size-limit", f"{each['id']}: {each['limit']['word']}")
         for each in plan.live
-        if "limit" in each and each["limit"]["quote"] not in said.get(each["limit"]["word"], "")
+        if "limit" in each and not checks.limit_quoted(each["limit"], held)
     ]
 
 

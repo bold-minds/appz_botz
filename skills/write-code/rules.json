@@ -86,8 +86,8 @@
   },
   {
     "id": "size-limit",
-    "rule": "The first commit changes 400 source lines or fewer, or no more than the report's `limit`. A limit counts only when the owner's words file was given and the entry it points to contains its quote exactly, with its number in it. Source lines are the lines added and removed in every file except tests, test data and mocks, lock files and sums, and `README.md`. In the foundation, a file copied from the starter counts only the lines that differ from the starter's file, even when the copy moved or renamed it",
-    "fix": "Reply `Missing: tasks: <the task> in smaller tasks; <what came to how many lines>`, without cutting a test to fit, or quote in `limit` the owner's exact words that lift the limit for this task"
+    "rule": "The first commit changes 400 source lines or fewer, or no more than the `lines` of the task's `limit` in tasks.json. A limit counts only when the owner's words file was given and the entry it points to contains its quote exactly, with its number in it. Source lines are the lines added and removed in every file except tests, test data and mocks, lock files and sums, and `README.md`. In the foundation, a file copied from the starter counts only the lines that differ from the starter's file, even when the copy moved or renamed it",
+    "fix": "Reply `Missing: tasks: <the task> in smaller tasks; <what came to how many lines>`, without cutting a test to fit. Only plan-tasks gives a task a higher limit, quoting the owner's words"
   },
   {
     "id": "license-there",
