@@ -49,7 +49,7 @@ The same questions also go in `<out>/open-system.json`, each with the reason for
 - Boxes and parts share one set of names, so no name is used twice.
 - `arrows`: the arrows between boxes. Each one has a number as its id, the box it starts from and the box it goes to, how the two connect, what passes between them, and the failures it can have.
 - `from_parts` and `to_parts` list the parts where a numbered arrow starts and ends. When that end of the arrow isn't a service, its list is empty.
-- `calls`: on a numbered arrow that ends at a service we build and calls it by `commands` or by `functions` rather than over HTTP. Leave it out on every other arrow.
+- A numbered arrow that ends at a service we build, and reaches it by commands or by functions instead of over HTTP, says which in `calls`: `commands` or `functions`. Every other arrow leaves `calls` out.
 - An arrow inside a service has a letter as its id, and its `how` is either `call` or `event`.
 - No two arrows share an id.
 - `failures`: each failure has an id (`X1`, `X2` and so on), when it happens, and what the other side sees when it does. Every arrow lists at least one failure.
