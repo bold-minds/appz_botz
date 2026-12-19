@@ -7,6 +7,7 @@ pushing, so the tests can see the token went there and nowhere else.
 
 import contextlib
 import io
+import os
 import unittest
 from typing import TYPE_CHECKING, Any
 
@@ -30,7 +31,7 @@ SETTINGS = "\n".join([
     "GIT_CONFIG_VALUE_3=ssh://git@github.com/",
 ])
 HOOK = '#!/bin/sh\nenv | grep -E \'^(GH_TOKEN|GIT_CONFIG_(KEY|VALUE))\' | sort > "$(dirname "$0")/../pushed-with"\n'
-NO_BOT = "No bot: <root>/app.json isn't there. Make one as appz's README says"
+NO_BOT = "No bot: <root>/none.json isn't there. Make one as appz's README says"
 BUSY_PUSH = "fatal: unable to access 'https://github.com/example/chores.git/': The requested URL returned error: 502"
 NOT_INSTALLED = (
     "The bot isn't installed on example/chores: install it at https://github.com/apps/chores-bot/installations/new"
@@ -90,11 +91,22 @@ CHECKED = [
     {"name": "an App installed with every permission", "prints": "Bot: chores-bot[bot] can work on example/chores\n"}
 ]
 
+CONFIG, NO_CONFIG = "<root>/app.json", "<root>/none.json"  # the config APPZ_APP names: the stand-in's, or none
+INSTALLED = {stand_in.REPO: {"permissions": stand_in.WRITE}}
+
 NOT_CHECKED: list[dict[str, Any]] = [
-    {"name": "no config", "args": ["check", "example/chores"], "config": False, "prints": f"{NO_BOT}\n", "code": 1},
+    {
+        "name": "no config",
+        "args": ["check", "example/chores"],
+        "appz_app": NO_CONFIG,
+        "installed": INSTALLED,
+        "prints": f"{NO_BOT}\n",
+        "code": 1,
+    },
     {
         "name": "an App that isn't installed there",
         "args": ["check", "example/chores"],
+        "appz_app": CONFIG,
         "installed": {},
         "prints": f"{NOT_INSTALLED}\n",
         "code": 1,
@@ -102,6 +114,7 @@ NOT_CHECKED: list[dict[str, Any]] = [
     {
         "name": "an App that can't write workflows or issues",
         "args": ["check", "example/chores"],
+        "appz_app": CONFIG,
         "installed": {
             "example/chores": {"permissions": {"contents": "write", "pull_requests": "write", "issues": "read"}}
         },
@@ -112,21 +125,28 @@ NOT_CHECKED: list[dict[str, Any]] = [
     {
         "name": "a repository without its owner",
         "args": ["check", "chores"],
+        "appz_app": CONFIG,
+        "installed": INSTALLED,
         "prints": "usage: bot check [-h] repo\nbot check: error: chores isn't <owner>/<name>\n",
         "code": 2,
     },
 ]
 
+# what the clone's own git config had before: each key and value
 IDENTIFIED = [
-    {"name": "a clone with no identity of its own", "had": ("", ""), "runs": 1},
-    {"name": "a clone cut off after its name was set", "had": ("chores-bot[bot]", ""), "runs": 1},
-    {"name": "a clone with someone else's identity", "had": ("Someone", "someone@example.com"), "runs": 1},
-    {"name": "run twice", "had": ("", ""), "runs": 2},
+    {"name": "a clone with no identity of its own", "had": [], "runs": 1},
+    {"name": "a clone cut off after its name was set", "had": [("user.name", "chores-bot[bot]")], "runs": 1},
+    {
+        "name": "a clone with someone else's identity",
+        "had": [("user.name", "Someone"), ("user.email", "someone@example.com")],
+        "runs": 1,
+    },
+    {"name": "run twice", "had": [], "runs": 2},
 ]
 
 NOT_IDENTIFIED: list[dict[str, Any]] = [
-    {"name": "no config", "config": False, "prints": f"{NO_BOT}\n"},
-    {"name": "a bot GitHub doesn't know", "users": {}, "prints": "gh: Not Found (HTTP 404)\n"},
+    {"name": "no config", "appz_app": NO_CONFIG, "users": {stand_in.BOT: 4242}, "prints": f"{NO_BOT}\n"},
+    {"name": "a bot GitHub doesn't know", "appz_app": CONFIG, "users": {}, "prints": "gh: Not Found (HTTP 404)\n"},
 ]
 
 # git's own words go on with hints that differ from one version of git to the next, so a case gives how they start
@@ -207,9 +227,8 @@ class TestCheck(unittest.TestCase):
         for case in NOT_CHECKED:
             with self.subTest(case["name"]), stand_in.GitHub(bot) as gh:
                 # Arrange
-                if case.get("config") is False:
-                    (gh.root / "app.json").unlink()
-                gh.app.installed = case.get("installed", gh.app.installed)
+                os.environ["APPZ_APP"] = case["appz_app"].replace("<root>", f"{gh.root}")
+                gh.app.installed = case["installed"]
 
                 # Act
                 code, printed = run(*case["args"])
@@ -231,9 +250,8 @@ class TestIdentity(unittest.TestCase):
             with self.subTest(case["name"]), stand_in.GitHub(bot) as gh:
                 # Arrange
                 clone, _ = stand_in.clone(gh.root)
-                for key, value in zip(("user.name", "user.email"), case["had"], strict=True):
-                    if value:
-                        stand_in.git("-C", clone, "config", "--local", key, value)
+                for key, value in case["had"]:
+                    stand_in.git("-C", clone, "config", "--local", key, value)
 
                 # Act
                 results = [run("identity", f"{clone}") for _ in range(case["runs"])]
@@ -248,9 +266,8 @@ class TestIdentity(unittest.TestCase):
             with self.subTest(case["name"]), stand_in.GitHub(bot) as gh:
                 # Arrange
                 clone, _ = stand_in.clone(gh.root)
-                if case.get("config") is False:
-                    (gh.root / "app.json").unlink()
-                gh.seed(stand_in.state(users=case.get("users", {stand_in.BOT: 4242})))
+                os.environ["APPZ_APP"] = case["appz_app"].replace("<root>", f"{gh.root}")
+                gh.seed(stand_in.state(users=case["users"]))
 
                 # Act
                 code, printed = run("identity", f"{clone}")

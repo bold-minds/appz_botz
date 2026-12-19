@@ -208,7 +208,7 @@ NOT_OPENED: list[dict[str, Any]] = [
         "files": {"pr.json": PR},
         "args": OPEN,
         "prints": "task/m1-t3 isn't on GitHub: push it first, with bot push\n",
-        "calls": [],
+        "called": False,
     },
     {
         "name": "a pull request closed without being merged",
@@ -223,7 +223,7 @@ NOT_OPENED: list[dict[str, Any]] = [
         "files": {"pr.json": PR},
         "args": OPEN,
         "prints": "<clone>/.github/pull_request_template.md: isn't there, and the description is made from it\n",
-        "calls": [],
+        "called": False,
     },
     {
         "name": "a template without a Closes line or a What heading",
@@ -231,34 +231,34 @@ NOT_OPENED: list[dict[str, Any]] = [
         "files": {"pr.json": PR},
         "args": OPEN,
         "prints": "<clone>/.github/pull_request_template.md: has no ## What or Closes # line to fill in\n",
-        "calls": [],
+        "called": False,
     },
     {
         "name": "a pr.json that isn't JSON",
         "files": {"pr.json": "Add a chore"},
         "args": OPEN,
         "prints": "<work>/pr.json: isn't JSON: Expecting value: line 1 column 1 (char 0)\n",
-        "calls": [],
+        "called": False,
     },
     {
         "name": "a pr.json without a title",
         "files": {"pr.json": {key: held for key, held in PR.items() if key != "title"}},
         "args": OPEN,
         "prints": "<work>/pr.json: needs title, why, what, check, closes\n",
-        "calls": [],
+        "called": False,
     },
     {
         "name": "a review.json that isn't JSON",
         "files": {"pr.json": PR, "review.json": "F1 fixed"},
         "args": [*OPEN, "--review", "<work>/review.json"],
         "prints": "<work>/review.json: isn't JSON: Expecting value: line 1 column 1 (char 0)\n",
-        "calls": [],
+        "called": False,
     },
     {
         "name": "a pr.json that isn't there",
         "args": OPEN,
         "prints": "<work>/pr.json: No such file or directory\n",
-        "calls": [],
+        "called": False,
     },
     {
         "name": "GitHub refusing to open it",
@@ -463,6 +463,7 @@ NOT_LOOKED: list[dict[str, Any]] = [
         "name": "a pull.json that isn't there",
         "files": {},
         "prints": "<work>/pull.json: No such file or directory\n",
+        "called": False,
     },
 ]
 
@@ -1105,15 +1106,17 @@ class Commands(unittest.TestCase):
     usual: tuple[str, ...] = ()  # the command's arguments when a case doesn't give its own
     files: ClassVar[dict[str, Any]] = {}  # the work folder's files when a case doesn't give its own
 
+    @classmethod
+    def places(cls, gh: stand_in.GitHub, case: dict[str, Any]) -> dict[str, str]:
+        """Make the work folder, and return what `<work>` stands for."""
+        del case  # only open's cases say what clone they need
+        (gh.root / "work").mkdir()
+        return {"work": f"{gh.root / 'work'}"}
+
     def arrange(self, gh: stand_in.GitHub, case: dict[str, Any]) -> dict[str, str]:
         """Set GitHub's side and the work folder for the case, and return what its text stands for."""
+        values = self.places(gh, case)
         work = gh.root / "work"
-        work.mkdir(exist_ok=True)
-        values = {"work": f"{work}"}
-        if self.usual and self.usual[0] == "open":
-            made = case.get("clone", {})
-            clone, head = stand_in.clone(gh.root, **made)
-            values |= {"clone": f"{clone}", "head": head}
         gh.seed(filled(stand_in.state(**case.get("github", {})), values))
         for name, held in filled(case.get("files", self.files), values).items():
             (work / name).write_text(written(held), encoding="utf-8")
@@ -1139,6 +1142,7 @@ class Commands(unittest.TestCase):
             "github": gh.held(),
             "writes": writes,
             "waits": gh.waits,
+            "called": bool(gh.calls()),
         }
 
     def expected(self, case: dict[str, Any], values: dict[str, str], code: int) -> dict[str, Any]:
@@ -1153,6 +1157,7 @@ class Commands(unittest.TestCase):
             "github": filled(github, values),
             "writes": case.get("writes", []),
             "waits": case.get("waits", []),
+            "called": case.get("called", True),  # False for a case that stops before asking gh anything
         }
 
     def succeeds(self, cases: list[dict[str, Any]]) -> None:
@@ -1179,10 +1184,7 @@ class Commands(unittest.TestCase):
                 result = self.act(values, case)
 
                 # Assert
-                outcome = self.outcome(gh, result)
-                if "calls" in case:
-                    self.assertEqual(gh.calls(), case["calls"])
-                self.assertEqual(outcome, self.expected(case, values, 1))
+                self.assertEqual(self.outcome(gh, result), self.expected(case, values, 1))
 
     def succeeds_twice(self, cases: list[dict[str, Any]]) -> None:
         """Run each case twice: the second run ends as the first did, and prints the same."""
@@ -1220,10 +1222,8 @@ class Commands(unittest.TestCase):
 
     @staticmethod
     def hour(case: dict[str, Any]) -> contextlib.AbstractContextManager[Any]:
-        """Make --settled wait the case's hour, which is shorter than a real one so the test is quick."""
-        if "hour" not in case:
-            return contextlib.nullcontext()
-        return unittest.mock.patch.object(pull_request, "HOUR", case["hour"])
+        """Make --settled wait the case's hour: a real one, or one shorter, so the test of its end is quick."""
+        return unittest.mock.patch.object(pull_request, "HOUR", case.get("hour", pull_request.HOUR))
 
 
 class TestOpen(Commands):
@@ -1231,15 +1231,21 @@ class TestOpen(Commands):
 
     usual = tuple(OPEN)
 
+    @classmethod
+    def places(cls, gh: stand_in.GitHub, case: dict[str, Any]) -> dict[str, str]:
+        """Also make the clone the case needs, and return what `<clone>` and `<head>` stand for."""
+        clone, head = stand_in.clone(gh.root, **case.get("clone", {}))
+        return super().places(gh, case) | {"clone": f"{clone}", "head": head}
+
     def test_open_succeeds(self) -> None:
         """The description is the template filled in, with the milestone and labels of the issue it closes."""
         self.succeeds(OPENED)
 
-    def test_open_succeeds_twice(self) -> None:
+    def test_open_with_an_earlier_run_succeeds(self) -> None:
         """Run again, it finds the pull request by its branch and changes nothing."""
         self.succeeds_twice(OPENED)
 
-    def test_open_succeeds_after_a_cut(self) -> None:
+    def test_open_with_a_cut_off_run_succeeds(self) -> None:
         """Cut off after opening it, it finds it the next time and doesn't open another."""
         self.succeeds_after_a_cut(OPENED)
 
@@ -1258,9 +1264,9 @@ class TestStatus(Commands):
         """It writes the state and exits 0 when green, 3 when waiting and 1 when red or in conflict."""
         self.succeeds(LOOKED)
 
-    def test_status_succeeds_twice(self) -> None:
+    def test_status_with_an_earlier_run_succeeds(self) -> None:
         """Run again, it writes the same."""
-        self.succeeds_twice([case for case in LOOKED if "hour" not in case and "waits" not in case])
+        self.succeeds_twice(LOOKED)
 
     def test_status_fails(self) -> None:
         """It says why in one line, and writes no checks.json."""
@@ -1277,11 +1283,11 @@ class TestAsk(Commands):
         """The owner is asked, once."""
         self.succeeds(ASKED)
 
-    def test_ask_succeeds_twice(self) -> None:
+    def test_ask_with_an_earlier_run_succeeds(self) -> None:
         """Run again, it asks no more."""
         self.succeeds_twice(ASKED)
 
-    def test_ask_succeeds_after_a_cut(self) -> None:
+    def test_ask_with_a_cut_off_run_succeeds(self) -> None:
         """Cut off after asking, it sees the owner is asked."""
         self.succeeds_after_a_cut(ASKED)
 
@@ -1308,11 +1314,11 @@ class TestRead(Commands):
         """It exits 0 when there's something to act on, and 3 when there isn't yet."""
         self.succeeds(KEPT)
 
-    def test_read_succeeds_twice(self) -> None:
+    def test_read_with_an_earlier_run_succeeds(self) -> None:
         """Run again, it keeps nothing twice."""
         self.succeeds_twice(KEPT)
 
-    def test_read_succeeds_after_a_cut(self) -> None:
+    def test_read_with_a_cut_off_run_succeeds(self) -> None:
         """Cut off after keeping the comments or the approval, it keeps nothing twice."""
         self.succeeds_after_a_cut(KEPT)
 
@@ -1338,11 +1344,11 @@ class TestReply(Commands):
         """Each answer is where its comment is, with its mark, and what was said in chat stays in chat."""
         self.succeeds(REPLIED)
 
-    def test_reply_succeeds_twice(self) -> None:
+    def test_reply_with_an_earlier_run_succeeds(self) -> None:
         """Run again, it posts nothing twice and opens no second issue."""
         self.succeeds_twice(REPLIED)
 
-    def test_reply_succeeds_after_a_cut(self) -> None:
+    def test_reply_with_a_cut_off_run_succeeds(self) -> None:
         """Cut off after any answer or issue, it posts nothing twice and opens no second issue."""
         self.succeeds_after_a_cut(REPLIED)
 
