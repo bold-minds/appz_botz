@@ -148,6 +148,19 @@
         "m1/.runs/8aeabf5d432c663f055729d38a88a4e7ae158328.json": {"commit": "8aeabf5d432c663f055729d38a88a4e7ae158328", "report": "f311302b2e56fea3da1cc3c1f86d4f023ee7803bc5d3d12bd3aacc3277a88b1b", "slow": [], "broken": []}
       }
     },
+    "a foundation from the newest of two starter tags, whose files the older tag shares": {
+      "reply": "Wrote: <root>/m1/report.json",
+      "inputs": {"tasks": "<root>/m1/tasks.json", "task": "T1", "repo": "<root>/repo", "out": "<root>/m1", "system": "<root>/system"},
+      "env": {"PATH": "<root>/bin:/usr/bin:/bin"},
+      "files": {
+        "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["306629a786be46bd3dfea37f83130ad3f890b5df"], "libraries": [], "not_new": [], "fixes": []},
+        "system/system.json": {"app": "Chores", "boxes": [{"name": "Chores program", "kind": "service", "what": "The program"}], "arrows": [], "failures": [], "kept": [], "start": {"programs": ["Chores program"], "starter": "v-new"}, "built_with": []},
+        "m1/tasks.json": {"app": "Chores", "milestone": "M1", "tasks": [{"id": "T1", "kind": "foundation", "name": "Start the app", "builds": "What the name says", "scenarios": [], "own": [{"name": "The app opens at its address", "given": ["the app is started"], "when": ["someone opens its address"], "then": ["the page loads"]}], "journeys": [], "chaos": [], "parts": ["Chore list"], "fakes": [], "lines": 100, "waits": []}]},
+        "build.sh": ". \"<root>/lib.sh\"\nset -e\nstarter v-old\ncloser\nc \"The workflow\"\ngit tag v-new\nstart\nbranch\ntake_starter\nf_start\nfirst \"Start the app\"\n",
+        "results/after/behavior.json": [{"elements": [{"name": "The app opens at its address", "steps": [{"result": {"status": "passed"}}]}]}],
+        "m1/.runs/306629a786be46bd3dfea37f83130ad3f890b5df.json": {"commit": "306629a786be46bd3dfea37f83130ad3f890b5df", "report": "e9f3202d9464b1dd1b41abb81e8f2e2cdb5f377a91e3243119a9a25a8f3ec693", "slow": [], "broken": []}
+      }
+    },
     "units found where the rule looks for them": {
       "reply": "Wrote: <root>/m1/report.json",
       "inputs": {"tasks": "<root>/m1/tasks.json", "task": "T1", "repo": "<root>/repo", "out": "<root>/m1", "stories": "<root>/m1/stories.json"},
@@ -864,6 +877,19 @@
         "results/after/behavior.json": [{"elements": [{"name": "The app opens at its address", "steps": [{"result": {"status": "passed"}}]}]}]
       },
       "breaks": [["issues-closed", ".github/workflows/close-issues.yml"]]
+    },
+    "a foundation that takes a file from a newer tag of the starter than the design names": {
+      "reply": "Wrote: <root>/m1/report.json",
+      "inputs": {"tasks": "<root>/m1/tasks.json", "task": "T1", "repo": "<root>/repo", "out": "<root>/m1", "system": "<root>/system"},
+      "env": {"PATH": "<root>/bin:/usr/bin:/bin"},
+      "files": {
+        "m1/report.json": {"task": "T1", "branch": "task/m1-t1", "base": "fcd585acbfeb43d32c7ca17bcf1e6b2e13560cd7", "commits": ["306629a786be46bd3dfea37f83130ad3f890b5df"], "libraries": [], "not_new": [], "fixes": []},
+        "system/system.json": {"app": "Chores", "boxes": [{"name": "Chores program", "kind": "service", "what": "The program"}], "arrows": [], "failures": [], "kept": [], "start": {"programs": ["Chores program"], "starter": "v-old"}, "built_with": []},
+        "m1/tasks.json": {"app": "Chores", "milestone": "M1", "tasks": [{"id": "T1", "kind": "foundation", "name": "Start the app", "builds": "What the name says", "scenarios": [], "own": [{"name": "The app opens at its address", "given": ["the app is started"], "when": ["someone opens its address"], "then": ["the page loads"]}], "journeys": [], "chaos": [], "parts": ["Chore list"], "fakes": [], "lines": 100, "waits": []}]},
+        "build.sh": ". \"<root>/lib.sh\"\nset -e\nstarter v-old\ncloser\nc \"The workflow\"\ngit tag v-new\nstart\nbranch\ntake_starter\nf_start\nfirst \"Start the app\"\n",
+        "results/after/behavior.json": [{"elements": [{"name": "The app opens at its address", "steps": [{"result": {"status": "passed"}}]}]}]
+      },
+      "breaks": [["one-tag", ".github/workflows/close-issues.yml"]]
     },
     "the starter's tests passing on the starter alone, beside a new test that passes too": {
       "reply": "Wrote: <root>/m1/report.json",

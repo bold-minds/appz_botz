@@ -97,7 +97,12 @@
   {
     "id": "issues-closed",
     "rule": "After the foundation, the repo has the workflow `.github/workflows/close-issues.yml`, which closes the issues a task's pull request names when it merges into its milestone's branch",
-    "fix": "Add `.github/workflows/close-issues.yml` exactly as `references/foundation.md` gives it"
+    "fix": "Keep the starter's `.github/workflows/close-issues.yml` from the tag that `start`'s `starter` names. If that tag doesn't have it, reply `Missing: system: a starter tag that has .github/workflows/close-issues.yml; <the tag> doesn't`"
+  },
+  {
+    "id": "one-tag",
+    "rule": "The foundation copies the starter only from the tag that `start`'s `starter` names in system.json, so no file it adds or changes is the same as a file that only another tag of the starter has",
+    "fix": "Take the file from the named tag instead. When the named tag lacks something the foundation needs, reply `Missing: system: a starter tag that has <what the foundation needs>; <the tag> doesn't`, so design-system picks a newer tag"
   },
   {
     "id": "libraries-listed",

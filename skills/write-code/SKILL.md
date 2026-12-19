@@ -85,6 +85,7 @@ The work itself comes out like this:
    | A task it waits on isn't merged | `Missing: base: <the task's id>, <its name>, merged into it` |
    | It comes out past its limit: 400 source lines, or the `lines` of the task's `limit` | `Missing: tasks: <the task's id> in smaller tasks; <what came to how many lines>, <what was not begun>` |
    | The design can't serve it, because a part, a call, an answer or a failure isn't there | `Missing: system: <what the design lacks>` |
+   | The starter's tag that the technical design names lacks something the foundation needs, such as the workflow that closes issues or the test results that `task validate` writes in `.checks/` | `Missing: system: a starter tag that has <what the foundation needs>; <the tag> doesn't`. Never take it from another tag |
    | Two scenarios can't both be true | `Missing: stories: which holds, "<one scenario>" or "<the other>", when <the case>` |
    | A screen doesn't show what a scenario needs | `Missing: design: <what the screen lacks>` |
    | The stories, the tasks or the design changed after it was built | Look at what it built, and add a commit with whatever the change forces. If nothing has to change, reply `Nothing to change: <out>/report.json` and `Took: <what already meets it>. Why: <how it meets it>` |
