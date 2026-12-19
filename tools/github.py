@@ -1,0 +1,124 @@
+# Copyright 2026 Bold Minds
+"""What the commands that work on GitHub share: the bot's token, and running gh or git as the bot or as the owner.
+
+gh can't sign in as a GitHub App, so getting the bot's token is ours: PyJWT signs a short-lived key with the App's
+private key, and two HTTPS calls trade it for a token that works on one repository. They're made from Python because
+`gh api` would need the signed key on its command line, where any process could read it. As the bot, a call gets the
+token as GH_TOKEN in its own environment and nowhere else; as the owner, gh uses the owner's own sign-in.
+
+Nothing is tried again. Every command is safe to run again instead, so when GitHub fails, it says so in its own words.
+"""
+
+import json
+import os
+import subprocess  # ruff: ignore[suspicious-subprocess-import]: it runs gh and git, with argument lists
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+import jwt
+
+API = "https://api.github.com"
+NEEDS = ("contents", "pull_requests", "issues", "workflows")  # what the bot has to be able to write
+
+
+class GitHubError(Exception):
+    """A call that can't be made, or that GitHub refused, with one line saying why."""
+
+
+def app() -> dict[str, Any]:
+    """Read the bot's config, from the file APPZ_APP names or from appz's folder in the home folder.
+
+    Raises:
+        GitHubError: There's no config, or it isn't one.
+
+    """
+    path = Path(os.environ.get("APPZ_APP") or "~/.config/appz/app.json").expanduser()
+    if not path.is_file():
+        message = f"No bot: {path} isn't there. Make one as appz's README says"
+        raise GitHubError(message)
+    try:
+        held = json.loads(path.read_text(encoding="utf-8"))
+        key = path.parent / Path(held["key"]).expanduser()  # a relative path is taken from the config's folder
+        return {"client_id": held["client_id"], "slug": held["slug"], "login": f"{held['slug']}[bot]", "key": key}
+    except (ValueError, TypeError, KeyError) as error:
+        message = f"{path} isn't a bot's config: it needs id, slug, client_id and key ({error!r})"
+        raise GitHubError(message) from error
+
+
+def https(method: str, path: str, key: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Make one call to GitHub's API with the App's signed key, and return GitHub's answer.
+
+    Raises:
+        GitHubError: GitHub refused the call, or didn't answer at all.
+
+    """
+    data = None if body is None else json.dumps(body).encode()
+    headers = {"Accept": "application/vnd.github+json", "Authorization": f"Bearer {key}"}
+    request = urllib.request.Request(f"{API}{path}", data=data, headers=headers, method=method)  # ruff: ignore[suspicious-url-open-usage]: API is https
+    try:
+        with urllib.request.urlopen(request, timeout=30) as answer:  # ruff: ignore[suspicious-url-open-usage]: as above
+            return json.loads(answer.read())
+    except urllib.error.HTTPError as error:
+        with error:
+            said = error.read().decode(errors="replace")
+        # GitHub explains a refusal in JSON, but its page for a 502 is HTML, so the reason says it instead
+        said = json.loads(said)["message"] if said.startswith("{") else error.reason
+        message = f"{method} {path}: HTTP {error.code}: {said}"
+    except OSError as error:  # no answer at all
+        message = f"{method} {path}: {error}"
+    raise GitHubError(message)
+
+
+def installation(bot: dict[str, Any], repo: str) -> tuple[dict[str, Any], str]:
+    """Find the App's installation on the repository, and return it with the key signed to ask for its token.
+
+    Raises:
+        GitHubError: The private key can't be used, or the App isn't installed there.
+
+    """
+    now = int(time.time())
+    claims = {"iat": now - 60, "exp": now + 540, "iss": bot["client_id"]}  # ten minutes at most, as GitHub allows
+    try:  # GitHub only takes RS256 for an App's key
+        key = jwt.encode(claims, bot["key"].read_bytes(), algorithm="RS256")
+    except (OSError, ValueError, jwt.PyJWTError) as error:
+        message = f"The bot's private key {bot['key']} can't be used: {error}"
+        raise GitHubError(message) from error
+    try:
+        return https("GET", f"/repos/{repo}/installation", key), key
+    except GitHubError as error:
+        if "HTTP 404" not in f"{error}":
+            raise
+        message = (
+            f"The bot isn't installed on {repo}: install it at https://github.com/apps/{bot['slug']}/installations/new"
+        )
+        raise GitHubError(message) from error
+
+
+def token(bot: dict[str, Any], repo: str, found: tuple[dict[str, Any], str] | None = None) -> str:
+    """Get a token that works as the bot on this one repository, for an hour."""
+    place, key = found or installation(bot, repo)
+    only = {"repositories": [repo.partition("/")[2]]}
+    return https("POST", f"/app/installations/{place['id']}/access_tokens", key, only)["token"]
+
+
+def run(command: list[str], *, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    """Run gh or git, and return what it did.
+
+    Raises:
+        GitHubError: It failed, with what it said, on one line.
+
+    """
+    done = subprocess.run(command, capture_output=True, text=True, env=env, check=False)  # ruff: ignore[subprocess-without-shell-equals-true]: an argument list
+    if done.returncode:
+        message = " ".join((done.stderr or done.stdout).split()) or f"{command[0]} exited with {done.returncode}"
+        raise GitHubError(message)
+    return done
+
+
+def repo_of(clone: Path) -> str:
+    """Return `<owner>/<name>` of the clone's origin, as gh works it out from its address."""
+    origin = run(["git", "-C", f"{clone}", "remote", "get-url", "origin"]).stdout.strip()
+    return json.loads(run(["gh", "repo", "view", origin, "--json", "nameWithOwner"]).stdout)["nameWithOwner"]

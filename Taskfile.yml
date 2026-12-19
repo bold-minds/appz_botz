@@ -8,18 +8,18 @@ vars:
   COVERAGE_VERSION: 7.16.2
   COVERAGE_MIN: 80          # you can override it on the command line: task validate COVERAGE_MIN=90
   # The packages the scripts pin in their own headers, so their tests can run: skill_check as it is in skillz 2.0.0,
-  # plus the packages it depends on.
+  # plus the packages it depends on, and PyJWT with cryptography, which bot and pull-request sign the bot's key with.
   TOOLS_WITH: >-
     --with pyyaml==6.0.3 --with jsonschema==4.26.0 --with defusedxml==0.7.1 --with openapi-spec-validator==0.9.0
+    --with "pyjwt[crypto]==2.15.1" --with cryptography==51.0.1
     --with "skill-check @ git+https://github.com/bold-minds/skillz_botz@0c926ec54ec7a42676c9a7aed18299c0e35198a2#subdirectory=skill_check"
   RUN: uv run --no-project --python {{.PYTHON}} {{.TOOLS_WITH}}
 
 tasks:
   validate:
-    desc: "Run every check in order: lint, unit, coverage"
+    desc: "Run every check in order: lint, then the unit tests once, under coverage"
     cmds:
       - task: lint
-      - task: unit
       - task: coverage
 
   lint:
@@ -31,10 +31,38 @@ tasks:
   unit:
     desc: "Run the tools' unit tests, then each skill's tests: the cases for its check in tests/check_<output>.json, or its tests/test_*.py. A check script that has neither fails"
     cmds:
+      - task: tests
+
+  coverage:
+    desc: "Run the unit tests as unit does, measuring line and branch coverage of the tools and the skills' scripts; it must be at least COVERAGE_MIN percent"
+    cmds:
+      - rm -f .coverage
+      - task: tests
+        vars: {COVER: "yes"}
       - |
+        # coverage's report fails when nothing was measured, so skip the report in that case
+        if [ ! -f .coverage ]; then echo "coverage: nothing to measure"; exit 0; fi
+        uv run --no-project --python {{.PYTHON}} --with coverage=={{.COVERAGE_VERSION}} \
+          python -m coverage report --show-missing --fail-under {{.COVERAGE_MIN}}
+
+  tests:
+    internal: true
+    desc: "The unit tests that unit and coverage run; with COVER set, each run is measured"
+    cmds:
+      - |
+        # py <the folder it measures> <python's arguments>: run Python, under coverage when COVER is set
+        py() {
+          measured="$1"; shift
+          if [ -n "{{.COVER}}" ]; then
+            {{.RUN}} --with coverage=={{.COVERAGE_VERSION}} python -m coverage run --append --branch \
+              --source "$measured" --omit "*/tests/*" "$@"
+          else
+            {{.RUN}} python "$@"
+          fi
+        }
         ran=0
         if ls tools/tests/test_*.py >/dev/null 2>&1; then
-          {{.RUN}} python -m unittest discover -s tools/tests -t . || exit 1
+          py tools -m unittest discover -s tools/tests -t . || exit 1
           ran=1
         fi
         for check in skills/*/scripts/check_*.py; do
@@ -42,7 +70,7 @@ tasks:
           tests="${check%/scripts/*}/tests"
           name=$(basename "$check" .py)
           if [ -f "$tests/$name.json" ]; then
-            {{.RUN}} python -m skill_check.testing "$check" || exit 1
+            py "$(dirname "$check")" -m skill_check.testing "$check" || exit 1
           elif [ ! -f "$tests/test_$name.py" ]; then
             echo "FAIL unit: $check has no $tests/$name.json and no $tests/test_$name.py"
             exit 1
@@ -50,28 +78,7 @@ tasks:
           ran=1
         done
         for tests in $(ls skills/*/tests/test_*.py 2>/dev/null | xargs -r -n1 dirname | sort -u); do
-          {{.RUN}} python -m unittest discover -s "$tests" || exit 1
+          py "${tests%/tests}/scripts" -m unittest discover -s "$tests" || exit 1
           ran=1
         done
         [ "$ran" = 1 ] || echo "unit: nothing to test"
-
-  coverage:
-    desc: "Measure line and branch coverage of the tools and the skills' scripts by their unit tests; it must be at least COVERAGE_MIN percent"
-    cmds:
-      - |
-        rm -f .coverage
-        cover() { {{.RUN}} --with coverage=={{.COVERAGE_VERSION}} python -m coverage run --append --branch "$@"; }
-        if ls tools/tests/test_*.py >/dev/null 2>&1; then
-          cover --source tools --omit "tools/tests/*" -m unittest discover -s tools/tests -t . -q || exit 1
-        fi
-        for check in skills/*/scripts/check_*.py; do
-          [ -f "${check%/scripts/*}/tests/$(basename "$check" .py).json" ] || continue
-          cover --source "$(dirname "$check")" -m skill_check.testing "$check" || exit 1
-        done
-        for tests in $(ls skills/*/tests/test_*.py 2>/dev/null | xargs -r -n1 dirname | sort -u); do
-          cover --source "${tests%/tests}/scripts" -m unittest discover -s "$tests" -q || exit 1
-        done
-        # coverage's report fails when nothing was measured, so skip the report in that case
-        if [ ! -f .coverage ]; then echo "coverage: nothing to measure"; exit 0; fi
-        uv run --no-project --python {{.PYTHON}} --with coverage=={{.COVERAGE_VERSION}} \
-          python -m coverage report --show-missing --fail-under {{.COVERAGE_MIN}}

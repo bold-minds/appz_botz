@@ -1,0 +1,102 @@
+{
+  "succeeds": {
+    "check: an App installed on the repository with every permission it needs": {
+      "args": ["check", "example/chores"],
+      "calls": [],
+      "prints": "Bot: chores-bot[bot] can work on example/chores\n",
+      "requests": [
+        {"call": "GET /repos/example/chores/installation", "by": "Iv1.chores", "lasts": 600},
+        {"call": "POST /app/installations/8/access_tokens", "body": {"repositories": ["chores"]}, "by": "Iv1.chores", "lasts": 600}
+      ]
+    },
+    "identity: the clone's own name and email become the bot's, its email with the bot's user id": {
+      "args": ["identity", "<root>/clone"],
+      "calls": [
+        {"run": "gh api users/chores-bot[bot]", "out": {"login": "chores-bot[bot]", "id": 4242, "node_id": "BOT_kgDOAAAQkg", "type": "Bot", "site_admin": false, "html_url": "https://github.com/apps/chores-bot"}},
+        {"run": "git -C <root>/clone config --local user.name chores-bot[bot]"},
+        {"run": "git -C <root>/clone config --local user.email 4242+chores-bot[bot]@users.noreply.github.com"}
+      ],
+      "prints": "Identity: chores-bot[bot] <4242+chores-bot[bot]@users.noreply.github.com>\n",
+      "requests": []
+    },
+    "push: the branch goes to origin as the bot, with the token only in the push's environment": {
+      "args": ["push", "<root>/clone", "task/m1-t3"],
+      "calls": [
+        {"run": "git -C <root>/clone remote get-url origin", "out": "git@github.com:example/chores.git\n"},
+        {"run": "gh repo view git@github.com:example/chores.git --json nameWithOwner", "out": {"nameWithOwner": "example/chores"}},
+        {
+          "run": "git -C <root>/clone push origin refs/heads/task/m1-t3:refs/heads/task/m1-t3",
+          "env": {
+            "GIT_CONFIG_COUNT": "4",
+            "GIT_TERMINAL_PROMPT": "0",
+            "GH_TOKEN": "ghs_thebotstoken0123456789",
+            "GIT_CONFIG_KEY_0": "credential.helper",
+            "GIT_CONFIG_VALUE_0": "",
+            "GIT_CONFIG_KEY_1": "credential.helper",
+            "GIT_CONFIG_VALUE_1": "!gh auth git-credential",
+            "GIT_CONFIG_KEY_2": "url.https://github.com/.insteadOf",
+            "GIT_CONFIG_VALUE_2": "git@github.com:",
+            "GIT_CONFIG_KEY_3": "url.https://github.com/.insteadOf",
+            "GIT_CONFIG_VALUE_3": "ssh://git@github.com/"
+          },
+          "err": "To https://github.com/example/chores.git\n * [new branch]      task/m1-t3 -> task/m1-t3\n"
+        }
+      ],
+      "prints": "Pushed: task/m1-t3 to example/chores as chores-bot[bot]\n",
+      "requests": [
+        {"call": "GET /repos/example/chores/installation", "by": "Iv1.chores", "lasts": 600},
+        {"call": "POST /app/installations/8/access_tokens", "body": {"repositories": ["chores"]}, "by": "Iv1.chores", "lasts": 600}
+      ]
+    }
+  },
+  "fails": {
+    "check: an App that can't write workflows or issues, which asks for no token": {
+      "args": ["check", "example/chores"],
+      "app": [
+        {"call": "GET /repos/example/chores/installation", "status": 200, "out": {"id": 8, "html_url": "https://github.com/settings/installations/8", "permissions": {"contents": "write", "pull_requests": "write", "metadata": "read"}}}
+      ],
+      "calls": [],
+      "prints": "The bot can't write issues, workflows on example/chores: add it on the App's settings page, under Permissions, then accept it at https://github.com/settings/installations/8\n",
+      "code": 1,
+      "requests": [{"call": "GET /repos/example/chores/installation", "by": "Iv1.chores", "lasts": 600}]
+    },
+    "check: a repository without its owner": {
+      "args": ["check", "chores"],
+      "calls": [],
+      "prints": "usage: bot check [-h] repo\nbot check: error: chores isn't <owner>/<name>\n",
+      "code": 2,
+      "requests": []
+    },
+    "push: a branch that can't go forward, which git refuses": {
+      "args": ["push", "<root>/clone", "task/m1-t3"],
+      "calls": [
+        {"run": "git -C <root>/clone remote get-url origin", "out": "https://github.com/example/chores.git\n"},
+        {"run": "gh repo view https://github.com/example/chores.git --json nameWithOwner", "out": {"nameWithOwner": "example/chores"}},
+        {
+          "run": "git -C <root>/clone push origin refs/heads/task/m1-t3:refs/heads/task/m1-t3",
+          "env": {
+            "GIT_CONFIG_COUNT": "4",
+            "GIT_TERMINAL_PROMPT": "0",
+            "GH_TOKEN": "ghs_thebotstoken0123456789",
+            "GIT_CONFIG_KEY_0": "credential.helper",
+            "GIT_CONFIG_VALUE_0": "",
+            "GIT_CONFIG_KEY_1": "credential.helper",
+            "GIT_CONFIG_VALUE_1": "!gh auth git-credential",
+            "GIT_CONFIG_KEY_2": "url.https://github.com/.insteadOf",
+            "GIT_CONFIG_VALUE_2": "git@github.com:",
+            "GIT_CONFIG_KEY_3": "url.https://github.com/.insteadOf",
+            "GIT_CONFIG_VALUE_3": "ssh://git@github.com/"
+          },
+          "code": 1,
+          "err": "To https://github.com/example/chores.git\n ! [rejected]        task/m1-t3 -> task/m1-t3 (fetch first)\nerror: failed to push some refs to 'https://github.com/example/chores.git'\n"
+        }
+      ],
+      "prints": "To https://github.com/example/chores.git ! [rejected] task/m1-t3 -> task/m1-t3 (fetch first) error: failed to push some refs to 'https://github.com/example/chores.git'\n",
+      "code": 1,
+      "requests": [
+        {"call": "GET /repos/example/chores/installation", "by": "Iv1.chores", "lasts": 600},
+        {"call": "POST /app/installations/8/access_tokens", "body": {"repositories": ["chores"]}, "by": "Iv1.chores", "lasts": 600}
+      ]
+    }
+  }
+}
