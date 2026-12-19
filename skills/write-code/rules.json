@@ -86,8 +86,18 @@
   },
   {
     "id": "size-limit",
-    "rule": "The first commit changes 400 source lines or fewer. Source lines are the lines added and removed in every file except tests, test data and mocks, lock files and sums, and `README.md`. In the foundation, a file copied from the starter counts only the lines that differ from the starter's file, even when the copy moved or renamed it",
-    "fix": "Reply `Missing: tasks: <the task> in smaller tasks; <what came to how many lines>`, without cutting a test to fit"
+    "rule": "The first commit changes 400 source lines or fewer, or no more than the report's `limit`. A limit counts only when the owner's words file was given and the entry it points to contains its quote exactly, with its number in it. Source lines are the lines added and removed in every file except tests, test data and mocks, lock files and sums, and `README.md`. In the foundation, a file copied from the starter counts only the lines that differ from the starter's file, even when the copy moved or renamed it",
+    "fix": "Reply `Missing: tasks: <the task> in smaller tasks; <what came to how many lines>`, without cutting a test to fit, or quote in `limit` the owner's exact words that lift the limit for this task"
+  },
+  {
+    "id": "license-there",
+    "rule": "After the foundation, the repo has a license file. When the repo had none before, it's the MIT license held by Bold Minds, dated the year of the foundation's first commit",
+    "fix": "Keep the starter's LICENSE with its year changed to the year it's added, or keep the license the repo already had"
+  },
+  {
+    "id": "issues-closed",
+    "rule": "After the foundation, the repo has the workflow `.github/workflows/close-issues.yml`, which closes the issues a task's pull request names when it merges into its milestone's branch",
+    "fix": "Add `.github/workflows/close-issues.yml` exactly as `references/foundation.md` gives it"
   },
   {
     "id": "libraries-listed",
@@ -96,7 +106,7 @@
   },
   {
     "id": "go-test-shape",
-    "rule": "A Go unit test the task adds or changes is named the way the starter names its tests, `Test[<Type>_]<Function>_<Succeeds|Fails>[_With<Arrangement>]`, such as `TestNew_Succeeds` or `TestServe_Fails_WithABrokenListener`, marks `// Arrange`, `// Act` and `// Assert` on lines of their own in that order, has no `if` that does anything but fail or skip the test, and has a name no other test in its folder has. The starter's own tests that the foundation copies aren't the task's",
+    "rule": "A Go unit test the task adds or changes is named `Test_[<Type>_]<Function>_[With<Arrangement>_]<Succeeds|Fails>`, such as `Test_Add_Succeeds` or `Test_Store_Load_WithNoFile_Fails`, marks `// Arrange`, `// Act` and `// Assert` on lines of their own in that order, has no `if` that does anything but fail or skip the test, and has a name no other test in its folder has. The starter's own tests that the foundation copies aren't the task's",
     "fix": "Rename the test by its parts, mark its three parts, move a case that needs an `if` into a `With<Arrangement>` test of its own, and fold a second test of one name into the first one's table"
   },
   {

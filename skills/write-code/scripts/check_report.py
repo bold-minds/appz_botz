@@ -45,10 +45,12 @@ MARKS = ["// Arrange", "// Act", "// Assert"]
 FIELDS = "%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%P%x1f%B%x1e"
 STEP = re.compile(r"(?:Given|When|Then|And|But|\*)\s+(\S.*)")
 HEADING = re.compile(r"Scenario(?: Outline)?: (\S.*)")
-# How the starter names its tests: Test[<Type>_]<Function>_<Succeeds|Fails>[_With<Arrangement>]
+# How a Go unit test is named: Test_[<Type>_]<Function>_[With<Arrangement>_]<Succeeds|Fails>
 GO_TEST_NAME = re.compile(
-    r"Test(?:[A-Z][A-Za-z0-9]*_)?[A-Z][A-Za-z0-9]*_(?:Succeeds|Fails)(?:_With[A-Z0-9][A-Za-z0-9]*)?"
+    r"Test_(?:[A-Za-z][A-Za-z0-9]*_)?[A-Za-z][A-Za-z0-9]*_(?:With[A-Z0-9][A-Za-z0-9]*_)?(?:Succeeds|Fails)"
 )
+LICENSES = {"license", "license.md", "license.txt", "copying"}  # the names a license file has at the repo's root
+CLOSER = ".github/workflows/close-issues.yml"  # the workflow that closes a task's issues when its pull request merges
 GO_TEST = re.compile(r"^func (Test\w*)\(", re.MULTILINE)
 GO_REQUIRE = re.compile(r"^(?:require\s+)?(\S+)\s+v\S+(\s*//\s*indirect)?")
 FAIL_CALL = re.compile(rf"\w+\.(?:{'|'.join(FAILING)})\(")
@@ -345,6 +347,7 @@ class Work:
     out: Path
     report: dict[str, Any]
     fix: Any  # whatever JSON review.json or checks.json contains
+    words: list[dict[str, str]] | None = None  # the owner's words, when they were given
     origins: dict[tuple[str, str], str | None] = field(default_factory=dict)
 
     @property
@@ -579,12 +582,27 @@ def is_source(path: str) -> bool:
     return not (is_test_path(path) or name in LOCKS or name == "README.md")
 
 
+def most_lines(work: Work) -> tuple[int, Broken]:
+    """Return the task's size limit: the report's `limit` when the owner's words back it, or else 400.
+
+    The owner's words back a limit when the entry it points to contains its quote exactly, and the quote contains its
+    number. A limit they don't back is reported, and the limit stays 400.
+    """
+    limit = work.report.get("limit")
+    if limit is None:
+        return MOST_LINES, []
+    said = next((each["words"] for each in work.words or [] if each["id"] == limit["entry"]), "")
+    backed = limit["quote"] in said and str(limit["lines"]) in re.findall(r"[0-9]+", limit["quote"])
+    return (limit["lines"], []) if backed else (MOST_LINES, [("size-limit", "limit")])
+
+
 def size_limit(work: Work) -> Broken:
-    """Report a first commit that changes more than 400 source lines.
+    """Report a first commit that changes more source lines than the task's limit, and a limit nothing backs.
 
     In the foundation, a file copied from the starter counts only the lines that differ from the starter's file, even
     when the copy moved or renamed it.
     """
+    most, found = most_lines(work)
     first = work.report["commits"][0]
     tree = tree_at(work.tree_path, first)
     total = 0
@@ -596,7 +614,7 @@ def size_limit(work: Work) -> Broken:
         text = read_at(work.tree_path, first, path) if path in tree else None
         old = work.origin(path, text) if text is not None else None
         total += min(count, differing(old, text)[0]) if old is not None else count
-    return [] if total <= MOST_LINES else [("size-limit", f"{total} lines")]
+    return found + ([] if total <= most else [("size-limit", f"{total} lines")])
 
 
 def named_in_design(work: Work, name: str) -> bool:
@@ -655,6 +673,31 @@ def no_makefile(work: Work) -> Broken:
     ]
 
 
+def license_there(work: Work) -> Broken:
+    """After the foundation, report a repo with no license, or a new license that isn't the starter's MIT one.
+
+    A repo that had a license before the foundation keeps its own, so any license file will do.
+    """
+    if work.kind != "foundation":
+        return []
+    found = sorted(path for path in tree_at(work.tree_path, work.head) if path.lower() in LICENSES)
+    if not found:
+        return [("license-there", "no license file")]
+    if any(path.lower() in LICENSES for path in tree_at(work.tree_path, work.base)):
+        return []
+    first = work.report["commits"][0]
+    year = (git(work.tree_path, "log", "-1", "--format=%cd", "--date=format:%Y", first) or "").strip()
+    text = read_at(work.tree_path, work.head, found[0])
+    held = text.startswith("MIT License") and f"Copyright (c) {year} Bold Minds" in text
+    return [] if held else [("license-there", found[0])]
+
+
+def issues_closed(work: Work) -> Broken:
+    """After the foundation, report a repo without the workflow that closes a task's issues."""
+    there = work.kind != "foundation" or CLOSER in tree_at(work.tree_path, work.head)
+    return [] if there else [("issues-closed", CLOSER)]
+
+
 def no_id_names(work: Work) -> Broken:
     """Report each file the task adds that is named after an id."""
     return [
@@ -695,7 +738,7 @@ def fast(work: Work) -> Broken:
         return found
     for rule in (first_commit, messages_clean, identity_kept, tests_placed, journeys_placed, units_own, size_limit):
         found += rule(work)
-    for rule in (libraries_listed, go_test_shape, no_id_names, no_makefile, fixes_made):
+    for rule in (libraries_listed, go_test_shape, no_id_names, no_makefile, license_there, issues_closed, fixes_made):
         found += rule(work)
     return found
 
@@ -938,9 +981,8 @@ def work_of(path: Path, report: dict[str, Any], inputs: dict[str, str], given: G
         return None
     task = next(each for each in checks.listed(given.tasks, "tasks") if each["id"] == inputs["task"])
     fix = checks.read(Path(inputs["fix"])) if inputs.get("fix") else None
-    return Work(
-        task, given.tasks["milestone"][1:], given.stories, given.system, Path(inputs["repo"]), path.parent, report, fix
-    )
+    milestone, repo = given.tasks["milestone"][1:], Path(inputs["repo"])
+    return Work(task, milestone, given.stories, given.system, repo, path.parent, report, fix, given.words)
 
 
 def written(path: Path, inputs: dict[str, str], given: Given) -> Broken:

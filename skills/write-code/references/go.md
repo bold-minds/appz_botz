@@ -99,7 +99,7 @@ The starter's golangci-lint already checks much of how Go is written. These rule
   	return nil
   }
 
-  func TestCharge_Succeeds(t *testing.T) {
+  func Test_Charge_Succeeds(t *testing.T) {
   	t.Parallel()
 
   	// Arrange
