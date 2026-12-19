@@ -1,0 +1,62 @@
+[
+  {
+    "id": "reply-form",
+    "rule": "The reply is either only `Missing:` lines, or one `Wrote:` or `Nothing to change:` line, and it never asks a question",
+    "fix": "Use one of the forms in `## Out`, and remove every other line"
+  },
+  {
+    "id": "inputs-ready",
+    "rule": "Every input that was given is ready, or the reply says what is missing from it. The plan, the stories and the tasks have to match their schemas, be the milestone's and have no open questions, and the task has to be one of the tasks. The report has to be the task's, with no open-report.json next to it, and list every commit on the task's branch. A milestone's tasks all have to be merged into its branch on GitHub. The issue is a number, and the repo is a clone that has the branch",
+    "fix": "Reply `Missing: <input>: <what it must hold>` for that input, and don't write anything"
+  },
+  {
+    "id": "files-there",
+    "rule": "The file the reply names is `pr.json` in the folder given as `out`, and it exists and can be read as JSON",
+    "fix": "Write `<out>/pr.json` and name it in the reply"
+  },
+  {
+    "id": "open-form",
+    "rule": "There is no open-pr.json next to pr.json, because the skill never asks",
+    "fix": "Delete open-pr.json, and take what it asks from the inputs or reply `Missing:`"
+  },
+  {
+    "id": "pr-schema",
+    "rule": "pr.json matches pr.schema.json: a title, a why that isn't a checklist, one to eight lines of what, a check and `closes`, each text on one line",
+    "fix": "Write pr.json in the form `${CLAUDE_SKILL_DIR}/pr.schema.json` sets out"
+  },
+  {
+    "id": "title-name",
+    "rule": "The title is the task's `name`, or the milestone's, and nothing else",
+    "fix": "Copy the name into `title`, with no id or part in front of it or after it"
+  },
+  {
+    "id": "closes-issue",
+    "rule": "`closes` is the issue that was given, or `null` when none was",
+    "fix": "Set `closes` to the number given as `issue`, or to `null`"
+  },
+  {
+    "id": "what-length",
+    "rule": "No line of `what` has more than twelve words",
+    "fix": "Say it in fewer words, or split it into two lines"
+  },
+  {
+    "id": "plain-words",
+    "rule": "The title, the why and the what have no backticks, path, file name or name from code, such as `a()`, `a_b`, `aB` or `a.B`. A word made only of capitals and slashes, such as CI/CD, is fine",
+    "fix": "Say what it does in everyday words, and put any command in `check`"
+  },
+  {
+    "id": "nothing-private",
+    "rule": "Nothing in pr.json is a link, an attribution or session link, a path on someone's computer, an email, the name of anyone who made a commit on the branch, or an id such as `T3`, `A4` or `W12`. `check` may give an address on the reader's own machine",
+    "fix": "Take it out, and say what you mean in plain words"
+  },
+  {
+    "id": "no-makers",
+    "rule": "Nothing in pr.json mentions Claude or a skill by name",
+    "fix": "Take the name out, and say only what the change does"
+  },
+  {
+    "id": "no-review-line",
+    "rule": "Nothing in pr.json is the fresh review's line, which starts `Fresh review:`, because code adds it later",
+    "fix": "Take the line out"
+  }
+]

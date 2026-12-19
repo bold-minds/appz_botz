@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pr.json",
+  "type": "object",
+  "required": ["title", "why", "what", "check", "closes"],
+  "additionalProperties": false,
+  "$defs": {
+    "line": {"type": "string", "minLength": 1, "pattern": "^[^\\n]+$"}
+  },
+  "properties": {
+    "title": {"$ref": "#/$defs/line"},
+    "why": {"$ref": "#/$defs/line", "not": {"pattern": "^\\s*[-*] \\["}},
+    "what": {"type": "array", "minItems": 1, "maxItems": 8, "items": {"$ref": "#/$defs/line"}},
+    "check": {"$ref": "#/$defs/line"},
+    "closes": {"type": ["integer", "null"], "minimum": 1}
+  }
+}
