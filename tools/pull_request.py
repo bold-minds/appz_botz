@@ -38,7 +38,6 @@ GitHubError = github.GitHubError
 WORDS = "words"  # skillz's command that keeps the owner's words
 CLOSES = "Closes #"  # the template's line that gets the issue's number
 FINDING = re.compile(r"F\d+")  # a finding of the fresh review, which is never posted
-ANSWER = re.compile(r"<!-- W\d+ -->")  # the mark on the bot's own answers
 BOARD = re.compile(r"github\.com/(?:orgs|users)/([^/]+)/projects/(\d+)")
 GRACE = 300.0  # seconds after a push during which no check yet means waiting, not red
 HOUR = 3600.0  # how long --settled waits for the checks to finish
@@ -72,6 +71,12 @@ def load(path: Path, *needs: str) -> Any:  # ruff: ignore[any-type]: whatever JS
 def mark(said: str) -> str:
     """Return the hidden mark an answer or an issue carries, so a later run sees it's there already."""
     return f"<!-- {said} -->"
+
+
+def by_bot(written: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Keep the comments or issues the bot wrote: anyone could write a mark, so it only counts in the bot's own."""
+    bot = github.app()["login"]
+    return [each for each in written if each["user"]["login"] == bot]
 
 
 def quoted(said: str) -> str:
@@ -276,7 +281,8 @@ def owners(pull: Pull, step: str, found: Comments) -> tuple[list[dict[str, str]]
         if each["body"] and each["state"] != "PENDING"
     ]
     every += [(each["created_at"], each, "", "") for each in talk]
-    theirs = [each for each in sorted(every, key=lambda each: when(each[0])) if not ANSWER.search(each[1]["body"])]
+    bot = github.app()["login"]  # the bot's own answers are nobody's comments
+    theirs = [each for each in sorted(every, key=lambda each: when(each[0])) if each[1]["user"]["login"] != bot]
     mine = [
         (comment, about, version)
         for _, comment, about, version in theirs
@@ -305,7 +311,7 @@ def standing(
     unsorted = [each["id"] for each in notes if each["id"] not in {item["id"] for item in items}]
     calls = {item["id"] for item in items if item["kind"] == "call"}
     call = next((each["id"] for each in reversed(notes) if each["id"] in calls), "")
-    answers = [each["created_at"] for each in lines + talk if call and mark(call) in each["body"]]
+    answers = [each["created_at"] for each in by_bot(lines + talk) if call and mark(call) in each["body"]]
     if last is None:
         why = "the owner hasn't approved it"
     elif last["state"] != "APPROVED":
@@ -404,10 +410,10 @@ def listed(pull: Pull, tag: str) -> str | None:
     An issue opened a moment ago, by a run cut off before it knew the issue's number, may not be listed yet.
     """
     path = f"repos/{pull.gh.repo}/issues?state=all&per_page=100"
-    there = [each["html_url"] for each in pull.gh.pages(path) if tag in (each["body"] or "")]
+    there = [each["html_url"] for each in by_bot(pull.gh.pages(path)) if tag in (each["body"] or "")]
     if not there:
         sleep(LISTED)
-        there = [each["html_url"] for each in pull.gh.pages(path) if tag in (each["body"] or "")]
+        there = [each["html_url"] for each in by_bot(pull.gh.pages(path)) if tag in (each["body"] or "")]
     return there[0] if there else None
 
 
@@ -448,7 +454,7 @@ def reply(args: argparse.Namespace) -> tuple[list[str], int]:
     items = load(args.review, "items")["items"]
     texts, numbers, problems = answers_of(args, kept, items), [], []
     lines, _, talk = pull.comments()
-    there = "\n".join(comment["body"] for comment in lines + talk)  # the answers posted already have their marks
+    there = "\n".join(comment["body"] for comment in by_bot(lines + talk))  # the answers posted already have marks
     for item in [item for item in items if item["kind"] == "later"]:
         number, problem = tracked(pull, args, item, kept.get(item["id"]), there)
         numbers.append(number)

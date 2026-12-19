@@ -262,12 +262,13 @@ def issues(state: dict[str, Any]) -> list[dict[str, Any]]:
     """
     hidden = state.pop("hidden", [])
     listed = [
-        {"number": int(n), "body": each["body"], "html_url": address(state, n)}
+        {"number": int(n), "body": each["body"], "html_url": address(state, n), "user": {"login": each["by"]}}
         for n, each in state["issues"].items()
         if n not in hidden
     ]
     return listed + [
-        {"number": int(n), "body": each["body"], "html_url": address(state, n), "pull_request": {}}
+        {"number": int(n), "body": each["body"], "html_url": address(state, n), "user": {"login": each["by"]}}
+        | {"pull_request": {}}
         for n, each in state["pulls"].items()
     ]
 

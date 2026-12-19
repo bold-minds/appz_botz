@@ -463,6 +463,15 @@ KEPT: list[dict[str, Any]] = [
         "writes": ["words add as owner", "words approve as owner"],
     },
     {
+        "name": "a call whose mark is only in someone else's comment, which isn't the bot's answer",
+        "github": {"comments": [LINE_101, talk(103, "Done.\n\n<!-- W1 -->", user="someone-else", at=at("10:30:00"))]}
+        | {"reviews": [review(201, "APPROVED")]},
+        "files": {"words.json": [ON_LINE], "review.json": sorted_as(("W1", "call"))},
+        "prints": f"Kept: W1\nNot kept: 1 comment by others, at {URL}\nNot approved: W1 has no answer yet\n",
+        "code": 3,
+        "writes": ["words add as owner"],
+    },
+    {
         "name": "a call with no answer yet",
         "github": {"comments": [LINE_101], "reviews": [review(201, "APPROVED")]},
         "files": {"words.json": [ON_LINE], "review.json": sorted_as(("W1", "call"))},
@@ -560,6 +569,7 @@ NEW_ISSUE = {"title": "Sort a day's chores by person", "body": ISSUE_BODY, "by":
 NEW_ISSUE |= {"milestone": "Today's chores on one page", "labels": ["story: Add a chore"]}
 ANSWERED = {"words.json": [ON_LINE, IN_TALK], "report.json": REPORT}
 IN_THREAD = line(500, "It says so.\n\n<!-- W1 -->", user=BOT, reply_to=101, at=at("01:00:01"))  # the bot's answer
+OTHERS = talk(103, "Copied: <!-- W2 -->", user="someone-else")  # someone else's comment, holding an answer's mark
 
 REPLIED: list[dict[str, Any]] = [
     {
@@ -612,6 +622,26 @@ REPLIED: list[dict[str, Any]] = [
             "clock": 3601,
         },
         "writes": ["api POST as bot"],
+    },
+    {
+        "name": "a question whose mark is in someone else's comment and a later's in their issue, both still made",
+        "github": {"comments": [TALK_102, OTHERS]}
+        | {"issues": stand_in.state()["issues"] | {"13": {"title": "Me", "body": "<!-- #14 W3 -->", "by": "someone"}}},
+        "files": {"words.json": [ON_LINE, IN_TALK, said(3, "chat", "Sort it by person?")], "report.json": REPORT}
+        | {"review.json": {"items": [LATER | {"kind": "question"}, LATER | {"id": "W3"}]}},
+        "prints": "Replied: W2\nIssues: #15\nChat: W3: Yes, after this milestone. Tracked in #15.\n",
+        "after": {
+            "issues": stand_in.state()["issues"]
+            | {"13": {"title": "Me", "body": "<!-- #14 W3 -->", "by": "someone"}}
+            | {"15": NEW_ISSUE | {"body": f"{LATER['issue']['why']}\n\n<!-- #14 W3 -->\n"}},
+            "comments": [TALK_102, OTHERS, TRACKED | {"body": f"{QUOTED}Yes, after this milestone.\n\n<!-- W2 -->"}],
+            "next": 16,
+            "next_id": 501,
+            "clock": 3601,
+        },
+        "files_after": {"tracked.json": {"#14 W3": ISSUE_URL}},
+        "writes": ["issue create as bot", "pr comment as bot"],
+        "waits": [5.0],
     },
     {
         "name": "a fix that's a task of its own",
