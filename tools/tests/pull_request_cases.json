@@ -35,6 +35,7 @@
     "branch": {"run": "gh api repos/example/chores/git/ref/heads/task/m1-t3", "out": {"ref": "refs/heads/task/m1-t3", "node_id": "REF_kwDOAAAAAc8", "url": "https://api.github.com/repos/example/chores/git/refs/heads/task/m1-t3", "object": {"sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "type": "commit", "url": "https://api.github.com/repos/example/chores/git/commits/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}},
     "ask": {"run": "gh pr edit 14 --repo example/chores --add-reviewer the-owner", "as": "bot", "out": "https://github.com/example/chores/pull/14\n"},
     "decision": {"run": "gh pr view 14 --repo example/chores --json state,headRefOid,mergeCommit,mergedBy,reviewDecision", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "mergeCommit": null, "mergedBy": null, "reviewDecision": "REVIEW_REQUIRED", "state": "OPEN"}},
+    "no decision": {"run": "gh pr view 14 --repo example/chores --json state,headRefOid,mergeCommit,mergedBy,reviewDecision", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "mergeCommit": null, "mergedBy": null, "reviewDecision": "", "state": "OPEN"}},
     "approved": {"run": "gh pr view 14 --repo example/chores --json state,headRefOid,mergeCommit,mergedBy,reviewDecision", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "mergeCommit": null, "mergedBy": null, "reviewDecision": "APPROVED", "state": "OPEN"}},
     "on lines": {"run": "gh api --paginate --slurp repos/example/chores/pulls/14/comments", "out": [[]]},
     "on line 10": {"run": "gh api --paginate --slurp repos/example/chores/pulls/14/comments", "out": [[{"id": 101, "user": {"login": "the-owner", "type": "User"}, "body": "Say what to do next when it fails.", "path": "chores.go", "line": 10, "original_line": 10, "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "original_commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "created_at": "2000-01-01T10:00:00Z", "html_url": "https://github.com/example/chores/pull/14#discussion_r101"}]]},
@@ -488,19 +489,43 @@
       "calls": ["approved", "on lines", "approval", "talk", "owner", "version", "approve"],
       "prints": "Kept: none\nApproved: W2\n"
     },
-    "read: GitHub's decision that changes are asked for": {
+    "read: the owner's approval while GitHub's decision is that someone else asks for changes, which never stands": {
       "args": "read",
       "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}, "words.json": []},
       "calls": [
         {"like": "approved", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "mergeCommit": null, "mergedBy": null, "reviewDecision": "CHANGES_REQUESTED", "state": "OPEN"}},
         "on lines",
         {"like": "approval", "out": [[
+          {"id": 201, "node_id": "PRR_kwDOAAAAAc8AAAABAAAAyQ", "user": {"login": "someone-else", "type": "User"}, "body": "", "state": "CHANGES_REQUESTED", "html_url": "https://github.com/example/chores/pull/14#pullrequestreview-201", "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "submitted_at": "2000-01-01T10:30:00Z"},
+          {"id": 202, "node_id": "PRR_kwDOAAAAAc8AAAABAAAAyg", "user": {"login": "the-owner", "type": "User"}, "body": "", "state": "APPROVED", "html_url": "https://github.com/example/chores/pull/14#pullrequestreview-202", "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "submitted_at": "2000-01-01T11:00:00Z"}
+        ]]},
+        "talk", "owner"
+      ],
+      "prints": "Kept: none\nNot approved: GitHub's review decision is CHANGES_REQUESTED\n",
+      "code": 3
+    },
+    "read: no rule asking for a review, so GitHub gives no decision, and the owner's approval of the commit in pull.json, which stands": {
+      "args": "read",
+      "files": {
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+        "words.json": [{"id": "W1", "at": "2000-01-01T12:00:00Z", "where": "https://github.com/example/chores/pull/14#discussion_r101", "step": "review-m1-t3", "kind": "comment", "about": "chores.go:10", "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "words": "Say what to do next when it fails."}],
+        "review.json": {"items": [{"id": "W1", "kind": "fix"}]}
+      },
+      "calls": ["no decision", "on line 10", "approval", "talk", "owner", "add W1", "version", "approve"],
+      "prints": "Kept: W1\nApproved: W2\n"
+    },
+    "read: no rule asking for a review, so GitHub gives no decision, and the owner's last review asking for changes": {
+      "args": "read",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}, "words.json": []},
+      "calls": [
+        "no decision", "on lines",
+        {"like": "approval", "out": [[
           {"id": 201, "node_id": "PRR_kwDOAAAAAc8AAAABAAAAyQ", "user": {"login": "the-owner", "type": "User"}, "body": "", "state": "APPROVED", "html_url": "https://github.com/example/chores/pull/14#pullrequestreview-201", "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "submitted_at": "2000-01-01T10:30:00Z"},
           {"id": 202, "node_id": "PRR_kwDOAAAAAc8AAAABAAAAyg", "user": {"login": "the-owner", "type": "User"}, "body": "", "state": "CHANGES_REQUESTED", "html_url": "https://github.com/example/chores/pull/14#pullrequestreview-202", "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "submitted_at": "2000-01-01T11:00:00Z"}
         ]]},
         "talk", "owner"
       ],
-      "prints": "Kept: none\nNot approved: GitHub's review decision is CHANGES_REQUESTED\n",
+      "prints": "Kept: none\nNot approved: the owner's last review asks for changes\n",
       "code": 3
     },
     "read: someone else's approval, which isn't the owner's": {
@@ -536,14 +561,14 @@
       "prints": "Kept: W1\nMerged: cccccccccccccccccccccccccccccccccccccccc\n",
       "files_after": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merged": "cccccccccccccccccccccccccccccccccccccccc"}}
     },
-    "read: a pull request someone else merged, with no rule asking for a review, so GitHub gives no decision": {
+    "read: a pull request someone else merged, which isn't the owner's approval": {
       "args": "read",
       "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}, "words.json": []},
       "calls": [
         {"like": "decision", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "mergeCommit": {"oid": "cccccccccccccccccccccccccccccccccccccccc"}, "mergedBy": {"id": "U_kgDOAAAD6g", "is_bot": false, "login": "someone-else", "name": ""}, "reviewDecision": "", "state": "MERGED"}},
-        "on lines", "approval", "talk", "owner"
+        "on lines", "review list", "talk", "owner"
       ],
-      "prints": "Kept: none\nNot approved: GitHub's review decision is empty, because no rule asks for a review\n",
+      "prints": "Kept: none\nNot approved: the owner hasn't approved it\n",
       "code": 3
     },
     "reply: a fix on a line answered in its thread, and a question in the conversation, quoted, though someone else copied its mark": {

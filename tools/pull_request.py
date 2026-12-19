@@ -302,10 +302,13 @@ def standing(
     calls = {item["id"] for item in items if item["kind"] == "call"}
     call = next((each["id"] for each in reversed(notes) if each["id"] in calls), "")
     answers = [each["created_at"] for each in by_bot(lines + talk) if call and mark(call) in each["body"]]
-    if decision != "APPROVED":  # GitHub's own verdict: someone asked for changes, or a review is still needed
-        why = f"GitHub's review decision is {decision or 'empty, because no rule asks for a review'}"
-    elif last is None or last["state"] != "APPROVED":  # someone else approved it
+    # GitHub's own verdict, which is empty when no rule on the branch asks for a review; then the owner's review decides
+    if decision not in {"APPROVED", ""}:  # someone asked for changes, or a review is still needed
+        why = f"GitHub's review decision is {decision}"
+    elif last is None:  # nobody approved it, or someone else did
         why = "the owner hasn't approved it"
+    elif last["state"] != "APPROVED":
+        why = "the owner's last review asks for changes"
     elif last["commit_id"] != pull.commit:  # nothing dismisses an approval when the branch moves
         why = f"the approval is of {last['commit_id'][:7]}, not {pull.commit[:7]}"
     elif unsorted:
