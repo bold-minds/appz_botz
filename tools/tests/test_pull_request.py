@@ -234,6 +234,27 @@ NOT_OPENED: list[dict[str, Any]] = [
         "calls": [],
     },
     {
+        "name": "a pr.json that isn't JSON",
+        "files": {"pr.json": "Add a chore"},
+        "args": OPEN,
+        "prints": "<work>/pr.json: isn't JSON: Expecting value: line 1 column 1 (char 0)\n",
+        "calls": [],
+    },
+    {
+        "name": "a pr.json without a title",
+        "files": {"pr.json": {key: held for key, held in PR.items() if key != "title"}},
+        "args": OPEN,
+        "prints": "<work>/pr.json: needs title, why, what, check, closes\n",
+        "calls": [],
+    },
+    {
+        "name": "a review.json that isn't JSON",
+        "files": {"pr.json": PR, "review.json": "F1 fixed"},
+        "args": [*OPEN, "--review", "<work>/review.json"],
+        "prints": "<work>/review.json: isn't JSON: Expecting value: line 1 column 1 (char 0)\n",
+        "calls": [],
+    },
+    {
         "name": "a pr.json that isn't there",
         "args": OPEN,
         "prints": "<work>/pr.json: No such file or directory\n",
@@ -1020,6 +1041,11 @@ NOT_REPLIED: list[dict[str, Any]] = [
             "fail": [{"call": "pr comment", "times": 0, "said": BAD_GATEWAY, "landed": True}],
         },
         "writes": ["pr comment as bot"],
+    },
+    {
+        "name": "a review.json without its items",
+        "files": {"words.json": [], "report.json": REPORT, "review.json": [{"id": "W1", "kind": "question"}]},
+        "prints": "<work>/review.json: needs items\n",
     },
     {
         "name": "a pull request closed without being merged",

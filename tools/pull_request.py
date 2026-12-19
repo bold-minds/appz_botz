@@ -51,13 +51,20 @@ KINDS["needed"] = {"required": True}
 type Comments = tuple[list[dict[str, Any]], ...]  # the comments on lines, the reviews, and those in the conversation
 
 
-def load(path: Path) -> Any:  # ruff: ignore[any-type]: whatever JSON the file contains
-    """Read a JSON file; a GitHubError says when it isn't there."""
+def load(path: Path, *needs: str) -> Any:  # ruff: ignore[any-type]: whatever JSON the file contains
+    """Read a JSON file, an object with these fields when any are named; a GitHubError says when it isn't one."""
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        held = json.loads(path.read_text(encoding="utf-8"))
     except OSError as error:
         message = f"{path}: {error.strerror}"
         raise GitHubError(message) from error
+    except ValueError as error:
+        message = f"{path}: isn't JSON: {error}"
+        raise GitHubError(message) from error
+    if needs and not (isinstance(held, dict) and set(needs) <= held.keys()):
+        message = f"{path}: needs {', '.join(needs)}"
+        raise GitHubError(message)
+    return held
 
 
 def mark(said: str) -> str:
@@ -90,7 +97,7 @@ class Pull:
 
     def __init__(self, path: Path) -> None:
         """Read pull.json."""
-        self.path, self.held = path, load(path)
+        self.path, self.held = path, load(path, "number", "url", "repo", "branch", "base", "commit")
         self.gh = github.GitHub(self.held["repo"])
         self.number, self.url, self.commit = f"{self.held['number']}", self.held["url"], self.held["commit"]
 
@@ -133,7 +140,7 @@ def described(template: Path, pr: dict[str, Any], review: Path | None) -> str:
         message = f"{template}: has no {' or '.join(lacks)} line to fill in"
         raise GitHubError(message)
     if review and review.exists():
-        found = [item for item in load(review)["items"] if FINDING.fullmatch(item["id"])]
+        found = [item for item in load(review, "items")["items"] if FINDING.fullmatch(item["id"])]
         fixed = sum(item["kind"] == "fix" for item in found)
         left = f"{len(found)} found, {fixed} fixed, {len(found) - fixed} left as it was" if found else "nothing found"
         made += ["", f"Fresh review: {left}."]
@@ -145,7 +152,7 @@ def marks_of(gh: github.GitHub, closes: int | None, issues: Path | None) -> tupl
     if closes:
         issue = gh.json("issue", "view", f"{closes}", "--repo", gh.repo, "--json", "milestone,labels")
         return (issue["milestone"] or {}).get("title"), [label["name"] for label in issue["labels"]]
-    milestone = load(issues)["milestone"]["number"] if issues else None
+    milestone = load(issues, "milestone")["milestone"]["number"] if issues else None
     return gh.json("api", f"repos/{gh.repo}/milestones/{milestone}")["title"] if milestone else None, []
 
 
@@ -155,7 +162,7 @@ def open_pull(args: argparse.Namespace) -> tuple[list[str], int]:
     if not (remote := github.run(command, ok=(0, 2)).stdout):  # git exits 2 when the branch isn't there
         message = f"{args.branch} isn't on GitHub: push it first, with bot push"
         raise GitHubError(message)
-    pr = load(args.pr)
+    pr = load(args.pr, "title", "why", "what", "check", "closes")
     body = described(args.clone / ".github" / "pull_request_template.md", pr, args.review)
     gh = github.GitHub(github.repo_of(args.clone))
     if args.pull.exists():
@@ -327,7 +334,7 @@ def read(args: argparse.Namespace) -> tuple[list[str], int]:
                 github.write_json(pull.path, pull.held | {"merged": found["mergeCommit"]["oid"]})
             return [*lines, f"Merged: {found['mergeCommit']['oid']}"], 0
         kept = load(args.words)
-        items = load(args.sorted)["items"] if args.sorted and args.sorted.exists() else []
+        items = load(args.sorted, "items")["items"] if args.sorted and args.sorted.exists() else []
         notes = [each for each in kept if each["step"] == args.step and each["kind"] in {"comment", "answer"}]
         approval, why = standing(pull, comments, notes, items)
         if approval is None:  # a comment to sort, from GitHub or chat, is something to act on
@@ -390,7 +397,7 @@ def tracked(pull: Pull, args: argparse.Namespace, item: dict[str, Any], said: di
         url = pull.gh.gh("issue", "create", "--repo", pull.gh.repo, *given, bot=True, stdin=f"{body}\n\n{tag}\n")
         url = url.split()[-1]
         number = int(url.rpartition("/")[2])
-    board = BOARD.search(load(args.issues)["project"]["url"]) if args.issues else None
+    board = BOARD.search(load(args.issues, "project")["project"]["url"]) if args.issues else None
     try:  # with the owner's own sign-in, because an App can't reach a person's own projects
         if board:
             pull.gh.gh("project", "item-add", board[2], "--owner", board[1], "--url", url)
@@ -404,7 +411,7 @@ def reply(args: argparse.Namespace) -> tuple[list[str], int]:
     pull = Pull(args.pull)
     pull.view("url")
     kept = {each["id"]: each for each in load(args.words)}
-    items = load(args.review)["items"]
+    items = load(args.review, "items")["items"]
     texts, numbers, problems = answers_of(args, kept, items), [], []
     for item in [item for item in items if item["kind"] == "later"]:
         number, problem = tracked(pull, args, item, kept.get(item["id"]))
