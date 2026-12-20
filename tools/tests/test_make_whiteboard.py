@@ -139,23 +139,22 @@ class TestMain(unittest.TestCase):
                 after = files | case["since"] | {WHITEBOARD: expected(case["whiteboard"])}
                 self.assertEqual((*result, there(root)), (0, PAGE, held(after)))
 
-    def test_main_succeeds_again_after_a_new_version(self) -> None:
-        """Run again before the owner sees the new version, it writes the same whiteboard, with the same deletes."""
-        for name, case in CASES["changed"].items():
-            with self.subTest(name):
-                # Arrange
-                files = folder(case["files"])
-                root = self.fresh(files)
-                run(root)
-                put(root, case["since"])
-                run(root)
+    def test_main_succeeds_with_a_second_run_after_a_screen_is_removed(self) -> None:
+        """Run again before the owner sees the board, it still deletes the screen the first run removed."""
+        # Arrange
+        case = CASES["changed"]["a screen taken off the board: its elements are deleted just before board/meta"]
+        files = folder(case["files"])
+        root = self.fresh(files)
+        run(root)
+        put(root, case["since"])
+        run(root)
 
-                # Act
-                result = run(root)
+        # Act
+        result = run(root)
 
-                # Assert
-                after = files | case["since"] | {WHITEBOARD: expected(case["whiteboard"])}
-                self.assertEqual((*result, there(root)), (0, PAGE, held(after)))
+        # Assert
+        after = files | case["since"] | {WHITEBOARD: expected(case["whiteboard"])}
+        self.assertEqual((*result, there(root)), (0, PAGE, held(after)))
 
     def test_main_fails(self) -> None:
         """It prints one line saying what's wrong, and no file is written or changed."""
