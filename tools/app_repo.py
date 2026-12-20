@@ -11,7 +11,8 @@ Usage (uv fetches the pinned Python and packages), in the app's folder:
     app_repo.py make <owner>/<name> (--public | --private) <clone>
 
 Most of the work is gh's and GitHub's: gh makes the repository and the board, a GitHub ruleset refuses a merge without
-the owner's current approval, and the board's own workflows put each issue on it. This only looks at what's there, makes
+the owner's current approval, a setting of the repository deletes each merged branch, and the board's own workflows put
+each issue on it. This only looks at what's there, makes
 what's missing, and says how to put right what it can't.
 
 Exit 0 means done or ready, 1 that it can't or it isn't, with a line for each thing, and 2 that it was used wrongly.
@@ -85,6 +86,11 @@ def rules_lines(gh: github.GitHub) -> list[str]:
     return lines
 
 
+def deletes(gh: github.GitHub) -> bool:
+    """Say whether GitHub deletes a pull request's branch once it's merged, by anyone, as the repository's setting."""
+    return gh.json("repo", "view", gh.repo, "--json", "deleteBranchOnMerge")["deleteBranchOnMerge"]
+
+
 def ready_lines(clone: Path) -> tuple[str, list[str]]:
     """Return the clone's repository, and a line for each thing that isn't ready, with how to put it right."""
     try:
@@ -107,7 +113,9 @@ def ready_lines(clone: Path) -> tuple[str, list[str]]:
         lines += identity_lines(clone)
     except GitHubError as error:
         lines.append(f"{error}")
-    lines += rules_lines(gh) + board_lines(gh)
+    lines += rules_lines(gh)
+    lines += [] if deletes(gh) else ["Merged branches aren't deleted: run app-repo make again"]
+    lines += board_lines(gh)
     return repo, list(dict.fromkeys(lines))  # without the bot's config, both bot checks say so, and once is enough
 
 
@@ -153,6 +161,9 @@ def make(args: argparse.Namespace) -> tuple[list[str], int]:
     if all(each["name"] != rules["name"] for each in gh.json("api", f"repos/{args.repo}/rulesets")):
         gh.gh("api", "--method", "POST", f"repos/{args.repo}/rulesets", "--input", f"{RULESET}")
         done.append(f"Rules: {rules['name']}, on main and milestone/*")
+    if not deletes(gh):
+        gh.gh("repo", "edit", args.repo, "--delete-branch-on-merge")
+        done.append("Turned on: Automatically delete head branches")
     if scoped(gh) and not linked(gh):  # without the scope, ready says how to get it, and a rerun makes the board
         listed = ["--owner", owner, "--limit", f"{BOARDS}", "--format", "json"]  # gh lists only 30 unless told
         boards = gh.json("project", "list", *listed)["projects"]

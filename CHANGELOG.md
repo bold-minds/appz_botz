@@ -31,3 +31,4 @@
 - `app-repo make` makes an app's repository, its clone, the rules that refuse a merge without the owner's current approval, and its project board, doing only what's missing. `app-repo ready` says whether all of that is in place, and how to put right what isn't.
 - `publish-tasks` puts an approved milestone on GitHub as the bot: its branch, its milestone, a label for each story, and an issue for each task in the stories' words, with GitHub's "blocked by" for the tasks it waits on. Run again after the tasks changed, it changes only what differs.
 - `pull-request open` keeps a label with a comma in it whole, where `gh` used to split it in two.
+- `pull-request merge` merges a pull request as the bot once the owner has approved it as it is and its checks are green, then removes the task's worktree and branch, and closes the milestone after its own merge. `app-repo` turns on the setting that deletes a merged branch from GitHub.

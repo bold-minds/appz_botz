@@ -5,7 +5,9 @@
     "settled": ["status", "<work>/pull.json", "<work>/checks.json", "--settled"],
     "ask": ["ask", "<work>/pull.json"],
     "read": ["read", "<work>/pull.json", "<work>/words.json", "--step", "review-m1-t3", "--sorted", "<work>/review.json"],
-    "reply": ["reply", "<work>/pull.json", "<work>/words.json", "<work>/review.json", "<work>/report.json"]
+    "reply": ["reply", "<work>/pull.json", "<work>/words.json", "<work>/review.json", "<work>/report.json"],
+    "merge": ["merge", "<work>/m1/t3/pull.json", "<work>/clone"],
+    "merge the milestone": ["merge", "<work>/m1/pull.json", "<work>/clone"]
   },
   "calls": {
     "remote": {"run": "git -C <work>/clone ls-remote --exit-code origin refs/heads/task/m1-t3", "out": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/task/m1-t3\n"},
@@ -49,7 +51,22 @@
     "issues": {"run": "gh api --paginate --slurp repos/example/chores/issues?state=all&per_page=100", "out": [[{"number": 14, "title": "Add a chore and see it on its day", "user": {"login": "chores-bot[bot]", "type": "Bot"}, "body": "## Why\n\nNobody can add a chore yet.\n", "html_url": "https://github.com/example/chores/pull/14", "pull_request": {"url": "https://api.github.com/repos/example/chores/pulls/14"}}, {"number": 12, "title": "Add a chore and see it on its day", "user": {"login": "chores-bot[bot]", "type": "Bot"}, "body": null, "html_url": "https://github.com/example/chores/issues/12"}]]},
     "labels": {"run": "gh pr view 14 --repo example/chores --json state,headRefOid,milestone,labels", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "labels": [{"id": "LA_kwDOAAAAAc8AAAABAAAAAQ", "name": "story: Add a chore", "description": "", "color": "ededed"}], "milestone": {"number": 1, "title": "Today's chores on one page", "description": "", "dueOn": null}, "state": "OPEN"}},
     "open the issue": {"run": "gh issue create --repo example/chores --title Sort a day's chores by person --body-file - --milestone Today's chores on one page --label story: Add a chore", "as": "bot", "stdin": "On a busy day it's hard to find your own.\n\n> Can the list be sorted by person?\n\nFrom https://github.com/example/chores/pull/14#issuecomment-102\n\n<!-- #14 W2 -->\n", "out": "https://github.com/example/chores/issues/15\n"},
-    "tracked": {"run": "gh pr comment 14 --repo example/chores --body-file -", "as": "bot", "stdin": "> Can the list be sorted by person?\n\nYes, after this milestone. Tracked in #15.\n\n<!-- W2 -->", "out": "https://github.com/example/chores/pull/14#issuecomment-501\n"}
+    "tracked": {"run": "gh pr comment 14 --repo example/chores --body-file -", "as": "bot", "stdin": "> Can the list be sorted by person?\n\nYes, after this milestone. Tracked in #15.\n\n<!-- W2 -->", "out": "https://github.com/example/chores/pull/14#issuecomment-501\n"},
+    "to merge": {"run": "gh pr view 14 --repo example/chores --json state,headRefOid,mergeable,mergeCommit,reviewDecision", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "mergeCommit": null, "mergeable": "MERGEABLE", "reviewDecision": "APPROVED", "state": "OPEN"}},
+    "merged by the owner": {"run": "gh pr view 14 --repo example/chores --json state,headRefOid,mergeable,mergeCommit,reviewDecision", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "mergeCommit": {"oid": "cccccccccccccccccccccccccccccccccccccccc"}, "mergeable": "UNKNOWN", "reviewDecision": "APPROVED", "state": "MERGED"}},
+    "green": {"run": "gh pr checks 14 --repo example/chores --json name,bucket,link", "out": [{"bucket": "pass", "link": "https://github.com/example/chores/actions/runs/7/job/77", "name": "validate"}]},
+    "merge": {"run": "gh pr merge 14 --repo example/chores --merge --match-head-commit bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "as": "bot"},
+    "merged": {"run": "gh pr view 14 --repo example/chores --json state,headRefOid,mergeCommit", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "mergeCommit": {"oid": "cccccccccccccccccccccccccccccccccccccccc"}, "state": "MERGED"}},
+    "worktrees": {"run": "git -C <work>/clone worktree list --porcelain", "out": "worktree <work>/clone\nHEAD aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nbranch refs/heads/main\n\nworktree <work>/clone-m1-t3\nHEAD bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\nbranch refs/heads/task/m1-t3\n\n"},
+    "only the clone": {"run": "git -C <work>/clone worktree list --porcelain", "out": "worktree <work>/clone\nHEAD aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nbranch refs/heads/main\n\n"},
+    "remove": {"run": "git -C <work>/clone worktree remove <work>/clone-m1-t3"},
+    "local branch": {"run": "git -C <work>/clone rev-parse --verify --quiet refs/heads/task/m1-t3", "out": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n"},
+    "no local branch": {"run": "git -C <work>/clone rev-parse --verify --quiet refs/heads/task/m1-t3", "code": 1},
+    "delete": {"run": "git -C <work>/clone branch -D task/m1-t3", "out": "Deleted branch task/m1-t3 (was bbbbbbb).\n"},
+    "milestone": {"run": "gh api repos/example/chores/milestones/1", "out": {"number": 1, "title": "M1: Today's chores on one page", "state": "open", "html_url": "https://github.com/example/chores/milestone/1", "open_issues": 0, "closed_issues": 3}},
+    "milestone to merge": {"run": "gh pr view 20 --repo example/chores --json state,headRefOid,mergeable,mergeCommit,reviewDecision", "out": {"headRefOid": "dddddddddddddddddddddddddddddddddddddddd", "mergeCommit": null, "mergeable": "MERGEABLE", "reviewDecision": "APPROVED", "state": "OPEN"}},
+    "milestone merged": {"run": "gh pr view 20 --repo example/chores --json state,headRefOid,mergeable,mergeCommit,reviewDecision", "out": {"headRefOid": "dddddddddddddddddddddddddddddddddddddddd", "mergeCommit": {"oid": "ffffffffffffffffffffffffffffffffffffffff"}, "mergeable": "UNKNOWN", "reviewDecision": "APPROVED", "state": "MERGED"}},
+    "no local milestone branch": {"run": "git -C <work>/clone rev-parse --verify --quiet refs/heads/milestone/m1", "code": 1}
   },
   "succeeds": {
     "open: a branch with no pull request yet, which gets the milestone and labels of the issue it closes": {
@@ -717,6 +734,107 @@
       "calls": ["view", "on lines", "review list", "talk", "issues", "labels", {"like": "open the issue", "stdin": "On a busy day it's hard to find your own.\n\n<!-- #14 W2 -->\n"}],
       "prints": "Replied: none\nIssues: #15\nChat: W2: Yes, after this milestone. Tracked in #15.\n",
       "files_after": {"tracked.json": {"#14 W2": "https://github.com/example/chores/issues/15"}}
+    },
+    "merge: a task the owner approved, with its checks green, merged as the bot, and then its worktree and local branch removed": {
+      "args": "merge",
+      "files": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": ["to merge", "branch", "approval", "owner", "green", "merge", "merged", "worktrees", "local branch", "remove", "delete"],
+      "prints": "Merged: https://github.com/example/chores/pull/14\n",
+      "files_after": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merged": "cccccccccccccccccccccccccccccccccccccccc"}}
+    },
+    "merge: a milestone into main, whose GitHub milestone is closed too": {
+      "args": "merge the milestone",
+      "files": {
+        "m1/pull.json": {"number": 20, "url": "https://github.com/example/chores/pull/20", "repo": "example/chores", "branch": "milestone/m1", "base": "main", "commit": "dddddddddddddddddddddddddddddddddddddddd"},
+        "m1/issues.json": {"repo": "example/chores", "branch": "milestone/m1", "milestone": {"number": 1, "url": "https://github.com/example/chores/milestone/1"}, "tasks": [{"id": "T1", "number": 10}, {"id": "T2", "number": 11}, {"id": "T3", "number": 12}]}
+      },
+      "calls": [
+        "milestone to merge",
+        {"run": "gh api repos/example/chores/git/ref/heads/milestone/m1", "out": {"ref": "refs/heads/milestone/m1", "node_id": "REF_kwDOAAAAAc9", "url": "https://api.github.com/repos/example/chores/git/refs/heads/milestone/m1", "object": {"sha": "dddddddddddddddddddddddddddddddddddddddd", "type": "commit", "url": "https://api.github.com/repos/example/chores/git/commits/dddddddddddddddddddddddddddddddddddddddd"}}},
+        {"run": "gh api --paginate --slurp repos/example/chores/pulls/20/reviews", "out": [[{"id": 301, "node_id": "PRR_kwDOAAAAAc8AAAABAAABLQ", "user": {"login": "the-owner", "type": "User"}, "body": "", "state": "APPROVED", "html_url": "https://github.com/example/chores/pull/20#pullrequestreview-301", "commit_id": "dddddddddddddddddddddddddddddddddddddddd", "submitted_at": "2000-01-01T15:00:00Z"}]]},
+        "owner",
+        {"like": "green", "run": "gh pr checks 20 --repo example/chores --json name,bucket,link"},
+        {"run": "gh pr merge 20 --repo example/chores --merge --match-head-commit dddddddddddddddddddddddddddddddddddddddd", "as": "bot"},
+        {"run": "gh pr view 20 --repo example/chores --json state,headRefOid,mergeCommit", "out": {"headRefOid": "dddddddddddddddddddddddddddddddddddddddd", "mergeCommit": {"oid": "ffffffffffffffffffffffffffffffffffffffff"}, "state": "MERGED"}},
+        "milestone",
+        {"run": "gh api --method PATCH repos/example/chores/milestones/1 -f state=closed", "as": "bot", "out": {"number": 1, "title": "M1: Today's chores on one page", "state": "closed", "html_url": "https://github.com/example/chores/milestone/1", "open_issues": 0, "closed_issues": 3}},
+        "only the clone", "no local milestone branch"
+      ],
+      "prints": "Merged: https://github.com/example/chores/pull/20\nMilestone closed: https://github.com/example/chores/milestone/1\n",
+      "files_after": {"m1/pull.json": {"number": 20, "url": "https://github.com/example/chores/pull/20", "repo": "example/chores", "branch": "milestone/m1", "base": "main", "commit": "dddddddddddddddddddddddddddddddddddddddd", "merged": "ffffffffffffffffffffffffffffffffffffffff"}}
+    },
+    "merge: a task the owner merged on GitHub, as after a run cut off right after the merge, which only tidies up": {
+      "args": "merge",
+      "files": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": ["merged by the owner", "worktrees", "local branch", "remove", "delete"],
+      "prints": "Merged: https://github.com/example/chores/pull/14\n",
+      "files_after": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merged": "cccccccccccccccccccccccccccccccccccccccc"}}
+    },
+    "merge: a milestone run again after it was cut off right after closing the GitHub milestone, which isn't closed twice": {
+      "args": "merge the milestone",
+      "files": {
+        "m1/pull.json": {"number": 20, "url": "https://github.com/example/chores/pull/20", "repo": "example/chores", "branch": "milestone/m1", "base": "main", "commit": "dddddddddddddddddddddddddddddddddddddddd"},
+        "m1/issues.json": {"repo": "example/chores", "branch": "milestone/m1", "milestone": {"number": 1, "url": "https://github.com/example/chores/milestone/1"}, "tasks": [{"id": "T1", "number": 10}, {"id": "T2", "number": 11}, {"id": "T3", "number": 12}]}
+      },
+      "calls": [
+        "milestone merged",
+        {"like": "milestone", "out": {"number": 1, "title": "M1: Today's chores on one page", "state": "closed", "html_url": "https://github.com/example/chores/milestone/1", "open_issues": 0, "closed_issues": 3}},
+        "only the clone", "no local milestone branch"
+      ],
+      "prints": "Merged: https://github.com/example/chores/pull/20\nMilestone closed: https://github.com/example/chores/milestone/1\n",
+      "files_after": {"m1/pull.json": {"number": 20, "url": "https://github.com/example/chores/pull/20", "repo": "example/chores", "branch": "milestone/m1", "base": "main", "commit": "dddddddddddddddddddddddddddddddddddddddd", "merged": "ffffffffffffffffffffffffffffffffffffffff"}}
+    },
+    "merge: a task run again after it was cut off right after removing its worktree, which deletes the branch": {
+      "args": "merge",
+      "files": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": ["merged by the owner", "only the clone", "local branch", "delete"],
+      "prints": "Merged: https://github.com/example/chores/pull/14\n",
+      "files_after": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merged": "cccccccccccccccccccccccccccccccccccccccc"}}
+    },
+    "merge: run again once everything is done, which changes nothing": {
+      "args": "merge",
+      "files": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merged": "cccccccccccccccccccccccccccccccccccccccc"}},
+      "calls": ["merged by the owner", "only the clone", "no local branch"],
+      "prints": "Merged: https://github.com/example/chores/pull/14\n"
+    },
+    "merge: a worktree with changes not committed, which is kept with its branch": {
+      "args": "merge",
+      "files": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": ["merged by the owner", "worktrees", "local branch", {"like": "remove", "code": 128, "err": "fatal: '<work>/clone-m1-t3' contains modified or untracked files, use --force to delete it\n"}],
+      "prints": "Merged: https://github.com/example/chores/pull/14\nKept: <work>/clone-m1-t3, which has changes not committed\n",
+      "files_after": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merged": "cccccccccccccccccccccccccccccccccccccccc"}}
+    },
+    "merge: a worktree whose branch has a commit GitHub never saw, which is kept with its branch": {
+      "args": "merge",
+      "files": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": ["merged by the owner", "worktrees", {"like": "local branch", "out": "9999999999999999999999999999999999999999\n"}],
+      "prints": "Merged: https://github.com/example/chores/pull/14\nKept: task/m1-t3 and <work>/clone-m1-t3, at 9999999, not the bbbbbbb GitHub merged, so it may have commits GitHub never saw\n",
+      "files_after": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merged": "cccccccccccccccccccccccccccccccccccccccc"}}
+    },
+    "merge: a task branch checked out in the clone itself, which is never removed": {
+      "args": "merge",
+      "files": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": ["merged by the owner", {"like": "worktrees", "out": "worktree <work>/clone\nHEAD bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\nbranch refs/heads/task/m1-t3\n\n"}],
+      "prints": "Merged: https://github.com/example/chores/pull/14\nKept: <work>/clone, the clone itself, which has task/m1-t3 checked out\n",
+      "files_after": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merged": "cccccccccccccccccccccccccccccccccccccccc"}}
+    },
+    "merge: a locked worktree that git won't remove, which exits 1 in git's words with the merge already in pull.json": {
+      "args": "merge",
+      "files": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": [
+        "to merge", "branch", "approval", "owner", "green", "merge", "merged", "worktrees", "local branch",
+        {"like": "remove", "code": 128, "err": "fatal: cannot remove a locked working tree;\nuse 'remove -f -f' to override or unlock first\n"}
+      ],
+      "prints": "fatal: cannot remove a locked working tree; use 'remove -f -f' to override or unlock first\n",
+      "code": 1,
+      "files_after": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merged": "cccccccccccccccccccccccccccccccccccccccc"}}
+    },
+    "merge: no check started on the commit yet, which is never green": {
+      "args": "merge",
+      "files": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": ["to merge", "branch", "approval", "owner", "no checks"],
+      "prints": "Waiting: https://github.com/example/chores/pull/14/checks\n",
+      "code": 3
     }
   },
   "fails": {
@@ -827,6 +945,70 @@
       },
       "calls": ["view", "on lines", "review list", "sorting", {"like": "tracked", "stdin": "> Can the list be sorted by person?\n\nYes, after this milestone.\n\n<!-- W2 -->", "code": 1, "out": "", "err": "HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"}],
       "prints": "HTTP 502: Bad Gateway (https://api.github.com/graphql)\n"
+    },
+    "merge: a pull request closed without being merged": {
+      "args": "merge",
+      "files": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": [{"like": "to merge", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "mergeCommit": null, "mergeable": "MERGEABLE", "reviewDecision": "APPROVED", "state": "CLOSED"}}],
+      "prints": "Closed on GitHub: https://github.com/example/chores/pull/14\n"
+    },
+    "merge: a fix pushed after the owner approved, so the branch moved": {
+      "args": "merge",
+      "files": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": [
+        {"like": "to merge", "out": {"headRefOid": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", "mergeCommit": null, "mergeable": "MERGEABLE", "reviewDecision": "REVIEW_REQUIRED", "state": "OPEN"}},
+        {"like": "branch", "out": {"ref": "refs/heads/task/m1-t3", "object": {"sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", "type": "commit"}}}
+      ],
+      "prints": "The branch moved: https://github.com/example/chores/pull/14 is at eeeeeee, not bbbbbbb. Run pull-request open again\n"
+    },
+    "merge: the owner's approval of an earlier commit": {
+      "args": "merge",
+      "files": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": [
+        {"like": "to merge", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "mergeCommit": null, "mergeable": "MERGEABLE", "reviewDecision": "", "state": "OPEN"}},
+        "branch",
+        {"like": "approval", "out": [[{"id": 201, "node_id": "PRR_kwDOAAAAAc8AAAABAAAAyQ", "user": {"login": "the-owner", "type": "User"}, "body": "", "state": "APPROVED", "html_url": "https://github.com/example/chores/pull/14#pullrequestreview-201", "commit_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "submitted_at": "2000-01-01T11:00:00Z"}]]},
+        "owner"
+      ],
+      "prints": "Not approved: the approval is of aaaaaaa, not bbbbbbb\n"
+    },
+    "merge: someone else's approval, which the rules on the branch would let through": {
+      "args": "merge",
+      "files": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": [
+        "to merge", "branch",
+        {"like": "approval", "out": [[{"id": 201, "node_id": "PRR_kwDOAAAAAc8AAAABAAAAyQ", "user": {"login": "someone-else", "type": "User"}, "body": "", "state": "APPROVED", "html_url": "https://github.com/example/chores/pull/14#pullrequestreview-201", "commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "submitted_at": "2000-01-01T11:00:00Z"}]]},
+        "owner"
+      ],
+      "prints": "Not approved: the owner hasn't approved it\n"
+    },
+    "merge: a conflict with the branch it goes into": {
+      "args": "merge",
+      "files": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": [
+        {"like": "to merge", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "mergeCommit": null, "mergeable": "CONFLICTING", "reviewDecision": "APPROVED", "state": "OPEN"}},
+        "branch", "approval", "owner"
+      ],
+      "prints": "Conflict: task/m1-t3 can't be merged into milestone/m1: https://github.com/example/chores/pull/14\n"
+    },
+    "merge: a red check": {
+      "args": "merge",
+      "files": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": [
+        "to merge", "branch", "approval", "owner",
+        {"like": "green", "code": 1, "out": [{"bucket": "fail", "link": "https://github.com/example/chores/actions/runs/7/job/77", "name": "validate"}]},
+        {"run": "gh run view --job 77 --repo example/chores --log-failed", "out": "FAIL: test_add\n"}
+      ],
+      "prints": "Red: validate: https://github.com/example/chores/pull/14/checks\n"
+    },
+    "merge: GitHub refusing the merge, in gh's words, as its rules do": {
+      "args": "merge",
+      "files": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": [
+        "to merge", "branch", "approval", "owner", "green",
+        {"like": "merge", "code": 1, "err": "GraphQL: Repository rule violations found\n\nAt least 1 approving review is required by reviewers with write access.\n\n (mergePullRequest)\n"}
+      ],
+      "prints": "GraphQL: Repository rule violations found At least 1 approving review is required by reviewers with write access. (mergePullRequest)\n"
     }
   }
 }

@@ -4,7 +4,7 @@
 # requires-python = "==3.14.*"
 # dependencies = ["pyjwt[crypto]==2.15.1", "cryptography==51.0.1"]
 # ///
-"""Open a pull request as the bot, wait for its checks, ask the owner to look, keep what they said, and answer it.
+"""Open a pull request as the bot, wait for its checks, ask the owner to look, keep what they said, answer, and merge.
 
 Usage (uv fetches the pinned Python and packages):
     pull_request.py open <clone> <branch> <base> <pr.json> <pull.json> [--review <review.json>] [--issues <issues.json>]
@@ -12,6 +12,7 @@ Usage (uv fetches the pinned Python and packages):
     pull_request.py ask <pull.json>
     pull_request.py read <pull.json> <words.json> --step <step> [--sorted <review.json>]
     pull_request.py reply <pull.json> <words.json> <review.json> <made>...
+    pull_request.py merge <pull.json> <clone>
 
 Exit 0 means done or true, 1 that it can't or it isn't, with one line saying why, 2 that it was used wrongly, and 3
 not yet, so ask again later. appz's README says what each command does.
@@ -178,9 +179,12 @@ def open_pull(args: argparse.Namespace) -> tuple[list[str], int]:
     return [f"Pull request: {url}"], 0
 
 
-def checked(pull: Pull) -> tuple[dict[str, Any], bool]:
-    """Look at whether the pull request can be merged, and at its checks, now; and say whether any check started."""
-    found = pull.view("mergeable")
+def checked(pull: Pull, found: dict[str, Any] | None = None) -> tuple[dict[str, Any], bool]:
+    """Look at whether the pull request can be merged, and at its checks, now; and say whether any check started.
+
+    `found` is what GitHub said about it just now, with `mergeable`, when the caller has asked already.
+    """
+    found = found or pull.view("mergeable")
     state = {"commit": found["headRefOid"], "state": "waiting", "failed": []}
     # GitHub starts no check on a conflict, and while it says UNKNOWN, it's still working out whether there is one
     if found["state"] != "MERGED" and found["mergeable"] != "MERGEABLE":
@@ -219,14 +223,18 @@ def status(args: argparse.Namespace) -> tuple[list[str], int]:
     if args.settled and not started:  # the wait ran out, and still no check has started
         checks |= {"state": "red", "failed": [{"name": "no check started", "url": "", "log": ""}]}
     github.write_json(args.checks, checks)
-    line = f"{checks['state'].capitalize()}: {pull.url}/checks"
-    if checks["state"] == "conflict":
-        line = f"Conflict: {pull.held['branch']} can't be merged into {pull.held['base']}: {pull.url}"
-    if checks["state"] == "red":
-        line = f"Red: {', '.join(each['name'] for each in checks['failed'])}: {pull.url}/checks"
     if checks["state"] == "waiting":
-        return [line], 3
-    return [line], 0 if args.settled or checks["state"] == "green" else 1
+        return [told(pull, checks)], 3
+    return [told(pull, checks)], 0 if args.settled or checks["state"] == "green" else 1
+
+
+def told(pull: Pull, checks: dict[str, Any]) -> str:
+    """Say what the checks are, and where to see them."""
+    if checks["state"] == "conflict":
+        return f"Conflict: {pull.held['branch']} can't be merged into {pull.held['base']}: {pull.url}"
+    if checks["state"] == "red":
+        return f"Red: {', '.join(each['name'] for each in checks['failed'])}: {pull.url}/checks"
+    return f"{checks['state'].capitalize()}: {pull.url}/checks"
 
 
 def ask(args: argparse.Namespace) -> tuple[list[str], int]:
@@ -320,8 +328,7 @@ def read(args: argparse.Namespace) -> tuple[list[str], int]:
     lines += [f"Not kept: {others} comment{'s' * (others != 1)} by others, at {pull.url}"] * bool(others)
     # the owner merging it is their approval of the commit that was merged; anyone else's merge isn't
     if found["state"] == "MERGED" and (found["mergedBy"] or {}).get("login") == pull.gh.owner():
-        if "merged" not in pull.held:
-            github.write_json(pull.path, pull.held | {"merged": found["mergeCommit"]["oid"]})
+        keep_merge(pull, found)
         return [*lines, f"Merged: {found['mergeCommit']['oid']}"], 0
     kept = load(args.words)
     items = load(args.sorted, "items")["items"] if args.sorted and args.sorted.exists() else []
@@ -419,6 +426,78 @@ def answer(pull: Pull, said: dict[str, str], text: str, lines: list[dict[str, An
         pull.gh.gh("pr", "comment", pull.number, "--repo", pull.gh.repo, "--body-file", "-", bot=True, stdin=body)
 
 
+def merge(args: argparse.Namespace) -> tuple[list[str], int]:
+    """Merge the pull request as the bot once the owner approved it as it is and its checks are green, then tidy up.
+
+    Each step after the merge looks for itself whether it's done, so a run cut off partway, or a pull request the owner
+    merged on GitHub, ends the same way.
+    """
+    pull = Pull(args.pull)
+    found = pull.view("mergeable,mergeCommit,reviewDecision", same=True)
+    if found["state"] == "OPEN":
+        reviews = pull.gh.pages(f"repos/{pull.gh.repo}/pulls/{pull.number}/reviews")
+        # read's rule, with no comments to sort: whether each one is sorted and answered is read's to say
+        approval, why = standing(pull, found["reviewDecision"], ([], reviews, []), [], [])
+        if approval is None:
+            return [f"Not approved: {why}"], 1
+        checks = checked(pull, found)[0]
+        if checks["state"] != "green":
+            return [told(pull, checks)], 3 if checks["state"] == "waiting" else 1
+        # GitHub refuses it when its rules aren't met, or when the branch moved since the look above
+        given = ["--repo", pull.gh.repo, "--merge", "--match-head-commit", pull.commit]
+        pull.gh.gh("pr", "merge", pull.number, *given, bot=True)
+        found = pull.view("mergeCommit")
+    keep_merge(pull, found)  # first, so tidying up that fails never loses it
+    lines = [f"Merged: {pull.url}", *([closed(pull)] if pull.held["base"] == "main" else [])]
+    return [*lines, *removed(pull, args.clone, found["headRefOid"])], 0
+
+
+def keep_merge(pull: Pull, found: dict[str, Any]) -> None:
+    """Add the commit the merge became to pull.json as `merged`, unless it's there already."""
+    if "merged" not in pull.held:
+        github.write_json(pull.path, pull.held | {"merged": found["mergeCommit"]["oid"]})
+
+
+def closed(pull: Pull) -> str:
+    """Close the GitHub milestone, as the bot, unless it's closed already; GitHub never closes one by itself."""
+    held = load(pull.path.with_name("issues.json"), "milestone")["milestone"]  # publish-tasks wrote it
+    path = f"repos/{pull.gh.repo}/milestones/{held['number']}"
+    if pull.gh.json("api", path)["state"] == "open":
+        pull.gh.gh("api", "--method", "PATCH", path, "-f", "state=closed", bot=True)  # gh has no command for it
+    return f"Milestone closed: {held['url']}"
+
+
+def removed(pull: Pull, clone: Path, head: str) -> list[str]:
+    """Remove the clone's worktree on the pull request's branch, then the branch, when nothing in them would be lost.
+
+    `head` is the commit GitHub merged. A local branch anywhere else may have commits GitHub never saw.
+    """
+    git, branch = ["git", "-C", f"{clone}"], pull.held["branch"]
+    listed = [each.splitlines() for each in github.run([*git, "worktree", "list", "--porcelain"]).stdout.split("\n\n")]
+    # git lets a branch be in one worktree at most, and a milestone's branch is in none
+    at = next((at for at, one in enumerate(listed) if f"branch refs/heads/{branch}" in one), None)
+    path = "" if at is None else listed[at][0].removeprefix("worktree ")
+    if at == 0:  # git lists the clone's own folder first, and that is never removed
+        return [f"Kept: {path}, the clone itself, which has {branch} checked out"]
+    # git exits 1, saying nothing, when there's no such branch
+    local = github.run([*git, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}"], ok=(0, 1)).stdout.strip()
+    if local and local != head:
+        kept = f"{branch} and {path}" if path else branch
+        why = f"at {local[:7]}, not the {head[:7]} GitHub merged, so it may have commits GitHub never saw"
+        return [f"Kept: {kept}, {why}"]
+    if path:
+        try:
+            github.run([*git, "worktree", "remove", path])
+        except GitHubError as error:  # git refuses to remove one with changes not committed, which only --force loses
+            if "modified or untracked files" not in f"{error}":
+                raise
+            return [f"Kept: {path}, which has changes not committed"]
+    if local:
+        # -D, because GitHub says it's merged, while -d would only look at the clone's own main, which nobody updates
+        github.run([*git, "branch", "-D", branch])
+    return []
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run the command given on the command line, and print what it did or why it couldn't."""
     parser = argparse.ArgumentParser(prog="pull-request", description="Work on a pull request on GitHub.")
@@ -429,6 +508,7 @@ def main(argv: list[str] | None = None) -> int:
         (ask, "pull:path"),
         (read, "pull:path words:path --step:needed --sorted:path"),
         (reply, "pull:path words:path review:path made:paths"),
+        (merge, "pull:path clone:path"),
     ):
         command = commands.add_parser("open" if run is open_pull else run.__name__)
         command.set_defaults(run=run)
