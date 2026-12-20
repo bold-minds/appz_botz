@@ -48,7 +48,7 @@ The reply takes these forms and has nothing else:
 Under the `Wrote:` or `Nothing to change:` line there is also a `Took: <the answer>. Why: <the why>` line for each default the skill took.
 
 A question here is only ever about a finding, so nothing about the owner's own comment is asked in this session.
-The same questions, each with the reason for its pick, go in `<out>/open-review.json`, the way every skill keeps its open questions, and that file is deleted once all of them are answered. It has a `title`, written `<the task or milestone>: the review`, and `questions`, each with its `id`, `question`, `pick` and `why`.
+The same questions, each with the reason for its pick, go in `<out>/open-review.json`, the way every skill keeps its open questions, and that file is deleted once all of them are answered. Its form is in `${CLAUDE_SKILL_DIR}/open-review.schema.json`, and its title is `<the task or milestone>: the review`.
 
 The skill writes `<out>/review.json`, such as `m1/t3/review.json`, or `m1/review.json` for a milestone.
 It's one file for the whole review, and each run adds its items to it.

@@ -13,33 +13,14 @@ from functools import cached_property
 from pathlib import Path
 from typing import Any
 
-import jsonschema
 import skill_check
 
 HERE = Path(__file__).resolve().parents[1]
 SHARED = importlib.util.spec_from_file_location("checks", HERE.parents[1] / "tools" / "checks.py")
 checks = importlib.util.module_from_spec(SHARED)  # the code the plugin's checks share, loaded by its path
 SHARED.loader.exec_module(checks)
-SCHEMA = HERE / "review.schema.json"
+SCHEMA, OPEN = HERE / "review.schema.json", HERE / "open-review.schema.json"
 FINDINGS = HERE.parent / "staff-review" / "findings.schema.json"
-
-# the form of open-review.json
-TEXT = {"type": "string", "pattern": r"\S"}
-QUESTION = {
-    "type": "object",
-    "required": ["id", "question", "pick", "why"],
-    "additionalProperties": False,
-    "properties": dict.fromkeys(("id", "question", "pick", "why"), TEXT),
-}
-OPEN = {
-    "type": "object",
-    "required": ["title", "questions"],
-    "additionalProperties": False,
-    "properties": {
-        "title": {"type": "string", "pattern": ": the review$"},
-        "questions": {"type": "array", "items": QUESTION},
-    },
-}
 
 # what a reply or an issue must not mention, because whoever reads GitHub doesn't have the plan beside them
 SKILL_NAMES = {each.name for each in HERE.parent.iterdir() if each.is_dir()} | {"write-skill", "settle-question"}
@@ -123,18 +104,6 @@ def reply_form(output: list[str], asks: list[str], inputs: dict[str, str]) -> Br
     return [] if right else [("reply-form", "reply")]
 
 
-def open_form(asks: list[str], path: Path) -> Broken:
-    """Report an open-review.json that doesn't match the reply's questions."""
-    questions = [match.groups() for line in asks if (match := checks.QUESTION.fullmatch(line))]
-    if not questions:
-        return [("open-form", path)] if path.exists() else []
-    held = checks.read(path)
-    right = jsonschema.Draft202012Validator(OPEN).is_valid(held) and [
-        (f"Q{number}", text, pick) for number, text, pick in questions
-    ] == [(each["id"], each["question"], each["pick"]) for each in held["questions"]]
-    return [] if right else [("open-form", path)]
-
-
 def picks_a_way(item: dict[str, Any]) -> bool:
     """Return whether a call's pick is one of the ways its reply gives before it."""
     ways, _, pick = item["reply"].rpartition("Pick: ")
@@ -203,7 +172,7 @@ def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken
     given = Given(inputs)
     found = checks.inputs_ready(asks, given)
     folder = checks.out_of(output, inputs)
-    found += open_form(asks, folder / "open-review.json") if folder and output else []
+    found += checks.open_form(asks, folder / "open-review.json", OPEN) if folder and output else []
     path = checks.written_by(output)
     if path is None:
         return found
