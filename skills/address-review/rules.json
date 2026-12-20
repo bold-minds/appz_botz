@@ -1,0 +1,47 @@
+[
+  {
+    "id": "reply-form",
+    "rule": "The reply is one `Wrote:` or `Nothing to change:` line with any questions under it, or only `Missing:` lines, and it asks a question only when there are findings",
+    "fix": "Use one of the forms in `## Out`, and remove every other line"
+  },
+  {
+    "id": "inputs-ready",
+    "rule": "Every input that was given is ready, or the reply says what is missing from it. One of `findings` and `notes` is given, and so are the stories unless the milestone is Milestone 0",
+    "fix": "Reply `Missing: <input>: <what it must hold>` for that input, and don't write anything"
+  },
+  {
+    "id": "files-there",
+    "rule": "The file the reply names is `review.json` in the folder given as `out`, and it exists and can be read as JSON",
+    "fix": "Write `<out>/review.json` and name it in the reply"
+  },
+  {
+    "id": "open-form",
+    "rule": "`open-review.json` contains exactly the reply's questions, each with why it was picked, under a title that ends `: the review`, and it isn't there when the reply asks nothing",
+    "fix": "Make the file match the reply's questions as `## Out` says, or delete it when there are none"
+  },
+  {
+    "id": "review-form",
+    "rule": "`review.json` fits its schema. Each kind has its own fields and no others, a `call`'s reply ends with `Pick:` and one of the ways, and only the owner's comments have a `call` or a `preference`",
+    "fix": "Write the item in the form `${CLAUDE_SKILL_DIR}/review.schema.json` sets out, and end a `call`'s reply with `Pick:`, one of its two ways and a full stop"
+  },
+  {
+    "id": "all-sorted",
+    "rule": "Every finding in the `findings.json` in `out`, and every comment in `notes`, has exactly one item, and every item is one of them",
+    "fix": "Add one item for each finding or comment that has none, and take out any item that is repeated or matches neither"
+  },
+  {
+    "id": "milestone-fixes",
+    "rule": "When no task is given, no fix starts in `code`",
+    "fix": "Set the fix's `starts` to `tasks`, or to the earlier input where it would have had to be right"
+  },
+  {
+    "id": "exact-quote",
+    "rule": "A preference's quote appears in that comment's words exactly as written",
+    "fix": "Copy the quote from the comment's words in `words.json`, character for character"
+  },
+  {
+    "id": "plain-replies",
+    "rule": "No reply and no issue mentions a skill, an id such as `T3`, `F1` or `W12`, or a path on someone's computer",
+    "fix": "Say the thing itself in plain words, for someone who only reads GitHub"
+  }
+]

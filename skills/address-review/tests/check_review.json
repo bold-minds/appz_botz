@@ -1,0 +1,946 @@
+{
+  "files": {
+    "words.json": [
+      {
+        "id": "W1",
+        "kind": "comment",
+        "words": "please always read once"
+      },
+      {
+        "id": "W2",
+        "kind": "comment",
+        "words": "sort it later"
+      },
+      {
+        "id": "W3",
+        "kind": "comment",
+        "words": "change the button"
+      }
+    ],
+    "notes.json": [
+      {
+        "id": "W1",
+        "kind": "comment",
+        "words": "please always read once"
+      },
+      {
+        "id": "W2",
+        "kind": "comment",
+        "words": "sort it later"
+      },
+      {
+        "id": "W3",
+        "kind": "comment",
+        "words": "change the button"
+      }
+    ],
+    "findings.json": {
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "findings": [
+        {
+          "id": "F1",
+          "what": "a",
+          "why": "b",
+          "file": null,
+          "line": null
+        }
+      ]
+    },
+    "out/findings.json": {
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "findings": [
+        {
+          "id": "F1",
+          "what": "a",
+          "why": "b",
+          "file": null,
+          "line": null
+        }
+      ]
+    },
+    "stories.json": {
+      "app": "Chores",
+      "milestone": "M1",
+      "stories": [
+        {
+          "action": "Add a chore",
+          "shows": "The new chore",
+          "changelog": [],
+          "scenarios": [
+            {
+              "name": "A chore shows",
+              "screen": "",
+              "requirements": [
+                "A1"
+              ],
+              "failures": [],
+              "rests": [],
+              "given": [
+                "Sam"
+              ],
+              "when": [
+                "a chore is added"
+              ],
+              "then": [
+                "it shows"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "tasks.json": {
+      "app": "Chores",
+      "milestone": "M1",
+      "tasks": [
+        {
+          "id": "T1",
+          "kind": "piece",
+          "name": "Add a chore",
+          "builds": "Adding",
+          "scenarios": [],
+          "own": [],
+          "journeys": [],
+          "chaos": [],
+          "parts": [],
+          "fakes": [],
+          "lines": 1,
+          "waits": []
+        }
+      ]
+    },
+    "system/system.json": {
+      "boxes": [],
+      "arrows": []
+    },
+    "repo/.git/HEAD": "ref",
+    "out/review.json": {
+      "items": [
+        {
+          "id": "W1",
+          "kind": "fix",
+          "cause": "Each row is read alone.",
+          "starts": "code",
+          "change": "Read the rows once.",
+          "preference": {
+            "skill": "appz:write-code",
+            "quote": "always read once"
+          }
+        },
+        {
+          "id": "W2",
+          "kind": "later",
+          "reply": "After this milestone.",
+          "issue": {
+            "title": "Sort the list",
+            "why": "It's hard to scan."
+          }
+        },
+        {
+          "id": "W3",
+          "kind": "call",
+          "reply": "Do you mean the button, or the words on it? Pick: the words."
+        },
+        {
+          "id": "F1",
+          "kind": "question",
+          "reply": "The code stays, because the list is small."
+        }
+      ]
+    }
+  },
+  "succeeds": {
+    "a review with every kind": {
+      "reply": "Wrote: <root>/out/review.json",
+      "inputs": {
+        "words": "<root>/words.json",
+        "findings": "<root>/findings.json",
+        "notes": "<root>/notes.json",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "repo": "<root>/repo",
+        "out": "<root>/out"
+      }
+    },
+    "nothing to change": {
+      "reply": "Nothing to change: <root>/out/review.json",
+      "inputs": {
+        "words": "<root>/words.json",
+        "findings": "<root>/findings.json",
+        "notes": "<root>/notes.json",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "repo": "<root>/repo",
+        "out": "<root>/out"
+      }
+    },
+    "a question about a finding": {
+      "reply": "Wrote: <root>/out/review.json\nQ1: Keep the old list? Pick: yes.",
+      "files": {
+        "out/open-review.json": {
+          "title": "T1: the review",
+          "questions": [
+            {
+              "id": "Q1",
+              "question": "Keep the old list?",
+              "pick": "yes.",
+              "why": "It works."
+            }
+          ]
+        }
+      },
+      "inputs": {
+        "words": "<root>/words.json",
+        "findings": "<root>/findings.json",
+        "notes": "<root>/notes.json",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "repo": "<root>/repo",
+        "out": "<root>/out"
+      }
+    },
+    "a default it took": {
+      "reply": "Wrote: <root>/out/review.json\nTook: keep it. Why: it works.",
+      "inputs": {
+        "words": "<root>/words.json",
+        "findings": "<root>/findings.json",
+        "notes": "<root>/notes.json",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "repo": "<root>/repo",
+        "out": "<root>/out"
+      }
+    },
+    "a milestone with fixes in tasks": {
+      "reply": "Wrote: <root>/out/review.json",
+      "files": {
+        "out/review.json": {
+          "items": [
+            {
+              "id": "W1",
+              "kind": "fix",
+              "cause": "Each row is read alone.",
+              "starts": "tasks",
+              "change": "Read the rows once.",
+              "preference": {
+                "skill": "appz:write-code",
+                "quote": "always read once"
+              }
+            },
+            {
+              "id": "W2",
+              "kind": "later",
+              "reply": "After this milestone.",
+              "issue": {
+                "title": "Sort the list",
+                "why": "It's hard to scan."
+              }
+            },
+            {
+              "id": "W3",
+              "kind": "call",
+              "reply": "Do you mean the button, or the words on it? Pick: the words."
+            },
+            {
+              "id": "F1",
+              "kind": "question",
+              "reply": "The code stays, because the list is small."
+            }
+          ]
+        }
+      },
+      "inputs": {
+        "words": "<root>/words.json",
+        "findings": "<root>/findings.json",
+        "notes": "<root>/notes.json",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "system": "<root>/system",
+        "repo": "<root>/repo",
+        "out": "<root>/out"
+      }
+    },
+    "missing notes when neither is given": {
+      "reply": "Missing: notes: the owner's comments, from pull-request read",
+      "inputs": {
+        "words": "<root>/words.json",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "repo": "<root>/repo",
+        "out": "<root>/out"
+      }
+    },
+    "a path in the app": {
+      "reply": "Wrote: <root>/out/review.json",
+      "files": {
+        "out/review.json": {
+          "items": [
+            {
+              "id": "F1",
+              "kind": "question",
+              "reply": "The /settings page stays."
+            }
+          ]
+        }
+      }
+    }
+  },
+  "fails": {
+    "another reply": {
+      "reply": "All done.",
+      "breaks": [
+        [
+          "reply-form",
+          "reply"
+        ]
+      ]
+    },
+    "a question alone": {
+      "reply": "Q1: Keep it? Pick: yes.",
+      "breaks": [
+        [
+          "reply-form",
+          "reply"
+        ]
+      ]
+    },
+    "a question with no findings": {
+      "reply": "Wrote: <root>/out/review.json\nQ1: Keep the old list? Pick: yes.",
+      "files": {
+        "out/open-review.json": {
+          "title": "T1: the review",
+          "questions": [
+            {
+              "id": "Q1",
+              "question": "Keep the old list?",
+              "pick": "yes.",
+              "why": "It works."
+            }
+          ]
+        }
+      },
+      "inputs": {
+        "words": "<root>/words.json",
+        "notes": "<root>/notes.json",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "repo": "<root>/repo",
+        "out": "<root>/out"
+      },
+      "breaks": [
+        [
+          "reply-form",
+          "reply"
+        ]
+      ]
+    },
+    "neither findings nor notes": {
+      "reply": "Wrote: <root>/out/review.json",
+      "inputs": {
+        "words": "<root>/words.json",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "repo": "<root>/repo",
+        "out": "<root>/out"
+      },
+      "files": {
+        "out/findings.json": null,
+        "out/review.json": {
+          "items": []
+        }
+      },
+      "breaks": [
+        [
+          "inputs-ready",
+          "notes"
+        ]
+      ]
+    },
+    "no stories after milestone 0": {
+      "reply": "Wrote: <root>/out/review.json",
+      "inputs": {
+        "words": "<root>/words.json",
+        "findings": "<root>/findings.json",
+        "notes": "<root>/notes.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "repo": "<root>/repo",
+        "out": "<root>/out"
+      },
+      "breaks": [
+        [
+          "inputs-ready",
+          "stories"
+        ]
+      ]
+    },
+    "findings that can't be read": {
+      "reply": "Wrote: <root>/out/review.json",
+      "inputs": {
+        "words": "<root>/words.json",
+        "findings": "<root>/findings.json",
+        "notes": "<root>/notes.json",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "repo": "<root>/repo",
+        "out": "<root>/out"
+      },
+      "files": {
+        "findings.json": "{"
+      },
+      "breaks": [
+        [
+          "inputs-ready",
+          "findings"
+        ]
+      ]
+    },
+    "a repo that isn't a clone": {
+      "reply": "Wrote: <root>/out/review.json",
+      "inputs": {
+        "words": "<root>/words.json",
+        "findings": "<root>/findings.json",
+        "notes": "<root>/notes.json",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "repo": "<root>/system",
+        "out": "<root>/out"
+      },
+      "breaks": [
+        [
+          "inputs-ready",
+          "repo"
+        ]
+      ]
+    },
+    "no file": {
+      "reply": "Wrote: <root>/out/review.json",
+      "files": {
+        "out/review.json": null
+      },
+      "breaks": [
+        [
+          "files-there",
+          "<root>/out/review.json"
+        ]
+      ]
+    },
+    "questions with no file": {
+      "reply": "Wrote: <root>/out/review.json\nQ1: Keep the old list? Pick: yes.",
+      "breaks": [
+        [
+          "open-form",
+          "<root>/out/open-review.json"
+        ]
+      ]
+    },
+    "a file left with no questions": {
+      "reply": "Wrote: <root>/out/review.json",
+      "files": {
+        "out/open-review.json": {
+          "title": "T1: the review",
+          "questions": [
+            {
+              "id": "Q1",
+              "question": "Keep the old list?",
+              "pick": "yes.",
+              "why": "It works."
+            }
+          ]
+        }
+      },
+      "breaks": [
+        [
+          "open-form",
+          "<root>/out/open-review.json"
+        ]
+      ]
+    },
+    "a title for something else": {
+      "reply": "Wrote: <root>/out/review.json\nQ1: Keep the old list? Pick: yes.",
+      "files": {
+        "out/open-review.json": {
+          "title": "T1: the code",
+          "questions": [
+            {
+              "id": "Q1",
+              "question": "Keep the old list?",
+              "pick": "yes.",
+              "why": "It works."
+            }
+          ]
+        }
+      },
+      "breaks": [
+        [
+          "open-form",
+          "<root>/out/open-review.json"
+        ]
+      ]
+    },
+    "a fix with a reply": {
+      "reply": "Wrote: <root>/out/review.json",
+      "files": {
+        "out/review.json": {
+          "items": [
+            {
+              "id": "W1",
+              "kind": "fix",
+              "cause": "Each row is read alone.",
+              "starts": "code",
+              "change": "Read the rows once.",
+              "preference": {
+                "skill": "appz:write-code",
+                "quote": "always read once"
+              },
+              "reply": "Done."
+            }
+          ]
+        }
+      },
+      "breaks": [
+        [
+          "review-form",
+          "<root>/out/review.json"
+        ]
+      ]
+    },
+    "a finding as a call": {
+      "reply": "Wrote: <root>/out/review.json",
+      "files": {
+        "out/review.json": {
+          "items": [
+            {
+              "id": "F1",
+              "kind": "call",
+              "reply": "Do you mean the button, or the words on it? Pick: the words."
+            }
+          ]
+        }
+      },
+      "breaks": [
+        [
+          "review-form",
+          "<root>/out/review.json"
+        ]
+      ]
+    },
+    "a finding with a preference": {
+      "reply": "Wrote: <root>/out/review.json",
+      "files": {
+        "out/review.json": {
+          "items": [
+            {
+              "id": "F1",
+              "kind": "fix",
+              "cause": "Each row is read alone.",
+              "starts": "code",
+              "change": "Read the rows once.",
+              "preference": {
+                "skill": "appz:write-code",
+                "quote": "always read once"
+              }
+            }
+          ]
+        }
+      },
+      "breaks": [
+        [
+          "review-form",
+          "<root>/out/review.json"
+        ]
+      ]
+    },
+    "a later with no issue": {
+      "reply": "Wrote: <root>/out/review.json",
+      "files": {
+        "out/review.json": {
+          "items": [
+            {
+              "id": "W2",
+              "kind": "later",
+              "reply": "After this milestone."
+            }
+          ]
+        }
+      },
+      "breaks": [
+        [
+          "review-form",
+          "<root>/out/review.json"
+        ]
+      ]
+    },
+    "a call with no pick": {
+      "reply": "Wrote: <root>/out/review.json",
+      "files": {
+        "out/review.json": {
+          "items": [
+            {
+              "id": "W3",
+              "kind": "call",
+              "reply": "The button or the words?"
+            }
+          ]
+        }
+      },
+      "breaks": [
+        [
+          "review-form",
+          "<root>/out/review.json"
+        ]
+      ]
+    },
+    "a pick that is neither way": {
+      "reply": "Wrote: <root>/out/review.json",
+      "files": {
+        "out/review.json": {
+          "items": [
+            {
+              "id": "W3",
+              "kind": "call",
+              "reply": "The button or the words? Pick: the color."
+            }
+          ]
+        }
+      },
+      "breaks": [
+        [
+          "review-form",
+          "W3"
+        ]
+      ]
+    },
+    "a comment with no item": {
+      "reply": "Wrote: <root>/out/review.json",
+      "files": {
+        "out/review.json": {
+          "items": [
+            {
+              "id": "W1",
+              "kind": "fix",
+              "cause": "Each row is read alone.",
+              "starts": "code",
+              "change": "Read the rows once.",
+              "preference": {
+                "skill": "appz:write-code",
+                "quote": "always read once"
+              }
+            },
+            {
+              "id": "W2",
+              "kind": "later",
+              "reply": "After this milestone.",
+              "issue": {
+                "title": "Sort the list",
+                "why": "It's hard to scan."
+              }
+            },
+            {
+              "id": "F1",
+              "kind": "question",
+              "reply": "The code stays, because the list is small."
+            }
+          ]
+        }
+      },
+      "inputs": {
+        "words": "<root>/words.json",
+        "findings": "<root>/findings.json",
+        "notes": "<root>/notes.json",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "repo": "<root>/repo",
+        "out": "<root>/out"
+      },
+      "breaks": [
+        [
+          "all-sorted",
+          "W3"
+        ]
+      ]
+    },
+    "a finding with two items": {
+      "reply": "Wrote: <root>/out/review.json",
+      "files": {
+        "out/review.json": {
+          "items": [
+            {
+              "id": "W1",
+              "kind": "fix",
+              "cause": "Each row is read alone.",
+              "starts": "code",
+              "change": "Read the rows once.",
+              "preference": {
+                "skill": "appz:write-code",
+                "quote": "always read once"
+              }
+            },
+            {
+              "id": "W2",
+              "kind": "later",
+              "reply": "After this milestone.",
+              "issue": {
+                "title": "Sort the list",
+                "why": "It's hard to scan."
+              }
+            },
+            {
+              "id": "W3",
+              "kind": "call",
+              "reply": "Do you mean the button, or the words on it? Pick: the words."
+            },
+            {
+              "id": "F1",
+              "kind": "question",
+              "reply": "The code stays, because the list is small."
+            },
+            {
+              "id": "F1",
+              "kind": "question",
+              "reply": "The code stays, because the list is small."
+            }
+          ]
+        }
+      },
+      "inputs": {
+        "words": "<root>/words.json",
+        "findings": "<root>/findings.json",
+        "notes": "<root>/notes.json",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "repo": "<root>/repo",
+        "out": "<root>/out"
+      },
+      "breaks": [
+        [
+          "all-sorted",
+          "F1"
+        ]
+      ]
+    },
+    "an item for nothing": {
+      "reply": "Wrote: <root>/out/review.json",
+      "files": {
+        "out/review.json": {
+          "items": [
+            {
+              "id": "W1",
+              "kind": "fix",
+              "cause": "Each row is read alone.",
+              "starts": "code",
+              "change": "Read the rows once.",
+              "preference": {
+                "skill": "appz:write-code",
+                "quote": "always read once"
+              }
+            },
+            {
+              "id": "W2",
+              "kind": "later",
+              "reply": "After this milestone.",
+              "issue": {
+                "title": "Sort the list",
+                "why": "It's hard to scan."
+              }
+            },
+            {
+              "id": "W3",
+              "kind": "call",
+              "reply": "Do you mean the button, or the words on it? Pick: the words."
+            },
+            {
+              "id": "F1",
+              "kind": "question",
+              "reply": "The code stays, because the list is small."
+            },
+            {
+              "id": "F9",
+              "kind": "question",
+              "reply": "The code stays, because the list is small."
+            }
+          ]
+        }
+      },
+      "inputs": {
+        "words": "<root>/words.json",
+        "findings": "<root>/findings.json",
+        "notes": "<root>/notes.json",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "repo": "<root>/repo",
+        "out": "<root>/out"
+      },
+      "breaks": [
+        [
+          "all-sorted",
+          "F9"
+        ]
+      ]
+    },
+    "a milestone fix in code": {
+      "reply": "Wrote: <root>/out/review.json",
+      "inputs": {
+        "words": "<root>/words.json",
+        "findings": "<root>/findings.json",
+        "notes": "<root>/notes.json",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "system": "<root>/system",
+        "repo": "<root>/repo",
+        "out": "<root>/out"
+      },
+      "breaks": [
+        [
+          "milestone-fixes",
+          "W1"
+        ]
+      ]
+    },
+    "a reworded quote": {
+      "reply": "Wrote: <root>/out/review.json",
+      "files": {
+        "out/review.json": {
+          "items": [
+            {
+              "id": "W1",
+              "kind": "fix",
+              "cause": "Each row is read alone.",
+              "starts": "code",
+              "change": "Read the rows once.",
+              "preference": {
+                "skill": "starter",
+                "quote": "read it once"
+              }
+            },
+            {
+              "id": "W2",
+              "kind": "later",
+              "reply": "After this milestone.",
+              "issue": {
+                "title": "Sort the list",
+                "why": "It's hard to scan."
+              }
+            },
+            {
+              "id": "W3",
+              "kind": "call",
+              "reply": "Do you mean the button, or the words on it? Pick: the words."
+            },
+            {
+              "id": "F1",
+              "kind": "question",
+              "reply": "The code stays, because the list is small."
+            }
+          ]
+        }
+      },
+      "inputs": {
+        "words": "<root>/words.json",
+        "findings": "<root>/findings.json",
+        "notes": "<root>/notes.json",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "repo": "<root>/repo",
+        "out": "<root>/out"
+      },
+      "breaks": [
+        [
+          "exact-quote",
+          "W1"
+        ]
+      ]
+    },
+    "an id in a reply": {
+      "reply": "Wrote: <root>/out/review.json",
+      "files": {
+        "out/review.json": {
+          "items": [
+            {
+              "id": "F1",
+              "kind": "question",
+              "reply": "Done in T3."
+            }
+          ]
+        }
+      },
+      "breaks": [
+        [
+          "plain-replies",
+          "F1"
+        ]
+      ]
+    },
+    "a skill in an issue": {
+      "reply": "Wrote: <root>/out/review.json",
+      "files": {
+        "out/review.json": {
+          "items": [
+            {
+              "id": "W2",
+              "kind": "later",
+              "reply": "After this milestone.",
+              "issue": {
+                "title": "Teach write-code",
+                "why": "It missed this."
+              }
+            }
+          ]
+        }
+      },
+      "breaks": [
+        [
+          "plain-replies",
+          "W2"
+        ]
+      ]
+    },
+    "a path in a reply": {
+      "reply": "Wrote: <root>/out/review.json",
+      "files": {
+        "out/review.json": {
+          "items": [
+            {
+              "id": "F1",
+              "kind": "question",
+              "reply": "It is in /home/sam/app."
+            }
+          ]
+        }
+      },
+      "breaks": [
+        [
+          "plain-replies",
+          "F1"
+        ]
+      ]
+    }
+  }
+}
