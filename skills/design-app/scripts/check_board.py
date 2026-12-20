@@ -327,10 +327,10 @@ def map_names(the_map: dict[str, Any], board: dict[str, Any]) -> Broken:
 
 
 def features_placed(the_map: dict[str, Any]) -> Broken:
-    """Find each feature on no page that the owner didn't put off, or that's marked `gap` when it isn't missing or is.
+    """Find each feature that's missing, and each feature whose `gap` mark doesn't match whether it's missing.
 
-    A feature is missing when it's on no page and the owner didn't put it off for later. One for later is listed on its
-    own at the end of the features page, never as missing.
+    A feature is missing when it's on no page and the owner didn't put it off for later. It should be marked `gap`
+    then, and only then. A feature for later is listed on its own at the end of the features page, never as missing.
     """
     placed = [(each, each["pages"] or "later" in each) for each in features_of(the_map)]
     missing = [(each, ok, not each["pages"] and "later" not in each) for each, ok in placed]
