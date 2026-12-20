@@ -62,7 +62,7 @@ The rest of this section is about the API.
 - `x-requirements`: the ids of the requirements the call serves. There must be at least one.
 - `x-choices`: the choices that apply to every endpoint and could have gone another way, such as leaving the version out of the paths. Each entry has the `choice` and a `rests` field that lists what the choice is based on.
 - Each entry in `rests` is one of these:
-  - the owner's words, as a `word` id and an exact `quote`. The quote has to be one of the wants in `wants.json`, or come from a comment or answer on the technical design. It can never be words that `wants.json` lists as replaced.
+  - the owner's words, as a `word` id and an exact `quote`. The quote has to be one of the wants in `wants.json`, or come from a comment or answer on the technical design. It can never be words that `wants.json` lists as replaced. When the owner said one yes to something long, such as a whole page, several wants quote that same yes, and each says in `agreed` which part of the page it comes from. Copy a want's `agreed` along with its quote, so a part the owner changes later doesn't take the rest of the page with it.
   - a `requirement` id.
   - `stack`: the choice comes from a part of the stack every app uses.
   - a `default` with the reason for it, used when nobody has said anything about the choice and it is easy to change.

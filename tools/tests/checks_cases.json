@@ -55,6 +55,14 @@
       {"name": "a quote that isn't a string", "args": [{"word": "W1", "quote": ["a list"]}], "gives": false},
       {"name": "not an object", "args": ["W1"], "gives": false}
     ],
+    "among": [
+      {"name": "the same line of a long yes", "args": [{"word": "W1", "quote": "yes", "agreed": "Chores repeat each week."}, [{"word": "W1", "quote": "yes", "agreed": "Chores repeat each week."}]], "gives": true},
+      {"name": "another line of the same long yes", "args": [{"word": "W1", "quote": "yes", "agreed": "Chores repeat each week."}, [{"word": "W1", "quote": "yes", "agreed": "Each chore has one person."}]], "gives": false},
+      {"name": "a quote that doesn't say which line it agreed to", "args": [{"word": "W1", "quote": "yes"}, [{"word": "W1", "quote": "yes", "agreed": "Each chore has one person."}]], "gives": true},
+      {"name": "an item that doesn't say which line it agreed to", "args": [{"word": "W1", "quote": "yes", "agreed": "Chores repeat each week."}, [{"word": "W1", "quote": "yes"}]], "gives": true},
+      {"name": "the same words from another entry", "args": [{"word": "W2", "quote": "a list"}, [{"word": "W1", "quote": "a list"}]], "gives": false},
+      {"name": "other words from the same entry", "args": [{"word": "W1", "quote": "a list"}, [{"word": "W1", "quote": "a day"}]], "gives": false}
+    ],
     "ruling": [
       {"name": "terms as a list of strings", "args": [{"terms": ["calendar"]}], "gives": true},
       {"name": "terms as a single string", "args": [{"terms": "calendar"}], "gives": false},

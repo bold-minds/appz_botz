@@ -70,7 +70,11 @@
                       "type": "object",
                       "required": ["word", "quote"],
                       "additionalProperties": false,
-                      "properties": {"word": {"type": "string", "pattern": "^W[0-9]+$"}, "quote": {"$ref": "#/$defs/text"}}
+                      "properties": {
+                        "word": {"type": "string", "pattern": "^W[0-9]+$"},
+                        "quote": {"$ref": "#/$defs/text"},
+                        "agreed": {"$ref": "#/$defs/text"}
+                      }
                     }
                   ]
                 }

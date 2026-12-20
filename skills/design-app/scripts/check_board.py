@@ -240,17 +240,14 @@ def from_asked(design: Path, board: dict[str, Any]) -> Broken:
 
 def good_pairs(quoted: list[tuple[str, Any]], held: list[dict[str, str]], wants: dict[str, Any], rule: str) -> Broken:
     """Find a quote that no want or comment on this design backs, or that's listed as replaced, after what it's in."""
-    stands = {(each["word"], each["quote"]) for each in wants["wants"]}
-    replaced = {(each["word"], each["quote"]) for each in wants["replaced"]}
     comments = {each["id"]: each["words"] for each in held if checks.about(each, STEP)}
     found: Broken = []
     for where, quotes in quoted:
         for each in quotes:
-            pair = (each.get("word"), each.get("quote"))
             if "word" not in each:
                 continue
-            backed = pair in stands or each["quote"] in comments.get(each["word"], "")
-            if not backed or pair in replaced:
+            backed = checks.among(each, wants["wants"]) or each["quote"] in comments.get(each["word"], "")
+            if not backed or checks.among(each, wants["replaced"]):
                 found.append((rule, f"{where}: {each['word']}"))
     return found
 
@@ -407,12 +404,12 @@ def put_off(the_map: dict[str, Any], given: checks.Given) -> Broken:
     entry in words.json.
     """
     said = {each["id"]: each["words"] for each in given.words or []}
-    replaced = {(each["word"], each["quote"]) for each in (given.wants or {}).get("replaced", [])}
+    replaced = (given.wants or {}).get("replaced", [])
     return [
         ("features-from-wants", f"{feature['name']}: {each['word']}")
         for feature in features_of(the_map)
         for each in feature.get("later", [])
-        if each["quote"] not in said.get(each["word"], "") or (each["word"], each["quote"]) in replaced
+        if each["quote"] not in said.get(each["word"], "") or checks.among(each, replaced)
     ]
 
 

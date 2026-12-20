@@ -24,3 +24,4 @@
 - `pull-request open`, `status` and `ask` open a pull request as the bot from the repo's template, wait for its checks, and ask the owner to review it.
 - `pull-request read` keeps the owner's comments and approval word for word, and `reply` answers each comment where it was made and opens an issue for each one for later, never twice.
 - `/staff-review` reads one built task's change with fresh eyes and lists what a staff engineer would find weird or wrong, each with why it matters and where it is. Its check makes sure each place is in the repo at the commit reviewed, and the findings stay in the task's folder, off the pull request.
+- The skills copy a want's `agreed`, the part of a long yes it comes from, along with its quote, and their checks tell wants apart by it. When the owner changes one line of a page they said yes to, only what's based on that line counts as replaced.

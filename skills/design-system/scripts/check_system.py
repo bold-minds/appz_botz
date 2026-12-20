@@ -194,11 +194,11 @@ def requirements_home(system: dict[str, Any], requirements: dict[str, Any]) -> B
 
 def wants_rested(system: dict[str, Any], requirements: dict[str, Any]) -> Broken:
     """Find anything the owner wants, set aside for `system`, that no `rests` entry gives with the same id and quote."""
-    held = {(rest["word"], rest["quote"]) for rest in rests_of(system) if "word" in rest}
+    held = rest_pairs(system)
     return [
         ("wants-rested", each.get("word"))
         for each in requirements["set_aside"]
-        if each.get("for") == "system" and (each.get("word"), each.get("quote")) not in held
+        if each.get("for") == "system" and not checks.among(each, held)
     ]
 
 
@@ -219,15 +219,13 @@ def rests_exact(system: dict[str, Any], held: list[dict[str, str]]) -> Broken:
 
 def rests_good(system: dict[str, Any], held: list[dict[str, str]], wants: dict[str, Any]) -> Broken:
     """Find any quote that isn't from wants.json or a comment or answer on the design, or that was replaced."""
-    stands = {(each["word"], each["quote"]) for each in wants["wants"]}
-    replaced = {(each["word"], each["quote"]) for each in wants["replaced"]}
     comments = {each["id"]: each["words"] for each in held if checks.about(each, STEP)}
     found: Broken = []
     for each in rest_pairs(system):
-        backed = (each["word"], each["quote"]) in stands or (
+        backed = checks.among(each, wants["wants"]) or (
             bool(each["quote"].strip()) and each["quote"] in comments.get(each["word"], "")
         )
-        if not backed or (each["word"], each["quote"]) in replaced:
+        if not backed or checks.among(each, wants["replaced"]):
             found.append(("rests-good", f"{each['word']}: {each['quote']}"))
     return found
 
