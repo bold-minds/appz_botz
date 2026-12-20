@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "review.json",
+  "type": "object",
+  "required": ["items"],
+  "additionalProperties": false,
+  "$defs": {
+    "line": {"type": "string", "pattern": "^[^\\n]*\\S[^\\n]*$"},
+    "text": {"type": "string", "pattern": "\\S"}
+  },
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^[FW][1-9][0-9]*$"},
+          "kind": {"enum": ["fix", "question", "call", "later"]},
+          "cause": {"$ref": "#/$defs/line"},
+          "starts": {"enum": ["code", "tasks", "stories", "milestones", "system", "requirements", "design"]},
+          "change": {"$ref": "#/$defs/text"},
+          "reply": {"$ref": "#/$defs/text"},
+          "issue": {
+            "type": "object",
+            "required": ["title", "why"],
+            "additionalProperties": false,
+            "properties": {"title": {"$ref": "#/$defs/line"}, "why": {"$ref": "#/$defs/text"}}
+          },
+          "preference": {
+            "type": "object",
+            "required": ["skill", "quote"],
+            "additionalProperties": false,
+            "properties": {
+              "skill": {"type": "string", "pattern": "^(starter|[a-z0-9_-]+:[a-z0-9-]+)$"},
+              "quote": {"$ref": "#/$defs/text"}
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": {"required": ["kind"], "properties": {"kind": {"const": "fix"}}},
+            "then": {"required": ["cause", "starts", "change"], "not": {"required": ["reply"]}},
+            "else": {
+              "required": ["reply"],
+              "not": {"anyOf": [{"required": ["cause"]}, {"required": ["starts"]}, {"required": ["change"]}]}
+            }
+          },
+          {
+            "if": {"required": ["kind"], "properties": {"kind": {"const": "later"}}},
+            "then": {"required": ["issue"]},
+            "else": {"not": {"required": ["issue"]}}
+          },
+          {
+            "if": {"required": ["kind"], "properties": {"kind": {"const": "call"}}},
+            "then": {"properties": {"reply": {"pattern": "\\sPick: [^\\n]*[^\\s.]\\.$"}}}
+          },
+          {
+            "if": {"required": ["id"], "properties": {"id": {"pattern": "^F"}}},
+            "then": {"properties": {"kind": {"not": {"const": "call"}}}, "not": {"required": ["preference"]}}
+          }
+        ]
+      }
+    }
+  }
+}
