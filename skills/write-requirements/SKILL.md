@@ -45,6 +45,7 @@ The same questions also go in `<out>/open-requirements.json`, each with its pick
 - `area`: the group the requirement belongs to, named in everyday words.
 - `from`: the owner's words the requirement is based on. Each entry gives the id of an entry in `words.json` (`word`) and the exact words quoted from it (`quote`).
 - Each quote must be one of the wants listed in `wants.json`, or be copied from the owner's comment or answer about the requirements. It can never be words that `wants.json` lists as replaced.
+- When the owner said one yes to something long, such as a whole page, several wants quote that same yes, and each says in `agreed` which part of the page it comes from. Copy a want's `agreed` along with its quote, here and in `set_aside`, because that's how later steps know which part a requirement is based on, and a part the owner changes later doesn't take the rest of the page with it.
 - A proposal the owner accepted points to the answer in which they accepted it.
 - While a question is still open, its id can go in a `from`.
 - `screens`: the ids of the screens that implement the requirement.

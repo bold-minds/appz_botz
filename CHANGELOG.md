@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Every pull request starts from the same description: Why, the issue it closes, What and How to check. `pull-request open` fills it in.
 - appz starts again from an empty plugin, with the same checks as skillz 2: ruff with every rule on, unit tests for every script, and at least 80% coverage.
 - `/design-app` draws every screen of an app on a phone and on a computer from what the owner wants, and redraws them from the owner's comments. `make-whiteboard` lays the screens out on the whiteboard the same way every time.
 - `/write-requirements` writes the numbered list of requirements an app has to meet, based on the owner's words and the approved screens, and sets aside anything that belongs in the technical design or later.
@@ -24,4 +25,5 @@
 - `pull-request open`, `status` and `ask` open a pull request as the bot from the repo's template, wait for its checks, and ask the owner to review it.
 - `pull-request read` keeps the owner's comments and approval word for word, and `reply` answers each comment where it was made and opens an issue for each one for later, never twice.
 - `/staff-review` reads one built task's change with fresh eyes and lists what a staff engineer would find weird or wrong, each with why it matters and where it is. Its check makes sure each place is in the repo at the commit reviewed, and the findings stay in the task's folder, off the pull request.
+- The skills copy a want's `agreed`, the part of a long yes it comes from, along with its quote, and their checks tell wants apart by it. When the owner changes one line of a page they said yes to, only what's based on that line counts as replaced.
 - `/address-review` sorts what a review of a pull request says, the fresh review's findings or the owner's comments, into fixes, answers, the owner's calls and things for later. Each fix says why the work came out that way, where it starts and what has to be true afterwards. Its check makes sure every finding and comment has exactly one item, and that no reply mentions a skill, a task's id or a path.

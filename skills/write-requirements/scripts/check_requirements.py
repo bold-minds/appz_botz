@@ -105,31 +105,29 @@ def screens_named(design: Path, requirements: dict[str, Any]) -> Broken:
 
 def good_pairs(requirements: dict[str, Any], held: list[dict[str, str]], wants: dict[str, Any]) -> Broken:
     """Find a quote that is neither a want nor copied from a comment or answer on the requirements, or was replaced."""
-    stands = {(each["word"], each["quote"]) for each in wants["wants"]}
-    replaced = {(each["word"], each["quote"]) for each in wants["replaced"]}
     comments = {each["id"]: each["words"] for each in held if checks.about(each, STEP)}
     found: Broken = []
     for where, each in pairs_of(requirements):
-        pair = (each["word"], each["quote"])
-        backed = pair in stands or (bool(each["quote"].strip()) and each["quote"] in comments.get(each["word"], ""))
-        if not backed or pair in replaced:
+        backed = checks.among(each, wants["wants"]) or (
+            bool(each["quote"].strip()) and each["quote"] in comments.get(each["word"], "")
+        )
+        if not backed or checks.replaced(each, wants):
             found.append(("pairs-good", f"{where}: {each['word']}"))
     return found
 
 
 def wants_covered(requirements: dict[str, Any], wants: dict[str, Any]) -> Broken:
     """Find a want in wants.json that isn't in any `from` or in `set_aside`."""
-    held = {(each["word"], each["quote"]) for _, each in pairs_of(requirements)}
-    return [("wants-covered", each["word"]) for each in wants["wants"] if (each["word"], each["quote"]) not in held]
+    held = [each for _, each in pairs_of(requirements)]
+    return [("wants-covered", each["word"]) for each in wants["wants"] if not checks.among(each, held)]
 
 
 def set_aside_apart(requirements: dict[str, Any]) -> Broken:
     """Find a requirement based on a want that's set aside, for how the app is built or for later."""
-    aside = {(each["word"], each["quote"]) for each in requirements["set_aside"]}
     return [
         ("set-aside-apart", f"{where}: {each['word']}")
         for where, each in pairs_of(requirements)
-        if where != "set_aside" and (each["word"], each["quote"]) in aside
+        if where != "set_aside" and checks.among(each, requirements["set_aside"])
     ]
 
 
