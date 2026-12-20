@@ -139,11 +139,20 @@ Each screen has two files: `<out>/screens/<id>-phone.html` at 390 by 844 with a 
 17. Walk every flow for everyone it touches. When Alex gives Sasha a chore, the flow follows Sasha too, which is where a missing message shows up.
 18. A page with no feature on it, or that no flow goes through, either isn't needed or is missing a flow. Add the flow, or ask the owner whether to remove the page, as step 6 says.
 19. Draw each feature that's on no page, as the row "A want that no screen shows yet" says, then go back to step 15. The round isn't done while a feature is on no page, unless the owner said it's for later. Mark any others that are left `gap`, but never one for later, because it would show as missing.
-20. Write `board.json` and the screens, and `open-board.json` too while anything is being asked.
-21. Run `make-whiteboard <out> <words>`. It lays out the board, lists the owner's decisions, links to the questions page, writes `<out>/whiteboard.json` and prints the `Page:` line. Don't lay out the board or write up the decisions yourself. If it stops because a screen's file is missing, draw that file and run it again.
-22. Write `<out>/map.json` when it's new or something in it changed, as step 13 says. Then make each page with `make-page`, passing the phone files in the board's order:
+20. Before the round is done, have a new subagent that drew nothing look at all the screens together (sonnet, high effort), because each screen was checked on its own until now. Render every file as step 11 says, and give it the images, `board.json` with its `parts`, the sample data, `wants.json` and the owner's comments and answers on this design. Ask it to list everything that's wrong across the screens, such as:
+    - a shared part that looks different, or sits somewhere else, than on its source;
+    - sample data that disagrees between screens, such as one person with two dates, or a count that doesn't match its list;
+    - a screen that breaks a rule another screen sets, such as a chore given to someone the household screen doesn't list;
+    - a screen whose sample doesn't show what the screen says about it;
+    - words the person it's for would never say, as step 9 describes;
+    - something that can't be done on that device, such as taking a photo of a finished chore on a computer.
+
+    Fix each thing it lists, on the screen or on the part's source and every screen with that part, and render the changed files again.
+21. Write `board.json` and the screens, and `open-board.json` too while anything is being asked.
+22. Run `make-whiteboard <out> <words>`. It lays out the board, lists the owner's decisions, links to the questions page, writes `<out>/whiteboard.json` and prints the `Page:` line. Don't lay out the board or write up the decisions yourself. If it stops because a screen's file is missing, draw that file and run it again.
+23. Write `<out>/map.json` when it's new or something in it changed, as step 13 says. Then make each page with `make-page`, passing the phone files in the board's order:
 
         make-page ${CLAUDE_SKILL_DIR}/features.html <out>/map.json <out>/features.html board=<out>/board.json phones[]=<out>/screens/<id>-phone.html ... links=<pages.json>
 
     Do the same with `flows.html`. `<pages.json>` is the one next to `words.json`, and leave out `links=` while it doesn't exist.
-23. Write the reply to a new file made with `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_board.py <the file> <input>=<value> ...` directly, not through `python`, because its first line says how to run it. Quote each value so the shell passes it on unchanged, including any apostrophes, backticks and `$`. Fix whatever it reports until it prints `FAILS: 0`. Then reply with the file's contents word for word, with no code fence and nothing else.
+24. Write the reply to a new file made with `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_board.py <the file> <input>=<value> ...` directly, not through `python`, because its first line says how to run it. Quote each value so the shell passes it on unchanged, including any apostrophes, backticks and `$`. Fix whatever it reports until it prints `FAILS: 0`. Then reply with the file's contents word for word, with no code fence and nothing else.
