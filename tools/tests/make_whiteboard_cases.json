@@ -292,6 +292,65 @@
           {"op": "set", "path": "board/meta", "data": {"v": 1, "title": "Chores: the design", "order": ["s-1", "title", "intro", "calls", "r-today-caption", "r-today-phone", "r-today-computer"]}}
         ]
       }
+    },
+    "a page longer than the screen: each picture is as tall as its drawing says, plus its frame, and the section grows to fit": {
+      "files": {
+        "design/screens/today-phone.html": "<!doctype html><meta name=\"height\" content=\"1460\"><title>Today's chores</title><p>Today's chores, phone</p>\n",
+        "design/screens/today-computer.html": "<!doctype html><meta content=\"1100\" name=\"height\"><title>Today's chores</title><p>Today's chores, computer</p>\n"
+      },
+      "whiteboard": {
+        "made-from": "732819ba62f6e0b728a6f016f92e9e59714b77cac691a2e657b1b931102e6c42",
+        "ops": [
+          {"op": "set", "path": "elements/s-1", "data": {"type": "container", "text": "Getting chores done", "color": "white", "x": -40, "y": 250, "w": 2140, "h": 1562}},
+          "elements/title", "elements/intro", "elements/r-today-caption",
+          {"op": "set", "path": "elements/r-today-phone", "data": {"type": "html", "title": "Today's chores, phone", "html": "<!doctype html><meta name=\"height\" content=\"1460\"><title>Today's chores</title><p>Today's chores, phone</p>\n", "x": 340, "y": 286, "w": 390, "h": 1486}},
+          {"op": "set", "path": "elements/r-today-computer", "data": {"type": "html", "title": "Today's chores, computer", "html": "<!doctype html><meta content=\"1100\" name=\"height\"><title>Today's chores</title><p>Today's chores, computer</p>\n", "x": 780, "y": 286, "w": 1280, "h": 1126}},
+          "board/meta"
+        ]
+      }
+    },
+    "a drawing that says it's shorter than the screen, or gives a height that isn't a whole number of pixels, is shown at the screen's height": {
+      "files": {
+        "design/screens/today-phone.html": "<!doctype html><meta name=\"height\" content=\"600\"><title>Today's chores</title><p>Today's chores, phone</p>\n",
+        "design/screens/today-computer.html": "<!doctype html><meta name=\"height\" content=\"1200px\"><title>Today's chores</title><p>Today's chores, computer</p>\n"
+      },
+      "whiteboard": {
+        "made-from": "0604f9a275c14f05a10b30ae6dd7ed54e5ccc9ca07b484ddd6de84e8ce6bb4fc",
+        "ops": [
+          "elements/s-1", "elements/title", "elements/intro", "elements/r-today-caption",
+          {"op": "set", "path": "elements/r-today-phone", "data": {"type": "html", "title": "Today's chores, phone", "html": "<!doctype html><meta name=\"height\" content=\"600\"><title>Today's chores</title><p>Today's chores, phone</p>\n", "x": 340, "y": 286, "w": 390, "h": 870}},
+          {"op": "set", "path": "elements/r-today-computer", "data": {"type": "html", "title": "Today's chores, computer", "html": "<!doctype html><meta name=\"height\" content=\"1200px\"><title>Today's chores</title><p>Today's chores, computer</p>\n", "x": 780, "y": 286, "w": 1280, "h": 826}},
+          "board/meta"
+        ]
+      }
+    },
+    "a screen with two states: a row for each follows the screen's own, lettered 1a and 1b with the state's name, before the next screen's 2": {
+      "files": {
+        "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Everyone's chores for today, with the done ones grey", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores for everyone in the house"}], "states": [{"id": "add-open", "name": "Add a chore open"}, {"id": "sent", "name": "Chore sent"}]}, {"id": "add", "name": "Add a chore", "shows": "A name and who it's for", "group": "asked", "from": [{"word": "W2", "quote": "add a chore for someone"}]}]},
+        "design/screens/today--add-open-phone.html": "<!doctype html><title>Add a chore open</title><p>Add a chore open, phone</p>\n",
+        "design/screens/today--add-open-computer.html": "<!doctype html><meta name=\"height\" content=\"900\"><title>Add a chore open</title><p>Add a chore open, computer</p>\n",
+        "design/screens/today--sent-phone.html": "<!doctype html><title>Chore sent</title><p>Chore sent, phone</p>\n",
+        "design/screens/today--sent-computer.html": "<!doctype html><title>Chore sent</title><p>Chore sent, computer</p>\n"
+      },
+      "whiteboard": {
+        "made-from": "6900528878557ffd91ea25870ba1b625dc3da365cb4a11755d5967c30084794f",
+        "ops": [
+          {"op": "set", "path": "elements/s-1", "data": {"type": "container", "text": "Getting chores done", "color": "white", "x": -40, "y": 250, "w": 2140, "h": 4002}},
+          "elements/title", "elements/intro",
+          {"op": "set", "path": "elements/r-today-caption", "data": {"type": "text", "text": "**1. Today's chores**\nEveryone's chores for today, with the done ones grey\nYou said: \"a page that shows today's chores for everyone in the house\"", "wrap": 300, "x": 0, "y": 286}},
+          "elements/r-today-phone", "elements/r-today-computer",
+          {"op": "set", "path": "elements/r-today--add-open-caption", "data": {"type": "text", "text": "**1a. Add a chore open**", "wrap": 300, "x": 0, "y": 1286}},
+          {"op": "set", "path": "elements/r-today--add-open-phone", "data": {"type": "html", "title": "Today's chores: Add a chore open, phone", "html": "<!doctype html><title>Add a chore open</title><p>Add a chore open, phone</p>\n", "x": 340, "y": 1286, "w": 390, "h": 870}},
+          {"op": "set", "path": "elements/r-today--add-open-computer", "data": {"type": "html", "title": "Today's chores: Add a chore open, computer", "html": "<!doctype html><meta name=\"height\" content=\"900\"><title>Add a chore open</title><p>Add a chore open, computer</p>\n", "x": 780, "y": 1286, "w": 1280, "h": 926}},
+          {"op": "set", "path": "elements/r-today--sent-caption", "data": {"type": "text", "text": "**1b. Chore sent**", "wrap": 300, "x": 0, "y": 2342}},
+          {"op": "set", "path": "elements/r-today--sent-phone", "data": {"type": "html", "title": "Today's chores: Chore sent, phone", "html": "<!doctype html><title>Chore sent</title><p>Chore sent, phone</p>\n", "x": 340, "y": 2342, "w": 390, "h": 870}},
+          {"op": "set", "path": "elements/r-today--sent-computer", "data": {"type": "html", "title": "Today's chores: Chore sent, computer", "html": "<!doctype html><title>Chore sent</title><p>Chore sent, computer</p>\n", "x": 780, "y": 2342, "w": 1280, "h": 826}},
+          {"op": "set", "path": "elements/r-add-caption", "data": {"type": "text", "text": "**2. Add a chore**\nA name and who it's for\nYou said: \"add a chore for someone\"", "wrap": 300, "x": 0, "y": 3342}},
+          {"op": "set", "path": "elements/r-add-phone", "data": {"type": "html", "title": "Add a chore, phone", "html": "<!doctype html><title>Add a chore</title><p>Add a chore, phone</p>\n", "x": 340, "y": 3342, "w": 390, "h": 870}},
+          {"op": "set", "path": "elements/r-add-computer", "data": {"type": "html", "title": "Add a chore, computer", "html": "<!doctype html><title>Add a chore</title><p>Add a chore, computer</p>\n", "x": 780, "y": 3342, "w": 1280, "h": 826}},
+          {"op": "set", "path": "board/meta", "data": {"v": 1, "title": "Chores: the design", "order": ["s-1", "title", "intro", "r-today-caption", "r-today-phone", "r-today-computer", "r-today--add-open-caption", "r-today--add-open-phone", "r-today--add-open-computer", "r-today--sent-caption", "r-today--sent-phone", "r-today--sent-computer", "r-add-caption", "r-add-phone", "r-add-computer"]}}
+        ]
+      }
     }
   },
   "changed": {
@@ -465,6 +524,18 @@
         "pages.json": []
       },
       "prints": "make-whiteboard: pages.json: isn't a JSON object\n"
+    },
+    "a screen's states aren't a list of states that each have an id and a name": {
+      "files": {
+        "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Everyone's chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores for everyone in the house"}], "states": [{"id": "sent"}]}]}
+      },
+      "prints": "make-whiteboard: design/board.json: screen 1's `states` isn't a list of states, each with an `id` and a `name`\n"
+    },
+    "a state's file is missing": {
+      "files": {
+        "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Everyone's chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores for everyone in the house"}], "states": [{"id": "sent", "name": "Chore sent"}]}]}
+      },
+      "prints": "make-whiteboard: design/screens/today--sent-phone.html: No such file or directory\n"
     }
   }
 }
