@@ -110,6 +110,16 @@
       "prints": "Made: https://github.com/example/chores\nCloned: example/chores to ../chores-repo\nIdentity: chores-bot[bot] <4242+chores-bot[bot]@users.noreply.github.com>\nRules: The owner approves each merge, on main and milestone/*\ngh can't work on boards as you: run gh auth refresh -s project, which only you can do\nOn the board's Workflows page: turn on \"Auto-add to project\" for this repository's issues and pull requests, turn on \"Auto-archive items\" with the filter is:closed reason:\"not planned\", and see that \"Item closed\" is on.\n",
       "code": 1
     },
+    "make: run again after it was cut off right after making the repository, which it clones and finishes": {
+      "args": ["make", "example/chores", "--private", "../chores-repo"],
+      "calls": [
+        "first commit", "clone", "bot user", "bot name", "bot email", "no rulesets", "add rules",
+        "scopes", "no board", "no projects", "create board", "link",
+        "origin", "repo", "main", "as bot", "rules on main", "rules on milestone/m1", "scopes", "board", "workflows"
+      ],
+      "prints": "Cloned: example/chores to ../chores-repo\nIdentity: chores-bot[bot] <4242+chores-bot[bot]@users.noreply.github.com>\nRules: The owner approves each merge, on main and milestone/*\nBoard: https://github.com/users/example/projects/3\nReady: example/chores\nOn the board's Workflows page: turn on \"Auto-add to project\" for this repository's issues and pull requests, turn on \"Auto-archive items\" with the filter is:closed reason:\"not planned\", and see that \"Item closed\" is on.\n",
+      "code": 0
+    },
     "make: run again once everything is there, which makes nothing": {
       "args": ["make", "example/chores", "--private", "../chores-repo"],
       "files": {"chores-repo/README.md": "# chores\n"},
