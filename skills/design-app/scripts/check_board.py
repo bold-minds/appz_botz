@@ -467,14 +467,17 @@ def put_off(the_map: dict[str, Any], given: checks.Given) -> Broken:
 def round_group(output: list[str], inputs: dict[str, str]) -> tuple[list[str], str | None, Broken]:
     """Take the `Group:` line out of the reply, and find the group the round was for.
 
-    A round for one group says so in that line, so the hook, which gets no inputs, knows the group from it. Given
-    inputs, the group is the `group` input's, and the line is wrong when it's missing, says another group, comes twice,
-    or is there with no group at all.
+    A round for one group says so in that line, after the `Page:` lines, so the hook, which gets no inputs, knows the
+    group from it. Given inputs, the group is the `group` input's. Only a reply that wrote the design or found nothing
+    to change has the line; one that only says what's missing or only asks has nothing else. The line is wrong when it's
+    missing, says another group, comes twice, isn't last, or is there when it shouldn't be.
     """
     said = [line.removeprefix(GROUP) for line in output if line.startswith(GROUP)]
     group = inputs.get("group") if inputs else next(iter(said), None)
     rest = [line for line in output if not line.startswith(GROUP)]
-    return rest, group, [] if said == ([group] if group else []) else [("one-group", "reply")]
+    needed = group if any(LINE.fullmatch(line) for line in rest) else None
+    right = output[-1:] == [f"{GROUP}{needed}"] and len(said) == 1 if needed else not said
+    return rest, group, [] if right else [("one-group", "reply")]
 
 
 def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken:

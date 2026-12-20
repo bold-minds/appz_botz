@@ -86,7 +86,7 @@
   },
   {
     "id": "one-group",
-    "rule": "When the round is for one group, the reply says so in one `Group: <name>` line, the group is one of the map's groups, and every screen file the reply wrote belongs to a screen in that group's section of the whiteboard, or to one of its states. Without a group, there's no `Group:` line",
+    "rule": "When the round is for one group, a reply that wrote the design or found nothing to change says so in one `Group: <name>` line after the `Page:` lines, while a reply that only says what's missing or only asks has nothing else, the group is one of the map's groups, and every screen file the reply wrote belongs to a screen in that group's section of the whiteboard, or to one of its states. Without a group, there's no `Group:` line",
     "fix": "Put one `Group:` line with the group's name after the `Page:` lines, only in a round for one group. Reply `Missing: group: <the map's group names>` when the group isn't one of them. Put each file you changed outside the group back as it was, and leave that change for its own group's round"
   },
   {

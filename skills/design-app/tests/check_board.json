@@ -198,6 +198,24 @@
         "design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": ["today"], "flows": ["The evening check"], "tags": []}]}, {"name": "Knowing who's in the house", "features": [{"name": "Find someone's number", "does": "Everyone in the house, with their number.", "from": [{"word": "W3", "quote": "a list of people"}], "pages": [], "flows": ["The evening check"], "tags": ["gap"]}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "Opens today's chores", "page": "today"}, {"who": "Sasha", "does": "Finds Alex's number", "tag": "gap"}, {"who": "Sasha", "does": "Texts Alex about the dishes"}], "ends": "Alex knows the dishes are waiting."}]},
         "design/whiteboard.json": {"made-from": "bb6ba646111066422c45ec23053d85a2ee5866a828f9dc8145e270355025666f"}
       }
+    },
+    "a round for a group the map doesn't have, which only says the group is missing": {
+      "reply": "Missing: group: one of \"Getting chores done\"",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design", "group": "Cleaning"}
+    },
+    "a round for one group that only asks a question": {
+      "reply": "Q1: Can a chore repeat? Pick: No",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design", "group": "Getting chores done"},
+      "files": {
+        "design/open-board.json": {"title": "Chores: the design", "questions": [{"id": "Q1", "question": "Can a chore repeat?", "pick": "No", "why": "It is simplest"}]}
+      }
+    },
+    "a round for one group with questions under its page lines, and its group line after them": {
+      "reply": "Nothing to change: <root>/design/board.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html\nGroup: Getting chores done\nQ1: Can a chore repeat? Pick: No",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design", "group": "Getting chores done"},
+      "files": {
+        "design/open-board.json": {"title": "Chores: the design", "questions": [{"id": "Q1", "question": "Can a chore repeat?", "pick": "No", "why": "It is simplest"}]}
+      }
     }
   },
   "fails": {
@@ -718,13 +736,18 @@
       },
       "breaks": [["one-group", "people-phone.html"]]
     },
-    "a round for a group the map doesn't have": {
+    "a round that goes ahead with a group the map doesn't have, instead of saying it's missing": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html\nGroup: Cleaning",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design", "group": "Cleaning"},
       "breaks": [["one-group", "Cleaning"]]
     },
     "a round for one group whose reply doesn't say which": {
       "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design", "group": "Getting chores done"},
+      "breaks": [["one-group", "reply"]]
+    },
+    "a group line before the page lines": {
+      "reply": "Wrote: <root>/design/board.json\nGroup: Getting chores done\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design", "group": "Getting chores done"},
       "breaks": [["one-group", "reply"]]
     },
