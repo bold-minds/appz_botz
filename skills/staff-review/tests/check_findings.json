@@ -1,0 +1,507 @@
+{
+  "files": {
+    "bin/git": "#!/bin/sh\ncase \"$3 $4\" in\n\"rev-parse --git-dir\") echo .git ;;\n\"rev-parse --verify\")\n  case \"$7\" in\n  \"9d2c7aa^{commit}\") echo aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ;;\n  \"4be1f0c^{commit}\") echo bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb ;;\n  *) exit 1 ;;\n  esac ;;\n\"cat-file blob\")\n  case \"$5\" in\n  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:app.py) printf 'one\\ntwo' ;;\n  *) exit 128 ;;\n  esac ;;\n*) exit 128 ;;\nesac\n",
+    "stories.json": {
+      "app": "Chores",
+      "milestone": "M1",
+      "stories": [
+        {
+          "action": "Add a chore",
+          "shows": "The new chore",
+          "changelog": [],
+          "scenarios": [
+            {
+              "name": "A chore shows",
+              "screen": "",
+              "requirements": [
+                "A1"
+              ],
+              "failures": [],
+              "rests": [],
+              "given": [
+                "Sam"
+              ],
+              "when": [
+                "a chore is added"
+              ],
+              "then": [
+                "it shows"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "tasks.json": {
+      "app": "Chores",
+      "milestone": "M1",
+      "tasks": [
+        {
+          "id": "T1",
+          "kind": "piece",
+          "name": "Add a chore",
+          "builds": "Adding",
+          "scenarios": [],
+          "own": [],
+          "journeys": [],
+          "chaos": [],
+          "parts": [],
+          "fakes": [],
+          "lines": 1,
+          "waits": []
+        }
+      ]
+    },
+    "system/system.json": {
+      "boxes": [],
+      "arrows": []
+    },
+    "out/findings.json": {
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "findings": [
+        {
+          "id": "F1",
+          "what": "The list isn't sorted",
+          "why": "People can't find a chore",
+          "file": "app.py",
+          "line": 2
+        }
+      ]
+    }
+  },
+  "succeeds": {
+    "findings with a line, about a whole file and about the whole change": {
+      "reply": "Wrote: <root>/out/findings.json",
+      "inputs": {
+        "repo": "<root>",
+        "base": "4be1f0c",
+        "commit": "9d2c7aa",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "out": "<root>/out"
+      },
+      "env": {
+        "PATH": "<root>/bin:/usr/bin:/bin"
+      },
+      "files": {
+        "out/findings.json": {
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "findings": [
+            {
+              "id": "F1",
+              "what": "The list isn't sorted",
+              "why": "People can't find a chore",
+              "file": "app.py",
+              "line": 2
+            },
+            {
+              "id": "F2",
+              "what": "The list isn't sorted",
+              "why": "People can't find a chore",
+              "file": "app.py",
+              "line": null
+            },
+            {
+              "id": "F3",
+              "what": "The list isn't sorted",
+              "why": "People can't find a chore",
+              "file": null,
+              "line": null
+            }
+          ]
+        }
+      }
+    },
+    "an empty list of findings": {
+      "reply": "Wrote: <root>/out/findings.json",
+      "inputs": {
+        "repo": "<root>",
+        "base": "4be1f0c",
+        "commit": "9d2c7aa",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "out": "<root>/out"
+      },
+      "env": {
+        "PATH": "<root>/bin:/usr/bin:/bin"
+      },
+      "files": {
+        "out/findings.json": {
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "findings": []
+        }
+      }
+    },
+    "a reply checked with no inputs": {
+      "reply": "Wrote: <root>/out/findings.json"
+    },
+    "a commit that isn't in the clone": {
+      "reply": "Missing: commit: 0000000 in <root>",
+      "inputs": {
+        "repo": "<root>",
+        "base": "4be1f0c",
+        "commit": "0000000",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "out": "<root>/out"
+      },
+      "env": {
+        "PATH": "<root>/bin:/usr/bin:/bin"
+      }
+    }
+  },
+  "fails": {
+    "a line that doesn't belong": {
+      "reply": "Wrote: <root>/out/findings.json\nAll done.",
+      "breaks": [
+        [
+          "reply-form",
+          "reply"
+        ]
+      ]
+    },
+    "a question": {
+      "reply": "Q1: Which commit? Pick: the first",
+      "breaks": [
+        [
+          "reply-form",
+          "reply"
+        ]
+      ]
+    },
+    "a missing commit that the reply doesn't report": {
+      "reply": "Wrote: <root>/out/findings.json",
+      "inputs": {
+        "repo": "<root>",
+        "base": "4be1f0c",
+        "commit": "0000000",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "out": "<root>/out"
+      },
+      "env": {
+        "PATH": "<root>/bin:/usr/bin:/bin"
+      },
+      "breaks": [
+        [
+          "inputs-ready",
+          "commit"
+        ]
+      ],
+      "files": {
+        "out/findings.json": {
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "findings": [
+            {
+              "id": "F1",
+              "what": "The list isn't sorted",
+              "why": "People can't find a chore",
+              "file": "app.py",
+              "line": 2
+            }
+          ]
+        }
+      }
+    },
+    "a missing commit reported without the clone": {
+      "reply": "Missing: commit: 0000000",
+      "inputs": {
+        "repo": "<root>",
+        "base": "4be1f0c",
+        "commit": "0000000",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "out": "<root>/out"
+      },
+      "env": {
+        "PATH": "<root>/bin:/usr/bin:/bin"
+      },
+      "breaks": [
+        [
+          "inputs-ready",
+          "commit"
+        ]
+      ]
+    },
+    "a task that isn't one of the tasks": {
+      "reply": "Wrote: <root>/out/findings.json",
+      "inputs": {
+        "repo": "<root>",
+        "base": "4be1f0c",
+        "commit": "9d2c7aa",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T9",
+        "system": "<root>/system",
+        "out": "<root>/out"
+      },
+      "env": {
+        "PATH": "<root>/bin:/usr/bin:/bin"
+      },
+      "breaks": [
+        [
+          "inputs-ready",
+          "task"
+        ]
+      ]
+    },
+    "a technical design with no system file": {
+      "reply": "Wrote: <root>/out/findings.json",
+      "inputs": {
+        "repo": "<root>",
+        "base": "4be1f0c",
+        "commit": "9d2c7aa",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/nowhere",
+        "out": "<root>/out"
+      },
+      "env": {
+        "PATH": "<root>/bin:/usr/bin:/bin"
+      },
+      "breaks": [
+        [
+          "inputs-ready",
+          "system"
+        ]
+      ]
+    },
+    "a findings file that isn't there": {
+      "reply": "Wrote: <root>/out/findings.json",
+      "breaks": [
+        [
+          "files-there",
+          "<root>/out/findings.json"
+        ]
+      ],
+      "files": {
+        "out/findings.json": null
+      }
+    },
+    "a findings file that isn't text": {
+      "reply": "Wrote: <root>/out/findings.json",
+      "breaks": [
+        [
+          "files-there",
+          "<root>/out/findings.json"
+        ]
+      ],
+      "files": {
+        "out/findings.json": "\udcff"
+      }
+    },
+    "a file with another name": {
+      "reply": "Wrote: <root>/out/other.json",
+      "breaks": [
+        [
+          "files-there",
+          "<root>/out/other.json"
+        ]
+      ],
+      "files": {
+        "out/other.json": {
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "findings": []
+        }
+      }
+    },
+    "a file of open questions": {
+      "reply": "Wrote: <root>/out/findings.json",
+      "breaks": [
+        [
+          "open-form",
+          "<root>/out/open-findings.json"
+        ]
+      ],
+      "files": {
+        "out/open-findings.json": {}
+      }
+    },
+    "a finding with no why": {
+      "reply": "Wrote: <root>/out/findings.json",
+      "breaks": [
+        [
+          "findings-form",
+          "<root>/out/findings.json"
+        ]
+      ],
+      "files": {
+        "out/findings.json": {
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "findings": [
+            {
+              "id": "F1",
+              "what": "The list isn't sorted",
+              "file": "app.py",
+              "line": 2
+            }
+          ]
+        }
+      }
+    },
+    "a line with no file": {
+      "reply": "Wrote: <root>/out/findings.json",
+      "breaks": [
+        [
+          "findings-form",
+          "<root>/out/findings.json"
+        ]
+      ],
+      "files": {
+        "out/findings.json": {
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "findings": [
+            {
+              "id": "F1",
+              "what": "The list isn't sorted",
+              "why": "People can't find a chore",
+              "file": null,
+              "line": 2
+            }
+          ]
+        }
+      }
+    },
+    "an id used twice": {
+      "reply": "Wrote: <root>/out/findings.json",
+      "breaks": [
+        [
+          "findings-form",
+          "F1"
+        ]
+      ],
+      "files": {
+        "out/findings.json": {
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "findings": [
+            {
+              "id": "F1",
+              "what": "The list isn't sorted",
+              "why": "People can't find a chore",
+              "file": "app.py",
+              "line": 2
+            },
+            {
+              "id": "F1",
+              "what": "The list isn't sorted",
+              "why": "People can't find a chore",
+              "file": "app.py",
+              "line": 2
+            }
+          ]
+        }
+      }
+    },
+    "a commit that isn't the one given": {
+      "reply": "Wrote: <root>/out/findings.json",
+      "inputs": {
+        "repo": "<root>",
+        "base": "4be1f0c",
+        "commit": "9d2c7aa",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "out": "<root>/out"
+      },
+      "env": {
+        "PATH": "<root>/bin:/usr/bin:/bin"
+      },
+      "breaks": [
+        [
+          "places-there",
+          "commit"
+        ]
+      ],
+      "files": {
+        "out/findings.json": {
+          "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "findings": []
+        }
+      }
+    },
+    "a file that isn't in the repo at the commit": {
+      "reply": "Wrote: <root>/out/findings.json",
+      "inputs": {
+        "repo": "<root>",
+        "base": "4be1f0c",
+        "commit": "9d2c7aa",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "out": "<root>/out"
+      },
+      "env": {
+        "PATH": "<root>/bin:/usr/bin:/bin"
+      },
+      "breaks": [
+        [
+          "places-there",
+          "F1"
+        ]
+      ],
+      "files": {
+        "out/findings.json": {
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "findings": [
+            {
+              "id": "F1",
+              "what": "The list isn't sorted",
+              "why": "People can't find a chore",
+              "file": "old.py",
+              "line": 2
+            }
+          ]
+        }
+      }
+    },
+    "a line past the end of the file": {
+      "reply": "Wrote: <root>/out/findings.json",
+      "inputs": {
+        "repo": "<root>",
+        "base": "4be1f0c",
+        "commit": "9d2c7aa",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "out": "<root>/out"
+      },
+      "env": {
+        "PATH": "<root>/bin:/usr/bin:/bin"
+      },
+      "breaks": [
+        [
+          "places-there",
+          "F1"
+        ]
+      ],
+      "files": {
+        "out/findings.json": {
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "findings": [
+            {
+              "id": "F1",
+              "what": "The list isn't sorted",
+              "why": "People can't find a chore",
+              "file": "app.py",
+              "line": 3
+            }
+          ]
+        }
+      }
+    }
+  }
+}

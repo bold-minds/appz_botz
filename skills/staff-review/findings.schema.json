@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["commit", "findings"],
+  "additionalProperties": false,
+  "properties": {
+    "commit": {"type": "string", "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"},
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "what", "why", "file", "line"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^F[1-9][0-9]*$"},
+          "what": {"type": "string", "pattern": "\\S"},
+          "why": {"type": "string", "pattern": "\\S"},
+          "file": {"type": ["string", "null"], "minLength": 1},
+          "line": {"type": ["integer", "null"], "minimum": 1}
+        },
+        "if": {"properties": {"file": {"type": "null"}}},
+        "then": {"properties": {"line": {"type": "null"}}}
+      }
+    }
+  }
+}
