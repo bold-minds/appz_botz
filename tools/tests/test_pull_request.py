@@ -82,6 +82,7 @@ class TestMain(unittest.TestCase):
                 # Arrange
                 work = github.root / "work"
                 put(work, filled(case["files"], work))
+                github.answers = filled(github.answers, work)
 
                 # Act
                 code, printed = run(args(case, work), case.get("hour", 3600))
@@ -99,6 +100,7 @@ class TestMain(unittest.TestCase):
                 # Arrange
                 work = github.root / "work"
                 put(work, filled(case["files"], work))
+                github.answers = filled(github.answers, work)
 
                 # Act
                 code, printed = run(args(case, work), 3600)

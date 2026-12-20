@@ -21,3 +21,4 @@
 - `bot` works on GitHub as the bot, a GitHub App, so the owner can approve what it opens: it checks the bot can work on a repo, makes a clone's commits the bot's, and pushes a branch as the bot. The README says how to make the App.
 - `task validate` runs the unit tests once, under coverage.
 - `pull-request open`, `status` and `ask` open a pull request as the bot from the repo's template, wait for its checks, and ask the owner to review it.
+- `pull-request read` keeps the owner's comments and approval word for word, and `reply` answers each comment where it was made and opens an issue for each one for later, never twice.

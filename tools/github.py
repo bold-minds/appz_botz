@@ -142,6 +142,10 @@ class GitHub:
         """Run gh as the owner and return the JSON it printed."""
         return json.loads(self.gh(*args))
 
+    def pages(self, path: str) -> list[dict[str, Any]]:
+        """Read every page of a list from GitHub's API, as the owner."""
+        return [each for page in self.json("api", "--paginate", "--slurp", path) for each in page]
+
     def owner(self) -> str:
         """Return the owner's login: whoever gh is signed in as."""
         self.login = self.login or self.json("api", "user")["login"]
