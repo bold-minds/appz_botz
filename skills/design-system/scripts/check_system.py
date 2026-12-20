@@ -225,7 +225,7 @@ def rests_good(system: dict[str, Any], held: list[dict[str, str]], wants: dict[s
         backed = checks.among(each, wants["wants"]) or (
             bool(each["quote"].strip()) and each["quote"] in comments.get(each["word"], "")
         )
-        if not backed or checks.among(each, wants["replaced"]):
+        if not backed or checks.replaced(each, wants):
             found.append(("rests-good", f"{each['word']}: {each['quote']}"))
     return found
 

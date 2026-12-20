@@ -247,7 +247,7 @@ def good_pairs(quoted: list[tuple[str, Any]], held: list[dict[str, str]], wants:
             if "word" not in each:
                 continue
             backed = checks.among(each, wants["wants"]) or each["quote"] in comments.get(each["word"], "")
-            if not backed or checks.among(each, wants["replaced"]):
+            if not backed or checks.replaced(each, wants):
                 found.append((rule, f"{where}: {each['word']}"))
     return found
 
@@ -404,12 +404,12 @@ def put_off(the_map: dict[str, Any], given: checks.Given) -> Broken:
     entry in words.json.
     """
     said = {each["id"]: each["words"] for each in given.words or []}
-    replaced = (given.wants or {}).get("replaced", [])
+    wants = given.wants or {"wants": [], "replaced": []}
     return [
         ("features-from-wants", f"{feature['name']}: {each['word']}")
         for feature in features_of(the_map)
         for each in feature.get("later", [])
-        if each["quote"] not in said.get(each["word"], "") or checks.among(each, replaced)
+        if each["quote"] not in said.get(each["word"], "") or checks.replaced(each, wants)
     ]
 
 

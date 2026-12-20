@@ -63,6 +63,11 @@
       {"name": "the same words from another entry", "args": [{"word": "W2", "quote": "a list"}, [{"word": "W1", "quote": "a list"}]], "gives": false},
       {"name": "other words from the same entry", "args": [{"word": "W1", "quote": "a list"}, [{"word": "W1", "quote": "a day"}]], "gives": false}
     ],
+    "replaced": [
+      {"name": "an old quote of a long yes, one of whose lines still stands", "args": [{"word": "W1", "quote": "yes"}, {"wants": [{"word": "W1", "quote": "yes", "agreed": "Chores repeat each week."}], "replaced": [{"word": "W1", "quote": "yes", "agreed": "Each chore has one person."}]}], "gives": false},
+      {"name": "an old quote that only a replaced item matches", "args": [{"word": "W1", "quote": "yes"}, {"wants": [{"word": "W2", "quote": "yes", "agreed": "Chores repeat each week."}], "replaced": [{"word": "W1", "quote": "yes", "agreed": "Each chore has one person."}]}], "gives": true},
+      {"name": "a quote of the replaced line, while a want of the same yes doesn't say which line", "args": [{"word": "W1", "quote": "yes", "agreed": "Each chore has one person."}, {"wants": [{"word": "W1", "quote": "yes"}], "replaced": [{"word": "W1", "quote": "yes", "agreed": "Each chore has one person."}]}], "gives": true}
+    ],
     "ruling": [
       {"name": "terms as a list of strings", "args": [{"terms": ["calendar"]}], "gives": true},
       {"name": "terms as a single string", "args": [{"terms": "calendar"}], "gives": false},

@@ -244,6 +244,17 @@ def among(quote: dict[str, Any], items: list[dict[str, Any]]) -> bool:
     )
 
 
+def replaced(quote: dict[str, Any], wants: dict[str, Any]) -> bool:
+    """Return whether a quote of the owner's words is a want that wants.json lists as replaced.
+
+    A quote with an `agreed` is replaced when it's among() the replaced items. One without, such as a quote made before
+    sort-words wrote `agreed`, can match a replaced line of a long yes and a line that still stands. That's ambiguous,
+    so it counts as replaced only when no want that still stands matches it.
+    """
+    gone = among(quote, wants["replaced"])
+    return gone and ("agreed" in quote or not among(quote, wants["wants"]))
+
+
 def ruling(each: object) -> bool:
     """Return whether an entry in the `ruled_out` list of wants.json has `terms` that are a list of strings."""
     terms = each.get("terms") if isinstance(each, dict) else None

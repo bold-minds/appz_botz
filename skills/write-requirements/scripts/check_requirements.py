@@ -111,7 +111,7 @@ def good_pairs(requirements: dict[str, Any], held: list[dict[str, str]], wants: 
         backed = checks.among(each, wants["wants"]) or (
             bool(each["quote"].strip()) and each["quote"] in comments.get(each["word"], "")
         )
-        if not backed or checks.among(each, wants["replaced"]):
+        if not backed or checks.replaced(each, wants):
             found.append(("pairs-good", f"{where}: {each['word']}"))
     return found
 
