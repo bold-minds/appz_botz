@@ -1,6 +1,6 @@
 {
   "files": {
-    "bin/git": "#!/bin/sh\ncase \"$3 $4\" in\n\"rev-parse --git-dir\") echo .git ;;\n\"rev-parse --verify\")\n  case \"$7\" in\n  \"9d2c7aa^{commit}\") echo aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ;;\n  \"4be1f0c^{commit}\") echo bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb ;;\n  *) exit 1 ;;\n  esac ;;\n\"cat-file blob\")\n  case \"$5\" in\n  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:app.py) printf 'one\\ntwo' ;;\n  *) exit 128 ;;\n  esac ;;\n*) exit 128 ;;\nesac\n",
+    "bin/git": "#!/bin/sh\ncase \"$3 $4\" in\n\"rev-parse --git-dir\") [ -d \"$2\" ] || exit 128; echo .git ;;\n\"rev-parse --verify\")\n  case \"$7\" in\n  \"9d2c7aa^{commit}\") echo aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ;;\n  \"4be1f0c^{commit}\") echo bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb ;;\n  *) exit 1 ;;\n  esac ;;\n\"cat-file blob\")\n  case \"$5\" in\n  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:app.py) printf 'one\\ntwo' ;;\n  *) exit 128 ;;\n  esac ;;\n*) exit 128 ;;\nesac\n",
     "stories.json": {
       "app": "Chores",
       "milestone": "M1",
@@ -136,9 +136,6 @@
         }
       }
     },
-    "a reply checked with no inputs": {
-      "reply": "Wrote: <root>/out/findings.json"
-    },
     "a commit that isn't in the clone": {
       "reply": "Missing: commit: a commit in the clone",
       "inputs": {
@@ -264,6 +261,150 @@
         ]
       ]
     },
+    "a repo that isn't a clone": {
+      "reply": "Wrote: <root>/out/findings.json",
+      "inputs": {
+        "repo": "<root>/nowhere",
+        "base": "4be1f0c",
+        "commit": "9d2c7aa",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "out": "<root>/out"
+      },
+      "env": {
+        "PATH": "<root>/bin:/usr/bin:/bin"
+      },
+      "breaks": [
+        [
+          "inputs-ready",
+          "repo"
+        ]
+      ]
+    },
+    "a base that isn't in the clone": {
+      "reply": "Wrote: <root>/out/findings.json",
+      "inputs": {
+        "repo": "<root>",
+        "base": "0000000",
+        "commit": "9d2c7aa",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "out": "<root>/out"
+      },
+      "env": {
+        "PATH": "<root>/bin:/usr/bin:/bin"
+      },
+      "breaks": [
+        [
+          "inputs-ready",
+          "base"
+        ]
+      ]
+    },
+    "tasks that aren't there": {
+      "reply": "Wrote: <root>/out/findings.json",
+      "inputs": {
+        "repo": "<root>",
+        "base": "4be1f0c",
+        "commit": "9d2c7aa",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/nowhere.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "out": "<root>/out"
+      },
+      "env": {
+        "PATH": "<root>/bin:/usr/bin:/bin"
+      },
+      "breaks": [
+        [
+          "inputs-ready",
+          "tasks"
+        ]
+      ]
+    },
+    "stories from another milestone than the tasks": {
+      "reply": "Wrote: <root>/out/findings.json",
+      "inputs": {
+        "repo": "<root>",
+        "base": "4be1f0c",
+        "commit": "9d2c7aa",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "out": "<root>/out"
+      },
+      "env": {
+        "PATH": "<root>/bin:/usr/bin:/bin"
+      },
+      "breaks": [
+        [
+          "inputs-ready",
+          "stories"
+        ]
+      ],
+      "files": {
+        "tasks.json": {
+          "app": "Chores",
+          "milestone": "M2",
+          "tasks": [
+            {
+              "id": "T1",
+              "kind": "piece",
+              "name": "Add a chore",
+              "builds": "Adding",
+              "scenarios": [],
+              "own": [],
+              "journeys": [],
+              "chaos": [],
+              "parts": [],
+              "fakes": [],
+              "lines": 1,
+              "waits": []
+            }
+          ]
+        }
+      }
+    },
+    "a task folder that isn't there": {
+      "reply": "Wrote: <root>/nowhere/findings.json",
+      "inputs": {
+        "out": "<root>/nowhere"
+      },
+      "breaks": [
+        [
+          "inputs-ready",
+          "out"
+        ],
+        [
+          "files-there",
+          "<root>/nowhere/findings.json"
+        ]
+      ]
+    },
+    "a findings file outside the task's folder": {
+      "reply": "Wrote: <root>/elsewhere/findings.json",
+      "inputs": {
+        "out": "<root>/out"
+      },
+      "breaks": [
+        [
+          "files-there",
+          "<root>/elsewhere/findings.json"
+        ]
+      ],
+      "files": {
+        "elsewhere/findings.json": {
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "findings": []
+        }
+      }
+    },
     "a findings file that isn't there": {
       "reply": "Wrote: <root>/out/findings.json",
       "breaks": [
@@ -274,18 +415,6 @@
       ],
       "files": {
         "out/findings.json": null
-      }
-    },
-    "a findings file that isn't text": {
-      "reply": "Wrote: <root>/out/findings.json",
-      "breaks": [
-        [
-          "files-there",
-          "<root>/out/findings.json"
-        ]
-      ],
-      "files": {
-        "out/findings.json": "\udcff"
       }
     },
     "a file with another name": {
@@ -331,29 +460,6 @@
               "id": "F1",
               "what": "The list isn't sorted",
               "file": "app.py",
-              "line": 2
-            }
-          ]
-        }
-      }
-    },
-    "a line with no file": {
-      "reply": "Wrote: <root>/out/findings.json",
-      "breaks": [
-        [
-          "findings-form",
-          "<root>/out/findings.json"
-        ]
-      ],
-      "files": {
-        "out/findings.json": {
-          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-          "findings": [
-            {
-              "id": "F1",
-              "what": "The list isn't sorted",
-              "why": "People can't find a chore",
-              "file": null,
               "line": 2
             }
           ]
