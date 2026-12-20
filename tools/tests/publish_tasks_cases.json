@@ -1,0 +1,253 @@
+{
+  "files": {
+    "m1": {
+      "plan/milestones.json": {"app": "Chores", "milestones": [
+        {"id": "M0", "name": "An app that opens", "after": "The app installs, starts and opens at its address."},
+        {"id": "M1", "name": "Today's chores on one page", "after": "Anyone in the house can add a chore for someone and see today's chores."}
+      ]},
+      "m1/stories.json": {"app": "Chores", "milestone": "M1", "stories": [
+        {"action": "Add a chore", "shows": "The Add a chore screen", "changelog": [], "scenarios": [
+          {"name": "A new chore shows on its day", "given": ["Sam lives in the house"], "when": ["someone adds Feed the cat for Sam, today"], "then": ["today's page shows Feed the cat under Sam, not done"]},
+          {"name": "A chore with no words is turned down", "given": ["Sam lives in the house", "the Add a chore screen is open"], "when": ["someone adds a chore with no words"], "then": ["the screen says what the chore needs"]}
+        ]},
+        {"action": "Mark a chore done", "shows": "Today's page", "changelog": [], "scenarios": [
+          {"name": "A chore marked done shows as done", "given": ["Sam has Feed the cat today"], "when": ["someone marks Feed the cat done"], "then": ["today's page shows Feed the cat as done"]}
+        ]}
+      ]},
+      "m1/tasks.json": {"app": "Chores", "milestone": "M1", "tasks": [
+        {"id": "T1", "kind": "scenarios", "name": "Add a chore", "builds": "The Add a chore screen, keeping a chore, and today's list.", "scenarios": ["A new chore shows on its day", "A chore with no words is turned down"], "own": [], "journeys": [], "chaos": [], "parts": [], "fakes": [], "lines": 340, "waits": []},
+        {"id": "T2", "kind": "scenarios", "name": "Mark a chore done", "builds": "Marking a chore done on today's page.", "scenarios": ["A chore marked done shows as done"], "own": [], "journeys": [], "chaos": [], "parts": [], "fakes": [], "lines": 120, "waits": ["T1"]},
+        {"id": "T3", "kind": "journeys", "name": "Journeys through the first milestone", "builds": "The journey and chaos test that finish the milestone.", "scenarios": [], "own": [], "journeys": [{"name": "Someone forgets to say what the chore is, then adds it and marks it done", "flow": "add-and-finish", "scenarios": ["A chore with no words is turned down", "A new chore shows on its day", "A chore marked done shows as done"]}], "chaos": [{"name": "The page says so while the program is down, and works once it is back", "failure": "X1", "named_by": [{"requirement": "A4"}]}], "parts": [], "fakes": [], "lines": 60, "waits": ["T2"]}
+      ]}
+    },
+    "issues.json": {
+      "m1/issues.json": {"repo": "example/chores", "branch": "milestone/m1", "milestone": {"number": 1, "url": "https://github.com/example/chores/milestone/1"}, "tasks": [{"id": "T1", "number": 10}, {"id": "T2", "number": 11}, {"id": "T3", "number": 12}]}
+    }
+  },
+  "calls": {
+    "approved": {"run": "words approved words.json --step plan-tasks-m1 m1/stories.json m1/tasks.json", "out": "Approved: W12\n"},
+    "origin": {"run": "git -C ../chores-repo remote get-url origin", "out": "https://github.com/example/chores.git\n"},
+    "repo": {"run": "gh repo view https://github.com/example/chores.git --json nameWithOwner", "out": {"nameWithOwner": "example/chores"}},
+    "no issues": {"run": "gh issue list --repo example/chores --author app/chores-bot --state all --limit 1000 --json number,title,body,state,milestone,labels,blockedBy,url", "out": []},
+    "issues": {"run": "gh issue list --repo example/chores --author app/chores-bot --state all --limit 1000 --json number,title,body,state,milestone,labels,blockedBy,url", "out": [
+      {"blockedBy": {"nodes": [{"id": "I_kwDOAAAAAc4AAAAL", "number": 11, "state": "OPEN", "title": "Mark a chore done", "url": "https://github.com/example/chores/issues/11"}], "totalCount": 1}, "body": "The journey and chaos test that finish the milestone.\n\nJourneys:\n- Someone forgets to say what the chore is, then adds it and marks it done\n\nChaos tests:\n- The page says so while the program is down, and works once it is back\n\nAbout 60 lines of source.\n\n<!-- m1 t3 -->", "labels": [{"id": "LA_kwDOAAAAAc8AAAABAAAAAQ", "name": "story: Add a chore", "description": "", "color": "5319e7"}, {"id": "LA_kwDOAAAAAc8AAAABAAAAAg", "name": "story: Mark a chore done", "description": "", "color": "5319e7"}], "milestone": {"number": 1, "title": "M1: Today's chores on one page", "description": "Anyone in the house can add a chore for someone and see today's chores.", "dueOn": null}, "number": 12, "state": "OPEN", "title": "Journeys through the first milestone", "url": "https://github.com/example/chores/issues/12"},
+      {"blockedBy": {"nodes": [{"id": "I_kwDOAAAAAc4AAAAK", "number": 10, "state": "OPEN", "title": "Add a chore", "url": "https://github.com/example/chores/issues/10"}], "totalCount": 1}, "body": "Marking a chore done on today's page.\n\n**A chore marked done shows as done**\nGiven Sam has Feed the cat today\nWhen someone marks Feed the cat done\nThen today's page shows Feed the cat as done\n\nAbout 120 lines of source.\n\n<!-- m1 t2 -->", "labels": [{"id": "LA_kwDOAAAAAc8AAAABAAAAAg", "name": "story: Mark a chore done", "description": "", "color": "5319e7"}], "milestone": {"number": 1, "title": "M1: Today's chores on one page", "description": "Anyone in the house can add a chore for someone and see today's chores.", "dueOn": null}, "number": 11, "state": "OPEN", "title": "Mark a chore done", "url": "https://github.com/example/chores/issues/11"},
+      {"blockedBy": {"nodes": [], "totalCount": 0}, "body": "The Add a chore screen, keeping a chore, and today's list.\n\n**A new chore shows on its day**\nGiven Sam lives in the house\nWhen someone adds Feed the cat for Sam, today\nThen today's page shows Feed the cat under Sam, not done\n\n**A chore with no words is turned down**\nGiven Sam lives in the house\nAnd the Add a chore screen is open\nWhen someone adds a chore with no words\nThen the screen says what the chore needs\n\nAbout 340 lines of source.\n\n<!-- m1 t1 -->", "labels": [{"id": "LA_kwDOAAAAAc8AAAABAAAAAQ", "name": "story: Add a chore", "description": "", "color": "5319e7"}], "milestone": {"number": 1, "title": "M1: Today's chores on one page", "description": "Anyone in the house can add a chore for someone and see today's chores.", "dueOn": null}, "number": 10, "state": "OPEN", "title": "Add a chore", "url": "https://github.com/example/chores/issues/10"}
+    ]},
+    "no branch": {"run": "gh api repos/example/chores/git/matching-refs/heads/milestone/m1", "out": []},
+    "branch": {"run": "gh api repos/example/chores/git/matching-refs/heads/milestone/m1", "out": [{"ref": "refs/heads/milestone/m1", "node_id": "REF_kwDOAAAAAc8AAAABAAAAAB", "url": "https://api.github.com/repos/example/chores/git/refs/heads/milestone/m1", "object": {"sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "type": "commit", "url": "https://api.github.com/repos/example/chores/git/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}]},
+    "main": {"run": "gh api repos/example/chores/git/ref/heads/main", "out": {"ref": "refs/heads/main", "node_id": "REF_kwDOAAAAAc8AAAABAAAAAA", "url": "https://api.github.com/repos/example/chores/git/refs/heads/main", "object": {"sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "type": "commit", "url": "https://api.github.com/repos/example/chores/git/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}},
+    "make branch": {"run": "gh api --method POST repos/example/chores/git/refs --input -", "as": "bot", "stdin": {"ref": "refs/heads/milestone/m1", "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "out": {"ref": "refs/heads/milestone/m1", "node_id": "REF_kwDOAAAAAc8AAAABAAAAAB", "url": "https://api.github.com/repos/example/chores/git/refs/heads/milestone/m1", "object": {"sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "type": "commit", "url": "https://api.github.com/repos/example/chores/git/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}},
+    "no milestones": {"run": "gh api --paginate --slurp repos/example/chores/milestones?state=all&per_page=100", "out": [[]]},
+    "milestones": {"run": "gh api --paginate --slurp repos/example/chores/milestones?state=all&per_page=100", "out": [[{"url": "https://api.github.com/repos/example/chores/milestones/1", "html_url": "https://github.com/example/chores/milestone/1", "id": 1001, "number": 1, "title": "M1: Today's chores on one page", "description": "Anyone in the house can add a chore for someone and see today's chores.", "state": "open", "open_issues": 3, "closed_issues": 0}]]},
+    "make milestone": {"run": "gh api --input - --method POST repos/example/chores/milestones", "as": "bot", "stdin": {"title": "M1: Today's chores on one page", "description": "Anyone in the house can add a chore for someone and see today's chores."}, "out": {"url": "https://api.github.com/repos/example/chores/milestones/1", "html_url": "https://github.com/example/chores/milestone/1", "id": 1001, "number": 1, "title": "M1: Today's chores on one page", "description": "Anyone in the house can add a chore for someone and see today's chores.", "state": "open", "open_issues": 0, "closed_issues": 0}},
+    "no labels": {"run": "gh label list --repo example/chores --limit 1000 --json name", "out": [{"name": "bug"}, {"name": "enhancement"}]},
+    "labels": {"run": "gh label list --repo example/chores --limit 1000 --json name", "out": [{"name": "bug"}, {"name": "enhancement"}, {"name": "story: Add a chore"}, {"name": "story: Mark a chore done"}]},
+    "label add a chore": {"run": "gh label create story: Add a chore --repo example/chores --color 5319e7 --force", "as": "bot", "out": ""},
+    "label mark a chore done": {"run": "gh label create story: Mark a chore done --repo example/chores --color 5319e7 --force", "as": "bot", "out": ""},
+    "a person's account": {"run": "gh repo view example/chores --json isInOrganization", "out": {"isInOrganization": false}},
+    "make t1": {"run": "gh issue create --repo example/chores --title Add a chore --body-file - --milestone M1: Today's chores on one page --label story: Add a chore", "as": "bot", "stdin": "The Add a chore screen, keeping a chore, and today's list.\n\n**A new chore shows on its day**\nGiven Sam lives in the house\nWhen someone adds Feed the cat for Sam, today\nThen today's page shows Feed the cat under Sam, not done\n\n**A chore with no words is turned down**\nGiven Sam lives in the house\nAnd the Add a chore screen is open\nWhen someone adds a chore with no words\nThen the screen says what the chore needs\n\nAbout 340 lines of source.\n\n<!-- m1 t1 -->", "out": "https://github.com/example/chores/issues/10\n"},
+    "make t2": {"run": "gh issue create --repo example/chores --title Mark a chore done --body-file - --milestone M1: Today's chores on one page --label story: Mark a chore done --blocked-by 10", "as": "bot", "stdin": "Marking a chore done on today's page.\n\n**A chore marked done shows as done**\nGiven Sam has Feed the cat today\nWhen someone marks Feed the cat done\nThen today's page shows Feed the cat as done\n\nAbout 120 lines of source.\n\n<!-- m1 t2 -->", "out": "https://github.com/example/chores/issues/11\n"},
+    "make t3": {"run": "gh issue create --repo example/chores --title Journeys through the first milestone --body-file - --milestone M1: Today's chores on one page --label story: Add a chore --label story: Mark a chore done --blocked-by 11", "as": "bot", "stdin": "The journey and chaos test that finish the milestone.\n\nJourneys:\n- Someone forgets to say what the chore is, then adds it and marks it done\n\nChaos tests:\n- The page says so while the program is down, and works once it is back\n\nAbout 60 lines of source.\n\n<!-- m1 t3 -->", "out": "https://github.com/example/chores/issues/12\n"}
+  },
+  "succeeds": {
+    "the first run: the branch, the milestone, a label for each story, and an issue for each task on a person's account": {
+      "args": ["m1", "../chores-repo"],
+      "files": ["m1"],
+      "calls": [
+        "approved", "origin", "repo", "no issues", "no branch", "main", "make branch", "no milestones", "make milestone",
+        "no labels", "label add a chore", "label mark a chore done", "a person's account", "make t1", "make t2", "make t3"
+      ],
+      "prints": "Milestone: https://github.com/example/chores/milestone/1\nIssues: 3 made, 0 changed, 0 closed\nWrote: m1/issues.json\n",
+      "files_after": {"m1/issues.json": {"repo": "example/chores", "branch": "milestone/m1", "milestone": {"number": 1, "url": "https://github.com/example/chores/milestone/1"}, "tasks": [{"id": "T1", "number": 10}, {"id": "T2", "number": 11}, {"id": "T3", "number": 12}]}}
+    },
+    "a second run, which changes nothing": {
+      "args": ["m1", "../chores-repo"],
+      "files": ["m1", "issues.json"],
+      "calls": ["approved", "origin", "repo", "issues", "branch", "milestones", "labels"],
+      "prints": "Milestone: https://github.com/example/chores/milestone/1\nIssues: 0 made, 0 changed, 0 closed\nWrote: m1/issues.json\n"
+    },
+    "milestone 0, which has no stories, on an organization's repository that has the issue type Task": {
+      "args": ["m0", "../chores-repo"],
+      "files": ["m1", {"m0/tasks.json": {"app": "Chores", "milestone": "M0", "tasks": [
+        {"id": "T1", "kind": "foundation", "name": "The foundation", "builds": "The starter, with the app opening at its address and one test that opens it.", "scenarios": [], "own": [{"name": "The app opens at its address", "given": ["the app is running"], "when": ["someone opens its address"], "then": ["they see the app's first page"]}], "journeys": [], "chaos": [], "parts": [], "fakes": [], "lines": 150, "waits": []}
+      ]}}],
+      "calls": [
+        {"run": "words approved words.json --step plan-tasks-m0 m0/tasks.json", "out": "Approved: W5\n"},
+        "origin", "repo", "no issues",
+        {"like": "no branch", "run": "gh api repos/example/chores/git/matching-refs/heads/milestone/m0"},
+        "main",
+        {"like": "make branch", "stdin": {"ref": "refs/heads/milestone/m0", "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
+        "no milestones",
+        {"like": "make milestone", "stdin": {"title": "M0: An app that opens", "description": "The app installs, starts and opens at its address."}, "out": {"url": "https://api.github.com/repos/example/chores/milestones/1", "html_url": "https://github.com/example/chores/milestone/1", "id": 1001, "number": 1, "title": "M0: An app that opens", "description": "The app installs, starts and opens at its address.", "state": "open", "open_issues": 0, "closed_issues": 0}},
+        "no labels",
+        {"like": "a person's account", "out": {"isInOrganization": true}},
+        {"run": "gh api orgs/example/issue-types", "out": [{"id": 1, "node_id": "IT_kwDOAAAAAc4AAAAB", "name": "Task", "description": "A specific piece of work", "color": "yellow", "is_enabled": true}, {"id": 2, "node_id": "IT_kwDOAAAAAc4AAAAC", "name": "Bug", "description": "An unexpected problem or behavior", "color": "red", "is_enabled": true}]},
+        {"run": "gh issue create --repo example/chores --title The foundation --body-file - --milestone M0: An app that opens --type Task", "as": "bot", "stdin": "The starter, with the app opening at its address and one test that opens it.\n\n**The app opens at its address**\nGiven the app is running\nWhen someone opens its address\nThen they see the app's first page\n\nAbout 150 lines of source.\n\n<!-- m0 t1 -->", "out": "https://github.com/example/chores/issues/1\n"}
+      ],
+      "prints": "Milestone: https://github.com/example/chores/milestone/1\nIssues: 1 made, 0 changed, 0 closed\nWrote: m0/issues.json\n",
+      "files_after": {"m0/issues.json": {"repo": "example/chores", "branch": "milestone/m0", "milestone": {"number": 1, "url": "https://github.com/example/chores/milestone/1"}, "tasks": [{"id": "T1", "number": 1}]}}
+    },
+    "a list with a task renamed and one gone, whose open issue is closed as not planned": {
+      "args": ["m1", "../chores-repo"],
+      "files": ["m1", "issues.json", {"m1/tasks.json": {"app": "Chores", "milestone": "M1", "tasks": [
+        {"id": "T1", "kind": "scenarios", "name": "Add a chore for someone", "builds": "The Add a chore screen, keeping a chore, and today's list.", "scenarios": ["A new chore shows on its day", "A chore with no words is turned down"], "own": [], "journeys": [], "chaos": [], "parts": [], "fakes": [], "lines": 340, "waits": []},
+        {"id": "T3", "kind": "journeys", "name": "Journeys through the first milestone", "builds": "The journey and chaos test that finish the milestone.", "scenarios": [], "own": [], "journeys": [{"name": "Someone forgets to say what the chore is, then adds it and marks it done", "flow": "add-and-finish", "scenarios": ["A chore with no words is turned down", "A new chore shows on its day"]}], "chaos": [{"name": "The page says so while the program is down, and works once it is back", "failure": "X1", "named_by": [{"requirement": "A4"}]}], "parts": [], "fakes": [], "lines": 60, "waits": ["T1"]}
+      ]}}],
+      "calls": [
+        "approved", "origin", "repo", "issues", "branch", "milestones", "labels",
+        {"run": "gh issue edit 10 --repo example/chores --title Add a chore for someone", "as": "bot", "out": "https://github.com/example/chores/issues/10\n"},
+        {"run": "gh issue edit 12 --repo example/chores --remove-label story: Mark a chore done --add-blocked-by 10 --remove-blocked-by 11", "as": "bot", "out": "https://github.com/example/chores/issues/12\n"},
+        {"run": "gh issue close 11 --repo example/chores --reason not planned", "as": "bot", "err": "✓ Closed issue example/chores#11 (Mark a chore done)\n"}
+      ],
+      "prints": "Milestone: https://github.com/example/chores/milestone/1\nIssues: 0 made, 2 changed, 1 closed\nWrote: m1/issues.json\n",
+      "files_after": {"m1/issues.json": {"repo": "example/chores", "branch": "milestone/m1", "milestone": {"number": 1, "url": "https://github.com/example/chores/milestone/1"}, "tasks": [{"id": "T1", "number": 10}, {"id": "T3", "number": 12}]}}
+    },
+    "a task added after the last, once the milestone was closed, with the merged tasks' closed issues left as they are": {
+      "args": ["m1", "../chores-repo"],
+      "files": ["m1", "issues.json", {
+        "m1/stories.json": {"app": "Chores", "milestone": "M1", "stories": [
+          {"action": "Add a chore", "shows": "The Add a chore screen", "changelog": [], "scenarios": [
+            {"name": "A new chore shows on its day", "given": ["Sam lives in the house"], "when": ["someone adds Feed the cat for Sam, today"], "then": ["today's page shows Feed the cat under Sam, not done"]},
+            {"name": "A chore with no words is turned down", "given": ["Sam lives in the house", "the Add a chore screen is open"], "when": ["someone adds a chore with no words"], "then": ["the screen says what the chore needs"]}
+          ]},
+          {"action": "Mark a chore done", "shows": "Today's page", "changelog": [], "scenarios": [
+            {"name": "A chore marked done shows as done", "given": ["Sam has Feed the cat today"], "when": ["someone marks Feed the cat done"], "then": ["today's page shows Feed the cat as done"]},
+            {"name": "A chore marked done by mistake can be undone", "given": ["Sam's Feed the cat is marked done"], "when": ["someone undoes it"], "then": ["today's page shows Feed the cat, not done"]}
+          ]}
+        ]},
+        "m1/tasks.json": {"app": "Chores", "milestone": "M1", "tasks": [
+          {"id": "T1", "kind": "scenarios", "name": "Add a chore", "builds": "The Add a chore screen, keeping a chore, and today's list.", "scenarios": ["A new chore shows on its day", "A chore with no words is turned down"], "own": [], "journeys": [], "chaos": [], "parts": [], "fakes": [], "lines": 340, "waits": []},
+          {"id": "T2", "kind": "scenarios", "name": "Mark a chore done", "builds": "Marking a chore done on today's page.", "scenarios": ["A chore marked done shows as done"], "own": [], "journeys": [], "chaos": [], "parts": [], "fakes": [], "lines": 120, "waits": ["T1"]},
+          {"id": "T3", "kind": "journeys", "name": "Journeys through the first milestone", "builds": "The journey and chaos test that finish the milestone.", "scenarios": [], "own": [], "journeys": [{"name": "Someone forgets to say what the chore is, then adds it and marks it done", "flow": "add-and-finish", "scenarios": ["A chore with no words is turned down", "A new chore shows on its day", "A chore marked done shows as done"]}], "chaos": [{"name": "The page says so while the program is down, and works once it is back", "failure": "X1", "named_by": [{"requirement": "A4"}]}], "parts": [], "fakes": [], "lines": 60, "waits": ["T2"]},
+          {"id": "T4", "kind": "change", "name": "Undo a chore marked done by mistake", "builds": "An undo on today's page for a chore marked done.", "scenarios": ["A chore marked done by mistake can be undone"], "own": [], "journeys": [], "chaos": [], "parts": [], "fakes": [], "lines": 80, "waits": ["T3"], "for": ["W31"]}
+        ]}
+      }],
+      "calls": [
+        "approved", "origin", "repo",
+        {"like": "issues", "out": [
+          {"blockedBy": {"nodes": [{"id": "I_kwDOAAAAAc4AAAAL", "number": 11, "state": "CLOSED", "title": "Mark a chore done", "url": "https://github.com/example/chores/issues/11"}], "totalCount": 1}, "body": "The journey and chaos test that finish the milestone.\n\nJourneys:\n- Someone forgets to say what the chore is, then adds it and marks it done\n\nChaos tests:\n- The page says so while the program is down, and works once it is back\n\nAbout 60 lines of source.\n\n<!-- m1 t3 -->", "labels": [{"id": "LA_kwDOAAAAAc8AAAABAAAAAQ", "name": "story: Add a chore", "description": "", "color": "5319e7"}, {"id": "LA_kwDOAAAAAc8AAAABAAAAAg", "name": "story: Mark a chore done", "description": "", "color": "5319e7"}], "milestone": {"number": 1, "title": "M1: Today's chores on one page", "description": "Anyone in the house can add a chore for someone and see today's chores.", "dueOn": null}, "number": 12, "state": "CLOSED", "title": "Journeys through the first milestone", "url": "https://github.com/example/chores/issues/12"},
+          {"blockedBy": {"nodes": [{"id": "I_kwDOAAAAAc4AAAAK", "number": 10, "state": "CLOSED", "title": "Add a chore", "url": "https://github.com/example/chores/issues/10"}], "totalCount": 1}, "body": "Marking a chore done on today's page.\n\n**A chore marked done shows as done**\nGiven Sam has Feed the cat today\nWhen someone marks Feed the cat done\nThen today's page shows Feed the cat as done\n\nAbout 120 lines of source.\n\n<!-- m1 t2 -->", "labels": [{"id": "LA_kwDOAAAAAc8AAAABAAAAAg", "name": "story: Mark a chore done", "description": "", "color": "5319e7"}], "milestone": {"number": 1, "title": "M1: Today's chores on one page", "description": "Anyone in the house can add a chore for someone and see today's chores.", "dueOn": null}, "number": 11, "state": "CLOSED", "title": "Mark a chore done", "url": "https://github.com/example/chores/issues/11"},
+          {"blockedBy": {"nodes": [], "totalCount": 0}, "body": "Someone's own words, written on GitHub.", "labels": [{"id": "LA_kwDOAAAAAc8AAAABAAAAAQ", "name": "story: Add a chore", "description": "", "color": "5319e7"}], "milestone": {"number": 1, "title": "M1: Today's chores on one page", "description": "Anyone in the house can add a chore for someone and see today's chores.", "dueOn": null}, "number": 10, "state": "CLOSED", "title": "Add a chore, done at last", "url": "https://github.com/example/chores/issues/10"}
+        ]},
+        "branch",
+        {"like": "milestones", "out": [[{"url": "https://api.github.com/repos/example/chores/milestones/1", "html_url": "https://github.com/example/chores/milestone/1", "id": 1001, "number": 1, "title": "M1: Today's chores on one page", "description": "Anyone in the house can add a chore for someone and see today's chores.", "state": "closed", "open_issues": 0, "closed_issues": 3}]]},
+        {"run": "gh api --input - --method PATCH repos/example/chores/milestones/1", "as": "bot", "stdin": {"state": "open"}, "out": {"url": "https://api.github.com/repos/example/chores/milestones/1", "html_url": "https://github.com/example/chores/milestone/1", "id": 1001, "number": 1, "title": "M1: Today's chores on one page", "description": "Anyone in the house can add a chore for someone and see today's chores.", "state": "open", "open_issues": 0, "closed_issues": 3}},
+        "labels", "a person's account",
+        {"run": "gh issue create --repo example/chores --title Undo a chore marked done by mistake --body-file - --milestone M1: Today's chores on one page --label story: Mark a chore done --blocked-by 12", "as": "bot", "stdin": "An undo on today's page for a chore marked done.\n\n**A chore marked done by mistake can be undone**\nGiven Sam's Feed the cat is marked done\nWhen someone undoes it\nThen today's page shows Feed the cat, not done\n\nAbout 80 lines of source.\n\n<!-- m1 t4 -->", "out": "https://github.com/example/chores/issues/13\n"}
+      ],
+      "prints": "Milestone: https://github.com/example/chores/milestone/1\nIssues: 1 made, 0 changed, 0 closed\nWrote: m1/issues.json\n",
+      "files_after": {"m1/issues.json": {"repo": "example/chores", "branch": "milestone/m1", "milestone": {"number": 1, "url": "https://github.com/example/chores/milestone/1"}, "tasks": [{"id": "T1", "number": 10}, {"id": "T2", "number": 11}, {"id": "T3", "number": 12}, {"id": "T4", "number": 13}]}}
+    },
+    "a story's action changed, and someone rewrote an issue on GitHub and added a label of their own": {
+      "args": ["m1", "../chores-repo"],
+      "files": ["m1", "issues.json", {"m1/stories.json": {"app": "Chores", "milestone": "M1", "stories": [
+        {"action": "Add a chore for someone", "shows": "The Add a chore screen", "changelog": [], "scenarios": [
+          {"name": "A new chore shows on its day", "given": ["Sam lives in the house"], "when": ["someone adds Feed the cat for Sam, today"], "then": ["today's page shows Feed the cat under Sam, not done"]},
+          {"name": "A chore with no words is turned down", "given": ["Sam lives in the house", "the Add a chore screen is open"], "when": ["someone adds a chore with no words"], "then": ["the screen says what the chore needs"]}
+        ]},
+        {"action": "Mark a chore done", "shows": "Today's page", "changelog": [], "scenarios": [
+          {"name": "A chore marked done shows as done", "given": ["Sam has Feed the cat today"], "when": ["someone marks Feed the cat done"], "then": ["today's page shows Feed the cat as done"]}
+        ]}
+      ]}}],
+      "calls": [
+        "approved", "origin", "repo",
+        {"like": "issues", "out": [
+          {"blockedBy": {"nodes": [{"id": "I_kwDOAAAAAc4AAAAL", "number": 11, "state": "OPEN", "title": "Mark a chore done", "url": "https://github.com/example/chores/issues/11"}], "totalCount": 1}, "body": "The journey and chaos test that finish the milestone.\n\nJourneys:\n- Someone forgets to say what the chore is, then adds it and marks it done\n\nChaos tests:\n- The page says so while the program is down, and works once it is back\n\nAbout 60 lines of source.\n\n<!-- m1 t3 -->", "labels": [{"id": "LA_kwDOAAAAAc8AAAABAAAAAQ", "name": "story: Add a chore", "description": "", "color": "5319e7"}, {"id": "LA_kwDOAAAAAc8AAAABAAAAAg", "name": "story: Mark a chore done", "description": "", "color": "5319e7"}], "milestone": {"number": 1, "title": "M1: Today's chores on one page", "description": "Anyone in the house can add a chore for someone and see today's chores.", "dueOn": null}, "number": 12, "state": "OPEN", "title": "Journeys through the first milestone", "url": "https://github.com/example/chores/issues/12"},
+          {"blockedBy": {"nodes": [{"id": "I_kwDOAAAAAc4AAAAK", "number": 10, "state": "OPEN", "title": "Add a chore", "url": "https://github.com/example/chores/issues/10"}], "totalCount": 1}, "body": "Marking a chore done on today's page.\r\n\r\n**A chore marked done shows as done**\r\nGiven Sam has Feed the cat today\r\nWhen someone marks Feed the cat done\r\nThen today's page shows Feed the cat as done\r\n\r\nAbout 120 lines of source.\r\n\r\n<!-- m1 t2 -->\r\n", "labels": [{"id": "LA_kwDOAAAAAc8AAAABAAAAAg", "name": "story: Mark a chore done", "description": "", "color": "5319e7"}], "milestone": {"number": 1, "title": "M1: Today's chores on one page", "description": "Anyone in the house can add a chore for someone and see today's chores.", "dueOn": null}, "number": 11, "state": "OPEN", "title": "Mark a chore done", "url": "https://github.com/example/chores/issues/11"},
+          {"blockedBy": {"nodes": [], "totalCount": 0}, "body": "Someone's own words, written on GitHub.\r\n\r\n<!-- m1 t1 -->", "labels": [{"id": "LA_kwDOAAAAAc8AAAABAAAAAQ", "name": "story: Add a chore", "description": "", "color": "5319e7"}, {"id": "LA_kwDOAAAAAc8AAAABAAAAAw", "name": "good first issue", "description": "Good for newcomers", "color": "7057ff"}], "milestone": {"number": 1, "title": "M1: Today's chores on one page", "description": "Anyone in the house can add a chore for someone and see today's chores.", "dueOn": null}, "number": 10, "state": "OPEN", "title": "Add a chore, done soon", "url": "https://github.com/example/chores/issues/10"}
+        ]},
+        "branch", "milestones",
+        {"like": "labels", "out": [{"name": "bug"}, {"name": "enhancement"}, {"name": "good first issue"}, {"name": "story: Add a chore"}, {"name": "story: Mark a chore done"}]},
+        {"run": "gh label create story: Add a chore for someone --repo example/chores --color 5319e7 --force", "as": "bot", "out": ""},
+        {"run": "gh issue edit 10 --repo example/chores --title Add a chore --body-file - --add-label story: Add a chore for someone --remove-label story: Add a chore", "as": "bot", "stdin": "The Add a chore screen, keeping a chore, and today's list.\n\n**A new chore shows on its day**\nGiven Sam lives in the house\nWhen someone adds Feed the cat for Sam, today\nThen today's page shows Feed the cat under Sam, not done\n\n**A chore with no words is turned down**\nGiven Sam lives in the house\nAnd the Add a chore screen is open\nWhen someone adds a chore with no words\nThen the screen says what the chore needs\n\nAbout 340 lines of source.\n\n<!-- m1 t1 -->", "out": "https://github.com/example/chores/issues/10\n"},
+        {"run": "gh issue edit 12 --repo example/chores --add-label story: Add a chore for someone --remove-label story: Add a chore", "as": "bot", "out": "https://github.com/example/chores/issues/12\n"},
+        {"run": "gh label delete story: Add a chore --repo example/chores --yes", "as": "bot", "err": "✓ Label \"story: Add a chore\" deleted from example/chores\n"}
+      ],
+      "prints": "Milestone: https://github.com/example/chores/milestone/1\nIssues: 0 made, 2 changed, 0 closed\nWrote: m1/issues.json\n"
+    },
+    "run again after it was cut off between its changes and deleting the label they left unused": {
+      "args": ["m1", "../chores-repo"],
+      "files": ["m1", "issues.json", {"m1/stories.json": {"app": "Chores", "milestone": "M1", "stories": [
+        {"action": "Add a chore for someone", "shows": "The Add a chore screen", "changelog": [], "scenarios": [
+          {"name": "A new chore shows on its day", "given": ["Sam lives in the house"], "when": ["someone adds Feed the cat for Sam, today"], "then": ["today's page shows Feed the cat under Sam, not done"]},
+          {"name": "A chore with no words is turned down", "given": ["Sam lives in the house", "the Add a chore screen is open"], "when": ["someone adds a chore with no words"], "then": ["the screen says what the chore needs"]}
+        ]},
+        {"action": "Mark a chore done", "shows": "Today's page", "changelog": [], "scenarios": [
+          {"name": "A chore marked done shows as done", "given": ["Sam has Feed the cat today"], "when": ["someone marks Feed the cat done"], "then": ["today's page shows Feed the cat as done"]}
+        ]}
+      ]}}],
+      "calls": [
+        "approved", "origin", "repo",
+        {"like": "issues", "out": [
+          {"blockedBy": {"nodes": [{"id": "I_kwDOAAAAAc4AAAAL", "number": 11, "state": "OPEN", "title": "Mark a chore done", "url": "https://github.com/example/chores/issues/11"}], "totalCount": 1}, "body": "The journey and chaos test that finish the milestone.\n\nJourneys:\n- Someone forgets to say what the chore is, then adds it and marks it done\n\nChaos tests:\n- The page says so while the program is down, and works once it is back\n\nAbout 60 lines of source.\n\n<!-- m1 t3 -->", "labels": [{"id": "LA_kwDOAAAAAc8AAAABAAAABA", "name": "story: Add a chore for someone", "description": "", "color": "5319e7"}, {"id": "LA_kwDOAAAAAc8AAAABAAAAAg", "name": "story: Mark a chore done", "description": "", "color": "5319e7"}], "milestone": {"number": 1, "title": "M1: Today's chores on one page", "description": "Anyone in the house can add a chore for someone and see today's chores.", "dueOn": null}, "number": 12, "state": "OPEN", "title": "Journeys through the first milestone", "url": "https://github.com/example/chores/issues/12"},
+          {"blockedBy": {"nodes": [{"id": "I_kwDOAAAAAc4AAAAK", "number": 10, "state": "OPEN", "title": "Add a chore", "url": "https://github.com/example/chores/issues/10"}], "totalCount": 1}, "body": "Marking a chore done on today's page.\n\n**A chore marked done shows as done**\nGiven Sam has Feed the cat today\nWhen someone marks Feed the cat done\nThen today's page shows Feed the cat as done\n\nAbout 120 lines of source.\n\n<!-- m1 t2 -->", "labels": [{"id": "LA_kwDOAAAAAc8AAAABAAAAAg", "name": "story: Mark a chore done", "description": "", "color": "5319e7"}], "milestone": {"number": 1, "title": "M1: Today's chores on one page", "description": "Anyone in the house can add a chore for someone and see today's chores.", "dueOn": null}, "number": 11, "state": "OPEN", "title": "Mark a chore done", "url": "https://github.com/example/chores/issues/11"},
+          {"blockedBy": {"nodes": [], "totalCount": 0}, "body": "The Add a chore screen, keeping a chore, and today's list.\n\n**A new chore shows on its day**\nGiven Sam lives in the house\nWhen someone adds Feed the cat for Sam, today\nThen today's page shows Feed the cat under Sam, not done\n\n**A chore with no words is turned down**\nGiven Sam lives in the house\nAnd the Add a chore screen is open\nWhen someone adds a chore with no words\nThen the screen says what the chore needs\n\nAbout 340 lines of source.\n\n<!-- m1 t1 -->", "labels": [{"id": "LA_kwDOAAAAAc8AAAABAAAABA", "name": "story: Add a chore for someone", "description": "", "color": "5319e7"}], "milestone": {"number": 1, "title": "M1: Today's chores on one page", "description": "Anyone in the house can add a chore for someone and see today's chores.", "dueOn": null}, "number": 10, "state": "OPEN", "title": "Add a chore", "url": "https://github.com/example/chores/issues/10"}
+        ]},
+        "branch", "milestones",
+        {"like": "labels", "out": [{"name": "bug"}, {"name": "enhancement"}, {"name": "story: Add a chore"}, {"name": "story: Add a chore for someone"}, {"name": "story: Mark a chore done"}]},
+        {"run": "gh label delete story: Add a chore --repo example/chores --yes", "as": "bot", "err": "✓ Label \"story: Add a chore\" deleted from example/chores\n"}
+      ],
+      "prints": "Milestone: https://github.com/example/chores/milestone/1\nIssues: 0 made, 0 changed, 0 closed\nWrote: m1/issues.json\n"
+    },
+    "run again after it was cut off right after making an issue, before GitHub's list shows it, found by issues.json": {
+      "args": ["m1", "../chores-repo"],
+      "files": ["m1", {"m1/issues.json": {"repo": "example/chores", "branch": "milestone/m1", "milestone": {"number": 1, "url": "https://github.com/example/chores/milestone/1"}, "tasks": [{"id": "T1", "number": 10}]}}],
+      "calls": [
+        "approved", "origin", "repo", "no issues",
+        {"run": "gh issue view 10 --repo example/chores --json number,title,body,state,milestone,labels,blockedBy,url", "out": {"blockedBy": {"nodes": [], "totalCount": 0}, "body": "The Add a chore screen, keeping a chore, and today's list.\n\n**A new chore shows on its day**\nGiven Sam lives in the house\nWhen someone adds Feed the cat for Sam, today\nThen today's page shows Feed the cat under Sam, not done\n\n**A chore with no words is turned down**\nGiven Sam lives in the house\nAnd the Add a chore screen is open\nWhen someone adds a chore with no words\nThen the screen says what the chore needs\n\nAbout 340 lines of source.\n\n<!-- m1 t1 -->", "labels": [{"id": "LA_kwDOAAAAAc8AAAABAAAAAQ", "name": "story: Add a chore", "description": "", "color": "5319e7"}], "milestone": {"number": 1, "title": "M1: Today's chores on one page", "description": "Anyone in the house can add a chore for someone and see today's chores.", "dueOn": null}, "number": 10, "state": "OPEN", "title": "Add a chore", "url": "https://github.com/example/chores/issues/10"}},
+        "branch", "milestones", "labels", "a person's account", "make t2", "make t3"
+      ],
+      "prints": "Milestone: https://github.com/example/chores/milestone/1\nIssues: 2 made, 0 changed, 0 closed\nWrote: m1/issues.json\n",
+      "files_after": {"m1/issues.json": {"repo": "example/chores", "branch": "milestone/m1", "milestone": {"number": 1, "url": "https://github.com/example/chores/milestone/1"}, "tasks": [{"id": "T1", "number": 10}, {"id": "T2", "number": 11}, {"id": "T3", "number": 12}]}}
+    },
+    "run again after it was cut off right after making an issue, before issues.json was written, found by its mark": {
+      "args": ["m1", "../chores-repo"],
+      "files": ["m1"],
+      "calls": [
+        "approved", "origin", "repo",
+        {"like": "issues", "out": [
+          {"blockedBy": {"nodes": [], "totalCount": 0}, "body": "The Add a chore screen, keeping a chore, and today's list.\n\n**A new chore shows on its day**\nGiven Sam lives in the house\nWhen someone adds Feed the cat for Sam, today\nThen today's page shows Feed the cat under Sam, not done\n\n**A chore with no words is turned down**\nGiven Sam lives in the house\nAnd the Add a chore screen is open\nWhen someone adds a chore with no words\nThen the screen says what the chore needs\n\nAbout 340 lines of source.\n\n<!-- m1 t1 -->", "labels": [{"id": "LA_kwDOAAAAAc8AAAABAAAAAQ", "name": "story: Add a chore", "description": "", "color": "5319e7"}], "milestone": {"number": 1, "title": "M1: Today's chores on one page", "description": "Anyone in the house can add a chore for someone and see today's chores.", "dueOn": null}, "number": 10, "state": "OPEN", "title": "Add a chore", "url": "https://github.com/example/chores/issues/10"}
+        ]},
+        "branch", "milestones", "labels", "a person's account", "make t2", "make t3"
+      ],
+      "prints": "Milestone: https://github.com/example/chores/milestone/1\nIssues: 2 made, 0 changed, 0 closed\nWrote: m1/issues.json\n",
+      "files_after": {"m1/issues.json": {"repo": "example/chores", "branch": "milestone/m1", "milestone": {"number": 1, "url": "https://github.com/example/chores/milestone/1"}, "tasks": [{"id": "T1", "number": 10}, {"id": "T2", "number": 11}, {"id": "T3", "number": 12}]}}
+    }
+  },
+  "fails": {
+    "tasks the owner hasn't approved as they are now, which touches nothing on GitHub": {
+      "args": ["m1", "../chores-repo"],
+      "files": ["m1"],
+      "calls": [{"like": "approved", "code": 1, "out": "Not approved: changed since W12: m1/tasks.json\n"}],
+      "prints": "Not approved: changed since W12: m1/tasks.json\n",
+      "code": 1
+    },
+    "a milestone the plan doesn't have": {
+      "args": ["m2", "../chores-repo"],
+      "files": ["m1"],
+      "calls": [{"run": "words approved words.json --step plan-tasks-m2 m2/stories.json m2/tasks.json", "out": "Approved: W40\n"}],
+      "prints": "plan/milestones.json has no M2\n",
+      "code": 1
+    },
+    "GitHub refuses the second issue, after issues.json has the first": {
+      "args": ["m1", "../chores-repo"],
+      "files": ["m1"],
+      "calls": [
+        "approved", "origin", "repo", "no issues", "no branch", "main", "make branch", "no milestones", "make milestone",
+        "no labels", "label add a chore", "label mark a chore done", "a person's account", "make t1",
+        {"like": "make t2", "code": 1, "out": "", "err": "GraphQL: Something went wrong while executing your query. Please include `0400:3A2B:1C2D3E:4F5A6B:6789ABCD` when reporting this issue.\n"}
+      ],
+      "prints": "GraphQL: Something went wrong while executing your query. Please include `0400:3A2B:1C2D3E:4F5A6B:6789ABCD` when reporting this issue.\n",
+      "code": 1,
+      "files_after": {"m1/issues.json": {"repo": "example/chores", "branch": "milestone/m1", "milestone": {"number": 1, "url": "https://github.com/example/chores/milestone/1"}, "tasks": [{"id": "T1", "number": 10}]}}
+    },
+    "a milestone that isn't written like m1": {
+      "args": ["M1", "../chores-repo"],
+      "files": ["m1"],
+      "calls": [],
+      "prints": "usage: publish-tasks [-h] m clone\npublish-tasks: error: M1 isn't a milestone, such as m1\n",
+      "code": 2
+    }
+  }
+}
