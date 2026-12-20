@@ -74,7 +74,6 @@ The findings, and how they were handled, stay in the task's folder, so post noth
 
    | What happens | What the skill does |
    | --- | --- |
-   | It is typed in the session that built the task | It still starts with nothing from that session, because it runs in its own context |
    | The task has been fixed since | Nothing changes. It reads the commit it was given. Each task gets this review once, before the owner sees it |
    | It was cut off partway | When it's typed again, it reads everything again and writes the whole file |
 
