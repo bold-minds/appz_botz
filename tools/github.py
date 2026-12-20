@@ -158,6 +158,36 @@ def repo_of(clone: Path) -> str:
     return json.loads(run(["gh", "repo", "view", origin, "--json", "nameWithOwner"]).stdout)["nameWithOwner"]
 
 
+def listed(name: str) -> str:
+    """Return a name as gh reads it in a flag that takes a list, such as --label.
+
+    gh reads those as CSV and splits them at each comma, so a name with a comma or a double quote goes in double
+    quotes, with its own double quotes doubled.
+    """
+    return f'"{name.replace('"', '""')}"' if {",", '"'} & set(name) else name
+
+
+def load(path: Path, *needs: str) -> Any:  # ruff: ignore[any-type]: whatever JSON the file contains
+    """Read a JSON file, an object with these fields when any are named.
+
+    Raises:
+        GitHubError: It isn't there, isn't JSON, or lacks a field.
+
+    """
+    try:
+        held = json.loads(path.read_text(encoding="utf-8"))
+    except OSError as error:
+        message = f"{path}: {error.strerror}"
+        raise GitHubError(message) from error
+    except ValueError as error:
+        message = f"{path}: isn't JSON: {error}"
+        raise GitHubError(message) from error
+    if needs and not (isinstance(held, dict) and set(needs) <= held.keys()):
+        message = f"{path}: needs {', '.join(needs)}"
+        raise GitHubError(message)
+    return held
+
+
 def write_json(path: Path, held: dict[str, Any]) -> None:
     """Write a JSON file whole or not at all, so a run cut off partway leaves the old file, or none."""
     part = path.with_name(f".{path.name}.part")

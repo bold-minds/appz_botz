@@ -113,6 +113,20 @@ Every answer and every issue carries a hidden mark, so if a command is cut off p
 
 On a private repository, GitHub only keeps rules for accounts on a paid plan. On a free account, `make` stops with GitHub's own words when it adds them.
 
+## publish-tasks
+
+`publish-tasks <m> <clone>`, such as `publish-tasks m1 ../chores-repo`, puts a milestone you approved on GitHub, as the bot. Run it in the app's folder. It reads `words.json`, `plan/milestones.json`, `m1/stories.json` and `m1/tasks.json`; milestone 0 has no stories, so for `m0` it reads only `m0/tasks.json`. It exits 0 when it's done, 1 when it can't, with one line saying why, and 2 when it's used wrongly. When `gh` or GitHub fails, it says what they said and tries nothing again, because running it again is safe. It works in this order:
+
+1. It checks with skillz's `words approved` that you approved the tasks as they are now. If you didn't, it stops with that line, before it touches anything on GitHub.
+2. It makes the milestone's branch, `milestone/m1`, from `main`'s last commit on GitHub, unless it's there already.
+3. It makes the milestone, titled `M1: <the milestone's name>` and described with what people can do after it. It finds the milestone again by the start of its title, `M1: `, and changes the title or description when they differ. If you closed it and a task was added since, it opens it again.
+4. It makes a label for each story whose scenarios a task builds, such as `story: Add a chore`, from the story's action, at most 50 characters, all in one colour.
+5. It makes an issue for each task, in order, in that milestone. The title is the task's name, and the text is what the task builds, each of its scenarios in the stories' words, the journeys and chaos tests of the last tasks by name, and its size. The issue gets the labels of the stories whose scenarios the task builds, or walks through in a journey, and the type `Task` when the repository's owner has that type, which only an organization can. GitHub's "blocked by" lists the issues of the tasks it waits on.
+6. It closes, as not planned, the open issue of a task that's no longer in the list, and the board's Auto-archive workflow takes it off the board. It deletes a `story:` label that no issue has any more.
+7. It writes `m1/issues.json`, which `pull-request open --issues` reads for the milestone's own pull request: the repo, the branch, the milestone's number and address, and the number of each task's issue. It prints `Milestone: <url>`, `Issues: <n> made, <n> changed, <n> closed` and `Wrote: m1/issues.json`.
+
+Run again, it changes only what differs from the tasks, so a second run says `0 made, 0 changed, 0 closed`. Each issue ends with a hidden mark, such as `<!-- m1 t3 -->`, and only the bot's own issues count, since anyone could write a mark. That's how a renamed task keeps its issue and its number. When someone edits an issue's title or text on GitHub, the next run puts the task's words back, because the tasks change in the plan; comments are never touched. Labels people add themselves stay. A closed issue is never changed or opened again, because its task is merged. GitHub's list can take a few seconds to show an issue just made, so `issues.json` is written again, whole, right after each issue is made, and a run looks there before it looks for the mark. The issues say what is built, never by whom or how. `publish-tasks` never touches the board: its workflows put each new issue on it and move a closed one to Done, so a card someone moved by hand stays where they put it.
+
 ## Checks
 
 `task validate` runs the same checks as CI: `task lint`, then `task coverage`, which runs the unit tests once and measures them as they run. You need [Task](https://taskfile.dev) and [uv](https://docs.astral.sh/uv/); uv fetches the pinned versions of Python, ruff and coverage. You can also run each step on its own:
