@@ -7,14 +7,16 @@ command made, as whom, and what it sent. Nothing runs and nothing reaches the ne
 
 A call is kept as `run`, the command line joined by spaces; `as: bot` when it ran with the bot's token and nothing else
 added to its environment, or else `env`, what was added; and `stdin`, when it was given any. Its answer is `out` (text,
-or JSON written as gh prints it), `err` and `code`, which is 0 unless it says.
+or JSON written as gh prints it), `err` and `code`, which is 0 unless it says. `timeout: true` instead stops it as if
+its time ran out, and moves the clock on by the time it was given. A tool's own clock reads `now`, and each wait it
+makes is kept in `waits` instead of being waited.
 """
 
 import contextlib
 import io
 import json
 import os
-import subprocess  # ruff: ignore[suspicious-subprocess-import]: only for its CompletedProcess
+import subprocess  # ruff: ignore[suspicious-subprocess-import]: only for its CompletedProcess and TimeoutExpired
 import tempfile
 import urllib.error
 import urllib.request
@@ -29,6 +31,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 
 TOKEN = "ghs_thebotstoken0123456789"  # ruff: ignore[hardcoded-password-string]: the fake bot's token
 SLUG, CLIENT_ID = "chores-bot", "Iv1.chores"
+NOON = 946728000.0  # the time a tool's clock starts at
 WRITE = {"contents": "write", "pull_requests": "write", "issues": "write", "workflows": "write", "metadata": "read"}
 INSTALLED = {"id": 8, "html_url": "https://github.com/settings/installations/8", "permissions": WRITE}
 # how GitHub answers the two calls that get the bot's token, when a case doesn't say otherwise
@@ -36,7 +39,7 @@ APP = [
     {"call": "GET /repos/example/chores/installation", "status": 200, "out": INSTALLED},
     {"call": "POST /app/installations/8/access_tokens", "status": 201, "out": {"token": TOKEN}},
 ]
-ANSWERS = ("out", "err", "code")  # what a call's answer is, not what was asked
+ANSWERS = ("out", "err", "code", "timeout")  # what a call's answer is, not what was asked
 
 
 @cache
@@ -59,6 +62,8 @@ class Recorded(contextlib.ExitStack):
         self.module, self.answers, self.app = module, list(calls), list(APP if app is None else app)
         self.calls: list[dict[str, Any]] = []
         self.requests: list[dict[str, Any]] = []
+        self.waits: list[float] = []
+        self.now = NOON
 
     def __enter__(self) -> Self:
         """Set it all up; it's all taken away at the end."""
@@ -73,15 +78,31 @@ class Recorded(contextlib.ExitStack):
             os.environ.pop(name, None)
         self.enter_context(mock.patch.object(self.module.github.subprocess, "run", self.run))
         self.enter_context(mock.patch.object(urllib.request, "urlopen", self.urlopen))
+        for name, fake in (("clock", lambda: self.now), ("sleep", self.sleep)):
+            if hasattr(self.module, name):
+                self.enter_context(mock.patch.object(self.module, name, fake))
         return self
 
+    def sleep(self, seconds: float) -> None:
+        """Keep a wait instead of waiting, and move the clock on."""
+        self.waits.append(seconds)
+        self.now += seconds
+
     def run(self, command: list[str], **given: Any) -> subprocess.CompletedProcess[str]:  # ruff: ignore[any-type]: subprocess.run's own arguments
-        """Keep the call, and answer it with the next recorded answer."""
+        """Keep the call, and answer it with the next recorded answer.
+
+        Raises:
+            subprocess.TimeoutExpired: The answer is that its time ran out.
+
+        """
         added = {key: held for key, held in (given.get("env") or os.environ).items() if os.environ.get(key) != held}
         who = {"as": "bot"} if added == {"GH_TOKEN": TOKEN} else {"env": added} if added else {}
         stdin = {"stdin": given["input"]} if given.get("input") else {}
         self.calls.append({"run": " ".join(command)} | who | stdin)
         answer = self.answers.pop(0) if self.answers else {"err": "no answer recorded", "code": 1}
+        if answer.get("timeout"):
+            self.now += given["timeout"]
+            raise subprocess.TimeoutExpired(command, given["timeout"])
         out = answer.get("out", "")
         out = out if isinstance(out, str) else json.dumps(out)
         return subprocess.CompletedProcess(command, answer.get("code", 0), out, answer.get("err", ""))

@@ -20,3 +20,4 @@
 - `/design-app` also makes a features page and a flows page every round, from a map of everything the app does and how people go through it. It looks for each feature on the screens every round, so one a redraw dropped is drawn again before the round is done, and its check holds the map to the board and the owner's words.
 - `bot` works on GitHub as the bot, a GitHub App, so the owner can approve what it opens: it checks the bot can work on a repo, makes a clone's commits the bot's, and pushes a branch as the bot. The README says how to make the App.
 - `task validate` runs the unit tests once, under coverage.
+- `pull-request open`, `status` and `ask` open a pull request as the bot from the repo's template, wait for its checks, and ask the owner to review it.

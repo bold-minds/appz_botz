@@ -104,21 +104,58 @@ def token(bot: dict[str, Any], repo: str, found: tuple[dict[str, Any], str] | No
     return https("POST", f"/app/installations/{place['id']}/access_tokens", key, only)["token"]
 
 
-def run(command: list[str], *, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
-    """Run gh or git, and return what it did.
+def run(
+    command: list[str],
+    *,
+    env: dict[str, str] | None = None,
+    stdin: str | None = None,
+    ok: tuple[int, ...] = (0,),
+    timeout: float | None = None,
+) -> subprocess.CompletedProcess[str]:
+    """Run gh, git or words, and return what it did. An exit in `ok`, such as gh's 1 for a failed check, is no failure.
 
     Raises:
         GitHubError: It failed, with what it said, on one line.
 
     """
-    done = subprocess.run(command, capture_output=True, text=True, env=env, check=False)  # ruff: ignore[subprocess-without-shell-equals-true]: an argument list
-    if done.returncode:
+    done = subprocess.run(command, input=stdin, capture_output=True, text=True, env=env, timeout=timeout, check=False)  # ruff: ignore[subprocess-without-shell-equals-true]: an argument list
+    if done.returncode not in ok:
         message = " ".join((done.stderr or done.stdout).split()) or f"{command[0]} exited with {done.returncode}"
         raise GitHubError(message)
     return done
+
+
+class GitHub:
+    """gh calls on one repository, as the bot or as the owner. The bot's token is got when it's first needed."""
+
+    def __init__(self, repo: str) -> None:
+        """Work on this repository, `<owner>/<name>`."""
+        self.repo, self.env, self.login = repo, None, None
+
+    def gh(self, *args: str, bot: bool = False, stdin: str | None = None) -> str:
+        """Run gh as the bot or as the owner, and return what it printed."""
+        if bot and self.env is None:
+            self.env = os.environ | {"GH_TOKEN": token(app(), self.repo)}
+        return run(["gh", *args], env=self.env if bot else None, stdin=stdin).stdout
+
+    def json(self, *args: str) -> Any:  # ruff: ignore[any-type]: whatever JSON gh printed
+        """Run gh as the owner and return the JSON it printed."""
+        return json.loads(self.gh(*args))
+
+    def owner(self) -> str:
+        """Return the owner's login: whoever gh is signed in as."""
+        self.login = self.login or self.json("api", "user")["login"]
+        return self.login
 
 
 def repo_of(clone: Path) -> str:
     """Return `<owner>/<name>` of the clone's origin, as gh works it out from its address."""
     origin = run(["git", "-C", f"{clone}", "remote", "get-url", "origin"]).stdout.strip()
     return json.loads(run(["gh", "repo", "view", origin, "--json", "nameWithOwner"]).stdout)["nameWithOwner"]
+
+
+def write_json(path: Path, held: dict[str, Any]) -> None:
+    """Write a JSON file whole or not at all, so a run cut off partway leaves the old file, or none."""
+    part = path.with_name(f".{path.name}.part")
+    part.write_text(json.dumps(held, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    part.replace(path)

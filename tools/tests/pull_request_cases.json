@@ -1,0 +1,343 @@
+{
+  "args": {
+    "open": ["open", "<work>/clone", "task/m1-t3", "milestone/m1", "<work>/pr.json", "<work>/pull.json"],
+    "status": ["status", "<work>/pull.json", "<work>/checks.json"],
+    "settled": ["status", "<work>/pull.json", "<work>/checks.json", "--settled"],
+    "ask": ["ask", "<work>/pull.json"]
+  },
+  "calls": {
+    "remote": {"run": "git -C <work>/clone ls-remote --exit-code origin refs/heads/task/m1-t3", "out": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/task/m1-t3\n"},
+    "origin": {"run": "git -C <work>/clone remote get-url origin", "out": "https://github.com/example/chores.git\n"},
+    "repo": {"run": "gh repo view https://github.com/example/chores.git --json nameWithOwner", "out": {"nameWithOwner": "example/chores"}},
+    "no pull request": {"run": "gh pr list --repo example/chores --head task/m1-t3 --base milestone/m1 --state open --json number,url", "out": []},
+    "issue 12": {"run": "gh issue view 12 --repo example/chores --json milestone,labels", "out": {"labels": [{"id": "LA_kwDOAAAAAc8AAAABAAAAAQ", "name": "story: Add a chore", "description": "", "color": "ededed"}], "milestone": {"number": 1, "title": "Today's chores on one page", "description": "", "dueOn": null}}},
+    "owner": {"run": "gh api user", "out": {"login": "the-owner", "id": 1001, "type": "User", "site_admin": false}},
+    "create": {
+      "run": "gh pr create --repo example/chores --head task/m1-t3 --assignee the-owner --title Add a chore and see it on its day --body-file - --base milestone/m1 --milestone Today's chores on one page --label story: Add a chore",
+      "as": "bot",
+      "stdin": "## Why\n\nNobody can add a chore yet.\n\nCloses #12\n\n## What\n\n- Anyone can add a chore for a person and a day.\n- Today's page lists everyone's chores.\n\n## How to check\n\nRun task run, add a chore for Sam, and see it under Sam's name.\n",
+      "out": "https://github.com/example/chores/pull/15\n"
+    },
+    "edit": {
+      "run": "gh pr edit 14 --repo example/chores --title Add a chore and see it on its day --body-file - --base milestone/m1 --milestone Today's chores on one page --add-label story: Add a chore",
+      "as": "bot",
+      "stdin": "## Why\n\nNobody can add a chore yet.\n\nCloses #12\n\n## What\n\n- Anyone can add a chore for a person and a day.\n- Today's page lists everyone's chores.\n\n## How to check\n\nRun task run, add a chore for Sam, and see it under Sam's name.\n",
+      "out": "https://github.com/example/chores/pull/14\n"
+    },
+    "view": {"run": "gh pr view 14 --repo example/chores --json state,headRefOid,url", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "OPEN", "url": "https://github.com/example/chores/pull/14"}},
+    "mergeable": {"run": "gh pr view 14 --repo example/chores --json state,headRefOid,mergeable", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "mergeable": "MERGEABLE", "state": "OPEN"}},
+    "checks": {"run": "gh pr checks 14 --repo example/chores --json name,bucket,link"},
+    "no checks": {"run": "gh pr checks 14 --repo example/chores --json name,bucket,link", "code": 1, "err": "no checks reported on the 'task/m1-t3' branch\n"},
+    "watch": {"run": "gh pr checks 14 --repo example/chores --watch"},
+    "reviews": {"run": "gh pr view 14 --repo example/chores --json state,headRefOid,reviewRequests,reviews", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "reviewRequests": [], "reviews": [], "state": "OPEN"}},
+    "branch": {"run": "gh api repos/example/chores/git/ref/heads/task/m1-t3", "out": {"ref": "refs/heads/task/m1-t3", "node_id": "REF_kwDOAAAAAc8", "url": "https://api.github.com/repos/example/chores/git/refs/heads/task/m1-t3", "object": {"sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "type": "commit", "url": "https://api.github.com/repos/example/chores/git/commits/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}},
+    "ask": {"run": "gh pr edit 14 --repo example/chores --add-reviewer the-owner", "as": "bot", "out": "https://github.com/example/chores/pull/14\n"}
+  },
+  "succeeds": {
+    "open: a branch with no pull request yet, which gets the milestone and labels of the issue it closes": {
+      "args": "open",
+      "files": {
+        "clone/.github/pull_request_template.md": "## Why\n\n<!-- Why this change is here, in a sentence or two. Then the issue it closes. -->\n\nCloses #\n\n## What\n\n<!-- What it does, one short line each, twelve words at most. No file or code names. -->\n\n-\n\n## How to check\n\n<!-- How the owner can see it working. -->\n",
+        "pr.json": {"title": "Add a chore and see it on its day", "why": "Nobody can add a chore yet.", "what": ["Anyone can add a chore for a person and a day.", "Today's page lists everyone's chores."], "check": "Run task run, add a chore for Sam, and see it under Sam's name.", "closes": 12}
+      },
+      "calls": ["remote", "origin", "repo", "no pull request", "issue 12", "owner", "create"],
+      "prints": "Pull request: https://github.com/example/chores/pull/15\n",
+      "files_after": {"pull.json": {"number": 15, "url": "https://github.com/example/chores/pull/15", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}
+    },
+    "open: one that closes no issue, which gets the milestone in --issues and says what the fresh review found": {
+      "args": ["open", "<work>/clone", "task/m1-t3", "milestone/m1", "<work>/pr.json", "<work>/pull.json", "--review", "<work>/review.json", "--issues", "<work>/issues.json"],
+      "files": {
+        "clone/.github/pull_request_template.md": "## Why\n\n<!-- Why this change is here, in a sentence or two. Then the issue it closes. -->\n\nCloses #\n\n## What\n\n<!-- What it does, one short line each, twelve words at most. No file or code names. -->\n\n-\n\n## How to check\n\n<!-- How the owner can see it working. -->\n",
+        "pr.json": {"title": "Add a chore and see it on its day", "why": "Nobody can add a chore yet.", "what": ["Anyone can add a chore for a person and a day.", "Today's page lists everyone's chores."], "check": "Run task run, add a chore for Sam, and see it under Sam's name.", "closes": null},
+        "review.json": {"items": [{"id": "F1", "kind": "fix", "reply": "Done."}, {"id": "F2", "kind": "question", "reply": "No."}, {"id": "W3", "kind": "fix", "reply": "Done."}]},
+        "issues.json": {"milestone": {"number": 1}}
+      },
+      "calls": [
+        "remote", "origin", "repo", "no pull request",
+        {"run": "gh api repos/example/chores/milestones/1", "out": {"number": 1, "title": "Today's chores on one page", "state": "open", "open_issues": 4, "closed_issues": 0}},
+        "owner",
+        {
+          "like": "create",
+          "run": "gh pr create --repo example/chores --head task/m1-t3 --assignee the-owner --title Add a chore and see it on its day --body-file - --base milestone/m1 --milestone Today's chores on one page",
+          "stdin": "## Why\n\nNobody can add a chore yet.\n\n## What\n\n- Anyone can add a chore for a person and a day.\n- Today's page lists everyone's chores.\n\n## How to check\n\nRun task run, add a chore for Sam, and see it under Sam's name.\n\nFresh review: 2 found, 1 fixed, 1 left as it was.\n"
+        }
+      ],
+      "prints": "Pull request: https://github.com/example/chores/pull/15\n",
+      "files_after": {"pull.json": {"number": 15, "url": "https://github.com/example/chores/pull/15", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}
+    },
+    "open: a fresh review that found nothing": {
+      "args": ["open", "<work>/clone", "task/m1-t3", "milestone/m1", "<work>/pr.json", "<work>/pull.json", "--review", "<work>/review.json"],
+      "files": {
+        "clone/.github/pull_request_template.md": "## Why\n\n<!-- Why this change is here, in a sentence or two. Then the issue it closes. -->\n\nCloses #\n\n## What\n\n<!-- What it does, one short line each, twelve words at most. No file or code names. -->\n\n-\n\n## How to check\n\n<!-- How the owner can see it working. -->\n",
+        "pr.json": {"title": "Add a chore and see it on its day", "why": "Nobody can add a chore yet.", "what": ["Anyone can add a chore for a person and a day.", "Today's page lists everyone's chores."], "check": "Run task run, add a chore for Sam, and see it under Sam's name.", "closes": 12},
+        "review.json": {"items": []}
+      },
+      "calls": [
+        "remote", "origin", "repo", "no pull request", "issue 12", "owner",
+        {"like": "create", "stdin": "## Why\n\nNobody can add a chore yet.\n\nCloses #12\n\n## What\n\n- Anyone can add a chore for a person and a day.\n- Today's page lists everyone's chores.\n\n## How to check\n\nRun task run, add a chore for Sam, and see it under Sam's name.\n\nFresh review: nothing found.\n"}
+      ],
+      "prints": "Pull request: https://github.com/example/chores/pull/15\n",
+      "files_after": {"pull.json": {"number": 15, "url": "https://github.com/example/chores/pull/15", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}
+    },
+    "open: a fresh review that hasn't been done yet, which adds no line": {
+      "args": ["open", "<work>/clone", "task/m1-t3", "milestone/m1", "<work>/pr.json", "<work>/pull.json", "--review", "<work>/review.json"],
+      "files": {
+        "clone/.github/pull_request_template.md": "## Why\n\n<!-- Why this change is here, in a sentence or two. Then the issue it closes. -->\n\nCloses #\n\n## What\n\n<!-- What it does, one short line each, twelve words at most. No file or code names. -->\n\n-\n\n## How to check\n\n<!-- How the owner can see it working. -->\n",
+        "pr.json": {"title": "Add a chore and see it on its day", "why": "Nobody can add a chore yet.", "what": ["Anyone can add a chore for a person and a day.", "Today's page lists everyone's chores."], "check": "Run task run, add a chore for Sam, and see it under Sam's name.", "closes": 12}
+      },
+      "calls": ["remote", "origin", "repo", "no pull request", "issue 12", "owner", "create"],
+      "prints": "Pull request: https://github.com/example/chores/pull/15\n",
+      "files_after": {"pull.json": {"number": 15, "url": "https://github.com/example/chores/pull/15", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}
+    },
+    "open: no pull.json, but its pull request open already, as after a run cut off before writing pull.json": {
+      "args": "open",
+      "files": {
+        "clone/.github/pull_request_template.md": "## Why\n\n<!-- Why this change is here, in a sentence or two. Then the issue it closes. -->\n\nCloses #\n\n## What\n\n<!-- What it does, one short line each, twelve words at most. No file or code names. -->\n\n-\n\n## How to check\n\n<!-- How the owner can see it working. -->\n",
+        "pr.json": {"title": "Add a chore and see it on its day", "why": "Nobody can add a chore yet.", "what": ["Anyone can add a chore for a person and a day.", "Today's page lists everyone's chores."], "check": "Run task run, add a chore for Sam, and see it under Sam's name.", "closes": 12}
+      },
+      "calls": ["remote", "origin", "repo", {"like": "no pull request", "out": [{"number": 14, "url": "https://github.com/example/chores/pull/14"}]}, "issue 12", "edit"],
+      "prints": "Pull request: https://github.com/example/chores/pull/14\n",
+      "files_after": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}
+    },
+    "open: a pull.json from before the branch moved, which is written again": {
+      "args": "open",
+      "files": {
+        "clone/.github/pull_request_template.md": "## Why\n\n<!-- Why this change is here, in a sentence or two. Then the issue it closes. -->\n\nCloses #\n\n## What\n\n<!-- What it does, one short line each, twelve words at most. No file or code names. -->\n\n-\n\n## How to check\n\n<!-- How the owner can see it working. -->\n",
+        "pr.json": {"title": "Add a chore and see it on its day", "why": "Nobody can add a chore yet.", "what": ["Anyone can add a chore for a person and a day.", "Today's page lists everyone's chores."], "check": "Run task run, add a chore for Sam, and see it under Sam's name.", "closes": 12},
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+      },
+      "calls": ["remote", "origin", "repo", "view", "issue 12", "edit"],
+      "prints": "Pull request: https://github.com/example/chores/pull/14\n",
+      "files_after": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}
+    },
+    "open: a pull request that's merged, which isn't changed": {
+      "args": "open",
+      "files": {
+        "clone/.github/pull_request_template.md": "## Why\n\n<!-- Why this change is here, in a sentence or two. Then the issue it closes. -->\n\nCloses #\n\n## What\n\n<!-- What it does, one short line each, twelve words at most. No file or code names. -->\n\n-\n\n## How to check\n\n<!-- How the owner can see it working. -->\n",
+        "pr.json": {"title": "Add a chore and see it on its day", "why": "Nobody can add a chore yet.", "what": ["Anyone can add a chore for a person and a day.", "Today's page lists everyone's chores."], "check": "Run task run, add a chore for Sam, and see it under Sam's name.", "closes": 12},
+        "pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
+      },
+      "calls": ["remote", "origin", "repo", {"like": "view", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "MERGED", "url": "https://github.com/example/chores/pull/14"}}],
+      "prints": "Merged already: https://github.com/example/chores/pull/14\n"
+    },
+    "status: every check passed or was skipped": {
+      "args": "status",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": ["mergeable", {"like": "checks", "out": [{"bucket": "pass", "link": "https://github.com/example/chores/actions/runs/7/job/77", "name": "check"}, {"bucket": "skipping", "link": "https://github.com/example/chores/actions/runs/7/job/78", "name": "deploy"}]}],
+      "prints": "Green: https://github.com/example/chores/pull/14/checks\n",
+      "files_after": {"checks.json": {"commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "green", "failed": []}}
+    },
+    "status: a check still running": {
+      "args": "status",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": ["mergeable", {"like": "checks", "code": 8, "out": [{"bucket": "pass", "link": "https://github.com/example/chores/actions/runs/7/job/77", "name": "check"}, {"bucket": "pending", "link": "https://github.com/example/chores/actions/runs/7/job/78", "name": "e2e"}]}],
+      "prints": "Waiting: https://github.com/example/chores/pull/14/checks\n",
+      "code": 3,
+      "files_after": {"checks.json": {"commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "waiting", "failed": []}}
+    },
+    "status: a failed GitHub Actions job, with the last 200 lines of its log": {
+      "args": "status",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": [
+        "mergeable",
+        {"like": "checks", "code": 1, "out": [{"bucket": "pass", "link": "https://github.com/example/chores/actions/runs/7/job/77", "name": "lint"}, {"bucket": "fail", "link": "https://github.com/example/chores/actions/runs/7/job/78", "name": "unit"}]},
+        {"run": "gh run view --job 78 --repo example/chores --log-failed", "out": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60\n61\n62\n63\n64\n65\n66\n67\n68\n69\n70\n71\n72\n73\n74\n75\n76\n77\n78\n79\n80\n81\n82\n83\n84\n85\n86\n87\n88\n89\n90\n91\n92\n93\n94\n95\n96\n97\n98\n99\n100\n101\n102\n103\n104\n105\n106\n107\n108\n109\n110\n111\n112\n113\n114\n115\n116\n117\n118\n119\n120\n121\n122\n123\n124\n125\n126\n127\n128\n129\n130\n131\n132\n133\n134\n135\n136\n137\n138\n139\n140\n141\n142\n143\n144\n145\n146\n147\n148\n149\n150\n151\n152\n153\n154\n155\n156\n157\n158\n159\n160\n161\n162\n163\n164\n165\n166\n167\n168\n169\n170\n171\n172\n173\n174\n175\n176\n177\n178\n179\n180\n181\n182\n183\n184\n185\n186\n187\n188\n189\n190\n191\n192\n193\n194\n195\n196\n197\n198\n199\n200\n201\n"}
+      ],
+      "prints": "Red: unit: https://github.com/example/chores/pull/14/checks\n",
+      "code": 1,
+      "files_after": {"checks.json": {"commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "red", "failed": [{"name": "unit", "url": "https://github.com/example/chores/actions/runs/7/job/78", "log": "2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60\n61\n62\n63\n64\n65\n66\n67\n68\n69\n70\n71\n72\n73\n74\n75\n76\n77\n78\n79\n80\n81\n82\n83\n84\n85\n86\n87\n88\n89\n90\n91\n92\n93\n94\n95\n96\n97\n98\n99\n100\n101\n102\n103\n104\n105\n106\n107\n108\n109\n110\n111\n112\n113\n114\n115\n116\n117\n118\n119\n120\n121\n122\n123\n124\n125\n126\n127\n128\n129\n130\n131\n132\n133\n134\n135\n136\n137\n138\n139\n140\n141\n142\n143\n144\n145\n146\n147\n148\n149\n150\n151\n152\n153\n154\n155\n156\n157\n158\n159\n160\n161\n162\n163\n164\n165\n166\n167\n168\n169\n170\n171\n172\n173\n174\n175\n176\n177\n178\n179\n180\n181\n182\n183\n184\n185\n186\n187\n188\n189\n190\n191\n192\n193\n194\n195\n196\n197\n198\n199\n200\n201"}]}}
+    },
+    "status: a failed job whose log GitHub can't give, which says so in place of the log": {
+      "args": "status",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": [
+        "mergeable",
+        {"like": "checks", "code": 1, "out": [{"bucket": "fail", "link": "https://github.com/example/chores/actions/runs/7/job/78", "name": "unit"}]},
+        {"run": "gh run view --job 78 --repo example/chores --log-failed", "code": 1, "err": "failed to get run log: log not found\n"}
+      ],
+      "prints": "Red: unit: https://github.com/example/chores/pull/14/checks\n",
+      "code": 1,
+      "files_after": {"checks.json": {"commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "red", "failed": [{"name": "unit", "url": "https://github.com/example/chores/actions/runs/7/job/78", "log": "failed to get run log: log not found"}]}}
+    },
+    "status: a cancelled check that isn't a GitHub Actions job, which has no log": {
+      "args": "status",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": ["mergeable", {"like": "checks", "code": 1, "out": [{"bucket": "cancel", "link": "https://ci.example.com/builds/5", "name": "build"}]}],
+      "prints": "Red: build: https://github.com/example/chores/pull/14/checks\n",
+      "code": 1,
+      "files_after": {"checks.json": {"commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "red", "failed": [{"name": "build", "url": "https://ci.example.com/builds/5", "log": ""}]}}
+    },
+    "status: a conflict, without looking at the checks": {
+      "args": "status",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": [{"like": "mergeable", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "mergeable": "CONFLICTING", "state": "OPEN"}}],
+      "prints": "Conflict: task/m1-t3 can't be merged into milestone/m1: https://github.com/example/chores/pull/14\n",
+      "code": 1,
+      "files_after": {"checks.json": {"commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "conflict", "failed": []}}
+    },
+    "status: GitHub still working out whether it can be merged, which is waiting": {
+      "args": "status",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": [{"like": "mergeable", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "mergeable": "UNKNOWN", "state": "OPEN"}}],
+      "prints": "Waiting: https://github.com/example/chores/pull/14/checks\n",
+      "code": 3,
+      "files_after": {"checks.json": {"commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "waiting", "failed": []}}
+    },
+    "status: no check started yet, which is waiting": {
+      "args": "status",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": ["mergeable", "no checks"],
+      "prints": "Waiting: https://github.com/example/chores/pull/14/checks\n",
+      "code": 3,
+      "files_after": {"checks.json": {"commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "waiting", "failed": []}}
+    },
+    "status: a merged pull request, which can't be in conflict": {
+      "args": "status",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": [
+        {"like": "mergeable", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "mergeable": "CONFLICTING", "state": "MERGED"}},
+        {"like": "checks", "out": [{"bucket": "pass", "link": "https://github.com/example/chores/actions/runs/7/job/77", "name": "check"}]}
+      ],
+      "prints": "Green: https://github.com/example/chores/pull/14/checks\n",
+      "files_after": {"checks.json": {"commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "green", "failed": []}}
+    },
+    "status: settled, the checks finish red, which still exits 0": {
+      "args": "settled",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": [
+        "mergeable",
+        {"like": "checks", "code": 8, "out": [{"bucket": "pending", "link": "https://github.com/example/chores/actions/runs/7/job/78", "name": "unit"}]},
+        {"like": "watch", "code": 1},
+        "mergeable",
+        {"like": "checks", "code": 1, "out": [{"bucket": "fail", "link": "https://github.com/example/chores/actions/runs/7/job/78", "name": "unit"}]},
+        {"run": "gh run view --job 78 --repo example/chores --log-failed", "out": "FAIL: test_add\n"}
+      ],
+      "prints": "Red: unit: https://github.com/example/chores/pull/14/checks\n",
+      "files_after": {"checks.json": {"commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "red", "failed": [{"name": "unit", "url": "https://github.com/example/chores/actions/runs/7/job/78", "log": "FAIL: test_add"}]}}
+    },
+    "status: settled, the hour is up with a check still running": {
+      "args": "settled",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": [
+        "mergeable",
+        {"like": "checks", "code": 8, "out": [{"bucket": "pending", "link": "https://github.com/example/chores/actions/runs/7/job/78", "name": "unit"}]},
+        {"like": "watch", "timeout": true},
+        "mergeable",
+        {"like": "checks", "code": 8, "out": [{"bucket": "pending", "link": "https://github.com/example/chores/actions/runs/7/job/78", "name": "unit"}]}
+      ],
+      "prints": "Waiting: https://github.com/example/chores/pull/14/checks\n",
+      "code": 3,
+      "files_after": {"checks.json": {"commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "waiting", "failed": []}}
+    },
+    "status: settled, its wait runs out with no check started, which is red": {
+      "args": "settled",
+      "hour": 30,
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": ["mergeable", "no checks", {"like": "watch", "code": 1, "err": "no checks reported on the 'task/m1-t3' branch\n"}, "mergeable", "no checks"],
+      "prints": "Red: no check started: https://github.com/example/chores/pull/14/checks\n",
+      "files_after": {"checks.json": {"commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "red", "failed": [{"name": "no check started", "url": "", "log": ""}]}},
+      "waits": [30.0]
+    },
+    "ask: the owner not asked yet": {
+      "args": "ask",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": ["reviews", "branch", "owner", "ask"],
+      "prints": "Asked: the-owner, on https://github.com/example/chores/pull/14\n"
+    },
+    "ask: the owner asked already, as after a run cut off after asking": {
+      "args": "ask",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": [{"like": "reviews", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "reviewRequests": [{"__typename": "User", "login": "the-owner"}], "reviews": [], "state": "OPEN"}}, "branch", "owner"],
+      "prints": "Asked: the-owner, on https://github.com/example/chores/pull/14\n"
+    },
+    "ask: the owner reviewed that commit already": {
+      "args": "ask",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": [{"like": "reviews", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "reviewRequests": [], "reviews": [{"id": "PRR_kwDOAAAAAc8AAAABAAAAyQ", "author": {"login": "the-owner"}, "authorAssociation": "OWNER", "body": "", "submittedAt": "2000-01-01T11:00:00Z", "includesCreatedEdit": false, "reactionGroups": [], "state": "COMMENTED", "commit": {"oid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}], "state": "OPEN"}}, "branch", "owner"],
+      "prints": "Asked: the-owner, on https://github.com/example/chores/pull/14\n"
+    },
+    "ask: the owner reviewed an earlier commit, so they're asked again": {
+      "args": "ask",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": [{"like": "reviews", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "reviewRequests": [], "reviews": [{"id": "PRR_kwDOAAAAAc8AAAABAAAAyQ", "author": {"login": "the-owner"}, "authorAssociation": "OWNER", "body": "", "submittedAt": "2000-01-01T11:00:00Z", "includesCreatedEdit": false, "reactionGroups": [], "state": "CHANGES_REQUESTED", "commit": {"oid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}], "state": "OPEN"}}, "branch", "owner", "ask"],
+      "prints": "Asked: the-owner, on https://github.com/example/chores/pull/14\n"
+    },
+    "ask: a merged pull request": {
+      "args": "ask",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": [{"like": "reviews", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "reviewRequests": [], "reviews": [], "state": "MERGED"}}],
+      "prints": "Merged already: https://github.com/example/chores/pull/14\n"
+    }
+  },
+  "fails": {
+    "open: a clone without the pull request template": {
+      "args": "open",
+      "files": {"pr.json": {"title": "Add a chore and see it on its day", "why": "Nobody can add a chore yet.", "what": ["Anyone can add a chore for a person and a day."], "check": "Run task run.", "closes": 12}},
+      "calls": ["remote"],
+      "prints": "<work>/clone/.github/pull_request_template.md: isn't there, and the description is made from it\n"
+    },
+    "open: a pr.json that isn't JSON": {
+      "args": "open",
+      "files": {"clone/.github/pull_request_template.md": "## Why\n\nCloses #\n\n## What\n\n-\n\n## How to check\n", "pr.json": "Add a chore"},
+      "calls": ["remote"],
+      "prints": "<work>/pr.json: isn't JSON: Expecting value: line 1 column 1 (char 0)\n"
+    },
+    "open: a pr.json without a title": {
+      "args": "open",
+      "files": {"clone/.github/pull_request_template.md": "## Why\n\nCloses #\n\n## What\n\n-\n\n## How to check\n", "pr.json": {"why": "Nobody can add a chore yet.", "what": ["Anyone can add a chore for a person and a day."], "check": "Run task run.", "closes": 12}},
+      "calls": ["remote"],
+      "prints": "<work>/pr.json: needs title, why, what, check, closes\n"
+    },
+    "open: a template without a Closes line or a What heading": {
+      "args": "open",
+      "files": {"clone/.github/pull_request_template.md": "## Why\n\n## How to check\n", "pr.json": {"title": "Add a chore and see it on its day", "why": "Nobody can add a chore yet.", "what": ["Anyone can add a chore for a person and a day."], "check": "Run task run.", "closes": 12}},
+      "calls": ["remote"],
+      "prints": "<work>/clone/.github/pull_request_template.md: has no ## What or Closes # line to fill in\n"
+    },
+    "open: a branch that isn't on GitHub": {
+      "args": "open",
+      "files": {"clone/.github/pull_request_template.md": "## Why\n\nCloses #\n\n## What\n\n-\n\n## How to check\n", "pr.json": {"title": "Add a chore and see it on its day", "why": "Nobody can add a chore yet.", "what": ["Anyone can add a chore for a person and a day."], "check": "Run task run.", "closes": 12}},
+      "calls": [{"like": "remote", "code": 2, "out": ""}],
+      "prints": "task/m1-t3 isn't on GitHub: push it first, with bot push\n"
+    },
+    "open: GitHub refusing to open it, in gh's words, which leaves no pull.json": {
+      "args": "open",
+      "files": {
+        "clone/.github/pull_request_template.md": "## Why\n\n<!-- Why this change is here, in a sentence or two. Then the issue it closes. -->\n\nCloses #\n\n## What\n\n<!-- What it does, one short line each, twelve words at most. No file or code names. -->\n\n-\n\n## How to check\n\n<!-- How the owner can see it working. -->\n",
+        "pr.json": {"title": "Add a chore and see it on its day", "why": "Nobody can add a chore yet.", "what": ["Anyone can add a chore for a person and a day.", "Today's page lists everyone's chores."], "check": "Run task run, add a chore for Sam, and see it under Sam's name.", "closes": 12}
+      },
+      "calls": ["remote", "origin", "repo", "no pull request", "issue 12", "owner", {"like": "create", "code": 1, "out": "", "err": "pull request create failed: GraphQL: No commits between milestone/m1 and task/m1-t3 (createPullRequest)\n"}],
+      "prints": "pull request create failed: GraphQL: No commits between milestone/m1 and task/m1-t3 (createPullRequest)\n"
+    },
+    "status: a pull.json that isn't there": {
+      "args": "status",
+      "files": {},
+      "calls": [],
+      "prints": "<work>/pull.json: No such file or directory\n"
+    },
+    "status: a pull request closed without being merged": {
+      "args": "status",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": [{"like": "mergeable", "out": {"headRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "mergeable": "MERGEABLE", "state": "CLOSED"}}],
+      "prints": "Closed on GitHub: https://github.com/example/chores/pull/14\n"
+    },
+    "status: gh failing to read the checks, in its own words": {
+      "args": "status",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": ["mergeable", {"like": "checks", "code": 1, "err": "HTTP 401: Bad credentials (https://api.github.com/graphql)\nTry authenticating with:  gh auth login\n"}],
+      "prints": "HTTP 401: Bad credentials (https://api.github.com/graphql) Try authenticating with: gh auth login\n"
+    },
+    "ask: a pull request whose head moved since pull.json was written": {
+      "args": "ask",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": [{"like": "reviews", "out": {"headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "reviewRequests": [], "reviews": [], "state": "OPEN"}}, "branch"],
+      "prints": "The branch moved: https://github.com/example/chores/pull/14 is at aaaaaaa, not bbbbbbb. Run pull-request open again\n"
+    },
+    "ask: a push the pull request hasn't caught up with yet": {
+      "args": "ask",
+      "files": {"pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": ["reviews", {"like": "branch", "out": {"ref": "refs/heads/task/m1-t3", "object": {"sha": "dddddddddddddddddddddddddddddddddddddddd", "type": "commit"}}}],
+      "prints": "The branch moved: https://github.com/example/chores/pull/14 is at ddddddd, not bbbbbbb. Run pull-request open again\n"
+    }
+  }
+}
