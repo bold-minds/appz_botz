@@ -342,8 +342,7 @@ def read(args: argparse.Namespace) -> tuple[list[str], int]:
     lines += [f"Not kept: {others} comment{'s' * (others != 1)} by others, at {pull.url}"] * bool(others)
     # the owner merging it is their approval of the commit that was merged; anyone else's merge isn't
     if found["state"] == "MERGED" and (found["mergedBy"] or {}).get("login") == pull.gh.owner():
-        if "merged" not in pull.held:
-            github.write_json(pull.path, pull.held | {"merged": found["mergeCommit"]["oid"]})
+        keep_merge(pull, found)
         return [*lines, f"Merged: {found['mergeCommit']['oid']}"], 0
     kept = load(args.words)
     items = load(args.sorted, "items")["items"] if args.sorted and args.sorted.exists() else []
@@ -462,10 +461,15 @@ def merge(args: argparse.Namespace) -> tuple[list[str], int]:
         given = ["--repo", pull.gh.repo, "--merge", "--match-head-commit", pull.commit]
         pull.gh.gh("pr", "merge", pull.number, *given, bot=True)
         found = pull.view("mergeCommit")
-    if "merged" not in pull.held:  # first, so tidying that fails never loses it; the same field read writes
-        github.write_json(pull.path, pull.held | {"merged": found["mergeCommit"]["oid"]})
+    keep_merge(pull, found)  # first, so tidying up that fails never loses it
     lines = [f"Merged: {pull.url}", *([closed(pull)] if pull.held["base"] == "main" else [])]
-    return [*lines, *removed(pull, args.clone)], 0
+    return [*lines, *removed(pull, args.clone, found["headRefOid"])], 0
+
+
+def keep_merge(pull: Pull, found: dict[str, Any]) -> None:
+    """Add the commit the merge became to pull.json as `merged`, unless it's there already."""
+    if "merged" not in pull.held:
+        github.write_json(pull.path, pull.held | {"merged": found["mergeCommit"]["oid"]})
 
 
 def closed(pull: Pull) -> str:
@@ -477,8 +481,11 @@ def closed(pull: Pull) -> str:
     return f"Milestone closed: {held['url']}"
 
 
-def removed(pull: Pull, clone: Path) -> list[str]:
-    """Remove the clone's worktree on the pull request's branch, then the branch, unless the worktree has changes."""
+def removed(pull: Pull, clone: Path, head: str) -> list[str]:
+    """Remove the clone's worktree on the pull request's branch, then the branch, when nothing in them would be lost.
+
+    `head` is the commit GitHub merged. A local branch anywhere else may have commits GitHub never saw.
+    """
     git, branch = ["git", "-C", f"{clone}"], pull.held["branch"]
     listed = [each.splitlines() for each in github.run([*git, "worktree", "list", "--porcelain"]).stdout.split("\n\n")]
     # git lets a branch be in one worktree at most, and a milestone's branch is in none
@@ -486,6 +493,12 @@ def removed(pull: Pull, clone: Path) -> list[str]:
     path = "" if at is None else listed[at][0].removeprefix("worktree ")
     if at == 0:  # git lists the clone's own folder first, and that is never removed
         return [f"Kept: {path}, the clone itself, which has {branch} checked out"]
+    # git exits 1, saying nothing, when there's no such branch
+    local = github.run([*git, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}"], ok=(0, 1)).stdout.strip()
+    if local and local != head:
+        kept = f"{branch} and {path}" if path else branch
+        why = f"at {local[:7]}, not the {head[:7]} GitHub merged, so it may have commits GitHub never saw"
+        return [f"Kept: {kept}, {why}"]
     if path:
         try:
             github.run([*git, "worktree", "remove", path])
@@ -493,7 +506,7 @@ def removed(pull: Pull, clone: Path) -> list[str]:
             if "modified or untracked files" not in f"{error}":
                 raise
             return [f"Kept: {path}, which has changes not committed"]
-    if github.run([*git, "branch", "--list", branch]).stdout:
+    if local:
         # -D, because GitHub says it's merged, while -d would only look at the clone's own main, which nobody updates
         github.run([*git, "branch", "-D", branch])
     return []
