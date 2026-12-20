@@ -116,7 +116,8 @@ class Milestone:
         Anyone could write a mark, so it only counts in the bot's own issues. GitHub's list can take a few seconds to
         show an issue just made, so one that issues.json has and the list doesn't yet is asked for by its number.
         """
-        author = ["--author", f"app/{github.app()['slug']}", "--state", "all", "--limit", "1000"]
+        # by the bot's login: GitHub finds nothing for app/<slug>, which gh's own help suggests
+        author = ["--author", github.app()["login"], "--state", "all", "--limit", "1000"]
         bots = self.gh.json("issue", "list", "--repo", self.gh.repo, *author, "--json", FIELDS)
         marked = [(MARK.search(issue["body"] or ""), issue) for issue in bots]
         issues = {mark[2].upper(): issue for mark, issue in marked if mark and mark[1] == self.m}
