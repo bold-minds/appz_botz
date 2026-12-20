@@ -57,6 +57,16 @@
       "prints": "The rules on main don't refuse a merge without the owner's current approval: fix them at https://github.com/example/chores/settings/rules, or delete them there and run app-repo make again\n",
       "code": 1
     },
+    "ready: rules that also refuse deleting the branch, a kind of rule with no parameters": {
+      "args": ["ready", "../chores-repo"],
+      "calls": [
+        "origin", "repo", "main", "as bot",
+        {"like": "rules on main", "out": [{"type": "deletion", "ruleset_source_type": "Organization", "ruleset_source": "example", "ruleset_id": 7}, {"type": "pull_request", "parameters": {"required_approving_review_count": 1, "dismiss_stale_reviews_on_push": true, "require_code_owner_review": false, "require_last_push_approval": false, "required_review_thread_resolution": false}, "ruleset_source_type": "Repository", "ruleset_source": "example/chores", "ruleset_id": 42}]},
+        "rules on milestone/m1", "scopes", "board", "workflows"
+      ],
+      "prints": "Ready: example/chores\n",
+      "code": 0
+    },
     "ready: no board linked to the repository": {
       "args": ["ready", "../chores-repo"],
       "calls": ["origin", "repo", "main", "as bot", "rules on main", "rules on milestone/m1", "scopes", "no board"],

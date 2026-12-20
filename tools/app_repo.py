@@ -69,7 +69,8 @@ def rules_lines(gh: github.GitHub) -> list[str]:
     """Say which branches' rules don't refuse a merge without the owner's current approval."""
     lines = []
     for branch in BRANCHES:
-        asks = [rule["parameters"] for rule in gh.json("api", f"repos/{gh.repo}/rules/branches/{branch}")]
+        rules = gh.json("api", f"repos/{gh.repo}/rules/branches/{branch}")
+        asks = [rule.get("parameters", {}) for rule in rules]  # some kinds of rule, such as deletion, have none
         # the last push approved by someone else is left off: the owner may be the last to push, by merging a task
         if not (
             any(each.get("required_approving_review_count", 0) >= 1 for each in asks)
