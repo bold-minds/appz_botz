@@ -76,8 +76,8 @@
   },
   {
     "id": "features-placed",
-    "rule": "Every feature is on a page, unless the owner said it's for later. A feature is marked `gap` exactly when it's on no page",
-    "fix": "Draw the feature on the page it belongs on and list that page, or quote the owner's words putting it off in `later`. Mark it `gap` only while it's on no page"
+    "rule": "Every feature is on a page, unless the owner said it's for later. A feature is marked `gap` exactly when it's on no page and isn't for later, because one for later is listed on its own at the end of the features page and never shows as missing",
+    "fix": "Draw the feature on the page it belongs on and list that page, or quote the owner's words putting it off in `later`. Mark it `gap` only while it's on no page and isn't for later"
   },
   {
     "id": "features-from-wants",
