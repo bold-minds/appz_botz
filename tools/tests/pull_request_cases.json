@@ -79,6 +79,21 @@
       "prints": "Pull request: https://github.com/example/chores/pull/15\n",
       "files_after": {"pull.json": {"number": 15, "url": "https://github.com/example/chores/pull/15", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}
     },
+    "open: an issue whose label has a comma, which gh would otherwise split in two": {
+      "args": "open",
+      "files": {
+        "clone/.github/pull_request_template.md": "## Why\n\nCloses #\n\n## What\n\n-\n\n## How to check\n",
+        "pr.json": {"title": "Add a chore and see it on its day", "why": "Nobody can add a chore yet.", "what": ["Anyone can add a chore for a person and a day."], "check": "Run task run.", "closes": 12}
+      },
+      "calls": [
+        "remote", "origin", "repo", "no pull request",
+        {"like": "issue 12", "out": {"labels": [{"id": "LA_kwDOAAAAAc8AAAABAAAAAg", "name": "story: Add, change or drop a chore", "description": "", "color": "5319e7"}], "milestone": {"number": 1, "title": "Today's chores on one page", "description": "", "dueOn": null}}},
+        "owner",
+        {"like": "create", "run": "gh pr create --repo example/chores --head task/m1-t3 --assignee the-owner --title Add a chore and see it on its day --body-file - --base milestone/m1 --milestone Today's chores on one page --label \"story: Add, change or drop a chore\"", "stdin": "## Why\n\nNobody can add a chore yet.\n\nCloses #12\n\n## What\n\n- Anyone can add a chore for a person and a day.\n\n## How to check\n\nRun task run.\n"}
+      ],
+      "prints": "Pull request: https://github.com/example/chores/pull/15\n",
+      "files_after": {"pull.json": {"number": 15, "url": "https://github.com/example/chores/pull/15", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}
+    },
     "open: one that closes no issue, which gets the milestone in --issues and says what the fresh review found": {
       "args": ["open", "<work>/clone", "task/m1-t3", "milestone/m1", "<work>/pr.json", "<work>/pull.json", "--review", "<work>/review.json", "--issues", "<work>/issues.json"],
       "files": {

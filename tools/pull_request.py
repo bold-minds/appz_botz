@@ -34,6 +34,7 @@ SHARED = importlib.util.spec_from_file_location("github", Path(__file__).with_na
 github = importlib.util.module_from_spec(SHARED)  # the code bot and pull-request share, loaded by its path
 SHARED.loader.exec_module(github)
 GitHubError = github.GitHubError
+load = github.load
 
 WORDS = "words"  # skillz's command that keeps the owner's words
 CLOSES = "Closes #"  # the template's line that gets the issue's number
@@ -46,22 +47,6 @@ clock, sleep = time.time, time.sleep  # the tests replace these, so they never w
 KINDS = {"path": {"type": Path}, "paths": {"type": Path, "nargs": "+"}, "flag": {"action": "store_true"}}
 KINDS["needed"] = {"required": True}
 type Comments = tuple[list[dict[str, Any]], ...]  # the comments on lines, the reviews, and those in the conversation
-
-
-def load(path: Path, *needs: str) -> Any:  # ruff: ignore[any-type]: whatever JSON the file contains
-    """Read a JSON file, an object with these fields when any are named; a GitHubError says when it isn't one."""
-    try:
-        held = json.loads(path.read_text(encoding="utf-8"))
-    except OSError as error:
-        message = f"{path}: {error.strerror}"
-        raise GitHubError(message) from error
-    except ValueError as error:
-        message = f"{path}: isn't JSON: {error}"
-        raise GitHubError(message) from error
-    if needs and not (isinstance(held, dict) and set(needs) <= held.keys()):
-        message = f"{path}: needs {', '.join(needs)}"
-        raise GitHubError(message)
-    return held
 
 
 def mark(said: str) -> str:
@@ -92,7 +77,8 @@ def on_github(said: dict[str, str]) -> bool:
 
 def flags(milestone: str | None, labels: list[str], label: str = "--label") -> list[str]:
     """Return gh's arguments that set a milestone, by its title, and add labels."""
-    return [*(["--milestone", milestone] if milestone else []), *[part for name in labels for part in (label, name)]]
+    named = [part for name in labels for part in (label, github.listed(name))]
+    return [*(["--milestone", milestone] if milestone else []), *named]
 
 
 class Pull:
