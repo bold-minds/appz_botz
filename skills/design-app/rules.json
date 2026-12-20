@@ -26,8 +26,8 @@
   },
   {
     "id": "screen-files",
-    "rule": "Every screen and every state of it has a phone file and a computer file, each under 14,000 characters, and the screens folder contains nothing else",
-    "fix": "Draw the missing file, shorten the one that's too long, and move anything else out of the screens folder"
+    "rule": "Every screen and every state of it has a phone file and a computer file, each of them text, and the screens folder contains nothing else",
+    "fix": "Draw the missing file, write the one that isn't text again, and move anything else out of the screens folder"
   },
   {
     "id": "full-length",

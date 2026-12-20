@@ -29,7 +29,6 @@ TOOL = HERE.parents[1] / "tools" / "make_whiteboard.py"  # make-whiteboard, whic
 WHITEBOARD = checks.load(TOOL)  # it names a state's files, reads a drawing's height and sorts the screens into areas
 STEP = "design-app"  # comments and answers tagged with this step are about this design
 SIDES = ("phone", "computer")
-MAX_CHARS = 14_000
 LINE = checks.LINE
 HIDDEN = {"script", "style", "title"}  # not `head`: if a page never closes it, what comes after is still shown
 SHOWN_ATTRS = {"placeholder", "value", "alt", "aria-label", "label", "title"}
@@ -199,12 +198,12 @@ def board_form(board: Any, path: Path) -> Broken:  # ruff: ignore[any-type]: wha
 
 
 def screen_files(design: Path, board: dict[str, Any]) -> Broken:
-    """Find screen files that are missing or too long, and files in `screens/` that don't belong to any screen."""
+    """Find screen files that are missing or aren't text, and files in `screens/` that don't belong to any screen."""
     found: Broken = []
     paths = screen_paths(design, board)
     for path in paths:
         page = checks.text_of(path)
-        if page is None or len(page) >= MAX_CHARS:
+        if page is None:
             found.append(("screen-files", path.name))
     folder = design / "screens"
     held = sorted(folder.iterdir()) if folder.is_dir() else []

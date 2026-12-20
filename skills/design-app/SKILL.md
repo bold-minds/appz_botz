@@ -55,7 +55,7 @@ The same questions also go in `<out>/open-board.json`, each with the reason for 
 Each screen has two files: `<out>/screens/<id>-phone.html`, 390 wide with a status bar, and `<out>/screens/<id>-computer.html`, 1280 wide. Each of its states has two more, named with the screen's id, two hyphens and the state's id, such as `today--add-open-phone.html`.
 
 - Each file shows the whole page from top to bottom, at least 844 tall on a phone and 800 on a computer, and says its height in its head with `<meta name="height" content="1460">`, so the whiteboard shows all of it.
-- Each file is self-contained and under 14,000 characters, so the board can be published.
+- Each file is self-contained, and as long as the whole page needs.
 - A screen doesn't load anything from outside its own file. Every `src`, `srcset`, link `href`, `@import` and `url()` is either a `data:` address or a `#` link to somewhere on the same page.
 - Nothing else goes in `screens/`.
 - No term that `wants.json` rules out may appear anywhere people can read it: in a screen's name, its description, its states' names, or the text on it or its states, including placeholders, values, labels and alt text. The same goes for the questions in `open-board.json`, so never draw or put to the owner an idea that something they ruled out would bring back, not even to say it's left out.
