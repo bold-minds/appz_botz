@@ -16,8 +16,9 @@ the comments and answers in `<words.json>` whose step is `design-app`, and the a
 in the `pages.json` next to words.json, if there is one. It writes `whiteboard.json` in the design folder with three
 fields. `made-from` is a stamp: the sha256 of board.json, the screens, the calls and the questions page's address.
 `title` is the board's title. `ops` is the list of operations the whiteboard's store accepts: an element for each
-section, then the text and pictures on top of them, then a delete for each element the previous whiteboard.json had
-that this one doesn't, and last `board/meta` with the order of the elements.
+section, then the text and pictures on top of them, then a delete for each element the previous whiteboard.json set or
+deleted that this one doesn't have, and last `board/meta` with the order of the elements. Keeping the deletes means a
+second run in the same round still removes a screen the first run removed.
 
 The whiteboard starts with the title and a line inviting the owner to comment to agree, disagree or ask for something
 else. Next comes "Your calls", a line for each decision the owner made on the design: what was decided, then their
@@ -284,7 +285,8 @@ class Design:
 def layout(made: Design, before: list[str]) -> list[Any]:
     """Lay out the whiteboard as ops: set each element by its id, sections first, then any deletes, then board/meta.
 
-    `before` lists the elements the previous whiteboard.json set, and any of them this layout doesn't have is deleted.
+    `before` lists the elements the previous whiteboard.json set or deleted, and any of them this layout doesn't have is
+    deleted. Deleting an element the whiteboard no longer has does nothing, so a delete can safely be sent again.
     """
     title = f"{made.app}: the design"
     sections: dict[str, dict[str, Any]] = {}
@@ -327,7 +329,10 @@ def layout(made: Design, before: list[str]) -> list[Any]:
 
 
 def elements_of(out: Path) -> list[str]:
-    """Read the ids of the elements the previous whiteboard.json sets, or an empty list if there isn't one.
+    """Read the ids of the elements the previous whiteboard.json sets or deletes, or an empty list if there isn't one.
+
+    Its deletes count too, because it may never have been shown. When make-whiteboard runs twice before the owner sees
+    the board, the second run still deletes what the first one did.
 
     Raises:
         ValueError: Its `ops` aren't a list of ops that each have a `path`. The message gives the file.
@@ -343,7 +348,7 @@ def elements_of(out: Path) -> list[str]:
     return [
         op["path"].removeprefix("elements/")
         for op in ops
-        if op.get("op") == "set" and op["path"].startswith("elements/")
+        if op.get("op") in {"set", "delete"} and op["path"].startswith("elements/")
     ]
 
 

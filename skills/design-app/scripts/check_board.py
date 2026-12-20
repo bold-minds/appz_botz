@@ -171,14 +171,20 @@ def files_there(lines: list[tuple[str, Path]]) -> Broken:
 
 
 def board_form(board: Any, path: Path) -> Broken:  # ruff: ignore[any-type]: whatever JSON the file contains
-    """Check board.json against its schema, and look for an `id` or a `name` used twice."""
+    """Check board.json against its schema, and look for an `id` or a `name` used twice.
+
+    Each shared part's first drawing, and every page it's on, has to be a screen on the board, because every page with
+    the part copies it from there.
+    """
     if not checks.fits(BOARD, board):
         return [("board-form", path)]
     for key in ("id", "name"):
         keys = [screen[key] for screen in board["screens"]]
         if len(set(keys)) != len(keys):
             return [("board-form", path)]
-    return []
+    ids = {screen["id"] for screen in board["screens"]}
+    pages = {page for part in board.get("parts", []) for page in [part["source"], *part["on"]]}
+    return [("board-form", path)] if pages - ids else []
 
 
 def screen_files(design: Path, board: dict[str, Any]) -> Broken:
@@ -321,9 +327,14 @@ def map_names(the_map: dict[str, Any], board: dict[str, Any]) -> Broken:
 
 
 def features_placed(the_map: dict[str, Any]) -> Broken:
-    """Find each feature on no page that the owner didn't put off, or that's marked `gap` when it's on a page or not."""
+    """Find each feature that's missing, and each feature whose `gap` mark doesn't match whether it's missing.
+
+    A feature is missing when it's on no page and the owner didn't put it off for later. It should be marked `gap`
+    then, and only then. A feature for later is listed on its own at the end of the features page, never as missing.
+    """
     placed = [(each, each["pages"] or "later" in each) for each in features_of(the_map)]
-    marked = [(each, ok and ("gap" in each["tags"]) != bool(each["pages"])) for each, ok in placed]
+    missing = [(each, ok, not each["pages"] and "later" not in each) for each, ok in placed]
+    marked = [(each, ok and ("gap" in each["tags"]) == gone) for each, ok, gone in missing]
     return [("features-placed", each["name"]) for each, ok in marked if not ok]
 
 
@@ -350,7 +361,11 @@ def flows_have_features(the_map: dict[str, Any]) -> Broken:
 
 
 def map_words(the_map: dict[str, Any], wants: dict[str, Any] | None) -> Broken:
-    """Find each guessed pronoun in the map's flows, and each ruled-out term in its text apart from what it quotes."""
+    """Find each guessed pronoun in the map's flows, and each ruled-out term in its text apart from what it quotes.
+
+    A feature the owner put off can be named with a term they ruled out for now, when its `later` quotes the same
+    entry that ruled the term out, because the features page lists it only as something for later.
+    """
     flows = the_map["flows"]
     told = [flow[key] for flow in flows for key in ("name", "starts", "ends")]
     told += [step[key] for flow in flows for step in flow["steps"] for key in ("who", "does")]
@@ -358,9 +373,17 @@ def map_words(the_map: dict[str, Any], wants: dict[str, Any] | None) -> Broken:
     found: Broken = [("no-pronouns", f"map.json: {each}") for each in said]
     shown = [the_map["who"], *the_map["pages"].values(), *the_map.get("tags", {}).values(), *told]
     shown += [group["name"] for group in the_map["groups"]]
-    shown += [each[key] for each in features_of(the_map) for key in ("name", "does")]
-    terms = [term for each in wants["ruled_out"] for term in each["terms"]] if wants is not None else []
-    return found + [("no-ruled-out", f"map.json: {term}") for term in terms if checks.holds(" ".join(shown), term)]
+    named = [
+        (f"{each['name']} {each['does']}", {q["word"] for q in each.get("later", [])}) for each in features_of(the_map)
+    ]
+    rulings = [(term, each.get("word")) for each in wants["ruled_out"] for term in each["terms"]] if wants else []
+    hit = [
+        term
+        for term, word in rulings
+        if checks.holds(" ".join(shown), term)
+        or any(checks.holds(text, term) for text, off in named if word not in off)
+    ]
+    return found + [("no-ruled-out", f"map.json: {term}") for term in dict.fromkeys(hit)]
 
 
 def mapped(design: Path, board: dict[str, Any], given: checks.Given) -> Broken:
@@ -372,9 +395,25 @@ def mapped(design: Path, board: dict[str, Any], given: checks.Given) -> Broken:
     found = map_names(the_map, board) + features_placed(the_map) + pages_needed(design, the_map, board)
     found += flows_have_features(the_map)
     if given.words is not None and given.wants is not None:
-        quoted = [(each["name"], [*each["from"], *each.get("later", [])]) for each in features_of(the_map)]
-        found += good_pairs(quoted, given.words, given.wants, "features-from-wants")
+        quoted = [(each["name"], each["from"]) for each in features_of(the_map)]
+        found += good_pairs(quoted, given.words, given.wants, "features-from-wants") + put_off(the_map, given)
     return found + map_words(the_map, given.wants)
+
+
+def put_off(the_map: dict[str, Any], given: checks.Given) -> Broken:
+    """Find each quote putting a feature off for later that isn't the owner's exact words, or that they replaced.
+
+    The owner can put something off anywhere, in the chat as well as on the design, so the quote can come from any
+    entry in words.json.
+    """
+    said = {each["id"]: each["words"] for each in given.words or []}
+    replaced = {(each["word"], each["quote"]) for each in (given.wants or {}).get("replaced", [])}
+    return [
+        ("features-from-wants", f"{feature['name']}: {each['word']}")
+        for feature in features_of(the_map)
+        for each in feature.get("later", [])
+        if each["quote"] not in said.get(each["word"], "") or (each["word"], each["quote"]) in replaced
+    ]
 
 
 def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken:

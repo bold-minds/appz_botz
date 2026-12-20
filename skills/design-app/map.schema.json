@@ -83,7 +83,7 @@
         "who": {"$ref": "#/$defs/text"},
         "does": {"$ref": "#/$defs/text"},
         "page": {"$ref": "#/$defs/text"},
-        "tag": {"const": "gap"}
+        "tag": {"enum": ["gap", "later"]}
       },
       "if": {"required": ["tag"]},
       "then": {"not": {"required": ["page"]}}

@@ -21,8 +21,8 @@
   },
   {
     "id": "board-form",
-    "rule": "board.json follows its schema, and no two screens share an id or a name",
-    "fix": "Write board.json as `${CLAUDE_SKILL_DIR}/board.schema.json` describes, and give each screen its own id and name"
+    "rule": "board.json follows its schema, no two screens share an id or a name, and each shared part is drawn first on a screen on the board and listed only on screens on the board",
+    "fix": "Write board.json as `${CLAUDE_SKILL_DIR}/board.schema.json` describes, give each screen its own id and name, and use the board's ids for each shared part's `source` and `on`, taking out a page that's gone and picking a new first drawing if its source is gone"
   },
   {
     "id": "screen-files",
@@ -51,7 +51,7 @@
   },
   {
     "id": "no-ruled-out",
-    "rule": "No word the owner ruled out appears in a screen's name, its description, or anything on it that people can read, in the map's text apart from the owner's own words it quotes, or in a question, pick or reason in open-board.json. That includes placeholders, values, labels and alt text. A ruled-out word in lower case counts in any case; a name with capitals, like an app's, counts only as it's written",
+    "rule": "No word the owner ruled out appears in a screen's name, its description, or anything on it that people can read, in the map's text apart from the owner's own words it quotes and the name and line of a feature put off by the same words that ruled the term out, or in a question, pick or reason in open-board.json. That includes placeholders, values, labels and alt text. A ruled-out word in lower case counts in any case; a name with capitals, like an app's, counts only as it's written",
     "fix": "Use different words, or drop the idea if it's the thing the owner ruled out"
   },
   {
@@ -76,13 +76,13 @@
   },
   {
     "id": "features-placed",
-    "rule": "Every feature is on a page, unless the owner said it's for later. A feature is marked `gap` exactly when it's on no page",
-    "fix": "Draw the feature on the page it belongs on and list that page, or quote the owner's words putting it off in `later`. Mark it `gap` only while it's on no page"
+    "rule": "Every feature is on a page, unless the owner said it's for later. A feature is marked `gap` exactly when it's on no page and isn't for later, because one for later is listed on its own at the end of the features page and never shows as missing",
+    "fix": "Draw the feature on the page it belongs on and list that page, or quote the owner's words putting it off in `later`. Mark it `gap` only while it's on no page and isn't for later"
   },
   {
     "id": "features-from-wants",
-    "rule": "Every quote a feature is based on is one of the owner's wants that still stands, or comes from a comment or answer on this design, and so is every quote that puts one off for later",
-    "fix": "Quote a want that still stands, or a comment or answer on this design, and remove the quote that isn't one"
+    "rule": "Every quote a feature is based on is one of the owner's wants that still stands, or comes from a comment or answer on this design. Every quote that puts one off for later is the owner's exact words from any entry in words.json, and not words they later replaced",
+    "fix": "Quote a want that still stands, or a comment or answer on this design, and for later, the owner's exact words from the entry you name. Remove the quote that isn't one"
   },
   {
     "id": "pages-needed",
