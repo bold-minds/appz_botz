@@ -51,7 +51,7 @@
   },
   {
     "id": "no-ruled-out",
-    "rule": "No word the owner ruled out appears in a screen's name, its description, or anything on it that people can read, in the map's text apart from the owner's own words it quotes, or in a question, pick or reason in open-board.json. That includes placeholders, values, labels and alt text. A ruled-out word in lower case counts in any case; a name with capitals, like an app's, counts only as it's written",
+    "rule": "No word the owner ruled out appears in a screen's name, its description, or anything on it that people can read, in the map's text apart from the owner's own words it quotes and the name and line of a feature put off by the same words that ruled the term out, or in a question, pick or reason in open-board.json. That includes placeholders, values, labels and alt text. A ruled-out word in lower case counts in any case; a name with capitals, like an app's, counts only as it's written",
     "fix": "Use different words, or drop the idea if it's the thing the owner ruled out"
   },
   {
@@ -81,8 +81,8 @@
   },
   {
     "id": "features-from-wants",
-    "rule": "Every quote a feature is based on is one of the owner's wants that still stands, or comes from a comment or answer on this design, and so is every quote that puts one off for later",
-    "fix": "Quote a want that still stands, or a comment or answer on this design, and remove the quote that isn't one"
+    "rule": "Every quote a feature is based on is one of the owner's wants that still stands, or comes from a comment or answer on this design. Every quote that puts one off for later is the owner's exact words from any entry in words.json, and not words they later replaced",
+    "fix": "Quote a want that still stands, or a comment or answer on this design, and for later, the owner's exact words from the entry you name. Remove the quote that isn't one"
   },
   {
     "id": "pages-needed",
