@@ -230,6 +230,31 @@ def pair(each: object) -> bool:
     return isinstance(each, dict) and isinstance(each.get("word"), str) and isinstance(each.get("quote"), str)
 
 
+def among(quote: dict[str, Any], items: list[dict[str, Any]]) -> bool:
+    """Return whether a quote of the owner's words is the same want as one of the items, such as those in `replaced`.
+
+    It's the same want when it quotes the same words from the same entry. A short yes to something long backs several
+    wants with the same quote, and sort-words tells them apart by `agreed`, the part of the entry's `about` each one
+    comes from. So when the quote and the item both have an `agreed`, it has to match as well.
+    """
+    return any(
+        (quote.get("word"), quote.get("quote")) == (each.get("word"), each.get("quote"))
+        and ("agreed" not in quote or "agreed" not in each or quote["agreed"] == each["agreed"])
+        for each in items
+    )
+
+
+def replaced(quote: dict[str, Any], wants: dict[str, Any]) -> bool:
+    """Return whether a quote of the owner's words is a want that wants.json lists as replaced.
+
+    A quote with an `agreed` is replaced when it's among() the replaced items. One without, such as a quote made before
+    sort-words wrote `agreed`, can match a replaced line of a long yes and a line that still stands. That's ambiguous,
+    so it counts as replaced only when no want that still stands matches it.
+    """
+    gone = among(quote, wants["replaced"])
+    return gone and ("agreed" in quote or not among(quote, wants["wants"]))
+
+
 def ruling(each: object) -> bool:
     """Return whether an entry in the `ruled_out` list of wants.json has `terms` that are a list of strings."""
     terms = each.get("terms") if isinstance(each, dict) else None

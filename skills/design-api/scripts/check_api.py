@@ -287,14 +287,12 @@ def rests_good(doc: dict[str, Any], given: Given) -> Broken:
     if given.words is None or given.wants is None:
         return []
     said = {each["id"]: each["words"] for each in given.words}
-    stands = {(each["word"], each["quote"]) for each in given.wants["wants"]}
-    replaced = {(each["word"], each["quote"]) for each in given.wants["replaced"]}
     comments = {each["id"] for each in given.words if checks.about(each, STEP)}
     found: Broken = []
     for each in (rest for rest in rests_of(doc) if "word" in rest):
-        pair = (each["word"], each["quote"])
         exact = bool(each["quote"].strip()) and each["quote"] in said.get(each["word"], "")
-        if not exact or pair in replaced or (pair not in stands and each["word"] not in comments):
+        backed = checks.among(each, given.wants["wants"]) or each["word"] in comments
+        if not exact or checks.replaced(each, given.wants) or not backed:
             found.append(("names-there", f"{each['word']}: {each['quote']}"))
     return found
 
