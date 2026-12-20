@@ -92,7 +92,8 @@ Each screen has two files: `<out>/screens/<id>-phone.html` at 390 by 844 with a 
    | The sorting hasn't caught up with the owner's latest words | `Missing: wants: the words sorted through W12; it stops at W8` |
    | A want that no screen shows yet, for example one accepted after the design was approved | Draw it. The owner then has to approve the board again |
    | A comment could mean two things, or is on a whole screen rather than one part of it | `Q1: "move this" on Today's chores, phone: the list or the add button? Pick: The add button`. Don't change anything for that comment until it's answered |
-   | A comment asks a question but doesn't say what to change | Ask it back the same way, with a pick, and don't change anything for it |
+   | A comment asks a question but doesn't say what to change | Ask it back the same way, with a pick, and don't change anything for it. Ask it once: from then on, act on whatever the owner said back |
+   | The owner puts a question off, such as "let's do repeating chores another time" | Don't ask it again, in any words, until the owner brings it up. When it's about a feature, put that feature off in the map, quoting their words in its `later`. They may have said it as an answer, as a comment or in the chat, so look through everything in `words.json` about this design, not only the newest notes |
    | The owner turns down an idea | `Nothing to change: <out>/board.json` and the `Page:` lines. Only `open-board.json` is deleted. The whiteboard records the decision, so an approval the owner already gave still stands |
    | A later step can't build what it needs from a screen | That step's lines arrive as `needs`. Draw what they ask for, and anything that follows from it. If the board or a screen changed, the owner has to approve again |
    | A `needs` line the design already meets, or one only the owner can meet, such as an approval | `Nothing to change: <out>/board.json`, the `Page:` lines, and `Took: <where it is, or who has to give it>. Why: <why nothing changes>` |
@@ -120,7 +121,7 @@ Each screen has two files: `<out>/screens/<id>-phone.html` at 390 by 844 with a 
    - `question`: ask the owner, with the pick it suggests.
    - `returned`: add what its `Lacks:` line says is missing, and run it once more. If it comes back with a `New question:` that the screens depend on, settle that one too, but don't settle any new questions that one raises.
    - If it can't run, or hands the question back twice, ask the owner yourself with your own pick.
-8. Don't ask how or where the app is built or runs, anything the owner's words already answer, anything the owner has approved, or a choice of layout, colour or wording that a comment can change.
+8. Don't ask how or where the app is built or runs, anything the owner's words already answer or put off for later, anything the owner has approved, or a choice of layout, colour or wording that a comment can change.
 9. Make each screen look finished. Give it the app's name, one brand colour, real type sizes, icons drawn in the page itself, and sample entries like the ones these people would really make. Don't use grey placeholder boxes. Text wraps instead of being cut off with "…". Then make sure of these too:
    - Every screen, on the phone and on the computer, uses the same sample data: the same people, entries, counts and times. A count on one screen matches the list it counts on another, and a screen never says the last chore was done yesterday next to one done today.
    - Each of the owner's wants holds on both the phone and the computer version. If the owner wants the add button at the bottom, it's at the bottom on both.
