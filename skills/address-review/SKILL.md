@@ -35,8 +35,6 @@ Typed:
 /appz:address-review words=words.json findings= notes=notes/review-m1-t3.json stories=m1/stories.json tasks=m1/tasks.json task=T3 system=system repo=../chores-repo out=m1/t3
 ```
 
-No skills repo is given, because no skill is changed.
-
 ## Out
 
 The reply takes these forms and has nothing else:
@@ -77,7 +75,7 @@ No reply and no issue mentions a skill, an id such as `T3`, `F1` or `W12`, or a 
 The skill sorts, and nothing else. Reading GitHub, fixing code, editing a skill or a plan, writing the pull request's description, pushing, posting, opening issues and keeping a log all happen elsewhere.
 It only says there's a lasting preference.
 The skill that a preference belongs to changes in the owner's own session, through write-skill, in a pull request of its own.
-That never happens in this skill or in the session that fixes the code, even when the rule is the owner's own words, because the owner reviews every skill change as a pull request.
+That never happens in this skill or in the session that fixes the code, because the owner reviews every skill change as a pull request.
 
 `scripts/check_review.py` checks the reply and the file. Your last step, the hook and the runner all run it.
 The hook doesn't have the inputs, so only your last step and the runner check the rules that need them.
@@ -104,9 +102,7 @@ The hook doesn't have the inputs, so only your last step and the runner check th
    - Words that only judge this one case, such as a name or where a file goes, are a fix and nothing more, however firmly they're put.
    - The preference is what the owner said, with nothing read into it.
    - When the words could be a rule or only about this case, the item is a `call`, with both readings and a pick.
-8. A slip is a fix that starts in `code` and has no preference, and its cause is one plain line.
-   A slip that comes back isn't made into a test of a skill, because a list of rules for every catch never ends, and a one-off never takes one.
-9. When things are missing or change, do what this table says.
+8. When things are missing or change, do what this table says.
 
     | What happens | What the skill does |
     | --- | --- |
@@ -120,12 +116,12 @@ The hook doesn't have the inputs, so only your last step and the runner check th
     | A question on a milestone's pull request | It's answered, and no task is made for it |
     | It was cut off partway | When it's typed again, it keeps the items that are there and carries on |
 
-10. Never ask whether a finding is right, which skill a preference belongs to, or anything the owner's earlier words in `words.json` already settle.
-11. A finding becomes a question for the owner only when `/skillz:settle-question` hands it back as theirs, because acting on it, or leaving it, is hard to undo and changes what comes next.
+9. Never ask whether a finding is right, which skill a preference belongs to, or anything the owner's earlier words in `words.json` already settle.
+10. A finding becomes a question for the owner only when `/skillz:settle-question` hands it back as theirs, because acting on it, or leaving it, is hard to undo and changes what comes next.
     Run it on each such finding, all at once, with one line each for `question=` (what must be chosen, and what the work can't do until it is), `work=` (the paths of `stories`, `tasks`, `system` and `repo`) and `words=`. Then act on the result.
     For `settled`, use the answer. For `default`, use it and reply `Took: <the answer>. Why: <the why>`. For `question`, ask it with the pick it gives.
     When the result has `Would answer:` lines, add each MCP and what it would answer to the end of the `Took:` line, or of the question just before ` Pick:`.
     For `returned`, add what its `Lacks:` line asks for and run it once more. If it gives a `New question:` that the output depends on, run that once too, but not any new question that run gives.
     When it can't run, or returns a question twice, ask the question with a pick of your own.
-12. Write `<out>/review.json`, and `<out>/open-review.json` if there are questions. If there are none, delete any `<out>/open-review.json`.
-13. Write your reply to a new file made with `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_review.py <the file> <input>=<value> ...` directly, never through `python`, because its first line starts it. Quote each value so the shell passes it exactly as written, including any apostrophes, backticks and `$`. Fix whatever it prints until it prints `FAILS: 0`. Then reply with exactly what the file contains, with no code fence around it and nothing else.
+11. Write `<out>/review.json`, and `<out>/open-review.json` if there are questions. If there are none, delete any `<out>/open-review.json`.
+12. Write your reply to a new file made with `mktemp`. Run `${CLAUDE_SKILL_DIR}/scripts/check_review.py <the file> <input>=<value> ...` directly, never through `python`, because its first line starts it. Quote each value so the shell passes it exactly as written, including any apostrophes, backticks and `$`. Fix whatever it prints until it prints `FAILS: 0`. Then reply with exactly what the file contains, with no code fence around it and nothing else.
