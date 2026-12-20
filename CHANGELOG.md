@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Every pull request starts from the same description: Why, the issue it closes, What and How to check. `pull-request open` fills it in.
 - appz starts again from an empty plugin, with the same checks as skillz 2: ruff with every rule on, unit tests for every script, and at least 80% coverage.
 - `/design-app` draws every screen of an app on a phone and on a computer from what the owner wants, and redraws them from the owner's comments. `make-whiteboard` lays the screens out on the whiteboard the same way every time.
 - `/write-requirements` writes the numbered list of requirements an app has to meet, based on the owner's words and the approved screens, and sets aside anything that belongs in the technical design or later.
