@@ -789,6 +789,30 @@
       "prints": "Merged: https://github.com/example/chores/pull/14\nKept: <work>/clone-m1-t3, which has changes not committed\n",
       "files_after": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merged": "cccccccccccccccccccccccccccccccccccccccc"}}
     },
+    "merge: a task branch checked out in the clone itself, which is never removed": {
+      "args": "merge",
+      "files": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": ["merged by the owner", {"like": "worktrees", "out": "worktree <work>/clone\nHEAD bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\nbranch refs/heads/task/m1-t3\n\n"}],
+      "prints": "Merged: https://github.com/example/chores/pull/14\nKept: <work>/clone, the clone itself, which has task/m1-t3 checked out\n",
+      "files_after": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merged": "cccccccccccccccccccccccccccccccccccccccc"}}
+    },
+    "merge: run again after it was cut off between writing pull.json and tidying up, which finishes the tidying": {
+      "args": "merge",
+      "files": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merged": "cccccccccccccccccccccccccccccccccccccccc"}},
+      "calls": ["merged by the owner", "worktrees", "remove", "local branch", "delete"],
+      "prints": "Merged: https://github.com/example/chores/pull/14\n"
+    },
+    "merge: a locked worktree that git won't remove, which exits 1 in git's words with the merge already in pull.json": {
+      "args": "merge",
+      "files": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+      "calls": [
+        "to merge", "branch", "approval", "owner", "green", "merge", "merged", "worktrees",
+        {"like": "remove", "code": 128, "err": "fatal: cannot remove a locked working tree;\nuse 'remove -f -f' to override or unlock first\n"}
+      ],
+      "prints": "fatal: cannot remove a locked working tree; use 'remove -f -f' to override or unlock first\n",
+      "code": 1,
+      "files_after": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merged": "cccccccccccccccccccccccccccccccccccccccc"}}
+    },
     "merge: a check still running, which is waiting": {
       "args": "merge",
       "files": {"m1/t3/pull.json": {"number": 14, "url": "https://github.com/example/chores/pull/14", "repo": "example/chores", "branch": "task/m1-t3", "base": "milestone/m1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},

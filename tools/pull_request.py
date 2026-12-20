@@ -462,11 +462,10 @@ def merge(args: argparse.Namespace) -> tuple[list[str], int]:
         given = ["--repo", pull.gh.repo, "--merge", "--match-head-commit", pull.commit]
         pull.gh.gh("pr", "merge", pull.number, *given, bot=True)
         found = pull.view("mergeCommit")
-    lines = [f"Merged: {pull.url}", *([closed(pull)] if pull.held["base"] == "main" else [])]
-    lines += removed(pull, args.clone)
-    if "merged" not in pull.held:  # the same field read writes when the owner merged it
+    if "merged" not in pull.held:  # first, so tidying that fails never loses it; the same field read writes
         github.write_json(pull.path, pull.held | {"merged": found["mergeCommit"]["oid"]})
-    return lines, 0
+    lines = [f"Merged: {pull.url}", *([closed(pull)] if pull.held["base"] == "main" else [])]
+    return [*lines, *removed(pull, args.clone)], 0
 
 
 def closed(pull: Pull) -> str:
@@ -481,9 +480,13 @@ def closed(pull: Pull) -> str:
 def removed(pull: Pull, clone: Path) -> list[str]:
     """Remove the clone's worktree on the pull request's branch, then the branch, unless the worktree has changes."""
     git, branch = ["git", "-C", f"{clone}"], pull.held["branch"]
-    listed = map(str.splitlines, github.run([*git, "worktree", "list", "--porcelain"]).stdout.split("\n\n"))
+    listed = [each.splitlines() for each in github.run([*git, "worktree", "list", "--porcelain"]).stdout.split("\n\n")]
     # git lets a branch be in one worktree at most, and a milestone's branch is in none
-    if path := next((one[0].removeprefix("worktree ") for one in listed if f"branch refs/heads/{branch}" in one), ""):
+    at = next((at for at, one in enumerate(listed) if f"branch refs/heads/{branch}" in one), None)
+    path = "" if at is None else listed[at][0].removeprefix("worktree ")
+    if at == 0:  # git lists the clone's own folder first, and that is never removed
+        return [f"Kept: {path}, the clone itself, which has {branch} checked out"]
+    if path:
         try:
             github.run([*git, "worktree", "remove", path])
         except GitHubError as error:  # git refuses to remove one with changes not committed, which only --force loses
