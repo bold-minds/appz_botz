@@ -1,7 +1,7 @@
 [
   {
     "id": "reply-form",
-    "rule": "The reply takes one of three forms and never mixes them. It's either only `Missing:` lines, or only questions, or the board's `Wrote:` line followed by a `Wrote:` line for each screen file (or the `Nothing to change:` line instead), then the `Page:` line with any questions under it",
+    "rule": "The reply takes one of three forms and never mixes them. It's either only `Missing:` lines, or only questions, or the board's `Wrote:` line followed by a `Wrote:` line for each screen file and one for the map when it changed (or the `Nothing to change:` line instead), then the three `Page:` lines with any questions under them",
     "fix": "Reply in one of the three forms that `## Out` describes, and remove every other line"
   },
   {
@@ -11,12 +11,12 @@
   },
   {
     "id": "wrote-lines",
-    "rule": "The first line is for board.json in the design's folder, every other `Wrote:` line is for one of the board's screen files, and the `Page:` line is for whiteboard.json in the same folder as the board",
-    "fix": "List `<out>/board.json` first, then each screen file you drew, and put `<out>/whiteboard.json` on the `Page:` line"
+    "rule": "The first line is for board.json in the design's folder, the `Wrote:` lines after it are for the board's screen files and then map.json when it changed, and the `Page:` lines are for whiteboard.json, features.html and flows.html, all in the same folder as the board",
+    "fix": "List `<out>/board.json` first, then each screen file you drew, then `<out>/map.json` if you changed it, and put `<out>/whiteboard.json`, `<out>/features.html` and `<out>/flows.html` on the `Page:` lines, in that order"
   },
   {
     "id": "files-there",
-    "rule": "Every file the reply mentions exists and can be read: the board and the whiteboard as JSON, and the screens as text",
+    "rule": "Every file the reply mentions exists and can be read: the board, the map and the whiteboard as JSON, and the screens and the two pages as text",
     "fix": "Write the file, or remove its line"
   },
   {
@@ -51,7 +51,7 @@
   },
   {
     "id": "no-ruled-out",
-    "rule": "No word the owner ruled out appears in a screen's name, its description, or anything on it that people can read, or in a question, pick or reason in open-board.json. That includes placeholders, values, labels and alt text. A ruled-out word in lower case counts in any case; a name with capitals, like an app's, counts only as it's written",
+    "rule": "No word the owner ruled out appears in a screen's name, its description, or anything on it that people can read, in the map's text apart from the owner's own words it quotes, or in a question, pick or reason in open-board.json. That includes placeholders, values, labels and alt text. A ruled-out word in lower case counts in any case; a name with capitals, like an app's, counts only as it's written",
     "fix": "Use different words, or drop the idea if it's the thing the owner ruled out"
   },
   {
@@ -61,7 +61,37 @@
   },
   {
     "id": "no-pronouns",
-    "rule": "A screen never guesses a person's pronoun, so nothing people can read on it says he, she, him, her, his or hers",
+    "rule": "A screen never guesses a person's pronoun, so nothing people can read on it, and nothing in the map's flows, says he, she, him, her, his or hers",
     "fix": "Use the person's name, or they and them"
+  },
+  {
+    "id": "map-form",
+    "rule": "map.json follows its schema, and no two features and no two flows share a name",
+    "fix": "Write map.json as `${CLAUDE_SKILL_DIR}/map.schema.json` describes, and give each feature and each flow its own name"
+  },
+  {
+    "id": "map-names",
+    "rule": "Every page, flow and tag the map mentions exists: a page on the board, a flow in the map, and a tag that comes with every app or is in the map's `tags`",
+    "fix": "Use the board's id for the page, the flow's name as the map gives it, and add the app's own tag to `tags` with the words on its button"
+  },
+  {
+    "id": "features-placed",
+    "rule": "Every feature is on a page, unless the owner said it's for later. A feature is marked `gap` exactly when it's on no page",
+    "fix": "Draw the feature on the page it belongs on and list that page, or quote the owner's words putting it off in `later`. Mark it `gap` only while it's on no page"
+  },
+  {
+    "id": "features-from-wants",
+    "rule": "Every quote a feature is based on is one of the owner's wants that still stands, or comes from a comment or answer on this design, and so is every quote that puts one off for later",
+    "fix": "Quote a want that still stands, or a comment or answer on this design, and remove the quote that isn't one"
+  },
+  {
+    "id": "pages-needed",
+    "rule": "Every page on the board has a short name, has a feature on it, and has a flow going through it, unless the owner is being asked whether to remove it or chose to keep it",
+    "fix": "Give the page a short name in the map, then list the feature that's on it and add the flow that goes through it, or ask the owner whether to remove the page"
+  },
+  {
+    "id": "flows-have-features",
+    "rule": "Every flow has a feature that's part of it",
+    "fix": "Add the flow's name to the `flows` of each feature it uses, or remove the flow if no feature needs it"
   }
 ]

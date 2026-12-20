@@ -8,23 +8,30 @@
     "design/screens/today-computer.html": "<html><head></head><body><p>today computer</p></body></html>",
     "design/screens/people-phone.html": "<html><head></head><body><p>people phone</p></body></html>",
     "design/screens/people-computer.html": "<html><head></head><body><p>people computer</p></body></html>",
-    "design/whiteboard.json": {"made-from": "e73efe8c7b9dc2c97bc70d1aebdc3fbd40c2eb66039eb3773c0742f9ecfd257c"}
+    "design/whiteboard.json": {"made-from": "e73efe8c7b9dc2c97bc70d1aebdc3fbd40c2eb66039eb3773c0742f9ecfd257c"},
+    "design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today", "people": "People"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": ["today"], "flows": ["The evening check"], "tags": []}, {"name": "Find someone's number", "does": "Everyone in the house, with their number.", "from": [{"word": "W3", "quote": "a list of people"}], "pages": ["people"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "Opens today's chores", "page": "today"}, {"who": "Sasha", "does": "Finds Alex's number", "page": "people"}, {"who": "Sasha", "does": "Texts Alex about the dishes"}], "ends": "Alex knows the dishes are waiting."}]},
+    "design/features.html": "<html><body><h1>2 features</h1></body></html>",
+    "design/flows.html": "<html><body><h1>1 flow</h1></body></html>"
   },
   "succeeds": {
     "the board and two of its screen files written": {
-      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/screens/today-phone.html\nWrote: <root>/design/screens/today-computer.html\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/screens/today-phone.html\nWrote: <root>/design/screens/today-computer.html\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"}
+    },
+    "a screen redrawn while the map stayed the same": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/screens/today-phone.html\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"}
     },
     "nothing to change": {
-      "reply": "Nothing to change: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Nothing to change: <root>/design/board.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"}
     },
     "a needs line the design already meets": {
-      "reply": "Nothing to change: <root>/design/board.json\nPage: <root>/design/whiteboard.json\nTook: the People screen shows each person's phone number. Why: the need is met already.",
+      "reply": "Nothing to change: <root>/design/board.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html\nTook: the People screen shows each person's phone number. Why: the need is met already.",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"}
     },
     "a screen file of 13,999 characters": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"design/screens/today-phone.html": "<html><body>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</body></html>"}
     },
@@ -34,7 +41,7 @@
       "files": {"design/open-board.json": {"title": "Chores: the design", "questions": [{"id": "Q1", "question": "Can a chore repeat?", "pick": "No", "why": "It is simplest"}]}}
     },
     "a screen that depends on the question asked under the page line, plus a took line": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json\nQ1: Can a chore repeat? Pick: No\nTook: the grey is light. Why: nobody said which grey.",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html\nQ1: Can a chore repeat? Pick: No\nTook: the grey is light. Why: nobody said which grey.",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {
         "design/open-board.json": {"title": "Chores: the design", "questions": [{"id": "Q1", "question": "Can a chore repeat?", "pick": "No", "why": "It is simplest"}]},
@@ -43,17 +50,17 @@
       }
     },
     "a link to another site, images as data, an icon filled from inside the page, and a data-src attribute": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"design/screens/today-phone.html": "<html><body><a href=\"https://example.com/help\">Help</a><img src=\"data:image/png;base64,AAAA\" srcset=\"data:image/png;base64,AAAA 1x, data:image/png;base64,BBBB 2x\"><svg><path fill=\"url(#shade)\"/></svg><div data-src=\"later.png\"></div></body></html>"}
     },
     "a ruled-out term that only appears in a style block or inside a longer word": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"design/screens/today-phone.html": "<html><head><style>.calendar{color:red}</style></head><body><p>Calendars of nothing</p></body></html>"}
     },
     "a tap on a phone screen, and a computer screen whose gesture words are only in a style block or inside longer words": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"out": "<root>/design"},
       "files": {
         "design/screens/today-phone.html": "<html><body><p>Tap a chore to finish it</p></body></html>",
@@ -61,7 +68,7 @@
       }
     },
     "they and them, a name, and words with a pronoun inside them": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"out": "<root>/design"},
       "files": {
         "design/screens/today-phone.html": "<html><head><style>.her{color:red}</style></head><body><p>They finished the other chores. Ask them where the shed key is.</p></body></html>",
@@ -69,7 +76,7 @@
       }
     },
     "a quote from a comment on this design that came after the last sorted word": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {
         "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}, {"word": "W5", "quote": "grey is too dark"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]},
@@ -78,7 +85,7 @@
       }
     },
     "sorting that goes further than it has to, into a comment on this design": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {
         "words.json": [{"id": "W1", "kind": "said", "words": "I want a page that shows today's chores for everyone"}, {"id": "W2", "kind": "said", "words": "Please make the done ones grey"}, {"id": "W3", "kind": "said", "words": "Also a list of people with phone numbers"}, {"id": "W4", "kind": "said", "words": "Maybe show a map"}, {"id": "W5", "kind": "comment", "step": "design-app", "words": "The grey is too dark"}],
@@ -103,15 +110,56 @@
       "reply": "Missing: wants: a wants.json",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"wants.json": {"wants": []}}
+    },
+    "a feature the owner put off for later, on no page and marked gap, with a step that has no page yet": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
+      "files": {
+        "words.json": [{"id": "W1", "kind": "said", "words": "I want a page that shows today's chores for everyone"}, {"id": "W2", "kind": "said", "words": "Please make the done ones grey"}, {"id": "W3", "kind": "said", "words": "Also a list of people with phone numbers"}, {"id": "W4", "kind": "said", "words": "Maybe show a map"}, {"id": "W5", "kind": "said", "words": "An undo would be nice, but it can wait"}],
+        "wants.json": {"wants": [{"word": "W1", "quote": "a page that shows today's chores"}, {"word": "W2", "quote": "make the done ones grey"}, {"word": "W3", "quote": "a list of people"}, {"word": "W5", "quote": "An undo would be nice"}, {"word": "W5", "quote": "it can wait"}], "ruled_out": [{"terms": ["calendar"]}], "replaced": [{"word": "W4", "quote": "show a map"}]},
+        "sorted.json": {"through": "W5", "asked": []},
+        "design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today", "people": "People"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": ["today"], "flows": ["The evening check"], "tags": []}, {"name": "Undo", "does": "For a tap by mistake.", "from": [{"word": "W5", "quote": "An undo would be nice"}], "later": [{"word": "W5", "quote": "it can wait"}], "pages": [], "flows": ["The evening check"], "tags": ["gap"]}, {"name": "Find someone's number", "does": "Everyone in the house, with their number.", "from": [{"word": "W3", "quote": "a list of people"}], "pages": ["people"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "Opens today's chores", "page": "today"}, {"who": "Sasha", "does": "Takes back a wrong tap", "tag": "gap"}, {"who": "Sasha", "does": "Finds Alex's number", "page": "people"}], "ends": "Alex knows the dishes are waiting."}]}
+      }
+    },
+    "a tag the app adds": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
+      "inputs": {"out": "<root>/design"},
+      "files": {"design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today", "people": "People"}, "tags": {"shared": "Seen by everyone"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": ["today"], "flows": ["The evening check"], "tags": ["shared"]}, {"name": "Find someone's number", "does": "Everyone in the house, with their number.", "from": [{"word": "W3", "quote": "a list of people"}], "pages": ["people"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "Opens today's chores", "page": "today"}, {"who": "Sasha", "does": "Finds Alex's number", "page": "people"}], "ends": "Alex knows the dishes are waiting."}]}}
+    },
+    "a page with no short name, feature or flow while the owner is asked whether to remove it": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html\nQ1: Remove \"People\"? No feature is on it. Pick: Yes",
+      "inputs": {"out": "<root>/design"},
+      "files": {
+        "design/open-board.json": {"title": "Chores: the design", "questions": [{"id": "Q1", "question": "Remove \"People\"? No feature is on it.", "pick": "Yes", "why": "Nothing on it is needed"}]},
+        "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}, {"question": "Q1"}]}]},
+        "design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": ["today"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "Opens today's chores", "page": "today"}], "ends": "Sasha sees the dishes are waiting."}]}
+      }
+    },
+    "a page with no short name, feature or flow that the owner chose to keep": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
+      "inputs": {"out": "<root>/design"},
+      "files": {
+        "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}, {"word": "W5", "quote": "Keep it", "kept": true}]}]},
+        "design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": ["today"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "opens today's chores", "page": "today"}], "ends": "Sasha sees the dishes are waiting."}]}
+      }
+    },
+    "a ruled-out word only in the owner's words a feature quotes": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
+      "files": {
+        "words.json": [{"id": "W1", "kind": "said", "words": "I want a page that shows today's chores for everyone, a list and not a calendar"}, {"id": "W2", "kind": "said", "words": "Please make the done ones grey"}, {"id": "W3", "kind": "said", "words": "Also a list of people with phone numbers"}, {"id": "W4", "kind": "said", "words": "Maybe show a map"}],
+        "wants.json": {"wants": [{"word": "W1", "quote": "a page that shows today's chores"}, {"word": "W1", "quote": "a list and not a calendar"}, {"word": "W2", "quote": "make the done ones grey"}, {"word": "W3", "quote": "a list of people"}], "ruled_out": [{"terms": ["calendar"]}], "replaced": [{"word": "W4", "quote": "show a map"}]},
+        "design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today", "people": "People"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "from": [{"word": "W1", "quote": "a list and not a calendar"}], "pages": ["today"], "flows": ["The evening check"], "tags": []}, {"name": "Find someone's number", "does": "Everyone in the house, with their number.", "from": [{"word": "W3", "quote": "a list of people"}], "pages": ["people"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "Opens today's chores", "page": "today"}, {"who": "Sasha", "does": "Finds Alex's number", "page": "people"}], "ends": "Alex knows the dishes are waiting."}]}
+      }
     }
   },
   "fails": {
     "a stray line before the wrote lines": {
-      "reply": "Done.\nWrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Done.\nWrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "breaks": [["reply-form", "reply"]]
     },
     "a missing line mixed in with wrote lines": {
-      "reply": "Missing: wants: a wants.json\nWrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Missing: wants: a wants.json\nWrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "breaks": [["reply-form", "reply"]]
     },
     "a missing line mixed in with a question": {
@@ -124,46 +172,46 @@
       "breaks": [["reply-form", "reply"], ["wrote-lines", "<root>/design/board.json"]]
     },
     "a screen file listed before the board": {
-      "reply": "Wrote: <root>/design/screens/today-phone.html\nWrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/screens/today-phone.html\nWrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "breaks": [["wrote-lines", "<root>/design/screens/today-phone.html"]]
     },
     "a screen file that isn't on the board": {
-      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/screens/today-tablet.html\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/screens/today-tablet.html\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "files": {"design/screens/today-tablet.html": "<html><body>t</body></html>"},
       "breaks": [["wrote-lines", "<root>/design/board.json"], ["screen-files", "today-tablet.html"]]
     },
     "a page line pointing to the wrong file": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/other.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/other.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "files": {"design/other.json": {}},
       "breaks": [["wrote-lines", "<root>/design/board.json"]]
     },
     "a design in a different folder from out": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"out": "<root>/elsewhere"},
       "breaks": [["wrote-lines", "<root>/design/board.json"]]
     },
     "a missing whiteboard": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "files": {"design/whiteboard.json": null},
       "breaks": [["files-there", "<root>/design/whiteboard.json"], ["whiteboard-fresh", "<root>/design/whiteboard.json"]]
     },
     "a board that isn't JSON": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "files": {"design/board.json": "not json"},
       "breaks": [["files-there", "<root>/design/board.json"], ["board-form", "<root>/design/board.json"]]
     },
     "a screen file that isn't text": {
-      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/screens/today-phone.html\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/screens/today-phone.html\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "files": {"design/screens/today-phone.html": "\udcff"},
       "breaks": [["files-there", "<root>/design/screens/today-phone.html"], ["screen-files", "today-phone.html"]]
     },
     "a screen with no group": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "files": {"design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "from": [{"word": "W1", "quote": "a page that shows today's chores"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]}},
       "breaks": [["board-form", "<root>/design/board.json"]]
     },
     "an id used twice": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "files": {
         "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}]}, {"id": "today", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]},
         "design/screens/people-phone.html": null,
@@ -172,103 +220,105 @@
       "breaks": [["board-form", "<root>/design/board.json"]]
     },
     "a name used twice": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "files": {"design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}]}, {"id": "people", "name": "Today's chores", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]}},
       "breaks": [["board-form", "<root>/design/board.json"]]
     },
     "a missing screen file, reported only by the screen rule": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"design/screens/people-phone.html": null},
       "breaks": [["screen-files", "people-phone.html"]]
     },
     "a screen file of 14,000 characters": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "files": {"design/screens/today-phone.html": "<html><body>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</body></html>"},
       "breaks": [["screen-files", "today-phone.html"]]
     },
     "a file in screens that doesn't belong to any screen": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "files": {"design/screens/notes.txt": "x"},
       "breaks": [["screen-files", "notes.txt"]]
     },
     "an image file next to the screen": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "files": {"design/screens/today-phone.html": "<html><body><img src=\"logo.png\"></body></html>"},
       "breaks": [["screens-offline", "today-phone.html"]]
     },
     "a srcset with an outside address after a data address": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "files": {"design/screens/today-phone.html": "<html><body><img srcset=\"data:image/png;base64,AAAA 1x, https://example.com/big.png 2x\"></body></html>"},
       "breaks": [["screens-offline", "today-phone.html"]]
     },
     "a stylesheet next to the screen, with href written before rel": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "files": {"design/screens/today-phone.html": "<html><head><link href=\"app.css\" rel=\"stylesheet\"></head></html>"},
       "breaks": [["screens-offline", "today-phone.html"]]
     },
     "an @import from another site": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "files": {"design/screens/today-phone.html": "<html><head><style>@import 'https://example.com/a.css';</style></head></html>"},
       "breaks": [["screens-offline", "today-phone.html"]]
     },
     "a url() pointing to a file next to the screen": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "files": {"design/screens/today-phone.html": "<html><body><div style=\"background:url(bg.png)\">x</div></body></html>"},
       "breaks": [["screens-offline", "today-phone.html"]]
     },
     "a whiteboard made before a screen was added": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {
         "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}, {"id": "extra", "name": "Extra", "shows": "Some chores", "group": "asked", "from": [{"word": "W2", "quote": "make the done ones grey"}]}]},
         "design/screens/extra-phone.html": "<html><body>e</body></html>",
-        "design/screens/extra-computer.html": "<html><body>e</body></html>"
+        "design/screens/extra-computer.html": "<html><body>e</body></html>",
+        "design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today", "people": "People", "extra": "Extra"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": ["today", "extra"], "flows": ["The evening check"], "tags": []}, {"name": "Find someone's number", "does": "Everyone in the house, with their number.", "from": [{"word": "W3", "quote": "a list of people"}], "pages": ["people"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "Opens today's chores", "page": "today"}, {"who": "Sasha", "does": "Opens the extra page", "page": "extra"}, {"who": "Sasha", "does": "Finds Alex's number", "page": "people"}], "ends": "Alex knows the dishes are waiting."}]}
       },
       "breaks": [["whiteboard-fresh", "<root>/design/whiteboard.json"]]
     },
     "a whiteboard older than a screen drawn after it, with no words to check the stamp against, as in the hook": {
-      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/screens/extra-phone.html\nWrote: <root>/design/screens/extra-computer.html\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/screens/extra-phone.html\nWrote: <root>/design/screens/extra-computer.html\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "files": {
         "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}, {"id": "extra", "name": "Extra", "shows": "Some chores", "group": "asked", "from": [{"word": "W2", "quote": "make the done ones grey"}]}]},
         "design/screens/extra-phone.html": "<html><body>e</body></html>",
-        "design/screens/extra-computer.html": "<html><body>e</body></html>"
+        "design/screens/extra-computer.html": "<html><body>e</body></html>",
+        "design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today", "people": "People", "extra": "Extra"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": ["today", "extra"], "flows": ["The evening check"], "tags": []}, {"name": "Find someone's number", "does": "Everyone in the house, with their number.", "from": [{"word": "W3", "quote": "a list of people"}], "pages": ["people"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "Opens today's chores", "page": "today"}, {"who": "Sasha", "does": "Opens the extra page", "page": "extra"}, {"who": "Sasha", "does": "Finds Alex's number", "page": "people"}], "ends": "Alex knows the dishes are waiting."}]}
       },
       "breaks": [["whiteboard-fresh", "<root>/design/whiteboard.json"]]
     },
     "a whiteboard made before an answer on the design, so the decision isn't on it": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"words.json": [{"id": "W1", "kind": "said", "words": "I want a page that shows today's chores for everyone"}, {"id": "W2", "kind": "said", "words": "Please make the done ones grey"}, {"id": "W3", "kind": "said", "words": "Also a list of people with phone numbers"}, {"id": "W4", "kind": "said", "words": "Maybe show a map"}, {"id": "W5", "kind": "answer", "step": "design-app", "about": "Can a chore repeat? Pick: No", "words": "Agree"}]},
       "breaks": [["whiteboard-fresh", "<root>/design/whiteboard.json"]]
     },
     "an answer on the design that make-whiteboard can't list, so no whiteboard counts as fresh": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"words.json": [{"id": "W1", "kind": "said", "words": "I want a page that shows today's chores for everyone"}, {"id": "W2", "kind": "said", "words": "Please make the done ones grey"}, {"id": "W3", "kind": "said", "words": "Also a list of people with phone numbers"}, {"id": "W4", "kind": "said", "words": "Maybe show a map"}, {"id": "W5", "kind": "answer", "step": "design-app", "words": "Agree"}]},
       "breaks": [["whiteboard-fresh", "<root>/design/whiteboard.json"]]
     },
     "a question with no open-board.json": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json\nQ1: Can a chore repeat? Pick: No",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html\nQ1: Can a chore repeat? Pick: No",
       "breaks": [["open-form", "<root>/design/open-board.json"]]
     },
     "an open-board.json when the reply asks nothing": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "files": {"design/open-board.json": {"title": "Chores: the design", "questions": [{"id": "Q1", "question": "Can a chore repeat?", "pick": "No", "why": "It is simplest"}]}},
       "breaks": [["open-form", "<root>/design/open-board.json"]]
     },
     "an open-board.json with a different pick from the reply": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json\nQ1: Can a chore repeat? Pick: No",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html\nQ1: Can a chore repeat? Pick: No",
       "files": {"design/open-board.json": {"title": "Chores: the design", "questions": [{"id": "Q1", "question": "Can a chore repeat?", "pick": "Yes", "why": "It is simplest"}]}},
       "breaks": [["open-form", "<root>/design/open-board.json"]]
     },
     "an open-board.json question with no reason": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json\nQ1: Can a chore repeat? Pick: No",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html\nQ1: Can a chore repeat? Pick: No",
       "files": {"design/open-board.json": {"title": "Chores: the design", "questions": [{"id": "Q1", "question": "Can a chore repeat?", "pick": "No"}]}},
       "breaks": [["open-form", "<root>/design/open-board.json"]]
     },
     "a screen that depends on a question that isn't open": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json\nQ1: Can a chore repeat? Pick: No",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html\nQ1: Can a chore repeat? Pick: No",
       "files": {
         "design/open-board.json": {"title": "Chores: the design", "questions": [{"id": "Q1", "question": "Can a chore repeat?", "pick": "No", "why": "It is simplest"}]},
         "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}, {"question": "Q2"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]}
@@ -276,91 +326,91 @@
       "breaks": [["open-form", "Q2"]]
     },
     "words that aren't a list": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"words.json": {"no": "list"}},
       "breaks": [["inputs-ready", "words"]]
     },
     "an entry whose words aren't text": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"words.json": [{"id": "W1", "kind": "said", "words": "I want a page that shows today's chores for everyone"}, {"id": "W2", "kind": "said", "words": "Please make the done ones grey"}, {"id": "W3", "kind": "said", "words": "Also a list of people with phone numbers"}, {"id": "W4", "kind": "said", "words": 5}]},
       "breaks": [["inputs-ready", "words"]]
     },
     "wants with no replaced list": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"wants.json": {"wants": [], "ruled_out": []}},
       "breaks": [["inputs-ready", "wants"]]
     },
     "no sorted.json next to wants.json": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"sorted.json": null},
       "breaks": [["inputs-ready", "wants"]]
     },
     "a want whose quote isn't text": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"wants.json": {"wants": [{"word": "W1", "quote": ["a page"]}], "ruled_out": [], "replaced": []}},
       "breaks": [["inputs-ready", "wants"]]
     },
     "a replaced entry whose word isn't text": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"wants.json": {"wants": [], "ruled_out": [], "replaced": [{"word": 4, "quote": "show a map"}]}},
       "breaks": [["inputs-ready", "wants"]]
     },
     "ruled-out terms given as a string, not a list": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"wants.json": {"wants": [], "ruled_out": [{"terms": "calendar"}], "replaced": []}},
       "breaks": [["inputs-ready", "wants"]]
     },
     "a ruled-out term that isn't text": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"wants.json": {"wants": [], "ruled_out": [{"terms": [5]}], "replaced": []}},
       "breaks": [["inputs-ready", "wants"]]
     },
     "a sorted.json whose through field isn't text": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"sorted.json": {"through": 4, "asked": []}},
       "breaks": [["inputs-ready", "wants"]]
     },
     "a sorted.json whose asked field isn't a list": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"sorted.json": {"through": "W4", "asked": "Q1"}},
       "breaks": [["inputs-ready", "wants"]]
     },
     "sorting that stops too early": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"sorted.json": {"through": "W3", "asked": []}},
       "breaks": [["inputs-ready", "wants"]]
     },
     "sorting that still has questions waiting": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"sorted.json": {"through": "W4", "asked": ["Q1"]}},
       "breaks": [["inputs-ready", "wants"]]
     },
     "sorting through a word that isn't in words.json": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"sorted.json": {"through": "W9", "asked": []}},
       "breaks": [["inputs-ready", "wants"]]
     },
     "a quote that no want backs": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}, {"word": "W2", "quote": "make the done"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]}, "design/whiteboard.json": {"made-from": "00a3ad97c33c76fc583bf0391c0a76fd554fdc48cc9eab87d64b93c22bb12bbd"}},
       "breaks": [["from-good", "today: W2"]]
     },
     "a quote that wants.json lists as replaced": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {
         "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}, {"word": "W4", "quote": "show a map"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]},
@@ -370,7 +420,7 @@
       "breaks": [["from-good", "today: W4"]]
     },
     "a quote from a comment on another step": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {
         "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}, {"word": "W5", "quote": "too dark"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]},
@@ -381,67 +431,156 @@
       "breaks": [["from-good", "today: W5"]]
     },
     "a ruled-out term in a screen's name": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Calendar of chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]}},
       "breaks": [["no-ruled-out", "today: calendar"]]
     },
     "a ruled-out term in the text on the page": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"design/screens/today-computer.html": "<html><body><p>Open the CALENDAR</p></body></html>"},
       "breaks": [["no-ruled-out", "today: calendar"]]
     },
     "a ruled-out term after a head tag that's never closed": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"design/screens/today-phone.html": "<html><head><title>Today</title><p>Pick a calendar day</p></html>"},
       "breaks": [["no-ruled-out", "today: calendar"]]
     },
     "a ruled-out term in a placeholder": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"design/screens/today-phone.html": "<html><body><input placeholder=\"Pick from calendar\"></body></html>"},
       "breaks": [["no-ruled-out", "today: calendar"]]
     },
     "a ruled-out term in an idea put to the owner": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json\nQ1: Show the chores on a calendar? Pick: No",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html\nQ1: Show the chores on a calendar? Pick: No",
       "inputs": {"wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"design/open-board.json": {"title": "Chores: the design", "questions": [{"id": "Q1", "question": "Show the chores on a calendar?", "pick": "No", "why": "Nobody asked for it"}]}},
       "breaks": [["no-ruled-out", "Q1: calendar"]]
     },
     "a ruled-out term in the reason for a pick": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json\nQ1: Can a chore repeat? Pick: No",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html\nQ1: Can a chore repeat? Pick: No",
       "inputs": {"wants": "<root>/wants.json", "out": "<root>/design"},
       "files": {"design/open-board.json": {"title": "Chores: the design", "questions": [{"id": "Q1", "question": "Can a chore repeat?", "pick": "No", "why": "A repeat needs a calendar"}]}},
       "breaks": [["no-ruled-out", "Q1: calendar"]]
     },
     "a swipe on a computer screen": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"out": "<root>/design"},
       "files": {"design/screens/today-computer.html": "<html><body><p>Swipe left to finish a chore</p></body></html>"},
       "breaks": [["no-phone-gestures", "today-computer.html: swipe"]]
     },
     "a tap and a pinch on a computer screen, in other forms and in alt text, each word once": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"out": "<root>/design"},
       "files": {"design/screens/people-computer.html": "<html><body><p>Tapped twice? Pinching zooms in. Tapped again.</p><img alt=\"Tap to call\" src=\"data:image/png;base64,AAAA\"></body></html>"},
       "breaks": [["no-phone-gestures", "people-computer.html: tapped"], ["no-phone-gestures", "people-computer.html: pinching"], ["no-phone-gestures", "people-computer.html: tap"]]
     },
     "a guessed pronoun on a phone screen": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"out": "<root>/design"},
       "files": {"design/screens/today-phone.html": "<html><body><p>Open her list</p></body></html>"},
       "breaks": [["no-pronouns", "today-phone.html: her"]]
     },
     "guessed pronouns on both sides, in a placeholder and at the start of a sentence": {
-      "reply": "Wrote: <root>/design/board.json\nPage: <root>/design/whiteboard.json",
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"out": "<root>/design"},
       "files": {
         "design/screens/people-phone.html": "<html><body><input placeholder=\"Send him a note\"><p>Hers is done. She said so.</p></body></html>",
         "design/screens/today-computer.html": "<html><body><p>He finished his chores.</p></body></html>"
       },
       "breaks": [["no-pronouns", "people-phone.html: him"], ["no-pronouns", "people-phone.html: hers"], ["no-pronouns", "people-phone.html: she"], ["no-pronouns", "today-computer.html: he"], ["no-pronouns", "today-computer.html: his"]]
+    },
+    "the map line before a screen line": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nWrote: <root>/design/screens/today-phone.html\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
+      "breaks": [["wrote-lines", "<root>/design/board.json"]]
+    },
+    "no page line for the flows": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html",
+      "breaks": [["reply-form", "reply"], ["wrote-lines", "<root>/design/board.json"]]
+    },
+    "no map.json": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
+      "files": {"design/map.json": null},
+      "breaks": [["files-there", "<root>/design/map.json"], ["map-form", "<root>/design/map.json"]]
+    },
+    "a feature with no words it's based on": {
+      "reply": "Nothing to change: <root>/design/board.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
+      "files": {"design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today", "people": "People"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "pages": ["today"], "flows": ["The evening check"], "tags": []}, {"name": "Find someone's number", "does": "Everyone in the house, with their number.", "from": [{"word": "W3", "quote": "a list of people"}], "pages": ["people"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "Opens today's chores", "page": "today"}, {"who": "Sasha", "does": "Finds Alex's number", "page": "people"}], "ends": "Alex knows the dishes are waiting."}]}},
+      "breaks": [["map-form", "<root>/design/map.json"]]
+    },
+    "two features with the same name": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
+      "files": {"design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today", "people": "People"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": ["today"], "flows": ["The evening check"], "tags": []}, {"name": "See today's chores", "does": "Everyone in the house, with their number.", "from": [{"word": "W3", "quote": "a list of people"}], "pages": ["people"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "Opens today's chores", "page": "today"}, {"who": "Sasha", "does": "Finds Alex's number", "page": "people"}], "ends": "Alex knows the dishes are waiting."}]}},
+      "breaks": [["map-form", "<root>/design/map.json"]]
+    },
+    "two flows with the same name": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
+      "files": {"design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today", "people": "People"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": ["today"], "flows": ["The evening check"], "tags": []}, {"name": "Find someone's number", "does": "Everyone in the house, with their number.", "from": [{"word": "W3", "quote": "a list of people"}], "pages": ["people"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "Opens today's chores", "page": "today"}], "ends": "Sasha sees the dishes are waiting."}, {"name": "The evening check", "starts": "It's late", "steps": [{"who": "Sasha", "does": "Finds Alex's number", "page": "people"}], "ends": "Alex knows the dishes are waiting."}]}},
+      "breaks": [["map-form", "<root>/design/map.json"]]
+    },
+    "a feature that mentions a page, a flow and a tag that don't exist": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
+      "files": {"design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today", "people": "People"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": ["today", "garden"], "flows": ["The evening check", "Spring cleaning"], "tags": ["urgent"]}, {"name": "Find someone's number", "does": "Everyone in the house, with their number.", "from": [{"word": "W3", "quote": "a list of people"}], "pages": ["people"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "Opens today's chores", "page": "today"}, {"who": "Sasha", "does": "Finds Alex's number", "page": "people"}], "ends": "Alex knows the dishes are waiting."}]}},
+      "breaks": [["map-names", "See today's chores: garden"], ["map-names", "See today's chores: Spring cleaning"], ["map-names", "See today's chores: urgent"]]
+    },
+    "a short name and a step for a page that isn't on the board": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
+      "files": {"design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today", "people": "People", "garden": "Garden"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": ["today"], "flows": ["The evening check"], "tags": []}, {"name": "Find someone's number", "does": "Everyone in the house, with their number.", "from": [{"word": "W3", "quote": "a list of people"}], "pages": ["people"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "Opens today's chores", "page": "today"}, {"who": "Sasha", "does": "Finds Alex's number", "page": "people"}, {"who": "Sasha", "does": "Waters the plants", "page": "garden"}], "ends": "Alex knows the dishes are waiting."}]}},
+      "breaks": [["map-names", "pages: garden"], ["map-names", "The evening check: garden"]]
+    },
+    "a feature on no page that the owner didn't put off": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
+      "files": {"design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today", "people": "People"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": ["today"], "flows": ["The evening check"], "tags": []}, {"name": "Undo", "does": "For a tap by mistake.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": [], "flows": ["The evening check"], "tags": ["gap"]}, {"name": "Find someone's number", "does": "Everyone in the house, with their number.", "from": [{"word": "W3", "quote": "a list of people"}], "pages": ["people"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "Opens today's chores", "page": "today"}, {"who": "Sasha", "does": "Finds Alex's number", "page": "people"}], "ends": "Alex knows the dishes are waiting."}]}},
+      "breaks": [["features-placed", "Undo"]]
+    },
+    "a feature on a page that's marked gap": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
+      "files": {"design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today", "people": "People"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": ["today"], "flows": ["The evening check"], "tags": ["gap"]}, {"name": "Find someone's number", "does": "Everyone in the house, with their number.", "from": [{"word": "W3", "quote": "a list of people"}], "pages": ["people"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "Opens today's chores", "page": "today"}, {"who": "Sasha", "does": "Finds Alex's number", "page": "people"}], "ends": "Alex knows the dishes are waiting."}]}},
+      "breaks": [["features-placed", "See today's chores"]]
+    },
+    "a feature based on words that aren't a want, and put off by words that were replaced": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
+      "files": {"design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today", "people": "People"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": ["today"], "flows": ["The evening check"], "tags": []}, {"name": "Grey out done chores", "does": "Done ones fade.", "from": [{"word": "W2", "quote": "make the done"}], "later": [{"word": "W4", "quote": "show a map"}], "pages": [], "flows": ["The evening check"], "tags": ["gap"]}, {"name": "Find someone's number", "does": "Everyone in the house, with their number.", "from": [{"word": "W3", "quote": "a list of people"}], "pages": ["people"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "Opens today's chores", "page": "today"}, {"who": "Sasha", "does": "Finds Alex's number", "page": "people"}], "ends": "Alex knows the dishes are waiting."}]}},
+      "breaks": [["features-from-wants", "Grey out done chores: W2"], ["features-from-wants", "Grey out done chores: W4"]]
+    },
+    "a page with no short name": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
+      "files": {"design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": ["today"], "flows": ["The evening check"], "tags": []}, {"name": "Find someone's number", "does": "Everyone in the house, with their number.", "from": [{"word": "W3", "quote": "a list of people"}], "pages": ["people"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "Opens today's chores", "page": "today"}, {"who": "Sasha", "does": "Finds Alex's number", "page": "people"}], "ends": "Alex knows the dishes are waiting."}]}},
+      "breaks": [["pages-needed", "people"]]
+    },
+    "a page no feature is on, while the only open question about it asks something else": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html\nQ1: Can a chore repeat? Pick: No",
+      "files": {
+        "design/open-board.json": {"title": "Chores: the design", "questions": [{"id": "Q1", "question": "Can a chore repeat?", "pick": "No", "why": "It is simplest"}]},
+        "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}, {"question": "Q1"}]}]},
+        "design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today", "people": "People"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": ["today"], "flows": ["The evening check"], "tags": []}, {"name": "Find someone's number", "does": "Everyone in the house, with their number.", "from": [{"word": "W3", "quote": "a list of people"}], "pages": ["today"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "Opens today's chores", "page": "today"}, {"who": "Sasha", "does": "Finds Alex's number", "page": "people"}], "ends": "Alex knows the dishes are waiting."}]}
+      },
+      "breaks": [["pages-needed", "people"]]
+    },
+    "a page no flow goes through": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
+      "files": {"design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today", "people": "People"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": ["today"], "flows": ["The evening check"], "tags": []}, {"name": "Find someone's number", "does": "Everyone in the house, with their number.", "from": [{"word": "W3", "quote": "a list of people"}], "pages": ["people"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "Opens today's chores", "page": "today"}, {"who": "Sasha", "does": "Asks around for Alex's number"}], "ends": "Alex knows the dishes are waiting."}]}},
+      "breaks": [["pages-needed", "people"]]
+    },
+    "a flow no feature is part of": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
+      "files": {"design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today", "people": "People"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": ["today"], "flows": ["The evening check"], "tags": []}, {"name": "Find someone's number", "does": "Everyone in the house, with their number.", "from": [{"word": "W3", "quote": "a list of people"}], "pages": ["people"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "Opens today's chores", "page": "today"}, {"who": "Sasha", "does": "Finds Alex's number", "page": "people"}], "ends": "Alex knows the dishes are waiting."}, {"name": "Spring cleaning", "starts": "It's March", "steps": [{"who": "Alex", "does": "Opens today's chores", "page": "today"}], "ends": "The house is clean."}]}},
+      "breaks": [["flows-have-features", "Spring cleaning"]]
+    },
+    "a ruled-out term in what a feature does": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
+      "inputs": {"wants": "<root>/wants.json", "out": "<root>/design"},
+      "files": {"design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today", "people": "People"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same Calendar.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": ["today"], "flows": ["The evening check"], "tags": []}, {"name": "Find someone's number", "does": "Everyone in the house, with their number.", "from": [{"word": "W3", "quote": "a list of people"}], "pages": ["people"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "Opens today's chores", "page": "today"}, {"who": "Sasha", "does": "Finds Alex's number", "page": "people"}], "ends": "Alex knows the dishes are waiting."}]}},
+      "breaks": [["no-ruled-out", "map.json: calendar"]]
+    },
+    "a guessed pronoun in a flow": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
+      "files": {"design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today", "people": "People"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": ["today"], "flows": ["The evening check"], "tags": []}, {"name": "Find someone's number", "does": "Everyone in the house, with their number.", "from": [{"word": "W3", "quote": "a list of people"}], "pages": ["people"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "Opens today's chores", "page": "today"}, {"who": "Sasha", "does": "Finds Alex's number", "page": "people"}, {"who": "Sasha", "does": "Texts Her about the dishes"}], "ends": "Alex knows the dishes are waiting."}]}},
+      "breaks": [["no-pronouns", "map.json: her"]]
     }
   }
 }
