@@ -22,3 +22,4 @@
 - `task validate` runs the unit tests once, under coverage.
 - `pull-request open`, `status` and `ask` open a pull request as the bot from the repo's template, wait for its checks, and ask the owner to review it.
 - `pull-request read` keeps the owner's comments and approval word for word, and `reply` answers each comment where it was made and opens an issue for each one for later, never twice.
+- `/staff-review` reads one built task's change with fresh eyes and lists what a staff engineer would find weird or wrong, each with why it matters and where it is. Its check makes sure each place is in the repo at the commit reviewed, and the findings stay in the task's folder, off the pull request.

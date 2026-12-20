@@ -1,0 +1,32 @@
+[
+  {
+    "id": "reply-form",
+    "rule": "The reply is either one `Wrote:` line or only `Missing:` lines, and it never asks a question",
+    "fix": "Use one of the forms in `## Out`, and remove every other line"
+  },
+  {
+    "id": "inputs-ready",
+    "rule": "Every input that was given is ready, or the reply says what is missing from it. The repo is a clone with both commits in it, the stories and the tasks match their schemas and have no open questions, the task is one of the tasks, the technical design's folder is complete and `out` is a folder",
+    "fix": "Reply `Missing: <input>: <what it must hold>` for that input, and don't write anything"
+  },
+  {
+    "id": "files-there",
+    "rule": "The file the reply names is `findings.json` in the folder given as `out`, and it exists and can be read as JSON",
+    "fix": "Write `<out>/findings.json` and name it in the reply"
+  },
+  {
+    "id": "open-form",
+    "rule": "There is no `open-findings.json`, because the skill never asks a question",
+    "fix": "Delete `<out>/open-findings.json`"
+  },
+  {
+    "id": "findings-form",
+    "rule": "`findings.json` fits its schema. Every finding has a `what` and a `why`, and no id is used twice",
+    "fix": "Write it in the form `${CLAUDE_SKILL_DIR}/findings.schema.json` sets out, and give each finding its own id"
+  },
+  {
+    "id": "places-there",
+    "rule": "`commit` is the commit that was given. Every `file` is in the repo at that commit, and every `line` is a line of that file",
+    "fix": "Write the given commit in full, and take each path and line number from the file as it is at that commit. For a file that isn't there any more, set `file` and `line` to `null`"
+  }
+]
