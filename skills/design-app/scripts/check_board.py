@@ -388,14 +388,20 @@ def one_group(
 ) -> Broken:
     """In a round for one group, find a group the map doesn't have, or each drawing written for another group's screen.
 
-    A screen is in the group whose section the whiteboard puts it in: the first group with a feature on it.
+    A screen is in the group whose section the whiteboard puts it in: the first group with a feature on it. A change to
+    a shared part goes to every screen with it, so a screen of another group may be drawn when it has a part that's
+    also on a screen of the group whose drawing the reply wrote.
     """
     if group not in [each["name"] for each in the_map["groups"]]:
         return [("one-group", group)]
     areas = WHITEBOARD.areas(design / "map.json", board["screens"])
-    inside = [screen for _, title, shown in areas if title == group for screen in shown]
-    allowed = set(screen_paths(design, {"screens": inside}))
+    inside = {screen["id"] for _, title, shown in areas if title == group for screen in shown}
     drawn = [path for kind, path in lines if kind == "Wrote" and path.parent == design / "screens"]
+    files = {screen["id"]: set(screen_paths(design, {"screens": [screen]})) for screen in board["screens"]}
+    changed = {page for page in inside if files[page] & set(drawn)}
+    carried = [{part["source"], *part["on"]} for part in board.get("parts", [])]
+    ids = inside | {page for pages in carried if pages & changed for page in pages}
+    allowed = {path for page in ids for path in files[page]}
     return [("one-group", path.name) for path in drawn if path not in allowed]
 
 
