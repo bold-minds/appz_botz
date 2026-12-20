@@ -412,6 +412,29 @@
         ]
       ]
     },
+    "notes that can't be read": {
+      "reply": "Wrote: <root>/out/review.json",
+      "inputs": {
+        "words": "<root>/words.json",
+        "findings": "<root>/findings.json",
+        "notes": "<root>/notes.json",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "repo": "<root>/repo",
+        "out": "<root>/out"
+      },
+      "files": {
+        "notes.json": "{"
+      },
+      "breaks": [
+        [
+          "inputs-ready",
+          "notes"
+        ]
+      ]
+    },
     "a repo that isn't a clone": {
       "reply": "Wrote: <root>/out/review.json",
       "inputs": {

@@ -116,8 +116,12 @@ def ids_of(path: Path) -> list[str]:
 
 
 def all_sorted(items: list[dict[str, Any]], given: Given) -> Broken:
-    """Report each finding or comment without exactly one item, and each item that is neither."""
-    if "out" not in given.inputs:
+    """Report each finding or comment without exactly one item, and each item that is neither.
+
+    When the comments can't be read, inputs-ready already says so, and every item for a comment would look like one
+    for nothing, so this reports nothing.
+    """
+    if "out" not in given.inputs or ("notes" in given.inputs and given.notes is None):
         return []
     expected = set(ids_of(Path(given.inputs["out"]) / "findings.json"))
     if "findings" in given.inputs:
