@@ -36,8 +36,8 @@
   },
   {
     "id": "whiteboard-fresh",
-    "rule": "The whiteboard was built after the last change to the board, the screens and the owner's answers on the design",
-    "fix": "Run `make-whiteboard <out> <words>` again"
+    "rule": "The whiteboard was built after the last change to the board, the screens, the areas in the map and the owner's answers on the design",
+    "fix": "Write map.json first if it changed, then run `make-whiteboard <out> <words>` again"
   },
   {
     "id": "open-form",

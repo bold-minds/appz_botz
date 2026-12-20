@@ -6,15 +6,16 @@
 # ///
 """Lay out an app's design as the whiteboard the owner comments on.
 
-The screens are shown in groups, with the owner's words beside each one.
+The screens are shown by area, with the owner's words beside each one.
 
 Usage (the first line runs it with uv, which fetches the pinned Python version):
     make_whiteboard.py <design folder> <words.json>
 
-It reads the design folder's `board.json`, each screen's `screens/<id>-phone.html` and `screens/<id>-computer.html`,
-the comments and answers in `<words.json>` whose step is `design-app`, and the address of the design's questions page
-in the `pages.json` next to words.json, if there is one. It writes `whiteboard.json` in the design folder with three
-fields. `made-from` is a stamp: the sha256 of board.json, the screens, the calls and the questions page's address.
+It reads the design folder's `board.json`, the groups of features in its `map.json`, each screen's
+`screens/<id>-phone.html` and `screens/<id>-computer.html`, the comments and answers in `<words.json>` whose step is
+`design-app`, and the address of the design's questions page in the `pages.json` next to words.json, if there is one.
+It writes `whiteboard.json` in the design folder with three fields. `made-from` is a stamp: the sha256 of board.json,
+the screens, which section each screen is in, the calls and the questions page's address.
 `title` is the board's title. `ops` is the list of operations the whiteboard's store accepts: an element for each
 section, then the text and pictures on top of them, then a delete for each element the previous whiteboard.json set or
 deleted that this one doesn't have, and last `board/meta` with the order of the elements. Keeping the deletes means a
@@ -25,12 +26,16 @@ else. Next comes "Your calls", a line for each decision the owner made on the de
 words in quotes. An answer, or a comment that answers a question, says the question and what was picked, and only a
 question's latest answer is shown. Any other comment says which part of the design it's about. A note the owner wrote
 on the questions form without agreeing or disagreeing leaves its question open, so it isn't a call. "Your calls" is
-left out when there are none. Then there's a white section for each group that has a screen, with a row for each of
-its screens: the number, name, what the screen shows and the owner's words on the left, then the phone, then the
-computer. A quote from an answer is labelled "You accepted", or "You kept" when board.json marks it `kept`, whatever
-the screen's group. When the quote is only Agree or Disagree, the line also says the question and what was picked.
-Last comes a line linking to the questions page, while `open-board.json` is in the design folder and the page has an
-address. Each element's id comes from its group's or screen's id, so it stays the same from one version to the next.
+left out when there are none. Then there's a white section for each of the map's groups that has a screen, in the
+map's order, so the screens of one area sit together whatever their group on the board. A screen goes in the first
+group with a feature on it, and the screens no feature is on come last, in a section of their own. Each section has a
+row for each of its screens, in board order: the number, name, what the screen shows and the owner's words on the
+left, then the phone, then the computer. Each quote is labelled by the screen's group on the board: "You said",
+"Needed for" or "You accepted". A quote from an answer is labelled "You accepted", or "You kept" when board.json marks
+it `kept`, whatever the screen's group. When the quote is only Agree or Disagree, the line also says the question and
+what was picked. Last comes a line linking to the questions page, while `open-board.json` is in the design folder and
+the page has an address. Each element's id comes from its section's place in the map or its screen's id, so it stays
+the same from one version to the next.
 A changed screen keeps its element and gets the new file, and a screen removed from the board is removed from the
 whiteboard. The same files always produce the same whiteboard.json.
 
@@ -47,12 +52,9 @@ from pathlib import Path
 from typing import Any
 
 STEP = "design-app"  # the step whose comments and answers are shown as "Your calls"
-# the groups in board.json, in the order their sections appear: each section's title, and the label for quotes in it
-GROUPS = {
-    "asked": ("What you asked for", "You said"),
-    "needed": ("Needed for those to work", "Needed for"),
-    "accepted": ("You accepted", "You accepted"),
-}
+# the groups in board.json, and the label for the owner's words behind a screen in each
+GROUPS = {"asked": "You said", "needed": "Needed for", "accepted": "You accepted"}
+NO_AREA = "Screens with no feature on them"  # the title of the last section, after the map's areas
 ACCEPTED, KEPT = "You accepted", "You kept"  # the labels for a quote from an answer, and from one that kept a screen
 FORM = "page"  # the `where` of everything the owner wrote on the questions form
 INTRO = (
@@ -160,7 +162,7 @@ def questions_page(design: Path, words: Path) -> str | None:
 
 
 def screens(board: Path) -> tuple[str, list[dict[str, Any]]]:
-    """Read board.json and return the app's name and its screens, sorted by group but in board order within a group.
+    """Read board.json and return the app's name and its screens, in board order.
 
     Each screen has its id, name, what it shows, its group, and the quotes of the owner's words it's based on. Each
     quote comes with the id of the entry it's from and whether it's marked `kept`. A question in the screen's `from`
@@ -175,8 +177,7 @@ def screens(board: Path) -> tuple[str, list[dict[str, Any]]]:
     if not isinstance(held.get("app"), str) or not isinstance(held.get("screens"), list):
         message = f"{board}: isn't a board as design-app writes it: it needs an `app` string and a `screens` list"
         raise TypeError(message)
-    listed = [screen_of(board, number, screen) for number, screen in enumerate(held["screens"], 1)]
-    return held["app"], sorted(listed, key=lambda screen: list(GROUPS).index(screen["group"]))
+    return held["app"], [screen_of(board, number, screen) for number, screen in enumerate(held["screens"], 1)]
 
 
 def screen_of(board: Path, number: int, screen: object) -> dict[str, Any]:
@@ -207,6 +208,49 @@ def screen_of(board: Path, number: int, screen: object) -> dict[str, Any]:
     return {key: given[key] for key in TEXTS} | {
         "quotes": [(f"{each.get('word')}", each["quote"], each.get("kept") is True) for each in quotes]
     }
+
+
+def areas(path: Path, listed: list[dict[str, Any]]) -> list[tuple[str, str, list[dict[str, Any]]]]:
+    """Sort the screens into the map's groups, which are the app's areas named by what people do there.
+
+    A screen goes in the first group, in the map's order, that has a feature on it, and a screen no feature is on goes
+    in a last section of its own. Each section comes with its element's id, its title and its screens in board order,
+    and a section with no screens is left out. The id is the group's place in the map, so it stays the same from one
+    version to the next while the groups do.
+
+    Raises:
+        TypeError: map.json's `groups` aren't a list of groups that each have a `name` string and `features`, each
+            with a `pages` list of strings. The message gives the file.
+
+    """
+    groups = read(path, dict).get("groups")
+    if not isinstance(groups, list) or not all(map(lists_pages, groups)):
+        message = f"{path}: isn't a map as design-app writes it: "
+        message += "each of its `groups` needs a `name` and `features` that each list their `pages`"
+        raise TypeError(message)
+    first: dict[str, int] = {}
+    for place, group in enumerate(groups):
+        for page in (page for feature in group["features"] for page in feature["pages"]):
+            first.setdefault(page, place)
+    titles = [*(group["name"] for group in groups), NO_AREA]
+    found = [
+        (f"s-{place + 1}", title, [screen for screen in listed if first.get(screen["id"], len(groups)) == place])
+        for place, title in enumerate(titles)
+    ]
+    return [section for section in found if section[2]]
+
+
+def lists_pages(group: object) -> bool:
+    """Say whether a group from map.json has a name, and features that each list the pages they're on."""
+    features = group.get("features") if isinstance(group, dict) else None
+    listed = features if isinstance(features, list) else []
+    pages = [each.get("pages") if isinstance(each, dict) else None for each in listed]
+    return (
+        isinstance(group, dict)
+        and isinstance(group.get("name"), str)
+        and isinstance(features, list)
+        and all(isinstance(each, list) and all(isinstance(page, str) for page in each) for each in pages)
+    )
 
 
 def source(path: Path) -> str:
@@ -253,7 +297,7 @@ def trace(group: str, quote: tuple[str, str, bool], answers: dict[str, dict[str,
     """
     word, said, kept = quote
     answer = answers.get(word)
-    label = KEPT if kept else ACCEPTED if answer else GROUPS[group][1]
+    label = KEPT if kept else ACCEPTED if answer else GROUPS[group]
     if answer and said in {AGREE, DISAGREE}:
         return f'{label} "{said}" to: {decided(answer["about"], answer["words"])}'
     return f'{label}: "{said}"'
@@ -269,12 +313,12 @@ def caption(number: int, screen: dict[str, Any], answers: dict[str, dict[str, An
 class Design:
     """Everything a whiteboard is made from.
 
-    That's the app's name, its screens and their files, the owner's answers on the design by id, the calls, the
+    That's the app's name, its screens by area and their files, the owner's answers on the design by id, the calls, the
     questions page's address, and the stamp.
     """
 
     app: str
-    listed: list[dict[str, Any]]
+    sections: list[tuple[str, str, list[dict[str, Any]]]]
     files: dict[str, str]
     answers: dict[str, dict[str, Any]]
     calls: list[tuple[str, str]]
@@ -302,26 +346,26 @@ def layout(made: Design, before: list[str]) -> list[Any]:
         over["calls"] = text(listing, TEXT_WRAP, 0, y)
         y += lines_in(listing, TEXT_WRAP) * LINE_H
     y += SECTION_GAP
-    for number, screen in enumerate(made.listed, 1):
-        group, row = screen["group"], f"r-{screen['id']}"
-        if f"s-{group}" not in sections:  # a new section starts below the previous one
-            if sections:
-                y += ROW_BOTTOM + SECTION_GAP
-            sections[f"s-{group}"] = {"type": "container", "text": GROUPS[group][0], "color": "white"}
-            sections[f"s-{group}"] |= {"x": SECTION_X, "y": y, "w": SECTION_W}
-            y += ROW_TOP
-        else:
-            y += ROW_GAP
-        words = caption(number, screen, made.answers)
-        over[f"{row}-caption"] = text(words, CAPTION_WRAP, 0, y)
-        for kind, (x, w, h) in PICTURES.items():
-            name = f"{screen['id']}-{kind}.html"
-            over[f"{row}-{kind}"] = {"type": "html", "title": f"{screen['name']}, {kind}", "html": made.files[name]}
-            over[f"{row}-{kind}"] |= {"x": x, "y": y, "w": w, "h": h}
-        y += max(lines_in(words, CAPTION_WRAP) * LINE_H, *(h for _, _, h in PICTURES.values()))
-        sections[f"s-{group}"]["h"] = y + ROW_BOTTOM - sections[f"s-{group}"]["y"]
+    number = 0
+    for key, heading, shown in made.sections:  # each section starts below the previous one
+        top = y
+        y += ROW_TOP
+        for index, screen in enumerate(shown):
+            number += 1
+            y += ROW_GAP if index else 0
+            row = f"r-{screen['id']}"
+            words = caption(number, screen, made.answers)
+            over[f"{row}-caption"] = text(words, CAPTION_WRAP, 0, y)
+            for kind, (x, w, h) in PICTURES.items():
+                name = f"{screen['id']}-{kind}.html"
+                over[f"{row}-{kind}"] = {"type": "html", "title": f"{screen['name']}, {kind}", "html": made.files[name]}
+                over[f"{row}-{kind}"] |= {"x": x, "y": y, "w": w, "h": h}
+            y += max(lines_in(words, CAPTION_WRAP) * LINE_H, *(h for _, _, h in PICTURES.values()))
+        sections[key] = {"type": "container", "text": heading, "color": "white", "x": SECTION_X, "y": top}
+        sections[key] |= {"w": SECTION_W, "h": y + ROW_BOTTOM - top}
+        y += ROW_BOTTOM + SECTION_GAP
     if made.questions:  # the link to the questions page goes below the last section
-        over["questions"] = text(f"{QUESTIONS}{made.questions}", TEXT_WRAP, 0, y + ROW_BOTTOM + SECTION_GAP)
+        over["questions"] = text(f"{QUESTIONS}{made.questions}", TEXT_WRAP, 0, y)
     elements = sections | over
     ops = [{"op": "set", "path": f"elements/{name}", "data": data} for name, data in elements.items()]
     gone = [{"op": "delete", "path": f"elements/{name}"} for name in dict.fromkeys(before) if name not in elements]
@@ -355,22 +399,24 @@ def elements_of(out: Path) -> list[str]:
 def design_of(design: Path, words: Path) -> Design:
     """Read the design folder and the owner's words.
 
-    The stamp is the sha256 of board.json, the screens, the calls, and the questions page's address when there is one.
-    The functions it calls raise an OSError for a missing file, and a TypeError or ValueError for a file that isn't in
-    the right form. Each error says which file it was.
+    The stamp is the sha256 of board.json, the screens, which section each screen is in, the calls, and the questions
+    page's address when there is one. The functions it calls raise an OSError for a missing file, and a TypeError or
+    ValueError for a file that isn't in the right form. Each error says which file it was.
     """
     board = design / "board.json"
     app, listed = screens(board)
+    placed = areas(design / "map.json", listed)
     names = [f"{screen['id']}-{kind}.html" for screen in listed for kind in PICTURES]
     files = {name: source(design / "screens" / name) for name in names}
     answers, calls = owner_words(words)
     questions = questions_page(design, words)
     made: dict[str, Any] = {"board.json": source(board), "calls": calls}
+    made["sections"] = [[key, title, [screen["id"] for screen in shown]] for key, title, shown in placed]
     made |= {f"screens/{name}": files[name] for name in names}
     if questions:
         made["questions"] = questions
     stamp = hashlib.sha256(json.dumps(made, sort_keys=True).encode()).hexdigest()
-    return Design(app, listed, files, answers, calls, questions, stamp)
+    return Design(app, placed, files, answers, calls, questions, stamp)
 
 
 def stamp(design: Path, words: Path) -> str:
