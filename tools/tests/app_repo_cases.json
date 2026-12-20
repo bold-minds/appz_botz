@@ -21,7 +21,7 @@
     "no rulesets": {"run": "gh api repos/example/chores/rulesets", "out": []},
     "rulesets": {"run": "gh api repos/example/chores/rulesets", "out": [{"id": 42, "name": "The owner approves each merge", "target": "branch", "source_type": "Repository", "source": "example/chores", "enforcement": "active", "node_id": "RRS_lACqUmVwb3NpdG9yec4AAAAqzQAq", "created_at": "2000-01-01T10:00:00Z", "updated_at": "2000-01-01T10:00:00Z"}]},
     "add rules": {"run": "gh api --method POST repos/example/chores/rulesets --input <tools>/ruleset.json", "out": {"id": 42, "name": "The owner approves each merge", "target": "branch", "source_type": "Repository", "source": "example/chores", "enforcement": "active"}},
-    "no projects": {"run": "gh project list --owner example --format json", "out": {"projects": [], "totalCount": 0}},
+    "no projects": {"run": "gh project list --owner example --limit 1000 --format json","out": {"projects": [], "totalCount": 0}},
     "create board": {"run": "gh project create --owner example --title chores --format json", "out": {"number": 3, "url": "https://github.com/users/example/projects/3", "shortDescription": "", "public": false, "closed": false, "title": "chores", "id": "PVT_kwHOAAAAAc4AAAAB", "readme": "", "items": {"totalCount": 0}, "fields": {"totalCount": 10}, "owner": {"type": "User", "login": "example"}}},
     "link": {"run": "gh project link 3 --owner example --repo chores", "out": "Linked 'example/chores' to project #3 'chores'\n"}
   },

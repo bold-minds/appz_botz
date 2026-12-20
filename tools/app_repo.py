@@ -33,6 +33,7 @@ GitHubError = github.GitHubError
 
 RULESET = HERE / "ruleset.json"  # the rules GitHub keeps on the default branch and milestone/*
 BRANCHES = ("main", "milestone/m1")  # where ready looks for those rules
+BOARDS = 1000  # how many of the owner's boards make looks through for one of the repository's name
 # the board's workflows the issues count on; GitHub's API lists only some of them, so only those can be checked
 WORKFLOWS = ("Auto-add to project", "Auto-archive items", "Item closed")
 FLOWS = "query($id:ID!){node(id:$id){...on ProjectV2{workflows(first:50){nodes{name enabled}}}}}"  # gh has no command
@@ -153,7 +154,8 @@ def make(args: argparse.Namespace) -> tuple[list[str], int]:
         gh.gh("api", "--method", "POST", f"repos/{args.repo}/rulesets", "--input", f"{RULESET}")
         done.append(f"Rules: {rules['name']}, on main and milestone/*")
     if scoped(gh) and not linked(gh):  # without the scope, ready says how to get it, and a rerun makes the board
-        boards = gh.json("project", "list", "--owner", owner, "--format", "json")["projects"]
+        listed = ["--owner", owner, "--limit", f"{BOARDS}", "--format", "json"]  # gh lists only 30 unless told
+        boards = gh.json("project", "list", *listed)["projects"]
         board = next((each for each in boards if each["title"] == name), None)
         board = board or gh.json("project", "create", "--owner", owner, "--title", name, "--format", "json")
         gh.gh("project", "link", f"{board['number']}", "--owner", owner, "--repo", name)
