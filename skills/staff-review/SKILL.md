@@ -16,7 +16,7 @@ background: false
 | --- | --- |
 | `repo` | The app's clone, with both commits in it |
 | `base` | The commit the task was built on, which is `base` in its `report.json` from write-code |
-| `commit` | The task's commit, which is the first of `commits` in the same file |
+| `commit` | The commit the task's branch ends at, which is the last of `commits` in the same file |
 | `stories` | The milestone's `stories.json`, from write-stories |
 | `tasks` | The milestone's `tasks.json`, from plan-tasks |
 | `task` | The task's id |
