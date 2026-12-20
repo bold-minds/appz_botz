@@ -8,7 +8,7 @@
     "design/screens/today-computer.html": "<html><head></head><body><p>today computer</p></body></html>",
     "design/screens/people-phone.html": "<html><head></head><body><p>people phone</p></body></html>",
     "design/screens/people-computer.html": "<html><head></head><body><p>people computer</p></body></html>",
-    "design/whiteboard.json": {"made-from": "e73efe8c7b9dc2c97bc70d1aebdc3fbd40c2eb66039eb3773c0742f9ecfd257c"},
+    "design/whiteboard.json": {"made-from": "45daf5c8fe97a374220865993091a740cb5d5d9777ceb0806dc0d9730fb03b34"},
     "design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today", "people": "People"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": ["today"], "flows": ["The evening check"], "tags": []}, {"name": "Find someone's number", "does": "Everyone in the house, with their number.", "from": [{"word": "W3", "quote": "a list of people"}], "pages": ["people"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "Opens today's chores", "page": "today"}, {"who": "Sasha", "does": "Finds Alex's number", "page": "people"}, {"who": "Sasha", "does": "Texts Alex about the dishes"}], "ends": "Alex knows the dishes are waiting."}]},
     "design/features.html": "<html><body><h1>2 features</h1></body></html>",
     "design/flows.html": "<html><body><h1>1 flow</h1></body></html>"
@@ -70,7 +70,7 @@
       "files": {
         "design/open-board.json": {"title": "Chores: the design", "questions": [{"id": "Q1", "question": "Can a chore repeat?", "pick": "No", "why": "It is simplest"}]},
         "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}, {"question": "Q1"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]},
-        "design/whiteboard.json": {"made-from": "75c80a7c4e300a8b41bdd6cd1d3f8a4f929439b5e84ba89920c253bf49050243"}
+        "design/whiteboard.json": {"made-from": "30b02dca2fe36919df62f418f9bb22a2c00dbbfdab280b186800cd084b21da3d"}
       }
     },
     "a link to another site, images as data, an icon filled from inside the page, and a data-src attribute": {
@@ -105,7 +105,7 @@
       "files": {
         "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}, {"word": "W5", "quote": "grey is too dark"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]},
         "words.json": [{"id": "W1", "kind": "said", "words": "I want a page that shows today's chores for everyone"}, {"id": "W2", "kind": "said", "words": "Please make the done ones grey"}, {"id": "W3", "kind": "said", "words": "Also a list of people with phone numbers"}, {"id": "W4", "kind": "said", "words": "Maybe show a map"}, {"id": "W5", "kind": "comment", "step": "design-app", "words": "The grey is too dark"}],
-        "design/whiteboard.json": {"made-from": "2fd1cd639dd77d67bccdabfb10db2fb7f9ea5648c8fbc6c7275851152a3d74c7"}
+        "design/whiteboard.json": {"made-from": "421c1b7104e3ded87a585730871423ea67e15c5e9b2a898eac901643c46d6a35"}
       }
     },
     "sorting that goes further than it has to, into a comment on this design": {
@@ -114,7 +114,7 @@
       "files": {
         "words.json": [{"id": "W1", "kind": "said", "words": "I want a page that shows today's chores for everyone"}, {"id": "W2", "kind": "said", "words": "Please make the done ones grey"}, {"id": "W3", "kind": "said", "words": "Also a list of people with phone numbers"}, {"id": "W4", "kind": "said", "words": "Maybe show a map"}, {"id": "W5", "kind": "comment", "step": "design-app", "words": "The grey is too dark"}],
         "sorted.json": {"through": "W5", "asked": []},
-        "design/whiteboard.json": {"made-from": "19eb5a1499f262c1eee5e5976b223c5c0ac9df98f373fc56598b174ece4b54f9"}
+        "design/whiteboard.json": {"made-from": "844f7a240c552268aee2d3f55aa3b1a6e62d8cf87661671dd195fb1b86c762a4"}
       }
     },
     "a missing line for wants because the sorting is behind, with questions still open from before: the folder isn't checked against the reply": {
@@ -320,6 +320,14 @@
       },
       "breaks": [["whiteboard-fresh", "<root>/design/whiteboard.json"]]
     },
+    "a whiteboard made before a screen moved to another area of the map": {
+      "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
+      "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
+      "files": {
+        "design/map.json": {"look": {"brand": "#2f7d5b", "font": "system-ui, sans-serif"}, "who": "Alex set it up, and everyone else lives in the house.", "pages": {"today": "Today", "people": "People"}, "groups": [{"name": "Getting chores done", "features": [{"name": "See today's chores", "does": "Everyone sees the same list.", "from": [{"word": "W1", "quote": "a page that shows today's chores"}], "pages": ["today"], "flows": ["The evening check"], "tags": []}]}, {"name": "Knowing who's in the house", "features": [{"name": "Find someone's number", "does": "Everyone in the house, with their number.", "from": [{"word": "W3", "quote": "a list of people"}], "pages": ["people"], "flows": ["The evening check"], "tags": []}]}], "flows": [{"name": "The evening check", "starts": "It's after dinner", "steps": [{"who": "Sasha", "does": "Opens today's chores", "page": "today"}, {"who": "Sasha", "does": "Finds Alex's number", "page": "people"}, {"who": "Sasha", "does": "Texts Alex about the dishes"}], "ends": "Alex knows the dishes are waiting."}]}
+      },
+      "breaks": [["whiteboard-fresh", "<root>/design/whiteboard.json"]]
+    },
     "a whiteboard made before an answer on the design, so the decision isn't on it": {
       "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
@@ -440,7 +448,7 @@
     "a quote that no want backs": {
       "reply": "Wrote: <root>/design/board.json\nWrote: <root>/design/map.json\nPage: <root>/design/whiteboard.json\nPage: <root>/design/features.html\nPage: <root>/design/flows.html",
       "inputs": {"words": "<root>/words.json", "wants": "<root>/wants.json", "out": "<root>/design"},
-      "files": {"design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}, {"word": "W2", "quote": "make the done"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]}, "design/whiteboard.json": {"made-from": "00a3ad97c33c76fc583bf0391c0a76fd554fdc48cc9eab87d64b93c22bb12bbd"}},
+      "files": {"design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}, {"word": "W2", "quote": "make the done"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]}, "design/whiteboard.json": {"made-from": "d1b6e7944ffc2336048614d1a02c6db33e886870bc1d853670e428219ab27b6d"}},
       "breaks": [["from-good", "today: W2"]]
     },
     "a quote that wants.json lists as replaced": {
@@ -449,7 +457,7 @@
       "files": {
         "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}, {"word": "W4", "quote": "show a map", "agreed": "A map of the house."}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]},
         "wants.json": {"wants": [{"word": "W1", "quote": "a page that shows today's chores"}, {"word": "W3", "quote": "a list of people"}, {"word": "W4", "quote": "show a map"}], "ruled_out": [], "replaced": [{"word": "W4", "quote": "show a map", "agreed": "A map of the house."}]},
-        "design/whiteboard.json": {"made-from": "f283b91eda3f2fe0e3a416581964656f8574c279a591a9e24cfb0df1b21ce241"}
+        "design/whiteboard.json": {"made-from": "63b8643a31b716a18c2ddc5d61d13b2fe95ea52280293dab7d2221cfb03a72b0"}
       },
       "breaks": [["from-good", "today: W4"]]
     },
@@ -460,7 +468,7 @@
         "design/board.json": {"app": "Chores", "screens": [{"id": "today", "name": "Today's chores", "shows": "Some chores", "group": "asked", "from": [{"word": "W1", "quote": "a page that shows today's chores"}, {"word": "W5", "quote": "too dark"}]}, {"id": "people", "name": "People", "shows": "Everyone's number", "group": "asked", "from": [{"word": "W3", "quote": "a list of people"}]}]},
         "words.json": [{"id": "W1", "kind": "said", "words": "I want a page that shows today's chores for everyone"}, {"id": "W2", "kind": "said", "words": "Please make the done ones grey"}, {"id": "W3", "kind": "said", "words": "Also a list of people with phone numbers"}, {"id": "W4", "kind": "said", "words": "Maybe show a map"}, {"id": "W5", "kind": "comment", "step": "write-copy", "words": "It is too dark"}],
         "sorted.json": {"through": "W5", "asked": []},
-        "design/whiteboard.json": {"made-from": "8ab573c8216082c695b1ae07b15b16a18a1bdd3c38c871abd478361916b6165f"}
+        "design/whiteboard.json": {"made-from": "01b7b7299b1639ecb8befcaca537053b99f28eda779bdeb71481a8159bf7b09c"}
       },
       "breaks": [["from-good", "today: W5"]]
     },

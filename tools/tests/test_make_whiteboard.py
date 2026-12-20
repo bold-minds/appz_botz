@@ -79,7 +79,7 @@ class TestMain(unittest.TestCase):
         return root
 
     def test_main_succeeds(self) -> None:
-        """The screens appear in their groups, numbered straight through, and below the calls if there are any."""
+        """The screens appear in their areas, numbered straight through, and below the calls if there are any."""
         for name, case in CASES["made"].items():
             with self.subTest(name):
                 # Arrange
