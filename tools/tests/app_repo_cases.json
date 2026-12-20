@@ -6,6 +6,9 @@
     "as bot": {"run": "git -C ../chores-repo config --local --get-regexp ^user\\.", "out": "user.name chores-bot[bot]\nuser.email 4242+chores-bot[bot]@users.noreply.github.com\n"},
     "rules on main": {"run": "gh api repos/example/chores/rules/branches/main", "out": [{"type": "pull_request", "parameters": {"required_approving_review_count": 1, "dismiss_stale_reviews_on_push": true, "require_code_owner_review": false, "require_last_push_approval": false, "required_review_thread_resolution": false, "allowed_merge_methods": ["merge", "squash", "rebase"]}, "ruleset_source_type": "Repository", "ruleset_source": "example/chores", "ruleset_id": 42}]},
     "rules on milestone/m1": {"run": "gh api repos/example/chores/rules/branches/milestone/m1", "out": [{"type": "pull_request", "parameters": {"required_approving_review_count": 1, "dismiss_stale_reviews_on_push": true, "require_code_owner_review": false, "require_last_push_approval": false, "required_review_thread_resolution": false, "allowed_merge_methods": ["merge", "squash", "rebase"]}, "ruleset_source_type": "Repository", "ruleset_source": "example/chores", "ruleset_id": 42}]},
+    "deletes": {"run": "gh repo view example/chores --json deleteBranchOnMerge", "out": {"deleteBranchOnMerge": true}},
+    "keeps branches": {"run": "gh repo view example/chores --json deleteBranchOnMerge", "out": {"deleteBranchOnMerge": false}},
+    "delete branches": {"run": "gh repo edit example/chores --delete-branch-on-merge"},
     "scopes": {"run": "gh auth status --active --hostname github.com --json hosts", "out": {"hosts": {"github.com": [{"state": "success", "active": true, "host": "github.com", "login": "the-owner", "tokenSource": "keyring", "scopes": "gist, project, read:org, repo, workflow", "gitProtocol": "https"}]}}},
     "no project scope": {"run": "gh auth status --active --hostname github.com --json hosts", "out": {"hosts": {"github.com": [{"state": "success", "active": true, "host": "github.com", "login": "the-owner", "tokenSource": "keyring", "scopes": "gist, read:org, repo, workflow", "gitProtocol": "https"}]}}},
     "board": {"run": "gh repo view example/chores --json projectsV2", "out": {"projectsV2": {"Nodes": [{"id": "PVT_kwHOAAAAAc4AAAAB", "title": "chores", "number": 3, "resourcePath": "/users/example/projects/3", "closed": false, "url": "https://github.com/users/example/projects/3"}]}}},
@@ -28,7 +31,7 @@
   "succeeds": {
     "ready: a repository with everything in place": {
       "args": ["ready", "../chores-repo"],
-      "calls": ["origin", "repo", "main", "as bot", "rules on main", "rules on milestone/m1", "scopes", "board", "workflows"],
+      "calls": ["origin", "repo", "main", "as bot", "rules on main", "rules on milestone/m1", "deletes", "scopes", "board", "workflows"],
       "prints": "Ready: example/chores\n",
       "code": 0
     },
@@ -42,9 +45,10 @@
         {"run": "git -C ../elsewhere/chores-repo config --local --get-regexp ^user\\.", "code": 1},
         {"like": "rules on main", "out": []},
         {"like": "rules on milestone/m1", "out": []},
+        "keeps branches",
         "no project scope"
       ],
-      "prints": "example/chores has no main branch with a commit: gh: Git Repository is empty. (HTTP 409)\n../elsewhere/chores-repo isn't beside the app's folder, which is this one: clone example/chores next to it\nThe bot isn't installed on example/chores: install it at https://github.com/apps/chores-bot/installations/new\n../elsewhere/chores-repo doesn't commit as the bot: run bot identity ../elsewhere/chores-repo\nThe rules on main don't refuse a merge without the owner's current approval: fix them at https://github.com/example/chores/settings/rules, or delete them there and run app-repo make again\nThe rules on milestone/m1 don't refuse a merge without the owner's current approval: fix them at https://github.com/example/chores/settings/rules, or delete them there and run app-repo make again\ngh can't work on boards as you: run gh auth refresh -s project, which only you can do\n",
+      "prints": "example/chores has no main branch with a commit: gh: Git Repository is empty. (HTTP 409)\n../elsewhere/chores-repo isn't beside the app's folder, which is this one: clone example/chores next to it\nThe bot isn't installed on example/chores: install it at https://github.com/apps/chores-bot/installations/new\n../elsewhere/chores-repo doesn't commit as the bot: run bot identity ../elsewhere/chores-repo\nThe rules on main don't refuse a merge without the owner's current approval: fix them at https://github.com/example/chores/settings/rules, or delete them there and run app-repo make again\nThe rules on milestone/m1 don't refuse a merge without the owner's current approval: fix them at https://github.com/example/chores/settings/rules, or delete them there and run app-repo make again\nMerged branches aren't deleted: run app-repo make again\ngh can't work on boards as you: run gh auth refresh -s project, which only you can do\n",
       "code": 1
     },
     "ready: rules that want the last push approved by someone other than its pusher": {
@@ -52,7 +56,7 @@
       "calls": [
         "origin", "repo", "main", "as bot",
         {"like": "rules on main", "out": [{"type": "pull_request", "parameters": {"required_approving_review_count": 1, "dismiss_stale_reviews_on_push": true, "require_code_owner_review": false, "require_last_push_approval": true, "required_review_thread_resolution": false}, "ruleset_source_type": "Repository", "ruleset_source": "example/chores", "ruleset_id": 42}]},
-        "rules on milestone/m1", "scopes", "board", "workflows"
+        "rules on milestone/m1", "deletes", "scopes", "board", "workflows"
       ],
       "prints": "The rules on main don't refuse a merge without the owner's current approval: fix them at https://github.com/example/chores/settings/rules, or delete them there and run app-repo make again\n",
       "code": 1
@@ -62,21 +66,21 @@
       "calls": [
         "origin", "repo", "main", "as bot",
         {"like": "rules on main", "out": [{"type": "deletion", "ruleset_source_type": "Organization", "ruleset_source": "example", "ruleset_id": 7}, {"type": "pull_request", "parameters": {"required_approving_review_count": 1, "dismiss_stale_reviews_on_push": true, "require_code_owner_review": false, "require_last_push_approval": false, "required_review_thread_resolution": false}, "ruleset_source_type": "Repository", "ruleset_source": "example/chores", "ruleset_id": 42}]},
-        "rules on milestone/m1", "scopes", "board", "workflows"
+        "rules on milestone/m1", "deletes", "scopes", "board", "workflows"
       ],
       "prints": "Ready: example/chores\n",
       "code": 0
     },
     "ready: no board linked to the repository": {
       "args": ["ready", "../chores-repo"],
-      "calls": ["origin", "repo", "main", "as bot", "rules on main", "rules on milestone/m1", "scopes", "no board"],
+      "calls": ["origin", "repo", "main", "as bot", "rules on main", "rules on milestone/m1", "deletes", "scopes", "no board"],
       "prints": "No board titled chores is linked to example/chores: run app-repo make again\n",
       "code": 1
     },
     "ready: a board whose Item closed workflow is off": {
       "args": ["ready", "../chores-repo"],
       "calls": [
-        "origin", "repo", "main", "as bot", "rules on main", "rules on milestone/m1", "scopes", "board",
+        "origin", "repo", "main", "as bot", "rules on main", "rules on milestone/m1", "deletes", "scopes", "board",
         {"like": "workflows", "out": {"data": {"node": {"workflows": {"nodes": [{"name": "Item added to project", "enabled": true}, {"name": "Item closed", "enabled": false}, {"name": "Pull request merged", "enabled": true}]}}}}}
       ],
       "prints": "\"Item closed\" is off: turn it on at https://github.com/users/example/projects/3/workflows\n",
@@ -85,7 +89,7 @@
     "ready: no bot config, which is said once": {
       "args": ["ready", "../chores-repo"],
       "env": {"APPZ_APP": "<work>/none.json"},
-      "calls": ["origin", "repo", "main", "rules on main", "rules on milestone/m1", "scopes", "board", "workflows"],
+      "calls": ["origin", "repo", "main", "rules on main", "rules on milestone/m1", "deletes", "scopes", "board", "workflows"],
       "prints": "No bot: <work>/none.json isn't there. Make one as appz's README says\n",
       "code": 1
     },
@@ -93,10 +97,10 @@
       "args": ["make", "example/chores", "--private", "../chores-repo"],
       "calls": [
         "no repository", "create private", "clone", "bot user", "bot name", "bot email", "no rulesets", "add rules",
-        "scopes", "no board", "no projects", "create board", "link",
-        "origin", "repo", "main", "as bot", "rules on main", "rules on milestone/m1", "scopes", "board", "workflows"
+        "keeps branches", "delete branches", "scopes", "no board", "no projects", "create board", "link",
+        "origin", "repo", "main", "as bot", "rules on main", "rules on milestone/m1", "deletes", "scopes", "board", "workflows"
       ],
-      "prints": "Made: https://github.com/example/chores\nCloned: example/chores to ../chores-repo\nIdentity: chores-bot[bot] <4242+chores-bot[bot]@users.noreply.github.com>\nRules: The owner approves each merge, on main and milestone/*\nBoard: https://github.com/users/example/projects/3\nReady: example/chores\nOn the board's Workflows page: turn on \"Auto-add to project\" for this repository's issues and pull requests, turn on \"Auto-archive items\" with the filter is:closed reason:\"not planned\", and see that \"Item closed\" is on.\n",
+      "prints": "Made: https://github.com/example/chores\nCloned: example/chores to ../chores-repo\nIdentity: chores-bot[bot] <4242+chores-bot[bot]@users.noreply.github.com>\nRules: The owner approves each merge, on main and milestone/*\nTurned on: Automatically delete head branches\nBoard: https://github.com/users/example/projects/3\nReady: example/chores\nOn the board's Workflows page: turn on \"Auto-add to project\" for this repository's issues and pull requests, turn on \"Auto-archive items\" with the filter is:closed reason:\"not planned\", and see that \"Item closed\" is on.\n",
       "code": 0
     },
     "make: a public repository with the MIT license, by a sign-in that can't work on boards yet": {
@@ -104,28 +108,29 @@
       "calls": [
         "no repository",
         {"run": "gh repo create example/chores --public --license mit --add-readme", "out": "https://github.com/example/chores\n"},
-        "clone", "bot user", "bot name", "bot email", "no rulesets", "add rules", "no project scope",
-        "origin", "repo", "main", "as bot", "rules on main", "rules on milestone/m1", "no project scope"
+        "clone", "bot user", "bot name", "bot email", "no rulesets", "add rules", "keeps branches", "delete branches",
+        "no project scope",
+        "origin", "repo", "main", "as bot", "rules on main", "rules on milestone/m1", "deletes", "no project scope"
       ],
-      "prints": "Made: https://github.com/example/chores\nCloned: example/chores to ../chores-repo\nIdentity: chores-bot[bot] <4242+chores-bot[bot]@users.noreply.github.com>\nRules: The owner approves each merge, on main and milestone/*\ngh can't work on boards as you: run gh auth refresh -s project, which only you can do\nOn the board's Workflows page: turn on \"Auto-add to project\" for this repository's issues and pull requests, turn on \"Auto-archive items\" with the filter is:closed reason:\"not planned\", and see that \"Item closed\" is on.\n",
+      "prints": "Made: https://github.com/example/chores\nCloned: example/chores to ../chores-repo\nIdentity: chores-bot[bot] <4242+chores-bot[bot]@users.noreply.github.com>\nRules: The owner approves each merge, on main and milestone/*\nTurned on: Automatically delete head branches\ngh can't work on boards as you: run gh auth refresh -s project, which only you can do\nOn the board's Workflows page: turn on \"Auto-add to project\" for this repository's issues and pull requests, turn on \"Auto-archive items\" with the filter is:closed reason:\"not planned\", and see that \"Item closed\" is on.\n",
       "code": 1
     },
     "make: run again after it was cut off right after making the repository, which it clones and finishes": {
       "args": ["make", "example/chores", "--private", "../chores-repo"],
       "calls": [
         "first commit", "clone", "bot user", "bot name", "bot email", "no rulesets", "add rules",
-        "scopes", "no board", "no projects", "create board", "link",
-        "origin", "repo", "main", "as bot", "rules on main", "rules on milestone/m1", "scopes", "board", "workflows"
+        "keeps branches", "delete branches", "scopes", "no board", "no projects", "create board", "link",
+        "origin", "repo", "main", "as bot", "rules on main", "rules on milestone/m1", "deletes", "scopes", "board", "workflows"
       ],
-      "prints": "Cloned: example/chores to ../chores-repo\nIdentity: chores-bot[bot] <4242+chores-bot[bot]@users.noreply.github.com>\nRules: The owner approves each merge, on main and milestone/*\nBoard: https://github.com/users/example/projects/3\nReady: example/chores\nOn the board's Workflows page: turn on \"Auto-add to project\" for this repository's issues and pull requests, turn on \"Auto-archive items\" with the filter is:closed reason:\"not planned\", and see that \"Item closed\" is on.\n",
+      "prints": "Cloned: example/chores to ../chores-repo\nIdentity: chores-bot[bot] <4242+chores-bot[bot]@users.noreply.github.com>\nRules: The owner approves each merge, on main and milestone/*\nTurned on: Automatically delete head branches\nBoard: https://github.com/users/example/projects/3\nReady: example/chores\nOn the board's Workflows page: turn on \"Auto-add to project\" for this repository's issues and pull requests, turn on \"Auto-archive items\" with the filter is:closed reason:\"not planned\", and see that \"Item closed\" is on.\n",
       "code": 0
     },
     "make: run again once everything is there, which makes nothing": {
       "args": ["make", "example/chores", "--private", "../chores-repo"],
       "files": {"chores-repo/README.md": "# chores\n"},
       "calls": [
-        "first commit", "origin", "repo", "bot user", "bot name", "bot email", "rulesets", "scopes", "board",
-        "origin", "repo", "main", "as bot", "rules on main", "rules on milestone/m1", "scopes", "board", "workflows"
+        "first commit", "origin", "repo", "bot user", "bot name", "bot email", "rulesets", "deletes", "scopes", "board",
+        "origin", "repo", "main", "as bot", "rules on main", "rules on milestone/m1", "deletes", "scopes", "board", "workflows"
       ],
       "prints": "Identity: chores-bot[bot] <4242+chores-bot[bot]@users.noreply.github.com>\nReady: example/chores\nOn the board's Workflows page: turn on \"Auto-add to project\" for this repository's issues and pull requests, turn on \"Auto-archive items\" with the filter is:closed reason:\"not planned\", and see that \"Item closed\" is on.\n",
       "code": 0
@@ -134,10 +139,10 @@
       "args": ["make", "example/chores", "--private", "../chores-repo"],
       "files": {"chores-repo/README.md": "# chores\n"},
       "calls": [
-        "first commit", "origin", "repo", "bot user", "bot name", "bot email", "rulesets", "scopes", "no board",
+        "first commit", "origin", "repo", "bot user", "bot name", "bot email", "rulesets", "deletes", "scopes", "no board",
         {"like": "no projects", "out": {"projects": [{"number": 3, "url": "https://github.com/users/example/projects/3", "shortDescription": "", "public": false, "closed": false, "title": "chores", "id": "PVT_kwHOAAAAAc4AAAAB", "readme": "", "items": {"totalCount": 0}, "fields": {"totalCount": 10}, "owner": {"type": "User", "login": "example"}}], "totalCount": 1}},
         "link",
-        "origin", "repo", "main", "as bot", "rules on main", "rules on milestone/m1", "scopes", "board", "workflows"
+        "origin", "repo", "main", "as bot", "rules on main", "rules on milestone/m1", "deletes", "scopes", "board", "workflows"
       ],
       "prints": "Identity: chores-bot[bot] <4242+chores-bot[bot]@users.noreply.github.com>\nBoard: https://github.com/users/example/projects/3\nReady: example/chores\nOn the board's Workflows page: turn on \"Auto-add to project\" for this repository's issues and pull requests, turn on \"Auto-archive items\" with the filter is:closed reason:\"not planned\", and see that \"Item closed\" is on.\n",
       "code": 0
