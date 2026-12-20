@@ -171,14 +171,20 @@ def files_there(lines: list[tuple[str, Path]]) -> Broken:
 
 
 def board_form(board: Any, path: Path) -> Broken:  # ruff: ignore[any-type]: whatever JSON the file contains
-    """Check board.json against its schema, and look for an `id` or a `name` used twice."""
+    """Check board.json against its schema, and look for an `id` or a `name` used twice.
+
+    Each shared part's first drawing, and every page it's on, has to be a screen on the board, because every page with
+    the part copies it from there.
+    """
     if not checks.fits(BOARD, board):
         return [("board-form", path)]
     for key in ("id", "name"):
         keys = [screen[key] for screen in board["screens"]]
         if len(set(keys)) != len(keys):
             return [("board-form", path)]
-    return []
+    ids = {screen["id"] for screen in board["screens"]}
+    pages = {page for part in board.get("parts", []) for page in [part["source"], *part["on"]]}
+    return [("board-form", path)] if pages - ids else []
 
 
 def screen_files(design: Path, board: dict[str, Any]) -> Broken:

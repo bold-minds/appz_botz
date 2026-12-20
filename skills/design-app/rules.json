@@ -21,8 +21,8 @@
   },
   {
     "id": "board-form",
-    "rule": "board.json follows its schema, and no two screens share an id or a name",
-    "fix": "Write board.json as `${CLAUDE_SKILL_DIR}/board.schema.json` describes, and give each screen its own id and name"
+    "rule": "board.json follows its schema, no two screens share an id or a name, and each shared part is drawn first on a screen on the board and listed only on screens on the board",
+    "fix": "Write board.json as `${CLAUDE_SKILL_DIR}/board.schema.json` describes, give each screen its own id and name, and use the board's ids for each shared part's `source` and `on`, taking out a page that's gone and picking a new first drawing if its source is gone"
   },
   {
     "id": "screen-files",
