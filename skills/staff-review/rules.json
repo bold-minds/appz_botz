@@ -7,7 +7,7 @@
   {
     "id": "inputs-ready",
     "rule": "Every input that was given is ready, or the reply says what is missing from it. The repo is a clone with both commits in it, the stories and the tasks match their schemas and have no open questions, the task is one of the tasks, the technical design's folder is complete and `out` is a folder",
-    "fix": "Reply `Missing: <input>: <what it must hold>` for that input, and don't write anything. For a commit that isn't in the clone, reply `Missing: <input>: <the commit> in <repo>`"
+    "fix": "Reply `Missing: <input>: <what it must hold>` for that input, and don't write anything"
   },
   {
     "id": "files-there",

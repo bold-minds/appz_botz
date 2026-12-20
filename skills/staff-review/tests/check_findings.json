@@ -140,7 +140,7 @@
       "reply": "Wrote: <root>/out/findings.json"
     },
     "a commit that isn't in the clone": {
-      "reply": "Missing: commit: 0000000 in <root>",
+      "reply": "Missing: commit: a commit in the clone",
       "inputs": {
         "repo": "<root>",
         "base": "4be1f0c",
@@ -159,6 +159,15 @@
   "fails": {
     "a line that doesn't belong": {
       "reply": "Wrote: <root>/out/findings.json\nAll done.",
+      "breaks": [
+        [
+          "reply-form",
+          "reply"
+        ]
+      ]
+    },
+    "a reply that says nothing changed": {
+      "reply": "Nothing to change: <root>/out/findings.json",
       "breaks": [
         [
           "reply-form",
@@ -210,28 +219,6 @@
           ]
         }
       }
-    },
-    "a missing commit reported without the clone": {
-      "reply": "Missing: commit: 0000000",
-      "inputs": {
-        "repo": "<root>",
-        "base": "4be1f0c",
-        "commit": "0000000",
-        "stories": "<root>/stories.json",
-        "tasks": "<root>/tasks.json",
-        "task": "T1",
-        "system": "<root>/system",
-        "out": "<root>/out"
-      },
-      "env": {
-        "PATH": "<root>/bin:/usr/bin:/bin"
-      },
-      "breaks": [
-        [
-          "inputs-ready",
-          "commit"
-        ]
-      ]
     },
     "a task that isn't one of the tasks": {
       "reply": "Wrote: <root>/out/findings.json",

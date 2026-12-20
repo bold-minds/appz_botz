@@ -37,12 +37,17 @@ def full_commit(repo: str, name: str) -> str | None:
     return found.decode().strip() if found else None
 
 
-class Given:
-    """The inputs the check was given."""
+class Given(checks.Given):
+    """The inputs the check was given, read in: the clone, the tasks, the stories and the technical design's folder."""
 
     def __init__(self, inputs: dict[str, str]) -> None:
-        """Keep the inputs."""
-        self.inputs = inputs
+        """Read what the base class reads, which here is only the technical design's folder."""
+        super().__init__(inputs, "staff-review")
+
+    @staticmethod
+    def system_at(path: Path) -> dict[str, Any] | None:
+        """Read the technical design's folder: system.json, with an API for each service called over HTTP."""
+        return checks.system_folder(path, drawings=False)
 
     @cached_property
     def clone(self) -> str | None:
@@ -77,16 +82,10 @@ class Given:
             "stories": self.has_stories,
             "tasks": lambda: self.tasks is not None,
             "task": self.has_task,
-            "system": lambda: checks.system_folder(Path(self.inputs["system"]), drawings=False) is not None,
             "out": lambda: Path(self.inputs["out"]).is_dir(),
         }
-        return [name for name, ready in right.items() if name in self.inputs and not ready()]
-
-    def said_missing(self, name: str, asks: list[str]) -> bool:
-        """Return whether the reply says what is missing from an input, in the form `## Out` gives."""
-        if name in {"base", "commit"} and self.clone:
-            return f"Missing: {name}: {self.inputs[name]} in {self.inputs['repo']}" in asks
-        return any(line.startswith(f"Missing: {name}:") for line in asks)
+        found = [name for name, ready in right.items() if name in self.inputs and not ready()]
+        return super().unready() + found
 
 
 def reply_form(output: list[str], asks: list[str]) -> Broken:
@@ -94,7 +93,8 @@ def reply_form(output: list[str], asks: list[str]) -> Broken:
     if not output:
         right = bool(asks) and all(line.startswith("Missing:") for line in asks)
     else:
-        right = len(output) == 1 and not asks and output[0].startswith("Wrote: ")
+        line = checks.LINE.fullmatch(output[0])
+        right = len(output) == 1 and not asks and bool(line) and line[1] == "Wrote"
     return [] if right else [("reply-form", "reply")]
 
 
@@ -147,11 +147,10 @@ def broken(output: list[str], asks: list[str], inputs: dict[str, str]) -> Broken
     if found:
         return found
     given = Given(inputs)
-    found = [("inputs-ready", name) for name in given.unready() if not given.said_missing(name, asks)]
-    found += open_file(output, inputs)
-    if not output:
+    found = checks.inputs_ready(asks, given) + open_file(output, inputs)
+    path = checks.written_by(output)
+    if path is None:
         return found
-    path = Path(output[0].removeprefix("Wrote: "))
     elsewhere = "out" in inputs and Path(inputs["out"]).resolve() != path.parent.resolve()
     if path.name != "findings.json" or elsewhere or checks.read(path) is None:
         return [*found, ("files-there", path)]

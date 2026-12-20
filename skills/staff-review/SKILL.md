@@ -36,7 +36,7 @@ The task's report isn't an input, because what the builder says about their own 
 The reply is one of these and nothing else:
 
 - `Wrote: <out>/findings.json`, such as `Wrote: m1/t3/findings.json`.
-- `Missing: <input>: <what it must hold>`, one line for each problem, and nothing written. For a commit that isn't in the clone, the line is `Missing: <input>: <the commit> in <repo>`, such as `Missing: commit: 9d2c7aa in ../chores-repo`.
+- `Missing: <input>: <what it must hold>`, one line for each problem, and nothing written.
 
 It never asks a question, so it writes no `open-findings.json` and doesn't run `/skillz:settle-question`.
 
