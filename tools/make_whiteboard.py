@@ -12,7 +12,8 @@ Usage (the first line runs it with uv, which fetches the pinned Python version):
     make_whiteboard.py <design folder> <words.json>
 
 It reads the design folder's `board.json`, the groups of features in its `map.json`, each screen's
-`screens/<id>-phone.html` and `screens/<id>-computer.html`, the comments and answers in `<words.json>` whose step is
+`screens/<id>-phone.html` and `screens/<id>-computer.html` and the same two for each of its states, named
+`<id>--<state>-phone.html` and so on, the comments and answers in `<words.json>` whose step is
 `design-app`, and the address of the design's questions page in the `pages.json` next to words.json, if there is one.
 It writes `whiteboard.json` in the design folder with three fields. `made-from` is a stamp: the sha256 of board.json,
 the screens, which section each screen is in, the calls and the questions page's address.
@@ -30,12 +31,15 @@ left out when there are none. Then there's a white section for each of the map's
 map's order, so the screens of one area sit together whatever their group on the board. A screen goes in the first
 group with a feature on it, and the screens no feature is on come last, in a section of their own. Each section has a
 row for each of its screens, in board order: the number, name, what the screen shows and the owner's words on the
-left, then the phone, then the computer. Each quote is labelled by the screen's group on the board: "You said",
-"Needed for" or "You accepted". A quote from an answer is labelled "You accepted", or "You kept" when board.json marks
-it `kept`, whatever the screen's group. When the quote is only Agree or Disagree, the line also says the question and
-what was picked. Last comes a line linking to the questions page, while `open-board.json` is in the design folder and
-the page has an address. Each element's id comes from its section's place in the map or its screen's id, so it stays
-the same from one version to the next.
+left, then the phone, then the computer. Each picture is as tall as its drawing says in its `<meta name="height">`, and
+never shorter than the screen, so the whole page shows. A row for each of the screen's states follows the screen's own,
+numbered after it, such as 3a and 3b, with the state's name on the left and its phone and computer. Each quote is
+labelled by the screen's group on the board: "You said", "Needed for" or "You accepted". A quote from an answer is
+labelled "You accepted", or "You kept" when board.json marks it `kept`, whatever the screen's group. When the quote is
+only Agree or Disagree, the line also says the question and what was picked. Last comes a line linking to the
+questions page, while `open-board.json` is in the design folder and the page has an address. Each element's id comes
+from its section's place in the map, or its screen's id and its state's, so it stays the same from one version to the
+next.
 A changed screen keeps its element and gets the new file, and a screen removed from the board is removed from the
 whiteboard. The same files always produce the same whiteboard.json.
 
@@ -46,9 +50,12 @@ wrong, writes nothing, and exits 1.
 import argparse
 import hashlib
 import json
+import re
 import sys
 from dataclasses import dataclass
+from html.parser import HTMLParser
 from pathlib import Path
+from string import ascii_lowercase
 from typing import Any
 
 STEP = "design-app"  # the step whose comments and answers are shown as "Your calls"
@@ -72,8 +79,39 @@ INTRO_Y, GAP, TEXT_WRAP = 84, 24, 1600  # where the intro sits under the title, 
 SECTION_X, SECTION_W, SECTION_GAP = -40, 2140, 110  # a section's left edge, its width, and the gap above it
 ROW_TOP, ROW_GAP, ROW_BOTTOM = 36, 130, 40  # space in a section above its first row, between rows, and below its last
 CAPTION_WRAP = 300
-PICTURES = {"phone": (340, 390, 870), "computer": (780, 1280, 826)}  # x, width and height of each picture in a row
+PICTURES = {"phone": (340, 390, 844), "computer": (780, 1280, 800)}  # x, width and least height of a row's pictures
+FRAME = 26  # what the whiteboard adds to a picture's height for the title above it
+STATE = "--"  # joins a screen's id and a state's id in the state's file names; an id never has two hyphens in a row
+TALL = re.compile(r"[0-9]+")  # the height a drawing gives in its `<meta name="height">`, in pixels
 TEXTS = ("id", "name", "shows", "group")  # the fields of a screen in board.json that must be strings
+
+
+class Height(HTMLParser):
+    """Find the height a drawing says it is, in `<meta name="height" content="1460">`."""
+
+    def __init__(self) -> None:
+        """Start with no height found."""
+        super().__init__()
+        self.found: int | None = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        """Keep the height from a meta element named height."""
+        held = dict(attrs)
+        if tag == "meta" and held.get("name") == "height" and TALL.fullmatch(held.get("content") or ""):
+            self.found = int(held["content"] or "")
+
+
+def height(page: str) -> int | None:
+    """Return the full height a drawing says it is, or None when it doesn't say."""
+    parser = Height()
+    parser.feed(page)
+    parser.close()
+    return parser.found
+
+
+def letter(index: int) -> str:
+    """Letter a screen's states in order after its number: a to z, then aa to zz, and so on."""
+    return ascii_lowercase[index % 26] * (index // 26 + 1)
 
 
 def read(path: Path, kind: type) -> Any:  # ruff: ignore[any-type]: whatever JSON the file contains
@@ -164,9 +202,9 @@ def questions_page(design: Path, words: Path) -> str | None:
 def screens(board: Path) -> tuple[str, list[dict[str, Any]]]:
     """Read board.json and return the app's name and its screens, in board order.
 
-    Each screen has its id, name, what it shows, its group, and the quotes of the owner's words it's based on. Each
-    quote comes with the id of the entry it's from and whether it's marked `kept`. A question in the screen's `from`
-    isn't the owner's words, so it isn't included.
+    Each screen has its id, name, what it shows, its group, the quotes of the owner's words it's based on, and the id
+    and name of each of its states. Each quote comes with the id of the entry it's from and whether it's marked `kept`.
+    A question in the screen's `from` isn't the owner's words, so it isn't included.
 
     Raises:
         TypeError: There's no `app` string or no `screens` list. The message gives the file. For a screen that's
@@ -184,8 +222,9 @@ def screen_of(board: Path, number: int, screen: object) -> dict[str, Any]:
     """Read the screen at this position in board.json.
 
     Raises:
-        TypeError: One of its fields isn't a string, or its `from` isn't a list of quotes and questions. The message
-            gives the file, the screen's position and the field.
+        TypeError: One of its fields isn't a string, its `from` isn't a list of quotes and questions, or its `states`
+            isn't a list of states that each have an `id` and a `name` string. The message gives the file, the
+            screen's position and the field.
         ValueError: Its group isn't one of GROUPS. The message gives the file and the screen.
 
     """
@@ -200,14 +239,27 @@ def screen_of(board: Path, number: int, screen: object) -> dict[str, Any]:
     ):
         message = f"{board}: screen {number}'s `from` isn't a list of quotes and questions"
         raise TypeError(message)
+    states = given.get("states", [])
+    if not isinstance(states, list) or not all(
+        isinstance(each, dict) and isinstance(each.get("id"), str) and isinstance(each.get("name"), str)
+        for each in states
+    ):
+        message = f"{board}: screen {number}'s `states` isn't a list of states, each with an `id` and a `name`"
+        raise TypeError(message)
     if given["group"] not in GROUPS:
         message = f"{board}: the screen {given['id']!r} has the group {given['group']!r}, which isn't one of "
         message += ", ".join(GROUPS)
         raise ValueError(message)
     quotes = [each for each in sources if "question" not in each]
     return {key: given[key] for key in TEXTS} | {
-        "quotes": [(f"{each.get('word')}", each["quote"], each.get("kept") is True) for each in quotes]
+        "quotes": [(f"{each.get('word')}", each["quote"], each.get("kept") is True) for each in quotes],
+        "states": [(each["id"], each["name"]) for each in states],
     }
+
+
+def drawings(screen: dict[str, Any]) -> list[str]:
+    """List the names a screen's drawings start with: the screen's id, then each state's after it, in order."""
+    return [screen["id"], *(f"{screen['id']}{STATE}{state}" for state, _ in screen["states"])]
 
 
 def areas(path: Path, listed: list[dict[str, Any]]) -> list[tuple[str, str, list[dict[str, Any]]]]:
@@ -309,6 +361,17 @@ def caption(number: int, screen: dict[str, Any], answers: dict[str, dict[str, An
     return "\n".join([f"**{number}. {screen['name']}**", screen["shows"], *quotes])
 
 
+def rows(number: int, screen: dict[str, Any], answers: dict[str, dict[str, Any]]) -> list[tuple[str, str, str]]:
+    """List a screen's rows: its own, then one for each of its states, numbered after it, such as 3a and 3b.
+
+    Each row comes with the name its drawings' files start with, the title of its pictures, and its caption.
+    """
+    found = [(screen["id"], screen["name"], caption(number, screen, answers))]
+    for index, ((_, name), drawing) in enumerate(zip(screen["states"], drawings(screen)[1:], strict=True)):
+        found.append((drawing, f"{screen['name']}: {name}", f"**{number}{letter(index)}. {name}**"))
+    return found
+
+
 @dataclass(frozen=True)
 class Design:
     """Everything a whiteboard is made from.
@@ -324,6 +387,25 @@ class Design:
     calls: list[tuple[str, str]]
     questions: str | None
     stamp: str
+
+
+def put_rows(over: dict[str, Any], listed: list[tuple[str, str, str]], files: dict[str, str], y: int) -> int:
+    """Put each row's caption, phone and computer on the board, one row under another from `y`, and return the end.
+
+    Each picture is as tall as its drawing says, plus the frame, and never shorter than the screen it's drawn for.
+    """
+    for index, (drawing, name, words) in enumerate(listed):
+        y += ROW_GAP if index else 0
+        over[f"r-{drawing}-caption"] = text(words, CAPTION_WRAP, 0, y)
+        tallest = lines_in(words, CAPTION_WRAP) * LINE_H
+        for kind, (x, w, least) in PICTURES.items():
+            page = files[f"{drawing}-{kind}.html"]
+            h = max(height(page) or least, least) + FRAME
+            over[f"r-{drawing}-{kind}"] = {"type": "html", "title": f"{name}, {kind}", "html": page}
+            over[f"r-{drawing}-{kind}"] |= {"x": x, "y": y, "w": w, "h": h}
+            tallest = max(tallest, h)
+        y += tallest
+    return y
 
 
 def layout(made: Design, before: list[str]) -> list[Any]:
@@ -350,17 +432,9 @@ def layout(made: Design, before: list[str]) -> list[Any]:
     for key, heading, shown in made.sections:  # each section starts below the previous one
         top = y
         y += ROW_TOP
-        for index, screen in enumerate(shown):
-            number += 1
-            y += ROW_GAP if index else 0
-            row = f"r-{screen['id']}"
-            words = caption(number, screen, made.answers)
-            over[f"{row}-caption"] = text(words, CAPTION_WRAP, 0, y)
-            for kind, (x, w, h) in PICTURES.items():
-                name = f"{screen['id']}-{kind}.html"
-                over[f"{row}-{kind}"] = {"type": "html", "title": f"{screen['name']}, {kind}", "html": made.files[name]}
-                over[f"{row}-{kind}"] |= {"x": x, "y": y, "w": w, "h": h}
-            y += max(lines_in(words, CAPTION_WRAP) * LINE_H, *(h for _, _, h in PICTURES.values()))
+        listed = [row for place, screen in enumerate(shown, number + 1) for row in rows(place, screen, made.answers)]
+        number += len(shown)  # the screens are numbered straight through the sections
+        y = put_rows(over, listed, made.files, y)
         sections[key] = {"type": "container", "text": heading, "color": "white", "x": SECTION_X, "y": top}
         sections[key] |= {"w": SECTION_W, "h": y + ROW_BOTTOM - top}
         y += ROW_BOTTOM + SECTION_GAP
@@ -406,7 +480,7 @@ def design_of(design: Path, words: Path) -> Design:
     board = design / "board.json"
     app, listed = screens(board)
     placed = areas(design / "map.json", listed)
-    names = [f"{screen['id']}-{kind}.html" for screen in listed for kind in PICTURES]
+    names = [f"{drawing}-{kind}.html" for screen in listed for drawing in drawings(screen) for kind in PICTURES]
     files = {name: source(design / "screens" / name) for name in names}
     answers, calls = owner_words(words)
     questions = questions_page(design, words)
