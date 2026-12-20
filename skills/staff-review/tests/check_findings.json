@@ -502,6 +502,42 @@
           ]
         }
       }
+    },
+    "a file with a NUL in its path": {
+      "reply": "Wrote: <root>/out/findings.json",
+      "inputs": {
+        "repo": "<root>",
+        "base": "4be1f0c",
+        "commit": "9d2c7aa",
+        "stories": "<root>/stories.json",
+        "tasks": "<root>/tasks.json",
+        "task": "T1",
+        "system": "<root>/system",
+        "out": "<root>/out"
+      },
+      "env": {
+        "PATH": "<root>/bin:/usr/bin:/bin"
+      },
+      "breaks": [
+        [
+          "places-there",
+          "F1"
+        ]
+      ],
+      "files": {
+        "out/findings.json": {
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "findings": [
+            {
+              "id": "F1",
+              "what": "The list isn't sorted",
+              "why": "People can't find a chore",
+              "file": "app.py\u0000",
+              "line": 1
+            }
+          ]
+        }
+      }
     }
   }
 }

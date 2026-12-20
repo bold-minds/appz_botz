@@ -116,6 +116,8 @@ def has_place(repo: str, commit: str, finding: dict[str, Any]) -> bool:
     path, line = finding.get("file"), finding.get("line")
     if path is None:
         return True
+    if "\0" in path:  # no file's path has a NUL in it, and git can't be given one
+        return False
     held = git(repo, "cat-file", "blob", f"{commit}:{path}")
     return held is not None and (line is None or line <= len(held.splitlines()))
 
