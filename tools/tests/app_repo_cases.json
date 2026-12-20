@@ -1,0 +1,184 @@
+{
+  "calls": {
+    "origin": {"run": "git -C ../chores-repo remote get-url origin", "out": "https://github.com/example/chores.git\n"},
+    "repo": {"run": "gh repo view https://github.com/example/chores.git --json nameWithOwner", "out": {"nameWithOwner": "example/chores"}},
+    "main": {"run": "gh api repos/example/chores/git/ref/heads/main", "out": {"ref": "refs/heads/main", "node_id": "REF_kwDOAAAAAc8AAAABAAAAAA", "url": "https://api.github.com/repos/example/chores/git/refs/heads/main", "object": {"sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "type": "commit", "url": "https://api.github.com/repos/example/chores/git/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}},
+    "as bot": {"run": "git -C ../chores-repo config --local --get-regexp ^user\\.", "out": "user.name chores-bot[bot]\nuser.email 4242+chores-bot[bot]@users.noreply.github.com\n"},
+    "rules on main": {"run": "gh api repos/example/chores/rules/branches/main", "out": [{"type": "pull_request", "parameters": {"required_approving_review_count": 1, "dismiss_stale_reviews_on_push": true, "require_code_owner_review": false, "require_last_push_approval": false, "required_review_thread_resolution": false, "allowed_merge_methods": ["merge", "squash", "rebase"]}, "ruleset_source_type": "Repository", "ruleset_source": "example/chores", "ruleset_id": 42}]},
+    "rules on milestone/m1": {"run": "gh api repos/example/chores/rules/branches/milestone/m1", "out": [{"type": "pull_request", "parameters": {"required_approving_review_count": 1, "dismiss_stale_reviews_on_push": true, "require_code_owner_review": false, "require_last_push_approval": false, "required_review_thread_resolution": false, "allowed_merge_methods": ["merge", "squash", "rebase"]}, "ruleset_source_type": "Repository", "ruleset_source": "example/chores", "ruleset_id": 42}]},
+    "scopes": {"run": "gh auth status --active --hostname github.com --json hosts", "out": {"hosts": {"github.com": [{"state": "success", "active": true, "host": "github.com", "login": "the-owner", "tokenSource": "keyring", "scopes": "gist, project, read:org, repo, workflow", "gitProtocol": "https"}]}}},
+    "no project scope": {"run": "gh auth status --active --hostname github.com --json hosts", "out": {"hosts": {"github.com": [{"state": "success", "active": true, "host": "github.com", "login": "the-owner", "tokenSource": "keyring", "scopes": "gist, read:org, repo, workflow", "gitProtocol": "https"}]}}},
+    "board": {"run": "gh repo view example/chores --json projectsV2", "out": {"projectsV2": {"Nodes": [{"id": "PVT_kwHOAAAAAc4AAAAB", "title": "chores", "number": 3, "resourcePath": "/users/example/projects/3", "closed": false, "url": "https://github.com/users/example/projects/3"}]}}},
+    "no board": {"run": "gh repo view example/chores --json projectsV2", "out": {"projectsV2": {"Nodes": []}}},
+    "workflows": {"run": "gh api graphql -f query=query($id:ID!){node(id:$id){...on ProjectV2{workflows(first:50){nodes{name enabled}}}}} -f id=PVT_kwHOAAAAAc4AAAAB", "out": {"data": {"node": {"workflows": {"nodes": [{"name": "Auto-add sub-issues to project", "enabled": true}, {"name": "Auto-close issue", "enabled": true}, {"name": "Item added to project", "enabled": true}, {"name": "Item closed", "enabled": true}, {"name": "Pull request linked to issue", "enabled": true}, {"name": "Pull request merged", "enabled": true}]}}}}},
+    "no repository": {"run": "gh api repos/example/chores/commits?per_page=2", "code": 1, "out": {"message": "Not Found", "documentation_url": "https://docs.github.com/rest/commits/commits#list-commits", "status": "404"}, "err": "gh: Not Found (HTTP 404)\n"},
+    "first commit": {"run": "gh api repos/example/chores/commits?per_page=2", "out": [{"sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "commit": {"message": "Initial commit"}, "html_url": "https://github.com/example/chores/commit/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "parents": []}]},
+    "create private": {"run": "gh repo create example/chores --private --add-readme", "out": "https://github.com/example/chores\n"},
+    "clone": {"run": "gh repo clone example/chores ../chores-repo", "err": "Cloning into '../chores-repo'...\n"},
+    "bot user": {"run": "gh api users/chores-bot[bot]", "out": {"login": "chores-bot[bot]", "id": 4242, "node_id": "BOT_kgDOAAAQkg", "type": "Bot", "site_admin": false, "html_url": "https://github.com/apps/chores-bot"}},
+    "bot name": {"run": "git -C ../chores-repo config --local user.name chores-bot[bot]"},
+    "bot email": {"run": "git -C ../chores-repo config --local user.email 4242+chores-bot[bot]@users.noreply.github.com"},
+    "no rulesets": {"run": "gh api repos/example/chores/rulesets", "out": []},
+    "rulesets": {"run": "gh api repos/example/chores/rulesets", "out": [{"id": 42, "name": "The owner approves each merge", "target": "branch", "source_type": "Repository", "source": "example/chores", "enforcement": "active", "node_id": "RRS_lACqUmVwb3NpdG9yec4AAAAqzQAq", "created_at": "2000-01-01T10:00:00Z", "updated_at": "2000-01-01T10:00:00Z"}]},
+    "add rules": {"run": "gh api --method POST repos/example/chores/rulesets --input <tools>/ruleset.json", "out": {"id": 42, "name": "The owner approves each merge", "target": "branch", "source_type": "Repository", "source": "example/chores", "enforcement": "active"}},
+    "no projects": {"run": "gh project list --owner example --format json", "out": {"projects": [], "totalCount": 0}},
+    "create board": {"run": "gh project create --owner example --title chores --format json", "out": {"number": 3, "url": "https://github.com/users/example/projects/3", "shortDescription": "", "public": false, "closed": false, "title": "chores", "id": "PVT_kwHOAAAAAc4AAAAB", "readme": "", "items": {"totalCount": 0}, "fields": {"totalCount": 10}, "owner": {"type": "User", "login": "example"}}},
+    "link": {"run": "gh project link 3 --owner example --repo chores", "out": "Linked 'example/chores' to project #3 'chores'\n"}
+  },
+  "succeeds": {
+    "ready: a repository with everything in place": {
+      "args": ["ready", "../chores-repo"],
+      "calls": ["origin", "repo", "main", "as bot", "rules on main", "rules on milestone/m1", "scopes", "board", "workflows"],
+      "prints": "Ready: example/chores\n",
+      "code": 0
+    },
+    "ready: a clone elsewhere, of a repository with nothing set up, and a sign-in that can't work on boards": {
+      "args": ["ready", "../elsewhere/chores-repo"],
+      "app": [{"call": "GET /repos/example/chores/installation", "status": 404, "out": {"message": "Not Found"}}],
+      "calls": [
+        {"like": "origin", "run": "git -C ../elsewhere/chores-repo remote get-url origin"},
+        "repo",
+        {"like": "main", "code": 1, "out": {"message": "Git Repository is empty.", "status": "409"}, "err": "gh: Git Repository is empty. (HTTP 409)\n"},
+        {"run": "git -C ../elsewhere/chores-repo config --local --get-regexp ^user\\.", "code": 1},
+        {"like": "rules on main", "out": []},
+        {"like": "rules on milestone/m1", "out": []},
+        "no project scope"
+      ],
+      "prints": "example/chores has no main branch with a commit: gh: Git Repository is empty. (HTTP 409)\n../elsewhere/chores-repo isn't beside the app's folder, which is this one: clone example/chores next to it\nThe bot isn't installed on example/chores: install it at https://github.com/apps/chores-bot/installations/new\n../elsewhere/chores-repo doesn't commit as the bot: run bot identity ../elsewhere/chores-repo\nThe rules on main don't refuse a merge without the owner's current approval: fix them at https://github.com/example/chores/settings/rules, or delete them there and run app-repo make again\nThe rules on milestone/m1 don't refuse a merge without the owner's current approval: fix them at https://github.com/example/chores/settings/rules, or delete them there and run app-repo make again\ngh can't work on boards as you: run gh auth refresh -s project, which only you can do\n",
+      "code": 1
+    },
+    "ready: rules that want the last push approved by someone other than its pusher": {
+      "args": ["ready", "../chores-repo"],
+      "calls": [
+        "origin", "repo", "main", "as bot",
+        {"like": "rules on main", "out": [{"type": "pull_request", "parameters": {"required_approving_review_count": 1, "dismiss_stale_reviews_on_push": true, "require_code_owner_review": false, "require_last_push_approval": true, "required_review_thread_resolution": false}, "ruleset_source_type": "Repository", "ruleset_source": "example/chores", "ruleset_id": 42}]},
+        "rules on milestone/m1", "scopes", "board", "workflows"
+      ],
+      "prints": "The rules on main don't refuse a merge without the owner's current approval: fix them at https://github.com/example/chores/settings/rules, or delete them there and run app-repo make again\n",
+      "code": 1
+    },
+    "ready: no board linked to the repository": {
+      "args": ["ready", "../chores-repo"],
+      "calls": ["origin", "repo", "main", "as bot", "rules on main", "rules on milestone/m1", "scopes", "no board"],
+      "prints": "No board titled chores is linked to example/chores: run app-repo make again\n",
+      "code": 1
+    },
+    "ready: a board whose Item closed workflow is off": {
+      "args": ["ready", "../chores-repo"],
+      "calls": [
+        "origin", "repo", "main", "as bot", "rules on main", "rules on milestone/m1", "scopes", "board",
+        {"like": "workflows", "out": {"data": {"node": {"workflows": {"nodes": [{"name": "Item added to project", "enabled": true}, {"name": "Item closed", "enabled": false}, {"name": "Pull request merged", "enabled": true}]}}}}}
+      ],
+      "prints": "\"Item closed\" is off: turn it on at https://github.com/users/example/projects/3/workflows\n",
+      "code": 1
+    },
+    "ready: no bot config, which is said once": {
+      "args": ["ready", "../chores-repo"],
+      "env": {"APPZ_APP": "<work>/none.json"},
+      "calls": ["origin", "repo", "main", "rules on main", "rules on milestone/m1", "scopes", "board", "workflows"],
+      "prints": "No bot: <work>/none.json isn't there. Make one as appz's README says\n",
+      "code": 1
+    },
+    "make: a private repository, from nothing to ready": {
+      "args": ["make", "example/chores", "--private", "../chores-repo"],
+      "calls": [
+        "no repository", "create private", "clone", "bot user", "bot name", "bot email", "no rulesets", "add rules",
+        "scopes", "no board", "no projects", "create board", "link",
+        "origin", "repo", "main", "as bot", "rules on main", "rules on milestone/m1", "scopes", "board", "workflows"
+      ],
+      "prints": "Made: https://github.com/example/chores\nCloned: example/chores to ../chores-repo\nIdentity: chores-bot[bot] <4242+chores-bot[bot]@users.noreply.github.com>\nRules: The owner approves each merge, on main and milestone/*\nBoard: https://github.com/users/example/projects/3\nReady: example/chores\nOn the board's Workflows page: turn on \"Auto-add to project\" for this repository's issues and pull requests, turn on \"Auto-archive items\" with the filter is:closed reason:\"not planned\", and see that \"Item closed\" is on.\n",
+      "code": 0
+    },
+    "make: a public repository with the MIT license, by a sign-in that can't work on boards yet": {
+      "args": ["make", "example/chores", "--public", "../chores-repo"],
+      "calls": [
+        "no repository",
+        {"run": "gh repo create example/chores --public --license mit --add-readme", "out": "https://github.com/example/chores\n"},
+        "clone", "bot user", "bot name", "bot email", "no rulesets", "add rules", "no project scope",
+        "origin", "repo", "main", "as bot", "rules on main", "rules on milestone/m1", "no project scope"
+      ],
+      "prints": "Made: https://github.com/example/chores\nCloned: example/chores to ../chores-repo\nIdentity: chores-bot[bot] <4242+chores-bot[bot]@users.noreply.github.com>\nRules: The owner approves each merge, on main and milestone/*\ngh can't work on boards as you: run gh auth refresh -s project, which only you can do\nOn the board's Workflows page: turn on \"Auto-add to project\" for this repository's issues and pull requests, turn on \"Auto-archive items\" with the filter is:closed reason:\"not planned\", and see that \"Item closed\" is on.\n",
+      "code": 1
+    },
+    "make: run again once everything is there, which makes nothing": {
+      "args": ["make", "example/chores", "--private", "../chores-repo"],
+      "files": {"chores-repo/README.md": "# chores\n"},
+      "calls": [
+        "first commit", "origin", "repo", "bot user", "bot name", "bot email", "rulesets", "scopes", "board",
+        "origin", "repo", "main", "as bot", "rules on main", "rules on milestone/m1", "scopes", "board", "workflows"
+      ],
+      "prints": "Identity: chores-bot[bot] <4242+chores-bot[bot]@users.noreply.github.com>\nReady: example/chores\nOn the board's Workflows page: turn on \"Auto-add to project\" for this repository's issues and pull requests, turn on \"Auto-archive items\" with the filter is:closed reason:\"not planned\", and see that \"Item closed\" is on.\n",
+      "code": 0
+    },
+    "make: run again after it was cut off right after making the board, which it links": {
+      "args": ["make", "example/chores", "--private", "../chores-repo"],
+      "files": {"chores-repo/README.md": "# chores\n"},
+      "calls": [
+        "first commit", "origin", "repo", "bot user", "bot name", "bot email", "rulesets", "scopes", "no board",
+        {"like": "no projects", "out": {"projects": [{"number": 3, "url": "https://github.com/users/example/projects/3", "shortDescription": "", "public": false, "closed": false, "title": "chores", "id": "PVT_kwHOAAAAAc4AAAAB", "readme": "", "items": {"totalCount": 0}, "fields": {"totalCount": 10}, "owner": {"type": "User", "login": "example"}}], "totalCount": 1}},
+        "link",
+        "origin", "repo", "main", "as bot", "rules on main", "rules on milestone/m1", "scopes", "board", "workflows"
+      ],
+      "prints": "Identity: chores-bot[bot] <4242+chores-bot[bot]@users.noreply.github.com>\nBoard: https://github.com/users/example/projects/3\nReady: example/chores\nOn the board's Workflows page: turn on \"Auto-add to project\" for this repository's issues and pull requests, turn on \"Auto-archive items\" with the filter is:closed reason:\"not planned\", and see that \"Item closed\" is on.\n",
+      "code": 0
+    }
+  },
+  "fails": {
+    "ready: a folder that isn't a clone": {
+      "args": ["ready", "../chores-repo"],
+      "calls": [{"like": "origin", "code": 128, "out": "", "err": "fatal: cannot change to '../chores-repo': No such file or directory\n"}],
+      "prints": "../chores-repo isn't a clone of a repository on GitHub: fatal: cannot change to '../chores-repo': No such file or directory\n",
+      "code": 1
+    },
+    "ready: GitHub fails while it reads the rules": {
+      "args": ["ready", "../chores-repo"],
+      "calls": ["origin", "repo", "main", "as bot", {"like": "rules on main", "code": 1, "out": "", "err": "gh: Server Error (HTTP 502)\n"}],
+      "prints": "gh: Server Error (HTTP 502)\n",
+      "code": 1
+    },
+    "make: GitHub fails while it looks for the repository, so it makes none": {
+      "args": ["make", "example/chores", "--private", "../chores-repo"],
+      "calls": [{"like": "no repository", "out": "", "err": "gh: Server Error (HTTP 502)\n"}],
+      "prints": "gh: Server Error (HTTP 502)\n",
+      "code": 1
+    },
+    "make: a repository with commits of its own": {
+      "args": ["make", "example/chores", "--private", "../chores-repo"],
+      "calls": [{"like": "first commit", "out": [{"sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "commit": {"message": "Add a chore"}, "html_url": "https://github.com/example/chores/commit/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "parents": [{"sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}, {"sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "commit": {"message": "Initial commit"}, "html_url": "https://github.com/example/chores/commit/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "parents": []}]}],
+      "prints": "example/chores is there already, with commits of its own\n",
+      "code": 1
+    },
+    "make: a clone of another repository where the clone goes": {
+      "args": ["make", "example/chores", "--private", "../chores-repo"],
+      "files": {"chores-repo/README.md": "# other\n"},
+      "calls": [
+        "first commit",
+        {"like": "origin", "out": "https://github.com/example/other.git\n"},
+        {"run": "gh repo view https://github.com/example/other.git --json nameWithOwner", "out": {"nameWithOwner": "example/other"}}
+      ],
+      "prints": "../chores-repo is a clone of example/other, not example/chores\n",
+      "code": 1
+    },
+    "make: GitHub refuses rules on a private repository of a free account": {
+      "args": ["make", "example/chores", "--private", "../chores-repo"],
+      "calls": [
+        "no repository", "create private", "clone", "bot user", "bot name", "bot email", "no rulesets",
+        {"like": "add rules", "code": 1, "out": {"message": "Upgrade to GitHub Pro or make this repository public to enable this feature.", "documentation_url": "https://docs.github.com/rest/repos/rules#create-a-repository-ruleset", "status": "403"}, "err": "gh: Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403)\n"}
+      ],
+      "prints": "gh: Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403)\n",
+      "code": 1
+    },
+    "make: neither --public nor --private, which the owner always picks": {
+      "args": ["make", "example/chores", "../chores-repo"],
+      "calls": [],
+      "prints": "usage: app-repo make [-h] (--public | --private) repo clone\napp-repo make: error: one of the arguments --public --private is required\n",
+      "code": 2
+    },
+    "make: a repository that isn't <owner>/<name>": {
+      "args": ["make", "chores", "--private", "../chores-repo"],
+      "calls": [],
+      "prints": "usage: app-repo make [-h] (--public | --private) repo clone\napp-repo make: error: chores isn't <owner>/<name>\n",
+      "code": 2
+    }
+  }
+}

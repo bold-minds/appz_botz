@@ -19,47 +19,19 @@ from unittest import mock
 
 from tools import pull_request
 from tools.tests import recorded
+from tools.tests.recorded import filled, present, put, there
 
 CASES = json.loads(Path(__file__).with_name("pull_request_cases.json").read_text(encoding="utf-8"))
 
 
-def filled(held: Any, work: Path) -> Any:  # ruff: ignore[any-type]: any JSON, and the same back
-    """Put the work folder in place of `<work>`."""
-    return json.loads(json.dumps(held).replace("<work>", f"{work}"))
-
-
 def calls(listed: list[str | dict[str, Any]]) -> list[dict[str, Any]]:
     """Return a case's calls, with each shared one it names in place."""
-    shared = CASES["calls"]
-    made = [shared[each] if isinstance(each, str) else shared.get(each.get("like"), {}) | each for each in listed]
-    return [{key: held for key, held in each.items() if key != "like"} for each in made]
+    return recorded.shared(listed, CASES["calls"])
 
 
 def args(case: dict[str, Any], work: Path) -> list[str]:
     """Return a case's arguments, or the shared ones it names, with the work folder in place."""
     return filled(CASES["args"][case["args"]] if isinstance(case["args"], str) else case["args"], work)
-
-
-def present(files: dict[str, Any]) -> dict[str, Any]:
-    """Leave out each file set to null, which isn't there."""
-    return {name: held for name, held in files.items() if held is not None}
-
-
-def put(work: Path, files: dict[str, Any]) -> None:
-    """Write each file into the work folder, creating its folders: a string as is, anything else as JSON."""
-    for name, held in present(files).items():
-        (work / name).parent.mkdir(parents=True, exist_ok=True)
-        (work / name).write_text(held if isinstance(held, str) else json.dumps(held, indent=2), encoding="utf-8")
-
-
-def there(work: Path) -> dict[str, Any]:
-    """Read every file in the work folder: JSON as JSON, anything else as text."""
-    found: dict[str, Any] = {}
-    for path in sorted(each for each in work.rglob("*") if each.is_file()):
-        found[f"{path.relative_to(work)}"] = text = path.read_text(encoding="utf-8")
-        with contextlib.suppress(ValueError):  # a file that isn't JSON stays text
-            found[f"{path.relative_to(work)}"] = json.loads(text)
-    return found
 
 
 def run(argv: list[str], hour: float) -> tuple[int, str]:
